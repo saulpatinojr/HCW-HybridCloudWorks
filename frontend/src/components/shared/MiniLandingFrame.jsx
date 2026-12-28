@@ -12,11 +12,13 @@
  *      - Security and best practices (`practices`: checklist lines)
  *      - Outcome (`outcome`: string or lines)
  *
- * Each pane is a door that opens its deep dive (via `onOpenDeepDive(paneId)` or
- * an anchor `#<targetId>`), and any pane whose field is empty is omitted rather
- * than showing placeholder text.
+ * Each pane is a door that opens its deep dive: with `doors`, links to the parts
+ * of the page it leads to; without, `onOpenDeepDive(paneId)` or an anchor
+ * `#<targetId>`. Any pane whose field is empty is left out, and nothing shows
+ * placeholder text.
  */
 import React from 'react';
+import { Link } from 'react-router';
 import { CheckCircle2, ArrowRight, Layers, ShieldCheck, Sparkles, GitCommit } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import InteractiveDiagram from '@/components/widgets/InteractiveDiagram';
@@ -37,7 +39,11 @@ export function normalizeLines(value) {
   return [];
 }
 
-/** Normalize `keyServices` entries (`{ name, icon, role }`) and drop incomplete rows. */
+/**
+ * Normalize `keyServices` entries (`{ name, icon, role }`) and drop incomplete
+ * rows. `picture`, when there is one, is the vendor's own icon and is shown in
+ * place of the symbol.
+ */
 export function normalizeKeyServices(services) {
   if (!Array.isArray(services)) return [];
   return services
@@ -46,6 +52,7 @@ export function normalizeKeyServices(services) {
       name: String(entry.name || '').trim(),
       icon: String(entry.icon || 'layers').trim(),
       role: String(entry.role || '').trim(),
+      picture: String(entry.picture || '').trim(),
     }))
     .filter((entry) => entry.name && entry.role);
 }
@@ -143,6 +150,25 @@ export function TopologyDiagram({ topology, hotspots = [], onHotspotClick }) {
   );
 }
 
+// The icons of the vendors are drawn for white, so they keep it in the dark theme.
+function ServiceMark({ service }) {
+  if (service.picture) {
+    return (
+      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-sm bg-white p-0.5">
+        <img src={service.picture} alt="" width="20" height="20" className="size-5" />
+      </span>
+    );
+  }
+  return (
+    <span
+      className="material-symbols-outlined icon-20 mt-0.5 shrink-0 text-link"
+      aria-hidden="true"
+    >
+      {service.icon}
+    </span>
+  );
+}
+
 /**
  * The doorway panes that have something to show, in their fixed order: How
  * it works, Key services, Security and best practices, Outcome.
@@ -173,12 +199,7 @@ function buildPanes({ steps, services, checklist, outcomeLines, deepDiveLabels }
         <ul className="space-y-2">
           {services.map((svc) => (
             <li key={svc.name} className="flex items-start gap-2">
-              <span
-                className="material-symbols-outlined icon-20 mt-0.5 shrink-0 text-link"
-                aria-hidden="true"
-              >
-                {svc.icon}
-              </span>
+              <ServiceMark service={svc} />
               <div>
                 <span className="font-semibold text-ink">{svc.name}:</span>{' '}
                 <span className="text-ink-2">{svc.role}</span>
@@ -227,16 +248,23 @@ function paneGridClass(count) {
   return { 4: 'xl:grid-cols-4', 3: 'xl:grid-cols-3' }[Math.min(count, 4)] || 'xl:grid-cols-2';
 }
 
+// On a wide screen the buttons stand beside the promise, so that the diagram
+// starts higher up the first screen.
 function MiniLandingHero({ HeadingTag, title, promise, eyebrow, badges, tags, actions }) {
   return (
     <header className="space-y-3" data-testid="mini-landing-hero">
       {title && <HeadingTag className="type-page-title text-ink">{title}</HeadingTag>}
 
-      {promise && (
-        <p className="type-lead text-ink-2" data-testid="mini-landing-promise">
-          {promise}
-        </p>
-      )}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+        {promise && (
+          <p className="type-lead text-ink-2" data-testid="mini-landing-promise">
+            {promise}
+          </p>
+        )}
+        {actions && (
+          <div className="flex flex-wrap gap-3 lg:shrink-0 lg:justify-end">{actions}</div>
+        )}
+      </div>
 
       {(eyebrow || badges.length > 0 || tags.length > 0) && (
         <div className="flex flex-wrap items-center gap-2">
@@ -253,8 +281,6 @@ function MiniLandingHero({ HeadingTag, title, promise, eyebrow, badges, tags, ac
           ))}
         </div>
       )}
-
-      {actions && <div className="pt-1 flex flex-wrap gap-3">{actions}</div>}
     </header>
   );
 }
@@ -283,12 +309,49 @@ function MiniLandingDiagram({ diagram, diagramUrl, topology, hotspots, onHotspot
   );
 }
 
-function DoorwayPane({ pane, isSelected, onOpen }) {
+const DOOR = 'inline-flex min-h-11 items-center gap-2 font-semibold text-link hover:underline';
+
+// One door for each part of the page the pane leads to. They are ordinary
+// links, so they can be copied, opened in a new tab and gone back from.
+function DoorLinks({ paneId, doors }) {
+  return doors.map(({ to, label }, i) => (
+    <Link
+      key={to}
+      to={to}
+      data-testid={`landing-pane-door-${paneId}${i > 0 ? `-${i + 1}` : ''}`}
+      className={DOOR}
+    >
+      <span>{label}</span>
+      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </Link>
+  ));
+}
+
+function DoorButton({ pane, onOpen }) {
+  return (
+    <a
+      href={pane.target}
+      onClick={(event) => {
+        if (onOpen) {
+          event.preventDefault();
+          onOpen(pane.id);
+        }
+      }}
+      data-testid={`landing-pane-door-${pane.id}`}
+      className={DOOR}
+    >
+      <span>{pane.cta}</span>
+      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </a>
+  );
+}
+
+function DoorwayPane({ pane, isSelected, onOpen, doors }) {
   const Icon = pane.icon;
   return (
     <div
       data-testid={`landing-pane-${pane.id}`}
-      className={`flex flex-col justify-between rounded-xl border p-6 ${
+      className={`flex flex-col justify-between rounded-xl border p-4 ${
         isSelected ? 'border-transparent bg-soft' : 'border-border bg-card'
       }`}
     >
@@ -300,21 +363,12 @@ function DoorwayPane({ pane, isSelected, onOpen }) {
         {pane.body}
       </div>
 
-      <div className="mt-6">
-        <a
-          href={pane.target}
-          onClick={(event) => {
-            if (onOpen) {
-              event.preventDefault();
-              onOpen(pane.id);
-            }
-          }}
-          data-testid={`landing-pane-door-${pane.id}`}
-          className="inline-flex items-center gap-2 font-semibold text-link hover:underline"
-        >
-          <span>{pane.cta}</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </a>
+      <div className="mt-3 flex flex-wrap gap-x-6">
+        {doors ? (
+          <DoorLinks paneId={pane.id} doors={doors[pane.id] ?? []} />
+        ) : (
+          <DoorButton pane={pane} onOpen={onOpen} />
+        )}
       </div>
     </div>
   );
@@ -340,6 +394,7 @@ export default function MiniLandingFrame({
   onOpenDeepDive,
   onSelectPane,
   deepDiveLabels = {},
+  doors = null,
   headingLevel = 'h1',
 }) {
   const HeadingTag = headingLevel === 'h2' ? 'h2' : 'h1';
@@ -354,7 +409,7 @@ export default function MiniLandingFrame({
   const hasDiagram = Boolean(diagram || diagramUrl || topology);
 
   return (
-    <section className="space-y-6" data-testid="mini-landing-frame">
+    <section className="space-y-4" data-testid="mini-landing-frame">
       {/* Hero */}
       <MiniLandingHero
         HeadingTag={HeadingTag}
@@ -389,6 +444,7 @@ export default function MiniLandingFrame({
               pane={pane}
               isSelected={activePane === pane.id}
               onOpen={handleOpenDeepDive}
+              doors={doors}
             />
           ))}
         </div>

@@ -167,6 +167,31 @@ smells, the dashboard will follow with no change here.
 | `frontend/src/data/ansible/education.js` | Ansible certification, learning-path and resource records (the resource rows match VMware's) |
 | `frontend/src/data/architectures.js` | Architecture write-ups, one record per design, same sections each |
 | `frontend/src/data/aws/certifications.js` | AWS certification records, same fields each |
+| `frontend/src/data/designDetails/aws/container-orchestration/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/data-lake/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/global-load-balancing/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/hybrid-connectivity/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/multi-region-dr/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/serverless-api/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/azure-vmware-estate-migration/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/enterprise-hub-spoke-landing-zone/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/event-driven-serverless-mesh/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/finops-guardrails-azure/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/global-data-tier-cosmos-sql/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/secure-2-tier-azure/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/zero-trust-identity-control-plane/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/budget-policy-framework/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/chargeback-allocation/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/multi-cloud-cost-optimization/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/real-time-cost-dashboard/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/ri-savings-plan-automation/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/waste-identification-alerts/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/bigquery-data-lake/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/cloud-run-microservices/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/global-load-balancing/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/hybrid-interconnect/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/vertex-ai-pipeline/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/zero-trust-security/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/labs/catalogue.js` | One record per lab, same fields each |
 | `frontend/src/data/serviceDocsData.js` | One entry per documented service or tool server, same fields each |
 | `frontend/src/data/vmware/education.js` | VMware certification, learning-path and resource records |
@@ -537,6 +562,361 @@ seen by it; the reviewer checks those by hand.
 | Rule | File:line | Verdict | Evidence | Resolution |
 | --- | --- | --- | --- | --- |
 | CKV_SECRET_6 | `scripts/docs/wiki-redirects.json:69` | False positive | The flagged string is the Wiki page name `Variables-And-Secrets`. It is the entropy heuristic, and the file maps retired page names to docs paths. JSON cannot take an inline skip, and checkov ignores `skip-path` when Qlty hands it single files. So `.checkov.yaml` skips CKV_SECRET_6, the entropy rule only. Secret detection stays with gitleaks, trufflehog and checkov's format-specific secret rules. | `.checkov.yaml`, this PR |
+
+### The Terraform on the design pages
+
+`frontend/src/data/designDetails/**/main.tf` is an example that readers download
+and change. Nothing here applies it. It is scanned like the rest, because it is
+copied, and each rule it does not follow carries its reason on the resource, in
+words a reader can use.
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_AZURE_33, trivy AZU-0057 | `azurerm_storage_account.flow_logs` | Accepted | It holds flow logs only, and no queues |
+| CKV_AZURE_59, CKV2_AZURE_33 | the same | Accepted | Network Watcher writes to it as a trusted Azure service; the account's firewall refuses everyone else |
+| CKV_AZURE_206, CKV2_AZURE_1 | the same | Accepted | 30 days of flow logs need no second region and no key of your own |
+| CKV2_AZURE_40 | the same | Accepted | Network Watcher signs in with the account key unless it is given an identity |
+| CKV2_AZURE_41 | the same | False positive | `sas_policy` ends shared access links after a day; checkov does not see it |
+| trivy AZU-0047 | `azurerm_network_security_group.ingress` | Accepted | A public website lets everyone in on 443, and only on 443 |
+| CKV_AZURE_12 | `azurerm_network_watcher_flow_log.vnet` | Accepted | 30 days keeps the cost down; the comment says to raise it where a rule asks for more |
+| CKV2_AZURE_32 | `azurerm_key_vault.main` | Accepted | Two subnets reach it over a service endpoint; the comment names the stricter choice |
+| CKV_AZURE_135 | `azurerm_web_application_firewall_policy.main` | False positive | checkov looks only for the OWASP rule sets; the Log4j rule of Microsoft's Default Rule Set is switched on in the policy |
+| CKV_AZURE_97 | `azurerm_linux_virtual_machine_scale_set.web` | Accepted | Encryption at host has to be enabled on the subscription first, or the apply fails |
+| CKV_AZURE_24 | `azurerm_mssql_server.main` | False positive | Audit records go to Log Analytics, which has its own retention |
+| CKV2_AZURE_2 | the same | Accepted | It needs Microsoft Defender for SQL, a paid plan |
+| CKV_AZURE_224 | `azurerm_mssql_database.app` | Accepted | The ledger cannot be turned off again |
+
+The other Azure designs carry the same words on their resources. The table above
+is Secure 2-Tier's.
+
+**Azure VMware Estate Migration** (`azure-vmware-estate-migration/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV2_AZURE_35 | `azurerm_recovery_services_vault.main` | Accepted | The vault signs in to nothing here. It needs an identity only for an encryption key of your own or a private endpoint |
+| CKV_AZURE_276 | `azurerm_security_center_subscription_pricing.servers` | Accepted | Agentless scanning comes with plan 2, at about three times the price of plan 1 |
+| CKV_AZURE_277 | `azurerm_security_center_subscription_pricing.servers` | Accepted | File integrity monitoring comes with plan 2 as well. Set subplan = "P2" if you need both |
+| CKV_AZURE_278 | `azurerm_security_center_subscription_pricing.servers` | False positive | This block is the plan for servers. The rule looks for another plan, the one for DNS |
+
+**Enterprise Hub-and-Spoke Landing Zone** (`enterprise-hub-spoke-landing-zone/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV2_AZURE_31 | `azurerm_subnet.firewall` | Accepted | The firewall's own subnet works without a network security group. The firewall is the filter here |
+| CKV2_AZURE_31 | `azurerm_subnet.gateway` | Accepted | Azure does not support a network security group on the gateway subnet |
+| CKV_AZURE_216 | `azurerm_firewall.hub` | False positive | The policy above sets threat intelligence to Deny. A firewall with a policy takes the setting from there |
+| CKV_AZURE_182 | `azurerm_virtual_network.spoke_a`, `azurerm_virtual_network.spoke_b` | Accepted | One DNS address is enough. The resolver behind it runs in every availability zone |
+| CKV_AZURE_183 | `azurerm_virtual_network.spoke_a`, `azurerm_virtual_network.spoke_b` | False positive | The address is private and in the hub, one peering away. The scanner looks for it inside this network |
+
+**Event-Driven Serverless Integration Mesh** (`event-driven-serverless-mesh/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy AZU-0012 | `azurerm_storage_account.functions` | Accepted | As CKV_AZURE_35 below: no virtual network here, and the account accepts no keys |
+| CKV_AZURE_33 | `azurerm_storage_account.functions` | Accepted | It holds no queues |
+| CKV_AZURE_35 | `azurerm_storage_account.functions` | Accepted | The functions reach it over its public name, because this design has no virtual network. It accepts no keys, only identities with a role |
+| CKV_AZURE_59 | `azurerm_storage_account.functions` | Accepted | As above. To close it, put the functions in a virtual network and give the account a private endpoint |
+| CKV_AZURE_206 | `azurerm_storage_account.functions` | Accepted | It holds code you can deploy again and events that wait for a person. A copy in another region adds little |
+| CKV2_AZURE_1 | `azurerm_storage_account.functions` | Accepted | Keys that Azure manages are enough for code packages and undelivered events |
+| CKV2_AZURE_33 | `azurerm_storage_account.functions` | Accepted | This design has no virtual network to put a private endpoint in |
+| CKV2_AZURE_21 | `azurerm_storage_container.code` | Accepted | Reads here are the platform fetching the code package |
+| CKV2_AZURE_21 | `azurerm_storage_container.undelivered` | Accepted | Reads here are a person looking at undelivered events. Add storage logs if you must prove who did |
+| CKV_AZURE_199 | `azurerm_servicebus_namespace.main` | Accepted | A second layer of encryption needs the Premium tier. Azure encrypts the messages at rest in Standard too |
+| CKV_AZURE_201 | `azurerm_servicebus_namespace.main` | Accepted | A key of your own needs the Premium tier |
+| CKV_AZURE_204 | `azurerm_servicebus_namespace.main` | Accepted | A closed public address needs a private endpoint, and that needs the Premium tier. Every caller signs in with Microsoft Entra ID |
+| CKV_AZURE_212 | `azurerm_service_plan.handlers` | Accepted | It starts from nothing on purpose. You pay when there is work |
+| CKV_AZURE_225 | `azurerm_service_plan.handlers` | Accepted | Zones keep two instances running for each function all day. Turn them on when a late start costs you more than that |
+| CKV_AZURE_193 | `azurerm_eventgrid_topic.domain` | Accepted | Your apps publish over its public name, because this design has no virtual network. Each one signs in with Microsoft Entra ID |
+
+**FinOps Guardrails for Azure Subscriptions** (`finops-guardrails-azure/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy AZU-0057 | `azurerm_storage_account.exports` | Accepted | It asks for logs of a queue, and this account holds no queues |
+| CKV_AZURE_33 | `azurerm_storage_account.exports` | Accepted | It holds no queues |
+| CKV_AZURE_59 | `azurerm_storage_account.exports` | Accepted | Cost Management reaches it as a trusted Azure service. The firewall below refuses everyone but the ranges you name |
+| CKV_AZURE_206 | `azurerm_storage_account.exports` | Accepted | Cost Management can export up to 13 months again, so a second copy in another region is not worth its price |
+| CKV2_AZURE_1 | `azurerm_storage_account.exports` | Accepted | Keys that Azure manages are enough for cost files |
+| CKV2_AZURE_33 | `azurerm_storage_account.exports` | Accepted | There is no virtual network in this design. Add a private endpoint if your reports run in one |
+| CKV2_AZURE_40 | `azurerm_storage_account.exports` | Accepted | Older reporting tools still sign in with the account key. Set shared_access_key_enabled = false once yours do not |
+| CKV2_AZURE_41 | `azurerm_storage_account.exports` | False positive | Shared access links end after a day. See sas_policy at the end of this block |
+| CKV2_AZURE_21 | `azurerm_storage_container.focus` | Accepted | Logging each read needs a Log Analytics workspace, which this design does not have. Add it if the cost files are confidential |
+
+**Global Data Tier with Cosmos DB + SQL** (`global-data-tier-cosmos-sql/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_AZURE_140 | `azurerm_cosmosdb_account.main` | False positive | Keys are off: see local_authentication_enabled below. The scanner knows only the older name of that argument |
+| CKV_AZURE_100 | `azurerm_cosmosdb_account.main` | Accepted | Keys that Azure manages encrypt the data at rest. A key of your own also needs a Key Vault in the design |
+| CKV_AZURE_24 | `azurerm_mssql_server.regional` | False positive | Audit records go to Log Analytics, which keeps them for the days set on the workspace |
+| CKV2_AZURE_45 | `azurerm_mssql_server.regional` | False positive | Both servers have private endpoints, further down. The scanner does not follow the loop that makes them |
+| CKV2_AZURE_2 | `azurerm_mssql_server.regional` | Accepted | Vulnerability assessment comes with Microsoft Defender for SQL, which is a paid plan of yours to choose |
+| CKV_AZURE_224 | `azurerm_mssql_database.primary` | Accepted | The ledger is for data that must be proven unchanged. It cannot be turned off again, so it is not on by default |
+| CKV_AZURE_224 | `azurerm_mssql_database.secondary` | Accepted | It is a copy of the primary, so it follows the primary's choice about the ledger |
+| CKV_AZURE_229 | `azurerm_mssql_database.secondary` | Accepted | This is the copy in the second region. The primary has copies in several zones |
+| CKV_AZURE_212 | `azurerm_service_plan.regional` | Accepted | One instance in each region keeps the example small. The other region takes over when it stops |
+| CKV_AZURE_225 | `azurerm_service_plan.regional` | Accepted | Zones need two instances or more. Raise worker_count and set zone_balancing_enabled = true for that |
+| CKV_AZURE_13, trivy AZU-0003 | `azurerm_linux_web_app.app` | Accepted | Who may sign in is your application's choice. The platform's own sign-in would stand in front of every page |
+| CKV_AZURE_17 | `azurerm_linux_web_app.app` | Accepted | Front Door does not present a client certificate. The two rules below let in this Front Door only |
+| CKV_AZURE_88 | `azurerm_linux_web_app.app` | Accepted | The app keeps its data in the two databases and needs no file share |
+| CKV_AZURE_222 | `azurerm_linux_web_app.app` | Accepted | Front Door Standard reaches an app over its public name. A private link to it needs Front Door Premium, at $330 a month in place of $35 |
+
+**Zero Trust Identity Control Plane** (`zero-trust-identity-control-plane/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_AZURE_249 | `azuread_application_federated_identity_credential.pipeline` | Accepted | The subject is yours to fill in. The variable refuses an empty value and a wildcard |
+| CKV2_AZURE_32 | `azurerm_key_vault.workload` | Accepted | Only the application's subnet reaches it, over a service endpoint, which costs nothing. A private endpoint is the stricter choice |
+| CKV_AZURE_211 | `azurerm_service_plan.example` | Accepted | It shows how an application signs in without a secret. Pick a Premium plan for a real one |
+| CKV_AZURE_212 | `azurerm_service_plan.example` | Accepted | One server is enough for an example. A real application needs two or more |
+| CKV_AZURE_225 | `azurerm_service_plan.example` | Accepted | The Basic plan has no zones. A Premium plan does |
+| CKV_AZURE_13, trivy AZU-0003 | `azurerm_linux_web_app.example` | Accepted | There is no page to protect yet. Turn on sign-in with Microsoft Entra ID when you deploy one |
+| CKV_AZURE_17 | `azurerm_linux_web_app.example` | Accepted | Client certificates are for callers that are machines. People sign in through Microsoft Entra ID |
+| CKV_AZURE_88 | `azurerm_linux_web_app.example` | Accepted | It keeps no files |
+| CKV_AZURE_213 | `azurerm_linux_web_app.example` | Accepted | Set health_check_path when your application has a page that answers it |
+| CKV_AZURE_222 | `azurerm_linux_web_app.example` | Accepted | The pipeline deploys to it from the internet, with a token and no password |
+
+The AWS designs, the same way:
+
+**Container Orchestration** (`container-orchestration/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy AWS-0178 | `aws_vpc.main` | Accepted | Flow logs record every connection and are billed by the GB |
+| CKV2_AWS_11 | `aws_vpc.main` | Accepted | Flow logs are billed by the GB and are not in this design. Turn them on when you must show who talked to whom |
+| trivy AWS-0107 | `aws_vpc_security_group_ingress_rule.https_from_users` | Accepted | The site is for everyone, so its one open port is too |
+| trivy AWS-0057 | `aws_iam_policy_document.start` | Accepted | Signing in to ECR has no resource to name, so that action carries a star |
+| trivy AWS-0057 | `aws_iam_role_policy.start` | Accepted | As the policy document of the same name |
+| CKV_AWS_158 | `aws_cloudwatch_log_group.services` | Accepted | CloudWatch Logs encrypts every log with a key of its own. A key of yours costs money and adds a way to lose the logs |
+| CKV_AWS_338 | `aws_cloudwatch_log_group.services` | Accepted | Thirty days are enough to find a fault. Keep them longer when a rule asks you for a year |
+| CKV_AWS_65 | `aws_ecs_cluster.main` | Accepted | ECS measures CPU and memory of each service for free, and scaling uses that. Container Insights adds numbers for each task and is billed by the metric |
+| trivy AWS-0053 | `aws_lb.main` | Accepted | Users come from the internet, so the load balancer has a public address |
+| CKV_AWS_91 | `aws_lb.main` | Accepted | Access logs need a bucket with a policy of its own, which is not in this design. Turn them on when you must know who called |
+| CKV2_AWS_28 | `aws_lb.main` | Accepted | A web application firewall is not in this design. Put AWS WAF in front before you open the site to everyone |
+
+**Data Lake Architecture** (`data-lake/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_AWS_144 | `aws_s3_bucket.lake` | Accepted | A copy in another region doubles the storage bill. Add replication when you can't load the raw data again from its source |
+| CKV2_AWS_62 | `aws_s3_bucket.lake` | Accepted | The job runs on a schedule, so nothing listens for new files |
+| trivy AWS-0132 | `aws_s3_bucket.support` | Accepted | Amazon S3 can't deliver an access log to a bucket that encrypts with a key of your own, so this one uses the key that S3 manages |
+| CKV_AWS_18 | `aws_s3_bucket.support` | Accepted | This bucket holds the access log. Logging it into itself would never end |
+| CKV_AWS_144 | `aws_s3_bucket.support` | Accepted | The code comes from this file, and the access log is kept for 90 days only |
+| CKV_AWS_145 | `aws_s3_bucket.support` | Accepted | Amazon S3 can't deliver an access log to a bucket that encrypts with a key of your own |
+| CKV2_AWS_62 | `aws_s3_bucket.support` | Accepted | Nothing listens for new files here |
+| trivy AWS-0132 | `aws_s3_bucket_server_side_encryption_configuration.support` | Accepted | As above: the key that S3 manages, because of the access log |
+| trivy AWS-0057 | `aws_iam_role_policy.lake_formation` | Accepted | The star at the end of a path stands for every file in that place |
+| trivy AWS-0057 | `aws_iam_role_policy.crawler` | Accepted | A star at the end of a name stands for every file, table or log in that place. GetDataAccess is the exception: AWS accepts no narrower resource for it |
+| trivy AWS-0057 | `aws_iam_role_policy.job` | Accepted | A star at the end of a name stands for every file or log in that place |
+| trivy AWS-0006 | `aws_athena_workgroup.analysts` | Accepted | The engine is named, because the limit and the price for each TB belong to version 3. Results stay with Athena for 24 hours, free and encrypted, so there is no results bucket to pay for, close or empty. The scanner looks for a key on a results bucket, and there is no such bucket |
+| CKV_AWS_159 | `aws_athena_workgroup.analysts` | False positive | Athena keeps the results itself for 24 hours and encrypts them with a key that AWS owns. The rule looks for a bucket |
+| trivy AWS-0057 | `aws_iam_role_policy.analysts` | Accepted | Which tables an analyst may read is up to Lake Formation. This lets them ask. AWS accepts no narrower resource than a star for GetDataAccess |
+
+**Global Load Balancing** (`global-load-balancing/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV2_AWS_5 | `aws_security_group.load_balancer`, `aws_security_group.servers` | False positive | It is in use in both regions. The scanner only follows the first of two copies |
+| trivy AWS-0107 | `aws_vpc_security_group_ingress_rule.users_to_load_balancer` | Accepted | The accelerator keeps the address of each user, so the group has to let all of them in. The load balancer has no public address of its own |
+| trivy AWS-0089 | `aws_s3_bucket.logs` | Accepted | Load balancer logs can only be encrypted with keys that S3 manages, and a log file is written once, so versions and access logs of the bucket add nothing |
+| trivy AWS-0090 | `aws_s3_bucket.logs` | Accepted | Load balancer logs can only be encrypted with keys that S3 manages, and a log file is written once, so versions and access logs of the bucket add nothing |
+| trivy AWS-0132 | `aws_s3_bucket.logs`, `aws_s3_bucket_server_side_encryption_configuration.logs` | Accepted | Load balancer logs can only be encrypted with keys that S3 manages, and a log file is written once, so versions and access logs of the bucket add nothing |
+| CKV_AWS_18 | `aws_s3_bucket.logs` | Accepted | This is the bucket the logs go to. Logging it would never end |
+| CKV_AWS_21 | `aws_s3_bucket.logs` | Accepted | Each log file is written once and never changed |
+| CKV_AWS_144 | `aws_s3_bucket.logs` | Accepted | Each region keeps its own logs. A copy in the other one adds little |
+| CKV_AWS_145 | `aws_s3_bucket.logs` | Accepted | Load balancer logs can only be encrypted with keys that S3 manages |
+| CKV2_AWS_62 | `aws_s3_bucket.logs` | Accepted | Nothing waits for a new log file |
+| CKV_AWS_192 | `aws_wafv2_web_acl.main` | False positive | AWSManagedRulesKnownBadInputsRuleSet, listed in managed_rules above, holds the Log4j rules |
+| CKV_AWS_75 | `aws_globalaccelerator_accelerator.main` | Accepted | The network flow logs and the load balancer logs of each region hold the same connections |
+
+**Hybrid Connectivity** (`hybrid-connectivity/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy AWS-0178 | `aws_vpc.main` | Accepted | Flow logs need a place to keep them, and this design has none. Turn them on at the transit gateway, which sees everything that crosses the hub |
+| CKV2_AWS_11 | `aws_vpc.main` | Accepted | Flow logs need a place to keep them, and this design has none. Turn them on at the transit gateway, which sees everything that crosses the hub |
+| CKV2_AWS_5 | `aws_security_group.dns_in` | False positive | The inbound resolver endpoint below uses it. The rule doesn't know that kind of resource |
+| CKV2_AWS_5 | `aws_security_group.dns_out` | False positive | The outbound resolver endpoint below uses it. The rule doesn't know that kind of resource |
+| CKV2_AWS_38 | `aws_route53_zone.private` | Accepted | The zone is private. DNSSEC signing is for public zones |
+| CKV2_AWS_39 | `aws_route53_zone.private` | Accepted | The zone is private. To record questions, turn on VPC Resolver query logging and give it a place to write |
+
+**Multi-Region DR** (`multi-region-dr/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy AWS-0178 | `aws_vpc.main` | Accepted | There are no flow logs, because the example keeps to recovery |
+| CKV2_AWS_11 | `aws_vpc.main` | Accepted | The example keeps to recovery. The Global Load Balancing design shows flow logs for two regions |
+| CKV2_AWS_5 | `aws_security_group.load_balancer`, `aws_security_group.servers`, `aws_security_group.database` | False positive | It is in use in both regions. The scanner only follows the first of two copies |
+| trivy AWS-0107 | `aws_vpc_security_group_ingress_rule.users_to_load_balancer` | Accepted | A public website lets everybody in on 443 |
+| CKV2_AWS_64 | `aws_kms_key.data` | Accepted | The default key policy leaves it to IAM in this account, and the roles below say who may use the key |
+| CKV2_AWS_8 | `aws_rds_cluster.primary` | Accepted | Aurora backs itself up all the time and keeps 7 days. Add AWS Backup when you need one place for all backups |
+| CKV2_AWS_27 | `aws_rds_cluster.primary` | Accepted | Logging every query fills the logs with your users' data. Errors are logged |
+| CKV_AWS_118 | `aws_rds_cluster_instance.primary` | Accepted | The measurements CloudWatch takes by itself are enough here. Enhanced monitoring adds the ones of the operating system |
+| CKV_AWS_226 | `aws_rds_cluster_instance.primary`, `aws_rds_cluster_instance.standby` | False positive | The setting has no effect in a global database. You upgrade it yourself |
+| CKV2_AWS_8 | `aws_rds_cluster.standby` | Accepted | As for the primary cluster |
+| CKV2_AWS_27 | `aws_rds_cluster.standby` | Accepted | As for the primary cluster |
+| CKV_AWS_118 | `aws_rds_cluster_instance.standby` | Accepted | As for the primary instance |
+| CKV_AWS_353 | `aws_rds_cluster_instance.standby` | Accepted | AWS advises 2 capacity units or more for it, and this one waits at 1. Turn it on when it becomes the primary |
+| trivy AWS-0089 | `aws_s3_bucket.files` | Accepted | Only the servers read these buckets, so there is no log of who reads them |
+| CKV_AWS_18 | `aws_s3_bucket.files` | Accepted | Only the servers read it. Turn on access logs or CloudTrail data events if you must prove who read what |
+| CKV_AWS_144 | `aws_s3_bucket.files` | Accepted | The primary bucket is copied to the standby one, below. The scanner asks the same of the copy |
+| CKV2_AWS_62 | `aws_s3_bucket.files` | Accepted | Nothing waits for a new file |
+| trivy AWS-0053 | `aws_lb.main` | Accepted | Your users come from the internet, so the load balancer is public |
+| CKV_AWS_91 | `aws_lb.main` | Accepted | The example keeps to recovery. The Global Load Balancing design shows access logs for two regions |
+| CKV2_AWS_28 | `aws_lb.main` | Accepted | The example keeps to recovery. The Global Load Balancing design shows AWS WAF for two regions |
+| trivy AWS-0095 | `aws_sns_topic.alerts` | Accepted | As CKV_AWS_26 below |
+| trivy AWS-0136 | `aws_sns_topic.alerts` | Accepted | As CKV_AWS_26 below |
+| CKV_AWS_26 | `aws_sns_topic.alerts` | Accepted | CloudWatch cannot send to a topic that is encrypted with the key AWS manages for SNS. The message holds the name of the alarm and a number |
+
+**Serverless API** (`serverless-api/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_AWS_119 | `aws_dynamodb_table.orders` | Accepted | DynamoDB encrypts every table with a key that AWS owns, for free. Take a key of your own when you must control or audit its use |
+| CKV_AWS_158 | `aws_cloudwatch_log_group.routes` | Accepted | CloudWatch Logs encrypts every log with a key of its own. A key of yours costs money and adds a way to lose the logs |
+| CKV_AWS_338 | `aws_cloudwatch_log_group.routes` | Accepted | Thirty days are enough to find a fault. Raise log_retention_days when a rule asks you for a year |
+| trivy AWS-0057 | `aws_iam_policy_document.routes` | Accepted | X-Ray has no resource to name, so its two actions carry a star |
+| trivy AWS-0057 | `aws_iam_role_policy.routes`, `aws_iam_role_policy.stream` | Accepted | As the policy document of the same name |
+| CKV_AWS_116 | `aws_lambda_function.routes` | Accepted | API Gateway waits for the answer of these functions, so a failure goes back to the caller. A dead-letter queue is for work that nobody waits for |
+| CKV_AWS_117 | `aws_lambda_function.routes` | Accepted | The function calls only AWS services over TLS. A private network would add cost and nothing to reach in it |
+| CKV_AWS_173 | `aws_lambda_function.routes` | Accepted | The one variable is the name of the table, which is no secret. Lambda encrypts it with a key of its own |
+| CKV_AWS_272 | `aws_lambda_function.routes` | Accepted | Signed code needs a signing profile in your pipeline. Add it when you have one |
+| CKV_AWS_158 | `aws_cloudwatch_log_group.stream`, `aws_cloudwatch_log_group.access` | Accepted | As for the logs of the routes above |
+| CKV_AWS_338 | `aws_cloudwatch_log_group.stream`, `aws_cloudwatch_log_group.access` | Accepted | As for the logs of the routes above |
+| trivy AWS-0057 | `aws_iam_policy_document.stream` | Accepted | The star stands for the date in the name of the stream, and for the log streams of one group |
+| CKV_AWS_116 | `aws_lambda_function.stream` | Accepted | What it cannot do goes to the queue above, which the event source mapping names. A dead-letter queue of the function is for another kind of call |
+| CKV_AWS_117 | `aws_lambda_function.stream` | Accepted | As for the functions of the routes above |
+| CKV_AWS_272 | `aws_lambda_function.stream` | Accepted | As for the functions of the routes above |
+| trivy AWS-0095 | `aws_sns_topic.alarms` | Accepted | The messages name an alarm and hold nothing of your customers |
+| CKV_AWS_26 | `aws_sns_topic.alarms` | Accepted | An alarm cannot send through the key that AWS manages for SNS, and the messages name an alarm and no customer. Use a key of your own if you must |
+
+The Google Cloud designs, the same way. One of them, Global Load Balancing, skips
+no rule:
+
+**BigQuery Data Lake** (`bigquery-data-lake/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_62 | `google_storage_bucket.raw` | Accepted | Access logs of a bucket need a second bucket and somebody who reads them. Turn on the Data Access audit logs of Cloud Storage when you want to know who read a file |
+| CKV_GCP_121 | `google_bigquery_table.landing_orders` | Accepted | Every night overwrites this table, so there is nothing in it to protect |
+| CKV_GCP_80 | `google_bigquery_table.orders_view` | Accepted | A view holds no data. The table it reads is encrypted with your key |
+| CKV_GCP_121 | `google_bigquery_table.orders_view` | Accepted | A view can be made again from this file at any time |
+
+**Cloud Run Microservices** (`cloud-run-microservices/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_83 | `google_pubsub_topic.orders` | Accepted | Pub/Sub encrypts every message with a key that Google holds, for free. Take a key of your own when you must control or audit its use |
+| CKV_GCP_83 | `google_pubsub_topic.dead_letters` | Accepted | As for the topic above |
+| CKV_GCP_37 | `google_compute_disk.data` | Accepted | Compute Engine encrypts every disk with a key that Google holds, for free. Take a key of your own when you must control or audit its use |
+| CKV_GCP_38 | `google_compute_instance.database` | Accepted | As for the data disk above. The boot disk holds the system and no orders |
+
+**Hybrid Interconnect** (`hybrid-interconnect/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy GCP-0072 | `google_compute_firewall.from_data_center` | False positive | The rule asks for a list of ports. HTTPS has one, and ICMP has no ports |
+
+**Vertex AI Pipeline** (`vertex-ai-pipeline/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_62 | `google_storage_bucket.main` | Accepted | Access logs of a bucket need a second bucket and somebody who reads them. Turn on the Data Access audit logs of Cloud Storage when you want to know who read a file |
+| CKV_GCP_81 | `google_bigquery_dataset.features` | Accepted | BigQuery encrypts every table with keys that Google looks after, for free. Take a key of your own when a rule asks you to control or audit its use |
+| CKV_GCP_80 | `google_bigquery_table.customer_features` | Accepted | As for the dataset above |
+| CKV_GCP_84 | `google_artifact_registry_repository.images` | Accepted | Artifact Registry encrypts images with keys that Google looks after, for free. Take a key of your own when a rule asks you to control or audit its use |
+| CKV_GCP_84 | `google_artifact_registry_repository.templates` | Accepted | As for the images above |
+| CKV2_GCP_33 | `google_vertex_ai_endpoint.predictions` | Accepted | Applications reach it at the public address of Google's API, over TLS and with an identity that may ask for predictions. Use Private Service Connect when they all run in one of your networks |
+| CKV2_GCP_24 | `google_vertex_ai_endpoint.predictions` | Accepted | Google encrypts the model on the endpoint with keys that it looks after, for free. Take a key of your own when a rule asks you to control or audit its use |
+
+**Zero Trust Security** (`zero-trust-security/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_16 | `google_dns_managed_zone.google_apis` | Accepted | The zone is private. DNSSEC signing is for public zones |
+| CKV_GCP_37 | `google_compute_instance_template.app` | Accepted | Google encrypts the disk already. A key of your own is one more thing to look after, and a server here holds no data |
+| trivy GCP-0061 | `google_container_cluster.services` | Accepted | An Autopilot cluster: Google sizes, hardens and updates the nodes. The control plane has no address to connect to. You reach it by its DNS name, where Google checks who you are and what IAM lets you do. So there is no IP address to put a list of allowed networks on |
+| CKV_GCP_12 | `google_container_cluster.services` | False positive | An Autopilot cluster always runs GKE Dataplane V2, which enforces network policies. There is no setting to turn on |
+| CKV_GCP_20 | `google_container_cluster.services` | Accepted | The control plane has no IP address to put a list of networks on. It is reached by its DNS name, and IAM checks each call |
+| CKV_GCP_61 | `google_container_cluster.services` | False positive | The subnet has flow logs. Traffic between two pods on one node doesn't reach the network, and Autopilot decides about that setting itself |
+| CKV_GCP_65 | `google_container_cluster.services` | Accepted | Rights inside the cluster are given with IAM. Google Groups in Kubernetes roles need a group named gke-security-groups, which not every organization has |
+| CKV_GCP_66 | `google_container_cluster.services` | Accepted | Which images may run is a rule for the whole project, and no image is built here. Set a Binary Authorization policy when you have a pipeline that signs them |
+| CKV_GCP_69 | `google_container_cluster.services` | False positive | An Autopilot cluster always runs the GKE metadata server. There is no setting to turn on |
+| CKV_GCP_81 | `google_bigquery_dataset.data` | Accepted | Google encrypts the tables already. Bring a key of your own when a rule asks for one, and plan who looks after it |
+| trivy GCP-0066 | `google_storage_bucket.data` | Accepted | Google encrypts the files already. Bring a key of your own when a rule asks for one, and plan who looks after it |
+| CKV_GCP_62 | `google_storage_bucket.data` | Accepted | Cloud Audit Logs say who changed what. Access logs to a second bucket add cost and little more |
+| CKV_GCP_83 | `google_pubsub_topic.findings` | Accepted | Google encrypts the messages already. They name a problem and hold no data of yours |
+
+The FinOps designs, the same way. All six are built on Google Cloud:
+
+**Budget & Policy Framework** (`budget-policy-framework/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_83 | `google_pubsub_topic.budgets` | Accepted | Google encrypts every message with a key of its own. The messages hold a budget's name and its totals. Take a key of your own when a rule asks for it |
+| trivy GCP-0066 | `google_storage_bucket.guard` | Accepted | One bucket for three things: the code, the rules, and a small file for each alert that went out, so nobody gets the same one twice. Google encrypts it with a key of its own. It holds code, email addresses and budget names, and no billing data |
+| CKV_GCP_62 | `google_storage_bucket.guard` | Accepted | The audit log of Cloud Storage says who read what. An access log would need a second bucket |
+
+**Chargeback & Allocation** (`chargeback-allocation/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_81 | `google_bigquery_dataset.billing_export`, `google_bigquery_dataset.chargeback` | Accepted | BigQuery encrypts everything with keys that Google holds. A key of your own costs money, and losing it loses the bill. Add one when a rule asks you to control the key |
+| CKV_GCP_80 | `google_bigquery_table.measured_use`, `google_bigquery_table.allocated_costs`, `google_bigquery_table.business_numbers` | Accepted | Encrypted with keys that Google holds, like the dataset it is in |
+| CKV_GCP_80 | `google_bigquery_table.split_rules`, `google_bigquery_table.team_shares`, `google_bigquery_table.unit_costs`, `google_bigquery_table.journal_entries` | Accepted | A view holds no data, so there is nothing to encrypt |
+| CKV_GCP_121 | `google_bigquery_table.split_rules`, `google_bigquery_table.team_shares`, `google_bigquery_table.unit_costs`, `google_bigquery_table.journal_entries` | Accepted | A view holds no data. Terraform can make it again at any time |
+
+**Multi-Cloud Cost Optimization** (`multi-cloud-cost-optimization/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy GCP-0077 | `google_storage_bucket.files` | Accepted | The lines that start with "checkov:skip" or "trivy:ignore" are for security scanners. Each says why this example does not follow a rule. There is no log of who reads this bucket. Turn on Data Access audit logs for Cloud Storage if you need one |
+| CKV_GCP_62 | `google_storage_bucket.files` | Accepted | A second bucket for access logs is left out. Turn on Data Access audit logs for Cloud Storage if you need to know who read a file |
+| trivy GCP-0077 | `google_storage_bucket.work` | Accepted | This bucket holds only the template and temporary files of Dataflow. They need no access log and no older versions |
+| trivy GCP-0078 | `google_storage_bucket.work` | Accepted | This bucket holds only the template and temporary files of Dataflow. They need no access log and no older versions |
+| CKV_GCP_62 | `google_storage_bucket.work` | Accepted | This bucket holds only the template and temporary files of Dataflow, so nobody needs a log of who read them |
+| CKV_GCP_78 | `google_storage_bucket.work` | Accepted | Temporary files need no older versions, and Terraform writes the template again from this file |
+| CKV_GCP_81 | `google_bigquery_dataset.cost` | Accepted | Google encrypts the tables with keys that it manages. A key of your own adds a cost and a key that can lock you out, so add one when a rule of yours asks for it |
+| CKV_GCP_80 | `google_bigquery_table.focus_costs`, `google_bigquery_table.daily_cost`, `google_bigquery_table.advice` | Accepted | The table uses keys that Google manages, for the reason given at its dataset |
+| CKV_GCP_81 | `google_bigquery_dataset.recommendations` | Accepted | This dataset uses keys that Google manages, like the one with the costs |
+| CKV2_GCP_18 | `google_compute_network.pipeline` | Accepted | A network without rules refuses every incoming connection, and the workers need none. Dataflow moves data between them through its own service |
+| CKV_GCP_49 | `google_project_iam_member.scheduler_dataflow` | Accepted | This role starts and stops Dataflow jobs in this project. It lets the scheduler use one service account, the one of the pipeline, through the grant below |
+
+**Real-time Cost Dashboard** (`real-time-cost-dashboard/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_83 | `google_pubsub_topic.usage` | Accepted | Google encrypts the messages with keys that it manages. They hold usage numbers and resource names, and a key of your own adds a cost and a key that can lock you out |
+| CKV_GCP_81 | `google_bigquery_dataset.billing_export` | Accepted | Google encrypts the tables with keys that it manages. When a rule of yours asks for a key of your own, set it on this dataset before you switch on the export |
+| CKV_GCP_81 | `google_bigquery_dataset.spend` | Accepted | Google encrypts the tables with keys that it manages. A key of your own adds a cost and a key that can lock you out, so add one when a rule of yours asks for it |
+| CKV_GCP_80 | `google_bigquery_table.usage_estimates`, `google_bigquery_table.billed_cost`, `google_bigquery_table.metric_prices`, `google_bigquery_table.teams`, `google_bigquery_table.spend_alerts` | Accepted | The table uses keys that Google manages, for the reason given at its dataset |
+| CKV_GCP_121 | `google_bigquery_table.usage_estimates` | Accepted | Estimates can be lost. The billed cost replaces them a day or two later |
+| CKV_GCP_121 | `google_bigquery_table.billed_cost` | Accepted | The daily job can write this table again from the billing export. Terraform does not delete that dataset while it holds tables |
+| CKV_GCP_80 | `google_bigquery_table.spend_by_hour` | Accepted | A view stores no rows, so there is nothing to encrypt |
+| CKV_GCP_121 | `google_bigquery_table.spend_by_hour` | Accepted | A view stores no rows, and Terraform writes it again from this file |
+| CKV2_GCP_18 | `google_compute_network.pipeline` | Accepted | A network without rules refuses every incoming connection, and the workers need none. Dataflow moves data between them through its own service |
+| trivy GCP-0077 | `google_storage_bucket.work` | Accepted | This bucket holds only the template and temporary files of Dataflow. They need no access log and no older versions |
+| trivy GCP-0078 | `google_storage_bucket.work` | Accepted | This bucket holds only the template and temporary files of Dataflow. They need no access log and no older versions |
+| CKV_GCP_62 | `google_storage_bucket.work` | Accepted | This bucket holds only the template and temporary files of Dataflow, so nobody needs a log of who read them |
+| CKV_GCP_78 | `google_storage_bucket.work` | Accepted | Temporary files need no older versions, and Terraform writes the template again from this file |
+| CKV_GCP_90 | `google_dataflow_flex_template_job.stream` | Accepted | The job uses keys that Google manages, like the topic it reads and the table it writes |
+
+**RI & Savings Plan Automation** (`ri-savings-plan-automation/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_81 | `google_bigquery_dataset.commitments` | Accepted | BigQuery encrypts everything with keys that Google holds. A key of your own costs money, and losing it loses the records. Add one when a rule asks you to control the key |
+| CKV_GCP_80 | `google_bigquery_table.use_hourly`, `google_bigquery_table.terms`, `google_bigquery_table.commitments`, `google_bigquery_table.proposals`, `google_bigquery_table.decisions`, `google_bigquery_table.reminders` | Accepted | Encrypted with keys that Google holds, like the dataset it is in |
+| CKV_GCP_80 | `google_bigquery_table.underused` | Accepted | A view holds no data, so there is nothing to encrypt |
+| CKV_GCP_121 | `google_bigquery_table.underused` | Accepted | A view holds no data. Terraform can make it again at any time |
+
+**Waste Identification & Alerts** (`waste-identification-alerts/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_81 | `google_bigquery_dataset.waste` | Accepted | Google encrypts the tables with a key of its own. They hold names of resources and how busy they are. Take a key of your own when a rule asks for it |
+| CKV_GCP_80 | `google_bigquery_table.waste` | Accepted | As for the dataset above |
 
 ## trivy
 

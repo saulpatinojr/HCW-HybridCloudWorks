@@ -1,7 +1,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
-import { Download, ExternalLink, Code, FlaskConical, Layers } from 'lucide-react';
+import { Download, ExternalLink, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { architectureSummary } from './architectureModel';
@@ -9,8 +9,10 @@ import { architectureSummary } from './architectureModel';
 // The head tags, landing-pane buttons and related list of
 // ArchitectureDetailTemplate.
 
-export function ArchitectureHelmet({ architecture, canonicalUrl }) {
+export function ArchitectureHelmet({ architecture, canonicalUrl, sharePicture = '' }) {
   const summary = architectureSummary(architecture);
+  // A link preview needs a whole address, and no preview draws an SVG.
+  const picture = sharePicture ? new URL(sharePicture, canonicalUrl).href : architecture.diagramUrl;
   return (
     <Helmet>
       <title>{`${architecture.title} | HCW`}</title>
@@ -21,15 +23,12 @@ export function ArchitectureHelmet({ architecture, canonicalUrl }) {
       <meta property="og:title" content={`${architecture.title} | HCW`} />
       <meta property="og:description" content={summary} />
       <meta property="og:url" content={canonicalUrl} />
-      {architecture.diagramUrl && <meta property="og:image" content={architecture.diagramUrl} />}
+      {picture && <meta property="og:image" content={picture} />}
       {/* Twitter Card */}
-      <meta
-        name="twitter:card"
-        content={architecture.diagramUrl ? 'summary_large_image' : 'summary'}
-      />
+      <meta name="twitter:card" content={picture ? 'summary_large_image' : 'summary'} />
       <meta name="twitter:title" content={`${architecture.title} | HCW`} />
       <meta name="twitter:description" content={summary} />
-      {architecture.diagramUrl && <meta name="twitter:image" content={architecture.diagramUrl} />}
+      {picture && <meta name="twitter:image" content={picture} />}
     </Helmet>
   );
 }
@@ -46,21 +45,25 @@ function LinkButton({ to, Icon, label }) {
   );
 }
 
-export function LandingActions({ architecture, hasImplementation, onViewCode }) {
+// How to build a design and its browser lab have their own places below, so
+// they take no room from the diagram here.
+export function LandingActions({ architecture, diagramSource = '' }) {
   return (
     <>
+      {diagramSource && (
+        <Button asChild>
+          <a href={diagramSource} download>
+            <Download className="h-4 w-4 mr-2" />
+            Download the draw.io file
+          </a>
+        </Button>
+      )}
       {architecture.diagramUrl && (
         <Button asChild>
           <a href={architecture.diagramUrl} download>
             <Download className="h-4 w-4 mr-2" />
-            Download Diagram
+            Download the diagram
           </a>
-        </Button>
-      )}
-      {hasImplementation && (
-        <Button variant="outline" onClick={onViewCode}>
-          <Code className="h-4 w-4 mr-2" />
-          View IaC Code
         </Button>
       )}
       {architecture.landingZonePreset && (
@@ -70,18 +73,11 @@ export function LandingActions({ architecture, hasImplementation, onViewCode }) 
           label="Landing Zone Builder"
         />
       )}
-      {architecture.interactiveLabId && (
-        <LinkButton
-          to={`/education/labs/${architecture.interactiveLabId}`}
-          Icon={FlaskConical}
-          label="Test in Browser Lab"
-        />
-      )}
       {architecture.demoUrl && (
         <Button variant="outline" asChild>
           <a href={architecture.demoUrl} target="_blank" rel="noopener noreferrer">
             <ExternalLink className="h-4 w-4 mr-2" />
-            Live Demo
+            Live demo
           </a>
         </Button>
       )}

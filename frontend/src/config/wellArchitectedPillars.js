@@ -153,12 +153,54 @@ export const WELL_ARCHITECTED = {
    */
 };
 
+/**
+ * What a FinOps design is held against. It is not a cloud's framework, so it is
+ * not in the list above: its four domains are what a FinOps practice does, and
+ * its 22 capabilities are the lines. Read off finops.org on 2026-12-28.
+ */
+const FINOPS_FRAMEWORK = {
+  provider: 'finops',
+  frameworkName: 'FinOps Framework',
+  frameworkUrl: 'https://www.finops.org/framework/',
+  pillars: [
+    pillar(
+      'understandUsageCost',
+      'Understand Usage & Cost',
+      'https://www.finops.org/framework/domains/understand-usage-cost/'
+    ),
+    pillar(
+      'quantifyBusinessValue',
+      'Quantify Business Value',
+      'https://www.finops.org/framework/domains/quantify-business-value/'
+    ),
+    pillar(
+      'optimizeUsageCost',
+      'Optimize Usage & Cost',
+      'https://www.finops.org/framework/domains/optimize-usage-cost/'
+    ),
+    pillar(
+      'manageFinopsPractice',
+      'Manage the FinOps Practice',
+      'https://www.finops.org/framework/domains/manage-finops-practice/'
+    ),
+  ],
+};
+
 /** Providers that can carry a Well-Architected assessment today. */
 export const ASSESSABLE_PROVIDERS = Object.keys(WELL_ARCHITECTED);
 
 /** The framework definition for a provider, or null when it has none. */
 export function getFramework(provider) {
-  return WELL_ARCHITECTED[String(provider || '').toLowerCase()] || null;
+  const key = String(provider || '').toLowerCase();
+  if (key === FINOPS_FRAMEWORK.provider) return FINOPS_FRAMEWORK;
+  return WELL_ARCHITECTED[key] || null;
+}
+
+/** What an assessment of this provider's designs is called on the page. */
+export function assessmentName(provider) {
+  return provider === FINOPS_FRAMEWORK.provider
+    ? FINOPS_FRAMEWORK.frameworkName
+    : 'Well-Architected';
 }
 
 /** Pillar ids for a provider, in the vendor's own order. */

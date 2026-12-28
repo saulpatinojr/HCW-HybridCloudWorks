@@ -1,0 +1,93 @@
+{
+  "width": 1590,
+  "height": 880,
+  "alt": "Azure diagram of identity as the control plane: people pass Conditional Access and ask Privileged Identity Management for a role that lasts a few hours. A CI/CD pipeline signs in with an OIDC token and a workload uses a managed identity, so neither stores a secret. Defender for Cloud and the sign-in logs feed Microsoft Sentinel.",
+  "caption": "Nobody keeps a standing role and nothing keeps a stored secret.",
+  "steps": [
+    {
+      "at": [290, 180],
+      "partIds": ["people", "ca", "glass"],
+      "parts": [
+        [34, 176, 152, 116],
+        [336, 176, 188, 132],
+        [278, 500, 621, 40]
+      ],
+      "lines": [
+        [123, 201, 296, 18],
+        [194, 191, 70, 39],
+        [272, 162, 36, 36]
+      ]
+    },
+    {
+      "at": [690, 180],
+      "partIds": ["ca", "pim", "arm"],
+      "parts": [
+        [336, 176, 188, 132],
+        [662, 176, 176, 134],
+        [1060, 152, 161, 90]
+      ],
+      "lines": [
+        [441, 201, 294, 18],
+        [527, 191, 122, 39],
+        [765, 201, 360, 18],
+        [877, 191, 171, 39],
+        [672, 162, 36, 36]
+      ]
+    },
+    {
+      "at": [530, 420],
+      "partIds": ["pipe", "wif", "arm", "app", "kv"],
+      "parts": [
+        [40, 386, 140, 113],
+        [492, 386, 196, 113],
+        [1060, 152, 161, 90],
+        [1070, 386, 140, 113],
+        [1390, 386, 101, 94]
+      ],
+      "lines": [
+        [125, 411, 450, 18],
+        [213, 401, 101, 39],
+        [605, 411, 454, 18],
+        [1041, 321, 18, 108],
+        [1041, 321, 108, 18],
+        [1131, 224, 18, 115],
+        [757, 401, 69, 39],
+        [1155, 411, 270, 18],
+        [1219, 401, 141, 39],
+        [512, 402, 36, 36]
+      ]
+    },
+    {
+      "at": [1500, 180],
+      "partIds": ["defender", "arm", "sentinel"],
+      "parts": [
+        [1349, 176, 182, 94],
+        [1060, 152, 161, 90],
+        [842, 626, 197, 113]
+      ],
+      "lines": [
+        [1155, 201, 274, 18],
+        [1255, 191, 73, 39],
+        [1451, 201, 88, 18],
+        [1521, 201, 18, 468],
+        [951, 651, 588, 18],
+        [1143, 641, 69, 39],
+        [1482, 162, 36, 36]
+      ]
+    },
+    {
+      "at": [480, 590],
+      "partIds": ["law", "sentinel"],
+      "parts": [
+        [523, 626, 134, 94],
+        [842, 626, 197, 113]
+      ],
+      "lines": [
+        [581, 531, 18, 114],
+        [485, 569, 210, 39],
+        [605, 651, 324, 18],
+        [462, 572, 36, 36]
+      ]
+    }
+  ]
+}

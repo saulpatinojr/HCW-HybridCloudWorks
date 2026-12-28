@@ -1,0 +1,69 @@
+{
+  "width": 1590,
+  "height": 800,
+  "alt": "Diagram of cost data from three clouds: AWS Data Exports, Azure Cost Management and Cloud Billing send their exports every day, Dataflow converts them to one FOCUS version with matched tags, and BigQuery keeps them in one table. A weekly job finds idle and oversized resources and advises the workload owners.",
+  "caption": "Three bills become one table first, so every comparison after that is fair.",
+  "steps": [
+    {
+      "at": [90, 150],
+      "partIds": ["aws", "az", "goog"],
+      "parts": [
+        [101, 156, 177, 113],
+        [76, 339, 227, 108],
+        [99, 516, 183, 113]
+      ],
+      "lines": [
+        [205, 181, 214, 18],
+        [401, 181, 18, 186],
+        [401, 349, 204, 18],
+        [205, 361, 400, 18],
+        [205, 541, 214, 18],
+        [401, 373, 18, 186],
+        [401, 373, 204, 18],
+        [72, 132, 36, 36]
+      ]
+    },
+    {
+      "at": [560, 330],
+      "partIds": ["norm", "tags"],
+      "parts": [
+        [530, 336, 179, 131],
+        [586, 156, 393, 68]
+      ],
+      "lines": [
+        [611, 205, 18, 150],
+        [568, 261, 105, 39],
+        [542, 312, 36, 36]
+      ]
+    },
+    {
+      "at": [830, 410],
+      "partIds": ["bq", "bi"],
+      "parts": [
+        [788, 273, 184, 131],
+        [846, 526, 245, 67]
+      ],
+      "lines": [
+        [635, 361, 230, 18],
+        [721, 351, 57, 39],
+        [871, 385, 18, 160],
+        [843, 467, 73, 39],
+        [812, 392, 36, 36]
+      ]
+    },
+    {
+      "at": [1070, 330],
+      "partIds": ["rec", "teams"],
+      "parts": [
+        [1028, 336, 203, 132],
+        [1360, 320, 200, 100]
+      ],
+      "lines": [
+        [895, 361, 220, 18],
+        [1145, 361, 234, 18],
+        [1238, 351, 69, 39],
+        [1052, 312, 36, 36]
+      ]
+    }
+  ]
+}

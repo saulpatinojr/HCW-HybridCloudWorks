@@ -1,0 +1,144 @@
+<mxfile host="drawio" agent="HCW architecture diagram prompt">
+  <diagram id="finops-guardrails-azure" name="Architecture">
+    <mxGraphModel dx="1590" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1590" pageHeight="860" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <object id="title" label="FinOps Guardrails for Azure Subscriptions" layoutMode="STANDARD">
+          <mxCell style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;fontFamily=Helvetica;fontColor=#1B1A19;" vertex="1" parent="1">
+            <mxGeometry x="40" y="20" width="1200" height="40" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="sub" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FAFAFA;strokeColor=#7A7A7A;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="230" y="80" width="1040" height="650" as="geometry" />
+        </mxCell>
+        <mxCell id="sub_icon" value="Azure subscription" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Subscriptions.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="sub">
+          <mxGeometry x="12.56" y="8" width="14.87" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="rg_a" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="sub">
+          <mxGeometry x="280" y="60" width="290" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="rg_a_icon" value="Resource group: payments" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Resource_Groups.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="rg_a">
+          <mxGeometry x="8" y="8.71" width="24" height="22.59" as="geometry" />
+        </mxCell>
+        <mxCell id="vm_a" value="Compute" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/compute/Virtual_Machine.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="rg_a">
+          <mxGeometry x="36" y="57.74" width="48" height="44.52" as="geometry" />
+        </mxCell>
+        <mxCell id="st_a" value="Storage" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/storage/Storage_Accounts.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="rg_a">
+          <mxGeometry x="186" y="60.8" width="48" height="38.4" as="geometry" />
+        </mxCell>
+        <mxCell id="tag_a" value="environment, owner, cost center" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Tag.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;" vertex="1" parent="rg_a">
+          <mxGeometry x="18" y="158.21" width="24" height="23.58" as="geometry" />
+        </mxCell>
+        <mxCell id="rg_b" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="sub">
+          <mxGeometry x="280" y="290" width="290" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="rg_b_icon" value="Resource group: reporting" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Resource_Groups.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="rg_b">
+          <mxGeometry x="8" y="8.71" width="24" height="22.59" as="geometry" />
+        </mxCell>
+        <mxCell id="vm_b" value="Compute" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/compute/Virtual_Machine.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="rg_b">
+          <mxGeometry x="36" y="57.74" width="48" height="44.52" as="geometry" />
+        </mxCell>
+        <mxCell id="st_b" value="Storage" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/storage/Storage_Accounts.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="rg_b">
+          <mxGeometry x="186" y="60.8" width="48" height="38.4" as="geometry" />
+        </mxCell>
+        <mxCell id="tag_b" value="environment, owner, cost center" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Tag.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;" vertex="1" parent="rg_b">
+          <mxGeometry x="18" y="158.21" width="24" height="23.58" as="geometry" />
+        </mxCell>
+        <mxCell id="cost" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="sub">
+          <mxGeometry x="700" y="60" width="320" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="cost_icon" value="Cost Management" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Cost_Management.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="cost">
+          <mxGeometry x="8" y="9.25" width="24" height="21.49" as="geometry" />
+        </mxCell>
+        <mxCell id="eng" value="Engineers&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;portal, code&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;or pipeline&lt;/span&gt;" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/identity/Users.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="88.06" y="326" width="43.89" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="policy" value="Azure Policy&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;requires the tags&lt;/span&gt;" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/management_governance/Policy.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="sub">
+          <mxGeometry x="97.5" y="246" width="45" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="export" value="Daily export&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;FOCUS format&lt;/span&gt;" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/other/Cost_Export.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="cost">
+          <mxGeometry x="136" y="81.39" width="48" height="37.21" as="geometry" />
+        </mxCell>
+        <mxCell id="budget" value="Budgets&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;actual and forecast&lt;/span&gt;" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Cost_Budgets.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="cost">
+          <mxGeometry x="136.35" y="246" width="47.29" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="anomaly" value="Anomaly alerts&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;compared with the usual spend&lt;/span&gt;" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Cost_Alerts.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="cost">
+          <mxGeometry x="136" y="419.94" width="48" height="40.12" as="geometry" />
+        </mxCell>
+        <mxCell id="store" value="Storage account&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;feeds reports&lt;/span&gt;" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/storage/Storage_Accounts.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1446" y="220.8" width="48" height="38.4" as="geometry" />
+        </mxCell>
+        <mxCell id="leads" value="Engineering leads&lt;br&gt;and finance" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/identity/Groups.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1446" y="480.24" width="48" height="39.53" as="geometry" />
+        </mxCell>
+        <mxCell id="advisor" value="Azure Advisor&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;underused VMs, unattached disks&lt;/span&gt;" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/management_governance/Advisor.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="sub">
+          <mxGeometry x="386" y="546.73" width="48" height="46.55" as="geometry" />
+        </mxCell>
+        <mxCell id="e_deploy" value="Deploy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="eng" target="policy">
+          <mxGeometry x="-0.42" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_a" value="Tagged" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.291667;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="policy" target="rg_a">
+          <mxGeometry x="0" relative="1" as="geometry"><Array as="points"><mxPoint x="460" y="340.0" /><mxPoint x="460" y="240" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_b" value="Tagged" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.708333;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="policy" target="rg_b">
+          <mxGeometry x="0" relative="1" as="geometry"><Array as="points"><mxPoint x="460" y="360.0" /><mxPoint x="460" y="470" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_ua" value="Usage" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.178571;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="rg_a" target="cost">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_ub" value="Usage" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.589286;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="rg_b" target="cost">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_store" value="Files" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="export" target="store">
+          <mxGeometry x="0.3" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_bud" value="Threshold&lt;br&gt;reached" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#605E5C;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 5;dashPattern=2 4;" edge="1" parent="1" source="budget" target="leads">
+          <mxGeometry x="-0.1" relative="1" as="geometry"><Array as="points"><mxPoint x="1113.65" y="410" /><mxPoint x="1470" y="410" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_ano" value="Unusual&lt;br&gt;spend" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#605E5C;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 5;dashPattern=2 4;" edge="1" parent="1" source="anomaly" target="leads">
+          <mxGeometry x="-0.05" relative="1" as="geometry"><Array as="points"><mxPoint x="1360" y="580" /><mxPoint x="1360" y="500" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_adv" value="Scan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#605E5C;exitX=0.448276;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 5;dashPattern=2 4;" edge="1" parent="1" source="rg_b" target="advisor">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="step_1" value="1" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="sub">
+          <mxGeometry x="106" y="206" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="step_2" value="2" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="cost">
+          <mxGeometry x="86" y="86" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="step_3" value="3" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="cost">
+          <mxGeometry x="86" y="256" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="step_4" value="4" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="cost">
+          <mxGeometry x="86" y="426" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="step_5" value="5" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="sub">
+          <mxGeometry x="336" y="556" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="Legend" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="740" width="560" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="k_data" value="" style="line;strokeColor=#0078D4;strokeWidth=2;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="10" y="40" width="40" height="10" as="geometry" />
+        </mxCell>
+        <mxCell id="k_data_text" value="Deployments and cost data" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="60" y="30" width="200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="k_logs" value="" style="line;strokeColor=#605E5C;strokeWidth=2;dashed=1;dashPattern=2 4;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="10" y="70" width="40" height="10" as="geometry" />
+        </mxCell>
+        <mxCell id="k_logs_text" value="Alerts and advice" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="60" y="60" width="200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="k_step" value="4" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="286" y="30" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="k_step_text" value="Step in How it works" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="330" y="30" width="200" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

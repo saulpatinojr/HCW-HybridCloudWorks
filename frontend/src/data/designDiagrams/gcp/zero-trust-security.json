@@ -1,0 +1,76 @@
+{
+  "width": 1590,
+  "height": 830,
+  "alt": "Google Cloud diagram of access without a VPN: every request from an employee or contractor goes to Identity-Aware Proxy, which checks the signed-in user and the health of the device before it reaches Compute Engine or GKE. BigQuery and Cloud Storage sit inside a VPC Service Controls perimeter, and findings go to Security Command Center.",
+  "caption": "The request is checked every time, so being on the right network never opens a door.",
+  "steps": [
+    {
+      "at": [340, 220],
+      "partIds": ["user", "cep", "idp"],
+      "parts": [
+        [30, 260, 220, 100],
+        [298, 92, 264, 112],
+        [339, 446, 182, 113]
+      ],
+      "lines": [
+        [443, 161, 146, 18],
+        [571, 161, 18, 143],
+        [571, 286, 176, 18],
+        [519, 208, 122, 39],
+        [443, 471, 146, 18],
+        [571, 316, 18, 173],
+        [571, 316, 176, 18],
+        [517, 390, 125, 39],
+        [322, 202, 36, 36]
+      ]
+    },
+    {
+      "at": [700, 260],
+      "partIds": ["user", "iap"],
+      "parts": [
+        [30, 260, 220, 100],
+        [657, 276, 207, 113]
+      ],
+      "lines": [
+        [231, 301, 516, 18],
+        [290, 291, 125, 39],
+        [682, 242, 36, 36]
+      ]
+    },
+    {
+      "at": [1260, 280],
+      "partIds": ["sc", "bq", "gcs"],
+      "parts": [
+        [1280, 120, 270, 400],
+        [1362, 196, 96, 94],
+        [1341, 366, 139, 94]
+      ],
+      "lines": [
+        [1211, 311, 88, 18],
+        [1231, 301, 47, 39],
+        [1242, 262, 36, 36]
+      ]
+    },
+    {
+      "at": [1010, 200],
+      "partIds": ["vpc", "vm", "gke", "scc"],
+      "parts": [
+        [920, 120, 310, 400],
+        [1003, 196, 154, 113],
+        [1010, 366, 140, 113],
+        [1048, 576, 296, 68]
+      ],
+      "lines": [
+        [773, 291, 116, 18],
+        [871, 221, 18, 88],
+        [871, 221, 194, 18],
+        [773, 311, 116, 18],
+        [871, 311, 18, 98],
+        [871, 391, 196, 18],
+        [1071, 501, 18, 94],
+        [1039, 529, 81, 39],
+        [992, 182, 36, 36]
+      ]
+    }
+  ]
+}

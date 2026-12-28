@@ -84,13 +84,14 @@ describe('searchIndex', () => {
     }
   });
 
-  it('indexes FinOps with FOCUS 1.4 specification', () => {
+  it('names the version of FOCUS that each FinOps page is about', () => {
     const finopsBlueprint = STATIC_SEARCH_ITEMS.find(
       (item) => item.id === 'blueprint-finops-optimization'
     );
     expect(finopsBlueprint).toBeDefined();
-    expect(finopsBlueprint.subtitle).toContain('FOCUS 1.4');
-    expect(finopsBlueprint.badge).toBe('FOCUS 1.4');
+    // The version all three clouds export today, as the design itself says.
+    expect(finopsBlueprint.subtitle).toContain('FOCUS 1.2');
+    expect(finopsBlueprint.badge).toBe('FOCUS 1.2');
 
     const finopsCert = STATIC_SEARCH_ITEMS.find((item) => item.id === 'cert-finops-focp');
     expect(finopsCert).toBeDefined();

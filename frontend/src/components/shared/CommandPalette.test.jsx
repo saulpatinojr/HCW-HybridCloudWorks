@@ -97,7 +97,7 @@ describe('CommandPalette', () => {
     const input = screen.getByRole('combobox');
     fireEvent.change(input, { target: { value: 'FOCUS 1.4' } });
 
-    expect(screen.getByText('Multi-Cloud Cost Optimization')).toBeInTheDocument();
+    expect(screen.getByText('FinOps Schema Validator & Spec')).toBeInTheDocument();
     expect(screen.getByText('FinOps Certified Practitioner (FOCUS 1.4)')).toBeInTheDocument();
 
     // Press Enter to select the top active result

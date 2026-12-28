@@ -1,0 +1,174 @@
+<mxfile host="drawio" agent="HCW architecture diagram prompt">
+  <diagram id="global-data-tier-cosmos-sql" name="Architecture">
+    <mxGraphModel dx="1590" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1590" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <object id="title" label="Global Data Tier with Cosmos DB + SQL" layoutMode="STANDARD">
+          <mxCell style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;fontFamily=Helvetica;fontColor=#1B1A19;" vertex="1" parent="1">
+            <mxGeometry x="40" y="20" width="1200" height="40" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="users" value="Users" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/identity/Users.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="58.06" y="446" width="43.89" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="fd" value="Azure Front Door" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Front_Doors.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="236" y="448.82" width="48" height="42.35" as="geometry" />
+        </mxCell>
+        <mxCell id="r1" value="Region 1: SQL primary" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FAFAFA;strokeColor=#7A7A7A;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="400" y="80" width="1160" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="vnet1" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#EFF6FC;strokeColor=#0078D4;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="r1">
+          <mxGeometry x="230" y="50" width="590" height="290" as="geometry" />
+        </mxCell>
+        <mxCell id="vnet1_icon" value="Virtual network" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Virtual_Networks.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="vnet1">
+          <mxGeometry x="8" y="12.84" width="24" height="14.33" as="geometry" />
+        </mxCell>
+        <mxCell id="int1" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="vnet1">
+          <mxGeometry x="20" y="50" width="170" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="int1_icon" value="App subnet" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Subnet.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="int1">
+          <mxGeometry x="8" y="12.81" width="24" height="14.37" as="geometry" />
+        </mxCell>
+        <mxCell id="pe1" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="vnet1">
+          <mxGeometry x="300" y="50" width="270" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="pe1_icon" value="Private endpoint subnet" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Subnet.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="pe1">
+          <mxGeometry x="8" y="12.81" width="24" height="14.37" as="geometry" />
+        </mxCell>
+        <mxCell id="app1" value="App Service&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;joined to&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;the network&lt;/span&gt;" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/compute/App_Services.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="r1">
+          <mxGeometry x="96" y="196" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="cosmos_pe1" value="Cosmos DB endpoint" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/other/Private_Endpoints.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="pe1">
+          <mxGeometry x="116" y="37.17" width="48" height="45.66" as="geometry" />
+        </mxCell>
+        <mxCell id="cosmos1" value="Azure Cosmos DB" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/databases/Azure_Cosmos_DB.svg;fontFamily=Helvetica;verticalLabelPosition=top;verticalAlign=bottom;fontSize=17;fontStyle=1;" vertex="1" parent="r1">
+          <mxGeometry x="966" y="136" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cosmos1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.272727;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="int1" target="cosmos_pe1">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_cosmoss1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cosmos_pe1" target="cosmos1">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="sql_pe1" value="Two SQL endpoints" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/other/Private_Endpoints.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="pe1">
+          <mxGeometry x="116" y="137.17" width="48" height="45.66" as="geometry" />
+        </mxCell>
+        <mxCell id="sql1" value="Azure SQL Database" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/databases/SQL_Database.svg;fontFamily=Helvetica;verticalLabelPosition=top;verticalAlign=bottom;fontSize=17;fontStyle=1;" vertex="1" parent="r1">
+          <mxGeometry x="972" y="236" width="36" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="e_sql1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.727273;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="int1" target="sql_pe1">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_sqls1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="sql_pe1" target="sql1">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="int_note1" value="Outbound traffic&lt;br&gt;from App Service" style="text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontColor=#605E5C;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="int1">
+          <mxGeometry x="10" y="90" width="150" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e_app1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.545455;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="app1" target="int1">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="r2" value="Region 2: SQL secondary" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FAFAFA;strokeColor=#7A7A7A;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="400" y="500" width="1160" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="vnet2" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#EFF6FC;strokeColor=#0078D4;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="r2">
+          <mxGeometry x="230" y="50" width="590" height="290" as="geometry" />
+        </mxCell>
+        <mxCell id="vnet2_icon" value="Virtual network" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Virtual_Networks.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="vnet2">
+          <mxGeometry x="8" y="12.84" width="24" height="14.33" as="geometry" />
+        </mxCell>
+        <mxCell id="int2" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="vnet2">
+          <mxGeometry x="20" y="50" width="170" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="int2_icon" value="App subnet" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Subnet.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="int2">
+          <mxGeometry x="8" y="12.81" width="24" height="14.37" as="geometry" />
+        </mxCell>
+        <mxCell id="pe2" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="vnet2">
+          <mxGeometry x="300" y="50" width="270" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="pe2_icon" value="Private endpoint subnet" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Subnet.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="pe2">
+          <mxGeometry x="8" y="12.81" width="24" height="14.37" as="geometry" />
+        </mxCell>
+        <mxCell id="app2" value="App Service&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;joined to&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;the network&lt;/span&gt;" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/compute/App_Services.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="r2">
+          <mxGeometry x="96" y="196" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="sql_pe2" value="Two SQL endpoints" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/other/Private_Endpoints.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="pe2">
+          <mxGeometry x="116" y="37.17" width="48" height="45.66" as="geometry" />
+        </mxCell>
+        <mxCell id="sql2" value="Azure SQL Database" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/databases/SQL_Database.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="r2">
+          <mxGeometry x="972" y="136" width="36" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="e_sql2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.272727;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="int2" target="sql_pe2">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_sqls2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="sql_pe2" target="sql2">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="cosmos_pe2" value="Cosmos DB endpoint" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/other/Private_Endpoints.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="pe2">
+          <mxGeometry x="116" y="137.17" width="48" height="45.66" as="geometry" />
+        </mxCell>
+        <mxCell id="cosmos2" value="Azure Cosmos DB" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/databases/Azure_Cosmos_DB.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="r2">
+          <mxGeometry x="966" y="236" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cosmos2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.727273;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="int2" target="cosmos_pe2">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_cosmoss2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cosmos_pe2" target="cosmos2">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="int_note2" value="Outbound traffic&lt;br&gt;from App Service" style="text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontColor=#605E5C;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="int2">
+          <mxGeometry x="10" y="90" width="150" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e_app2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.545455;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="app2" target="int2">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_users" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="fd">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_r1" value="Fastest&lt;br&gt;region" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="fd" target="app1">
+          <mxGeometry x="-0.15" relative="1" as="geometry"><Array as="points"><mxPoint x="260" y="300" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_r2" value="Fastest&lt;br&gt;region" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.736111;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="fd" target="app2">
+          <mxGeometry x="0" relative="1" as="geometry"><Array as="points"><mxPoint x="355" y="480.0" /><mxPoint x="355" y="720" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_csync" value="Writes in both&lt;br&gt;regions, synced" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;startArrow=block;startFill=1;" edge="1" parent="1" source="cosmos1" target="cosmos2">
+          <mxGeometry x="-0.08" relative="1" as="geometry"><Array as="points"><mxPoint x="1500" y="240" /><mxPoint x="1500" y="760" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_ssync" value="Failover group,&lt;br&gt;one way" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="sql1" target="sql2">
+          <mxGeometry x="-0.22" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="step_1" value="1" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="166" y="416" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="step_2" value="2" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="r1">
+          <mxGeometry x="1046" y="146" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="step_3" value="3" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="r1">
+          <mxGeometry x="936" y="306" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="step_4" value="4" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="pe1">
+          <mxGeometry x="46" y="46" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="step_5" value="5" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="246" y="526" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="Legend" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="880" width="290" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="k_data" value="" style="line;strokeColor=#0078D4;strokeWidth=2;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="10" y="40" width="40" height="10" as="geometry" />
+        </mxCell>
+        <mxCell id="k_data_text" value="Requests and data" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="60" y="30" width="200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="k_step" value="4" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="16" y="60" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="k_step_text" value="Step in How it works" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="60" y="60" width="200" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

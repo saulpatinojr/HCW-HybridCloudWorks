@@ -1,0 +1,79 @@
+{
+  "width": 1590,
+  "height": 780,
+  "alt": "Google Cloud diagram of a data lake: sources land files in Cloud Storage, data is loaded and transformed into BigQuery, and analysts read authorized views through Looker. Knowledge Catalog, formerly Dataplex, records schemas and quality, policy tags hide sensitive columns, and Cloud KMS holds the keys.",
+  "caption": "Files stay cheap in storage, and the rules about who sees what follow the data into every report.",
+  "steps": [
+    {
+      "at": [370, 330],
+      "partIds": ["src", "gcs"],
+      "parts": [
+        [30, 320, 180, 100],
+        [338, 336, 185, 132]
+      ],
+      "lines": [
+        [191, 361, 224, 18],
+        [259, 351, 57, 39],
+        [352, 312, 36, 36]
+      ]
+    },
+    {
+      "at": [560, 180],
+      "partIds": ["cat", "gcs", "bq"],
+      "parts": [
+        [586, 176, 234, 67],
+        [338, 336, 185, 132],
+        [742, 336, 136, 132]
+      ],
+      "lines": [
+        [421, 201, 184, 18],
+        [421, 201, 18, 154],
+        [611, 225, 18, 74],
+        [611, 281, 198, 18],
+        [791, 281, 18, 74],
+        [542, 162, 36, 36]
+      ]
+    },
+    {
+      "at": [740, 330],
+      "partIds": ["bq", "gcs", "tags", "kms"],
+      "parts": [
+        [742, 336, 136, 132],
+        [338, 336, 185, 132],
+        [978, 176, 228, 68],
+        [534, 486, 173, 113]
+      ],
+      "lines": [
+        [445, 361, 350, 18],
+        [537, 351, 166, 39],
+        [1001, 225, 18, 74],
+        [811, 281, 208, 18],
+        [811, 281, 18, 74],
+        [321, 511, 286, 18],
+        [321, 376, 18, 153],
+        [321, 376, 94, 18],
+        [342, 501, 81, 39],
+        [633, 511, 86, 18],
+        [701, 376, 18, 153],
+        [701, 376, 94, 18],
+        [669, 415, 81, 39],
+        [722, 312, 36, 36]
+      ]
+    },
+    {
+      "at": [1140, 330],
+      "partIds": ["looker", "people", "bq"],
+      "parts": [
+        [1126, 336, 148, 113],
+        [1400, 330, 150, 80],
+        [742, 336, 136, 132]
+      ],
+      "lines": [
+        [825, 361, 366, 18],
+        [935, 351, 146, 39],
+        [1209, 361, 210, 18],
+        [1122, 312, 36, 36]
+      ]
+    }
+  ]
+}

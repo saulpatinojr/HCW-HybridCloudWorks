@@ -1,0 +1,69 @@
+{
+  "width": 1590,
+  "height": 800,
+  "alt": "Diagram of shared cost allocation: bills for clusters, the network hub and logging are split by measured use, or by a fixed share for idle and support costs. The result is joined with business numbers to give a cost per order, then goes to the finance ledger each month and to a report for each team.",
+  "caption": "Every shared cost ends up with an owner, by a rule that each team can read.",
+  "steps": [
+    {
+      "at": [80, 140],
+      "partIds": ["pool", "bill"],
+      "parts": [
+        [30, 70, 290, 610],
+        [444, 306, 152, 113]
+      ],
+      "lines": [
+        [301, 331, 204, 18],
+        [376, 321, 54, 39],
+        [62, 122, 36, 36]
+      ]
+    },
+    {
+      "at": [720, 300],
+      "partIds": ["bill", "split", "use"],
+      "parts": [
+        [444, 306, 152, 113],
+        [678, 306, 204, 132],
+        [746, 146, 287, 68]
+      ],
+      "lines": [
+        [535, 331, 230, 18],
+        [771, 195, 18, 130],
+        [702, 282, 36, 36]
+      ]
+    },
+    {
+      "at": [1030, 380],
+      "partIds": ["unit", "kpi", "split"],
+      "parts": [
+        [1002, 243, 156, 131],
+        [980, 530, 200, 90],
+        [678, 306, 204, 132]
+      ],
+      "lines": [
+        [795, 331, 270, 18],
+        [885, 321, 89, 39],
+        [1071, 355, 18, 194],
+        [1012, 362, 36, 36]
+      ]
+    },
+    {
+      "at": [1360, 210],
+      "partIds": ["unit", "erp", "bi"],
+      "parts": [
+        [1002, 243, 156, 131],
+        [1350, 230, 220, 100],
+        [1362, 436, 197, 112]
+      ],
+      "lines": [
+        [1095, 321, 224, 18],
+        [1301, 271, 18, 68],
+        [1301, 271, 68, 18],
+        [1178, 311, 97, 39],
+        [1095, 341, 224, 18],
+        [1301, 341, 18, 138],
+        [1301, 461, 144, 18],
+        [1342, 192, 36, 36]
+      ]
+    }
+  ]
+}

@@ -12,6 +12,7 @@
  */
 
 import { safeAlertLink } from './calendarAlertsLink';
+import { downloadText } from './downloadText';
 
 export const ICS_FILENAME = 'hcw-calendar-alerts.ics';
 const EVENT_MINUTES = 30;
@@ -138,15 +139,7 @@ export function buildIcs(alerts, now = new Date()) {
   return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
 }
 
-/** Save `text` as a file on the owner's disk, through a link that points at memory. */
+/** Save the calendar file on the owner's disk. */
 export function downloadIcs(text, filename = ICS_FILENAME) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  // After the click has been handled; revoking at once can cancel the save.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadText(text, filename, 'text/calendar');
 }

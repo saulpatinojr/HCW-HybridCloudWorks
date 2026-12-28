@@ -1,0 +1,68 @@
+{
+  "width": 1590,
+  "height": 780,
+  "alt": "Diagram of commitment planning across AWS, Azure and Google Cloud: BigQuery holds 30, 60 and 90 days of steady use, a simulation job compares one-year and three-year terms, and finance and platform approve or decline the proposal. A person makes the purchase, and a daily monitor flags terms 60 days before they end.",
+  "caption": "The job does the math and the reminders, and a person always makes the purchase.",
+  "steps": [
+    {
+      "at": [480, 190],
+      "partIds": ["clouds", "base"],
+      "parts": [
+        [30, 70, 300, 590],
+        [463, 196, 154, 132]
+      ],
+      "lines": [
+        [311, 221, 214, 18],
+        [340, 211, 137, 39],
+        [462, 172, 36, 36]
+      ]
+    },
+    {
+      "at": [740, 270],
+      "partIds": ["base", "sim"],
+      "parts": [
+        [463, 196, 154, 132],
+        [718, 133, 164, 131]
+      ],
+      "lines": [
+        [555, 221, 230, 18],
+        [722, 252, 36, 36]
+      ]
+    },
+    {
+      "at": [1250, 160],
+      "partIds": ["mail", "fin", "buy"],
+      "parts": [
+        [959, 196, 143, 132],
+        [1210, 180, 220, 100],
+        [1210, 470, 220, 100]
+      ],
+      "lines": [
+        [815, 221, 207, 18],
+        [866, 211, 105, 39],
+        [1038, 221, 191, 18],
+        [1311, 261, 18, 228],
+        [1275, 356, 89, 39],
+        [1232, 142, 36, 36]
+      ]
+    },
+    {
+      "at": [740, 480],
+      "partIds": ["mon", "sched", "sim"],
+      "parts": [
+        [696, 486, 208, 113],
+        [463, 486, 153, 113],
+        [718, 133, 164, 131]
+      ],
+      "lines": [
+        [815, 511, 414, 18],
+        [974, 501, 95, 39],
+        [555, 511, 230, 18],
+        [637, 501, 65, 39],
+        [791, 245, 18, 260],
+        [733, 356, 135, 39],
+        [722, 462, 36, 36]
+      ]
+    }
+  ]
+}

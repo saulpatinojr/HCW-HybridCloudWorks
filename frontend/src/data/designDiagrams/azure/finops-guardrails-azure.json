@@ -1,0 +1,91 @@
+{
+  "width": 1590,
+  "height": 860,
+  "alt": "Azure diagram of cost guardrails: engineers deploy, Azure Policy requires environment, owner and cost center tags on each resource group, and Cost Management turns the usage into daily FOCUS exports, budgets and anomaly alerts for engineering leads and finance. Azure Advisor flags underused and unattached resources.",
+  "caption": "Tags go on at deployment, so every export, budget and alert can name an owner.",
+  "steps": [
+    {
+      "at": [350, 300],
+      "partIds": ["eng", "policy", "tag_a", "tag_b"],
+      "parts": [
+        [58, 316, 104, 132],
+        [278, 316, 144, 113],
+        [518, 288, 283, 44],
+        [518, 518, 283, 44]
+      ],
+      "lines": [
+        [123, 341, 214, 18],
+        [154, 331, 69, 39],
+        [364, 331, 106, 18],
+        [451, 231, 18, 118],
+        [451, 231, 68, 18],
+        [423, 289, 73, 39],
+        [364, 351, 106, 18],
+        [451, 351, 18, 128],
+        [451, 461, 68, 18],
+        [423, 377, 73, 39],
+        [332, 282, 36, 36]
+      ]
+    },
+    {
+      "at": [1030, 240],
+      "partIds": ["export", "store"],
+      "parts": [
+        [1028, 211, 125, 102],
+        [1390, 211, 161, 103]
+      ],
+      "lines": [
+        [791, 231, 148, 18],
+        [832, 221, 65, 39],
+        [791, 461, 148, 18],
+        [832, 451, 65, 39],
+        [1105, 231, 350, 18],
+        [1301, 221, 58, 39],
+        [1012, 222, 36, 36]
+      ]
+    },
+    {
+      "at": [1030, 410],
+      "partIds": ["budget", "leads"],
+      "parts": [
+        [1010, 376, 160, 113],
+        [1387, 470, 166, 107]
+      ],
+      "lines": [
+        [1105, 401, 18, 18],
+        [1105, 401, 374, 18],
+        [1461, 401, 18, 88],
+        [1259, 381, 93, 58],
+        [1012, 392, 36, 36]
+      ]
+    },
+    {
+      "at": [1030, 580],
+      "partIds": ["anomaly", "leads"],
+      "parts": [
+        [971, 550, 237, 105],
+        [1387, 470, 166, 107]
+      ],
+      "lines": [
+        [1105, 571, 264, 18],
+        [1351, 491, 18, 98],
+        [1351, 491, 104, 18],
+        [1271, 551, 77, 58],
+        [1012, 562, 36, 36]
+      ]
+    },
+    {
+      "at": [580, 650],
+      "partIds": ["advisor", "rg_b"],
+      "parts": [
+        [513, 617, 254, 112],
+        [500, 360, 310, 220]
+      ],
+      "lines": [
+        [631, 561, 18, 75],
+        [611, 579, 57, 39],
+        [562, 632, 36, 36]
+      ]
+    }
+  ]
+}

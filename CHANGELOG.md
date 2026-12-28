@@ -19,6 +19,77 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Architecture designs: the four panes open what they say, starting with Secure 2-Tier Application on Azure.** On
+  [that page](https://hybridcloudworks.com/azure/architecture-designs/secure-2-tier-azure), **How it works** starts the
+  walk-through on the diagram, **Key services** opens a section for each of the nine services, **Security and best
+  practices** opens an assessment against Microsoft's own review checklist, and **Outcome** leads to the build steps and
+  to the monthly cost. Each part has its own link, such as `#cost`, so it can be shared. The assessment shows the
+  checklist line and Microsoft's page behind every mark. The cost is a table of 12 prices with the day they were read,
+  and comes to about $1,220 a month: the page used to say $680 to $1,250, with a split that did not hold. The Terraform
+  is now the whole design in one file to download, and a new check runs `terraform validate` on it. The page says it has
+  not been applied. The other designs keep their page until theirs is written, without the empty Well-Architected tab
+  they had. How it is made: [Design details](docs/content/design-details.md).
+
+- **Architecture designs: all six FinOps designs now go all the way down, so every one of the 25 does.** The
+  [multi-cloud cost](https://hybridcloudworks.com/finops/architecture-designs/multi-cloud-cost-optimization),
+  [real-time dashboard](https://hybridcloudworks.com/finops/architecture-designs/real-time-cost-dashboard),
+  [chargeback](https://hybridcloudworks.com/finops/architecture-designs/chargeback-allocation),
+  [commitments](https://hybridcloudworks.com/finops/architecture-designs/ri-savings-plan-automation),
+  [budgets](https://hybridcloudworks.com/finops/architecture-designs/budget-policy-framework) and
+  [waste](https://hybridcloudworks.com/finops/architecture-designs/waste-identification-alerts) designs each have a section per
+  service, an assessment against the 22 capabilities of the FinOps Framework, the build steps and one Terraform file to
+  download. The assessment says that this framework is about a whole team, so one design scores low on it. Four show a monthly cost with prices read on December 28, 2026; the budgets and commitments designs cost
+  about a dollar or less, and say so in words. The Terraform passes `terraform fmt` and `terraform validate` and has not
+  been applied. The programs that the reader has to write are named on each page. The multi-cloud design and its entry in
+  the site search now say FOCUS 1.2, the version all three clouds can export today.
+
+- **Architecture designs: all six Google Cloud designs now go all the way down.** The
+  [global load balancing](https://hybridcloudworks.com/gcp/architecture-designs/global-load-balancing),
+  [Cloud Run microservices](https://hybridcloudworks.com/gcp/architecture-designs/cloud-run-microservices),
+  [BigQuery data lake](https://hybridcloudworks.com/gcp/architecture-designs/bigquery-data-lake),
+  [hybrid interconnect](https://hybridcloudworks.com/gcp/architecture-designs/hybrid-interconnect),
+  [Vertex AI pipeline](https://hybridcloudworks.com/gcp/architecture-designs/vertex-ai-pipeline) and
+  [zero trust security](https://hybridcloudworks.com/gcp/architecture-designs/zero-trust-security) designs each have
+  a section per service with Google's own icon, an assessment against the principles of the Google Cloud
+  Well-Architected Framework, the build steps, one Terraform file to download, and a monthly cost with prices read on
+  December 28, 2026. The Terraform passes `terraform fmt` and `terraform validate` and has not been applied; the pages
+  say so. What a person orders or buys, such as the Interconnect lines, Looker or the Chrome licenses, is named as that.
+  Three diagrams have corrected labels.
+
+- **Architecture designs: all six AWS designs now go all the way down.** The [serverless API](https://hybridcloudworks.com/aws/architecture-designs/serverless-api),
+  [container orchestration](https://hybridcloudworks.com/aws/architecture-designs/container-orchestration),
+  [global load balancing](https://hybridcloudworks.com/aws/architecture-designs/global-load-balancing),
+  [multi-region disaster recovery](https://hybridcloudworks.com/aws/architecture-designs/multi-region-dr), the
+  [data lake](https://hybridcloudworks.com/aws/architecture-designs/data-lake) and
+  [hybrid connectivity](https://hybridcloudworks.com/aws/architecture-designs/hybrid-connectivity) each have a section
+  per service with AWS's own icon, an assessment against the questions of the AWS Well-Architected Framework as rewritten
+  in November 2026, the build steps, one Terraform file to download, and a monthly cost with prices read on December 28,
+  2026. The Terraform passes `terraform fmt` and `terraform validate` and has not been applied; the pages say so. For
+  hybrid connectivity it builds the AWS side, and you order the two Direct Connect lines yourself.
+
+- **Architecture designs: all seven Azure designs now go all the way down.** The
+  [hub-and-spoke landing zone](https://hybridcloudworks.com/azure/architecture-designs/enterprise-hub-spoke-landing-zone),
+  the [VMware migration](https://hybridcloudworks.com/azure/architecture-designs/azure-vmware-estate-migration), the
+  [FinOps guardrails](https://hybridcloudworks.com/azure/architecture-designs/finops-guardrails-azure), the
+  [global data tier](https://hybridcloudworks.com/azure/architecture-designs/global-data-tier-cosmos-sql), the
+  [identity control plane](https://hybridcloudworks.com/azure/architecture-designs/zero-trust-identity-control-plane) and
+  the [serverless mesh](https://hybridcloudworks.com/azure/architecture-designs/event-driven-serverless-mesh) each have a
+  section per service, an assessment against Microsoft's review checklist, the build steps and one Terraform file to
+  download, like Secure 2-Tier. Five of them have a monthly cost, line by line, with prices read on December 28, 2026.
+  The FinOps guardrails have none, because they cost next to nothing, and the page says so in its place. The Terraform
+  passes `terraform fmt` and `terraform validate` and has not been applied; the pages say that too. What the VMware file
+  builds is the place the servers move to, not the move.
+
+- **Architecture designs: all 25 have a drawn diagram, corrected words and prices with their source.** Every design on
+  [Azure](https://hybridcloudworks.com/azure/architecture-designs), [AWS](https://hybridcloudworks.com/aws/architecture-designs),
+  [Google Cloud](https://hybridcloudworks.com/gcp/architecture-designs) and
+  [FinOps](https://hybridcloudworks.com/finops/architecture-designs) now shows a diagram with the provider's own icons
+  and a numbered walk-through, and the lists show the diagrams too. The text was checked against the providers'
+  documentation and corrected where it was wrong or out of date, renamed products included. Prices in the cost traps
+  were read again on December 28, 2026 and link to the page they came from. Monthly estimates, recovery times and
+  scores that nothing on the page backed are gone; they come back design by design, with the list behind them. How it is
+  made: [Design diagrams](docs/content/design-diagrams.md).
+
 - **Image Prompts: style packs.** The site can now draw covers in a style of your own. Upload the style as a zip under
   **Style packs** on [Image Prompts](https://hybridcloudworks.com/admin/image-prompts), look at its sample pictures, and
   press **Make default**, or assign it to some pages only. The site then draws each cover itself, with a square version
@@ -49,6 +120,15 @@ This project has not cut a tagged release; entries are grouped under
   catalogue gains one program that keeps entries only, loses one that was not wanted (a stored copy with an application
   stays), and one application form follows its published 2027 version. The website works against the older server; how
   a program is joined, the import and the catalogue changes arrive with the next server deploy.
+
+- **Architecture designs: the first drawn diagram, with a walk-through.** The
+  [Secure 2-Tier design](https://hybridcloudworks.com/azure/architecture-designs/secure-2-tier-azure) shows a real
+  diagram with Azure's own icons in place of its strip of boxes. Its numbers are the page's "How it works" steps:
+  pressing one lights up the parts that step is about and shows its words, and on a phone the picture moves in on them.
+  The editable draw.io file can be downloaded, and a shared link shows the picture. Three details on that page are
+  corrected with it: what runs in the web subnet, the setting that makes the database subnet's rules apply to its
+  private endpoint, and how the web tier reaches Key Vault. How to add the next one:
+  [Design diagrams](docs/content/design-diagrams.md).
 
 - **Docs site: Cloud Crawler's App edition is at 0.4.1.** The pages in
   [`docs/apps/cloud-crawler/`](docs/apps/cloud-crawler/index.md) name
@@ -121,6 +201,9 @@ This project has not cut a tagged release; entries are grouped under
   gives its pictures an address on this site. It now takes those too. The draw.io file of an architecture design could
   be 12,000 characters, which is less than one diagram with icons. The limit is now 120,000, the same as for Terraform.
   Both arrive with the next server deploy.
+
+- **Pins on an uploaded architecture diagram stand on their shapes.** They were placed on the frame around the picture
+  and not on the picture, so on a picture of any other shape they sat beside what they point at.
 
 - **A cover you upload no longer stops a post from going live.**
   The publish check asked every blog post for the prompt its cover was made from. A cover that was uploaded, imported or
@@ -484,6 +567,15 @@ This project has not cut a tagged release; entries are grouped under
   counting is server code and takes effect at the next server deploy; until then only the aging-out list changes.
 
 ### Changed
+
+- **Nothing on the site credits anyone but its author.** Owner direction 2026-12-28: he is the sole author, creator and
+  owner of the site, and nothing on it is co-authored or co-engineered. Five designs said "Co-engineered and validated
+  with" a vendor or a tool, and the other twenty said "Validated against multi-cloud production baselines". Nobody had
+  checked either, so both are gone, with the data behind them. The box they stood in now says what the browser lab is:
+  tools ready to use, working on the lab's own small example and not on the design. It no longer promises 15 minutes:
+  the labs that 13 of the 25 designs open take 20 or 25. The GitHub articles page and an article with no named author said "HCW team";
+  both now say Hybrid Cloud Works. A test (`frontend/src/public-copy.test.js`) reads the site's wording and fails if a
+  shared credit comes back. Website only.
 
 - **Pipeline: a piece's "sent from" chip names the record as it is called today.** Owner decision 2026-12-26, the
   last item of the hand-off audit. A piece another Page sent keeps the record's name as it was when the piece was

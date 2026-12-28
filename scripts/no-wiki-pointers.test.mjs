@@ -201,6 +201,7 @@ describe('the retired Wiki has no live pointers', () => {
       '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico', '.avif',
       '.woff', '.woff2', '.ttf', '.otf', '.eot', '.mp3', '.mp4', '.pdf', '.zip',
       '.lock', '.map', '.css', '.html', '.snap', '.pyc', '.csv',
+      '.drawio',
     ]);
     const uncovered = [...counts.entries()]
       .filter(([ext, n]) => n >= 5 && !NOT_PROSE.has(ext) && !TEXT.test(`x${ext}`))

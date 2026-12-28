@@ -174,6 +174,7 @@ misconfiguration scan`.
 | [CI](.github/workflows/ci.yml) | Lockfile-strict installs and tests for every Node.js package, lint and build, ansible-lint and role tests for the lab host, workflow and Dockerfile linting, Playwright browser tests; one `gate` job stands for all of it |
 | [CodeQL](.github/workflows/codeql.yml) | Code scanning for JavaScript and TypeScript, GitHub Actions and Python |
 | [IaC Validation](.github/workflows/iac-validate.yml) | `terraform fmt`, `terraform validate`, TFLint and a Trivy misconfiguration scan |
+| [Design Terraform](.github/workflows/design-terraform.yml) | `terraform fmt` and `terraform validate` on the Terraform that the architecture design pages offer |
 | [Repository Policy](.github/workflows/repository-policy.yml) | The layout and documentation rules, and the PowerShell script tests |
 | [Dependency review](.github/workflows/dependency-review.yml) | New dependencies with known vulnerabilities |
 | [Docs site](.github/workflows/docs-pages.yml) | The redaction gate and `mkdocs build --strict` |

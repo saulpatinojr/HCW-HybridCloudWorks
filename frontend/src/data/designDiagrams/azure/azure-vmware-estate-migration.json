@@ -1,0 +1,95 @@
+{
+  "width": 1590,
+  "height": 860,
+  "alt": "Azure diagram of a VMware or Hyper-V migration: an appliance discovers application and database servers on-premises and sends their inventory to Azure Catalyst, formerly Azure Migrate. Servers move in waves, first to an isolated test network and then to production, where backup, monitoring and Defender for Cloud are switched on.",
+  "caption": "Discover first, move in waves, and test in a closed network before any production cutover.",
+  "steps": [
+    {
+      "at": [480, 360],
+      "partIds": ["app", "db", "appliance", "migrate"],
+      "parts": [
+        [43, 182, 154, 90],
+        [270, 182, 140, 90],
+        [106, 378, 247, 110],
+        [575, 385, 191, 94]
+      ],
+      "lines": [
+        [135, 231, 190, 18],
+        [181, 221, 98, 39],
+        [111, 253, 18, 166],
+        [111, 401, 104, 18],
+        [331, 253, 18, 86],
+        [231, 321, 118, 18],
+        [231, 321, 18, 76],
+        [245, 401, 410, 18],
+        [433, 372, 100, 76],
+        [462, 342, 36, 36]
+      ]
+    },
+    {
+      "at": [750, 380],
+      "partIds": ["migrate", "waves"],
+      "parts": [
+        [575, 385, 191, 94],
+        [790, 260, 240, 300]
+      ],
+      "lines": [
+        [685, 401, 124, 18],
+        [710, 391, 73, 39],
+        [732, 362, 36, 36]
+      ]
+    },
+    {
+      "at": [1060, 210],
+      "partIds": ["wave1", "vnet_test"],
+      "parts": [
+        [810, 310, 200, 100],
+        [1100, 120, 240, 230]
+      ],
+      "lines": [
+        [991, 351, 78, 18],
+        [1051, 231, 18, 138],
+        [1051, 231, 68, 18],
+        [1015, 276, 89, 58],
+        [1042, 192, 36, 36]
+      ]
+    },
+    {
+      "at": [1060, 450],
+      "partIds": ["wave2", "vnet_prod", "dns"],
+      "parts": [
+        [810, 430, 200, 110],
+        [1100, 420, 240, 290],
+        [824, 606, 171, 113]
+      ],
+      "lines": [
+        [991, 471, 128, 18],
+        [1020, 461, 81, 39],
+        [925, 631, 194, 18],
+        [971, 621, 101, 39],
+        [1042, 432, 36, 36]
+      ]
+    },
+    {
+      "at": [1390, 200],
+      "partIds": ["vnet_prod", "vault", "monitor", "defender"],
+      "parts": [
+        [1100, 420, 240, 290],
+        [1399, 199, 142, 109],
+        [1399, 466, 143, 94],
+        [1421, 586, 99, 116]
+      ],
+      "lines": [
+        [1321, 441, 78, 18],
+        [1381, 221, 18, 238],
+        [1381, 221, 74, 18],
+        [1353, 323, 73, 39],
+        [1321, 491, 134, 18],
+        [1348, 481, 81, 39],
+        [1321, 611, 138, 18],
+        [1349, 601, 81, 39],
+        [1372, 182, 36, 36]
+      ]
+    }
+  ]
+}
