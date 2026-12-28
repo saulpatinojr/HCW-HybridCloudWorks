@@ -1,11 +1,3 @@
-import { AVM_MODULES } from '../lib/landingZone/avmVersions';
-
-// The example below calls avm-ptn-alz, and the page's browser-lab button opens
-// a lab whose image carries only the module versions the Landing Zone Builder
-// pins. So the example reads its source and version from those pins instead of
-// a typed-in number, which fell behind the weekly bump (#1604).
-const ALZ_MODULE = AVM_MODULES['avm-ptn-alz'];
-
 // Small builders for the rows that repeat in every architecture below. Each one
 // returns the same plain object the pages read, with the keys in the same
 // order, so the lists stay short enough to scan.
@@ -255,7 +247,8 @@ export const azureArchitectures = {
     description:
       'Reference architecture for centralized connectivity, policy-driven segmentation, and shared security services across enterprise subscriptions.',
     promise:
-      'Centralized hub-and-spoke network topology with Azure Firewall inspection, Private DNS resolution, and policy guardrails across workload subscriptions.',
+      'One hub network with Azure Firewall, a gateway and private DNS, a spoke network for each workload, and the same policies on every subscription.',
+    estimatedCost: 'About $1,680 a month',
     landingZonePreset: 'enterprise-default',
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
@@ -277,51 +270,85 @@ export const azureArchitectures = {
       ),
     ],
     howItWorks: [
-      'On-premises and branch traffic terminates in the Connectivity Hub via ExpressRoute or VPN Gateway.',
-      'Azure Firewall in the hub inspects east-west traffic between workload spokes and north-south egress.',
-      'Spoke virtual networks peer to the hub with useRemoteGateways and user-defined routes forcing 0.0.0.0/0 to the hub firewall.',
+      'Traffic from your own network and its branches arrives at an ExpressRoute or VPN gateway in the hub, and a route table hands it to the firewall.',
+      'Azure Firewall in the hub inspects the traffic between spokes and the traffic to the internet, and refuses what no rule allows.',
+      'Each spoke is peered to the hub and uses its gateway. A user-defined route sends 0.0.0.0/0 to the firewall, and routes from the gateway are switched off so that nothing goes around it.',
       'Private DNS zones are linked to the hub, and the spokes use the inbound endpoint of the hub’s DNS Private Resolver as their DNS server.',
-      'Azure Policy assignments at the management group scope enforce allowed regions, NSGs on workload subnets, and diagnostic settings.',
+      'Azure Policy at the management group refuses regions you do not use, and reports subnets without an NSG and services without diagnostic settings.',
     ],
     keyServices: [
       service(
         'Azure Virtual Network & Peering',
         'hub',
-        'Connects isolated workload spokes to a shared transit hub without transitive spoke-to-spoke routing.'
+        'A hub and two spokes. No spoke is joined to another one.',
+        azureIcon('virtual-network')
+      ),
+      service(
+        'VPN or ExpressRoute gateway',
+        'vpn_lock',
+        'The door between your own network and Azure, shared by all spokes.',
+        azureIcon('virtual-network-gateways')
       ),
       service(
         'Azure Firewall Premium',
         'security',
-        'Provides centralized TLS inspection, IDPS, and FQDN filtering for spoke traffic.'
+        'Filters by site name, blocks known attacks, and refuses the rest.',
+        azureIcon('firewalls')
       ),
       service(
-        'Azure Policy',
+        'Route tables & NSGs',
+        'alt_route',
+        'Make the firewall the only way out, and check again at each subnet.',
+        azureIcon('route-tables')
+      ),
+      service(
+        'Azure DNS Private Resolver',
+        'dns',
+        'Answers private names for the spokes and for your own network.',
+        azureIcon('dns-private-resolver')
+      ),
+      service(
+        'Azure Private DNS zones',
+        'travel_explore',
+        'Hold the private addresses of services behind a private endpoint.',
+        azureIcon('dns-zones')
+      ),
+      service(
+        'Management group & Azure Policy',
         'policy',
-        'Applies management-group guardrails for tagging, Private Link DNS, and network compliance.'
+        'One set of rules that every subscription in the group inherits.',
+        azureIcon('policy')
+      ),
+      service(
+        'Azure Monitor & Log Analytics',
+        'monitoring',
+        'Keeps what the firewall and the gateway report.',
+        azureIcon('log-analytics')
       ),
     ],
     practices: [
-      'Place connectivity resources in a dedicated Connectivity subscription separate from workload spokes.',
-      'Force all spoke egress through the hub firewall via user-defined routes (UDRs).',
-      'Automate spoke provisioning using Azure Verified Modules (AVM) in Terraform.',
+      'Place connectivity resources in a subscription of their own, separate from the workloads.',
+      'Send everything that leaves a spoke through the hub firewall with a user-defined route, and switch off gateway routes in the spoke.',
+      'Give the gateway subnet a route for each spoke too, or traffic from your own network goes around the firewall.',
+      'Let the firewall refuse by default, and allow internet sites by name.',
+      'Begin with a few policies, and look at what they report before you let more of them refuse.',
+      'For more than a few spokes, use Azure Verified Modules in Terraform in place of copying the block.',
     ],
     outcome: [
-      'Establishes a repeatable enterprise network foundation where every new workload spoke inherits centralized egress filtering, hybrid DNS, and Azure Policy guardrails.',
+      'A network where every new spoke gets the same firewall, the same private names and the same policies from its first day.',
+      'One Terraform file that builds the hub and two empty spokes, for about $1,680 a month at list price in East US 2.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>The <strong>Enterprise Hub-and-Spoke Landing Zone</strong> separates shared transit, firewall inspection, and hybrid connectivity in a central hub VNet from workload spokes deployed across dedicated subscriptions.</p>
+      <p>The <strong>Enterprise Hub-and-Spoke Landing Zone</strong> keeps the gateway, the firewall and private DNS in one hub network, and puts each workload in a spoke network in a subscription of its own.</p>
+      <h3>Around it</h3>
+      <ul>
+        <li><strong>Management group:</strong> Sits above the subscriptions, so a policy is assigned once and counts for all of them.</li>
+        <li><strong>Workloads:</strong> Not part of this design. Each spoke is an empty subnet, ready for one.</li>
+        <li><strong>Log Analytics Workspace:</strong> Collects what the firewall allowed and refused, and the events of the gateway.</li>
+      </ul>
     `,
-    terraformCode: `# Management groups and policies only. The hub network, the firewall and
-# DNS are separate modules.
-module "alz" {
-  source              = "${ALZ_MODULE.source}"
-  version             = "${ALZ_MODULE.version}"
-  architecture_name   = "alz"
-  location            = "eastus2"
-  parent_resource_id  = data.azurerm_client_config.current.tenant_id
-}`,
-    tags: ['Landing Zone', 'Hub-and-Spoke', 'Azure Firewall', 'AVM'],
+    tags: ['Landing Zone', 'Hub-and-Spoke', 'Azure Firewall', 'Azure Policy'],
   },
   'azure-vmware-estate-migration': {
     title: 'Azure VMware Estate Migration',
@@ -330,37 +357,79 @@ module "alz" {
     description:
       'Phased migration of VMware and Hyper-V machines to Azure virtual machines, with dependency mapping, test runs and backup.',
     promise:
-      'Low-risk wave-by-wave migration from on-premises vSphere or Hyper-V into Azure using dependency discovery, sizing waves, and automated replication.',
+      'Move servers from vSphere or Hyper-V to Azure in waves: find what belongs together, size it from real use, copy it while it runs, and test it before the cutover.',
+    estimatedCost: 'About $2,150 a month',
     howItWorks: [
-      'Export VM inventory, CPU/RAM utilization, disk IOPS, and TCP flow dependencies from the source estate.',
-      'Group interdependent machines into migration waves and classify readiness and right-sized Azure SKUs.',
+      'An appliance next to your servers collects the inventory, the use of processor, memory and disks, and the TCP connections between machines.',
+      'Group the machines that depend on each other into migration waves, check that Azure can run them, and choose sizes from their measured use.',
       'Replicate wave 1 non-production workloads with Azure Catalyst, through its appliance for VMware or its provider for Hyper-V, and test them in an isolated VNet.',
-      'Execute planned cutover windows with automated DNS and NSG updates.',
-      'Turn on Azure Backup, Azure Monitor, and Microsoft Defender for Cloud after the cutover.',
+      'At each planned cutover the old machines are shut down and the new ones start. Update the DNS records and the NSG rules in the same window.',
+      'Turn on Azure Backup and Azure Monitor for each machine after the cutover. Microsoft Defender for Cloud already covers the subscription.',
     ],
     keyServices: [
       service(
         'Azure Catalyst (formerly Azure Migrate)',
         'cloud_sync',
-        'Discovers on-premises inventory, dependencies, and replicates disks for staged cutovers.'
+        'Finds the servers, maps their connections, and copies them to Azure.',
+        azureIcon('azure-migrate')
       ),
       service(
-        'Azure Recovery Services',
+        'Azure Virtual Network & NSGs',
+        'hub',
+        'A closed network for tests, and the network the servers end up in.',
+        azureIcon('virtual-network')
+      ),
+      service(
+        'Azure Virtual Machines',
+        'dns',
+        'Where the servers run after the move, sized from their measured use.',
+        azureIcon('virtual-machine')
+      ),
+      service(
+        'Azure Private DNS',
+        'travel_explore',
+        'Points each name at the new address when a server moves.',
+        azureIcon('dns-zones')
+      ),
+      service(
+        'Azure Recovery Services vault',
         'backup',
-        'Protects migrated VMs with immutable recovery points and cross-region restore.'
+        'Nightly backups, protected from early deletion, with a copy in a second region.',
+        azureIcon('recovery-services-vaults')
+      ),
+      service(
+        'Azure Monitor & Log Analytics',
+        'monitoring',
+        'Errors, sign-ins and use of every moved server in one place.',
+        azureIcon('log-analytics')
+      ),
+      service(
+        'Microsoft Defender for Cloud',
+        'shield',
+        'Watches the moved servers for attacks and weak settings.',
+        azureIcon('azure-defender')
       ),
     ],
     practices: [
-      'Right-size overprovisioned on-premises VMs using 95th-percentile CPU and memory metrics before cutover.',
-      'Keep coupled database and application tiers in the same migration wave to avoid cross-premises latency.',
-      'Apply Azure Hybrid Benefit for Windows Server and SQL Server licences.',
+      'Size each server from its measured use at the 95th percentile, not from what it was given on-premises.',
+      'Keep an application and its database in the same wave, so that they are never far apart.',
+      'Test every server in a closed network first, and delete the copies afterwards.',
+      'Keep the old servers, switched off, until the new ones have proven themselves.',
+      'Use the Windows Server and SQL Server licenses you already own, with Azure Hybrid Benefit.',
     ],
     outcome: [
-      'Reduces cutover risk and cloud waste by turning the discovered inventory into dependency-checked migration waves and right-sized Azure targets.',
+      'Servers that run in Azure at the size they need, moved in tested groups, with backup, monitoring and protection switched on.',
+      'One Terraform file that builds the place they move to. It does not do the move: you start that in Azure Catalyst. With 20 small servers moved, it costs about $2,150 a month at list price in East US 2.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This pattern combines discovery data with wave planning and replication so on-premises estates move to Azure with predictable downtime and right-sized SKUs.</p>
+      <p>This pattern measures the servers you have, groups them into waves, and copies each wave to Azure while the originals keep running. The downtime is the cutover itself.</p>
+      <h3>Around it</h3>
+      <ul>
+        <li><strong>The Terraform:</strong> Builds the landing target only: the two networks, DNS, backup, monitoring and Defender. Azure Catalyst does the copying, and the moved servers stay outside the file.</li>
+        <li><strong>The link to your own network:</strong> Not part of this design. Use the VPN, ExpressRoute or hub you have.</li>
+        <li><strong>NAT Gateway:</strong> Gives the moved servers a way out for updates and agents. Nothing can come in through it.</li>
+      </ul>
     `,
     interactiveLabId: 'landing-zone-builder-output',
     whenNotToUse: [
@@ -390,31 +459,59 @@ module "alz" {
     promise:
       'Continuous cost governance across Azure subscriptions using mandatory cost-center tags, scheduled FOCUS exports, and anomaly alerts.',
     howItWorks: [
-      'Azure Policy requires environment, owner, and cost-center tags on every resource group at creation time and inherits them onto child resources.',
-      'Cost Management exports daily actual and amortized costs in one FOCUS file to an Azure Storage account.',
-      'Subscription and resource-group budgets evaluate actual and forecasted spend against monthly thresholds.',
-      'Automated anomaly detection alerts engineering leads when daily spend deviates from baseline.',
+      'Azure Policy requires environment, owner, and cost-center tags on every resource group at creation time, and copies them to resources that lack them.',
+      'A daily Cost Management export writes actual and amortized costs, together in the FOCUS format, to an Azure Storage account.',
+      'Subscription and resource-group budgets compare actual and forecasted spend with a monthly amount, and email the leads and finance.',
+      'Anomaly detection compares each day with the last 60, and emails the same people a day or two later when it does not fit.',
       'Advisor recommendations flag underused virtual machines and unattached disks for review.',
     ],
     keyServices: [
       service(
-        'Microsoft Cost Management',
-        'monitoring',
-        'Tracks actual and forecasted spend, reservation utilization, and daily anomaly alerts.'
-      ),
-      service(
         'Azure Policy',
         'policy',
-        'Blocks untagged deployments and restricts expensive VM SKU families in non-production subscriptions.'
+        'Refuses resource groups without the three tags, and copies the tags to what is inside them.',
+        azureIcon('policy')
+      ),
+      service(
+        'Cost Management exports',
+        'download',
+        'Writes the month’s costs to a file every day, in the FOCUS format.',
+        azureIcon('cost-export')
+      ),
+      service(
+        'Azure Storage',
+        'database',
+        'Holds the cost files for your reports, closed to every network you did not name.',
+        azureIcon('storage-accounts')
+      ),
+      service(
+        'Cost Management budgets',
+        'savings',
+        'Email people at 50%, 80% and 100% spent, and when the forecast reaches 100%.',
+        azureIcon('cost-budgets')
+      ),
+      service(
+        'Cost anomaly alerts',
+        'notifications',
+        'Email people about a day that does not look like the last 60.',
+        azureIcon('cost-alerts')
+      ),
+      service(
+        'Azure Advisor',
+        'lightbulb',
+        'Lists underused machines and disks that nothing uses.',
+        azureIcon('advisor')
       ),
     ],
     practices: [
       'Export amortized cost data daily rather than relying on manual portal CSV downloads.',
       'Configure budget alerts at 50%, 80%, and 100% of actual spend plus 100% forecasted spend.',
-      'Deny unapproved high-core or GPU VM SKUs in sandbox subscriptions via Azure Policy.',
+      'In a sandbox subscription, list the virtual machine sizes people may use, and let Azure Policy refuse the rest.',
+      'Look at what the tag rules would refuse before you let them refuse it, in any subscription that is already in use.',
     ],
     outcome: [
       'Gives engineering and finance teams consistent tag attribution and anomaly alerts before the invoice arrives.',
+      'One Terraform file that builds all of it but the FOCUS export, which you make in the portal. The guardrails themselves cost next to nothing.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
@@ -424,6 +521,7 @@ module "alz" {
     whenNotToUse: [
       'A sandbox or a hackathon. Rules that refuse untagged resources slow people down, and the spend is small.',
       'A company where nobody owns the exceptions. A policy with no one to ask only teaches people to work around it.',
+      'A pay-as-you-go subscription bought online under the Microsoft Online Services Program. It cannot export costs in the FOCUS format.',
     ],
     finopsCostTraps: [
       costTrap(
@@ -447,37 +545,77 @@ module "alz" {
     description:
       'Multi-region data architecture combining Cosmos DB and Azure SQL with geo-replication and tunable consistency.',
     promise:
-      'Low-latency global reads and resilient transactional writes using multi-region Cosmos DB alongside Active Geo-Replicated Azure SQL.',
+      'Fast reads and writes near the user with Cosmos DB in two regions, and Azure SQL with a copy in the second region that is ready to take over.',
+    estimatedCost: 'About $1,370 a month',
     howItWorks: [
-      'Global users connect to the nearest regional application stamp via Azure Front Door.',
+      'Users connect to Azure Front Door, which sends each of them to the region that answers fastest.',
       'High-throughput operational documents and session state are read and written locally through an Azure Cosmos DB account with multi-region writes enabled.',
       'Relational financial transactions commit to the primary Azure SQL Database and replicate asynchronously to a paired secondary region through a failover group.',
-      'Private Endpoints in each regional VNet isolate both Cosmos DB and Azure SQL from the public internet.',
+      'Private Endpoints in the virtual network of each region give Cosmos DB and both SQL servers a private address, so the app in region 2 can also write to the primary in region 1. Neither service has a public one.',
       'In a regional outage, Front Door shifts traffic and operators start the SQL failover, which typically completes in under 60 seconds.',
     ],
     keyServices: [
       service(
-        'Azure Cosmos DB',
-        'database',
-        'Provides single-digit millisecond global reads and tunable consistency across regions.'
+        'Azure Front Door',
+        'public',
+        'One address for the world. Sends each user to the fastest healthy region.',
+        azureIcon('front-doors')
       ),
       service(
-        'Azure SQL failover groups',
+        'Azure App Service',
+        'web',
+        'Runs the same application in both regions, open to Front Door only.',
+        azureIcon('app-services')
+      ),
+      service(
+        'Azure Virtual Network & NSGs',
+        'hub',
+        'A network in each region, with a subnet for the app and one for the databases.',
+        azureIcon('virtual-network')
+      ),
+      service(
+        'Azure Private Endpoint',
+        'lock',
+        'Gives every data service a private address inside each network.',
+        azureIcon('private-endpoint')
+      ),
+      service(
+        'Azure Cosmos DB',
+        'database',
+        'Documents and session state, read and written in both regions.',
+        azureIcon('azure-cosmos-db')
+      ),
+      service(
+        'Azure SQL Database',
+        'table_chart',
+        'Relational data, with one primary and a copy you can read in region 2.',
+        azureIcon('sql-database')
+      ),
+      service(
+        'Azure SQL failover group',
         'sync_alt',
-        'Manages geo-replication and stable read-write / read-only listener endpoints across regions.'
+        'Two names that stay the same when the primary moves to the other region.',
+        azureIcon('sql-database')
       ),
     ],
     practices: [
-      'Use Session consistency with multi-region writes, and keep each user’s reads and writes in one region.',
+      'Use Session consistency with multi-region writes, let each app use Cosmos DB in its own region, and carry the session token with the user.',
       'Test regional failover drills regularly through the failover group’s listener endpoints.',
-      'Bind both data services to regional Private Endpoints with Private DNS integration.',
+      'Give each region its own private DNS zones, and an endpoint to both SQL servers.',
     ],
     outcome: [
-      'Targets about one minute to recover SQL once the failover starts, with possible loss of the last unreplicated writes, and no public data endpoint.',
+      'Two regions that both serve users, and no public address on either database. Once a person starts it, the SQL failover typically takes less than a minute and can lose the last writes.',
+      'One Terraform file that builds all of it. It costs about $1,370 a month at list price for a small example in East US 2 and Central US.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>Pairs globally distributed NoSQL storage with geo-replicated relational SQL behind regional Private Endpoints.</p>
+      <p>Pairs <strong>Azure Cosmos DB</strong>, which takes writes in both regions, with <strong>Azure SQL Database</strong>, which has one primary and a copy in the second region. The apps reach both over private endpoints in their own network.</p>
+      <h3>When a region is lost</h3>
+      <ul>
+        <li><strong>Front Door</strong> stops sending users to it, by itself.</li>
+        <li><strong>Cosmos DB</strong> carries on in the other region, with no failover to start.</li>
+        <li><strong>Azure SQL</strong> waits for a person to start the failover, because the last writes can be lost.</li>
+      </ul>
     `,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
@@ -493,8 +631,8 @@ module "alz" {
       ),
       costTrap(
         'The second SQL database',
-        'The traffic of geo-replication is free, but the secondary is billed like the primary, all day.',
-        'Use the secondary for reports and other reads, so it earns its price.',
+        'The traffic of geo-replication is free, but the secondary is billed for its own compute, license and storage, all day.',
+        'Use the secondary for reports and other reads, so it earns its price. If nobody reads it, make it a standby replica, which has no license cost.',
         'https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/'
       ),
     ],
@@ -508,6 +646,7 @@ module "alz" {
       'Identity-first architecture using Entra ID, Conditional Access, PIM, and Defender for Cloud to enforce least privilege at scale.',
     promise:
       'Identity-as-the-perimeter control plane enforcing phishing-resistant MFA, just-in-time Privileged Identity Management, and workload identities.',
+    estimatedCost: 'About $540 a month',
     howItWorks: [
       'Every human sign-in, except two monitored emergency accounts, is evaluated by Microsoft Entra Conditional Access for device compliance, sign-in risk, and phishing-resistant MFA.',
       'Outside the two emergency accounts nobody holds a standing privileged role; operators activate time-bound roles through Privileged Identity Management (PIM) with approval and audit logging.',
@@ -519,26 +658,67 @@ module "alz" {
       service(
         'Microsoft Entra Conditional Access',
         'verified_user',
-        'Evaluates user, device health, location, and real-time risk on every authentication request.'
+        'Checks the sign-in method, the device and the risk each time somebody signs in.',
+        azureIcon('conditional-access')
+      ),
+      service(
+        'Emergency access accounts',
+        'emergency',
+        'Two accounts no policy can lock out. Every use raises an alert.',
+        azureIcon('alerts')
       ),
       service(
         'Privileged Identity Management (PIM)',
         'admin_panel_settings',
-        'Enforces just-in-time, approval-gated elevation for Azure RBAC and Entra directory roles.'
+        'Hands out Azure and Microsoft Entra roles on request, after an approval, for a few hours.',
+        azureIcon('entra-privileged-identity-management')
+      ),
+      service(
+        'Workload identity federation',
+        'link',
+        'Signs the pipeline in with a token from its own provider, so it stores no secret.',
+        azureIcon('app-registrations')
+      ),
+      service(
+        'Azure App Service',
+        'web',
+        'The example workload. It reads its secret with a managed identity.',
+        azureIcon('app-services')
+      ),
+      service(
+        'Azure Key Vault',
+        'key',
+        'Keeps the secrets that an identity cannot replace, for that workload only.',
+        azureIcon('key-vault')
       ),
       service(
         'Microsoft Defender for Cloud',
         'security',
-        'Monitors cloud security posture and detects suspicious identity and resource operations.'
+        'Checks how the subscription is set up, and alerts on suspicious management of it.',
+        azureIcon('azure-defender')
+      ),
+      service(
+        'Azure Monitor & Log Analytics',
+        'monitoring',
+        'Keeps the sign-in, audit and role logs for 90 days.',
+        azureIcon('log-analytics')
+      ),
+      service(
+        'Microsoft Sentinel',
+        'radar',
+        'Shows Defender’s alerts next to the sign-ins behind them.',
+        azureIcon('azure-sentinel')
       ),
     ],
     practices: [
       'Replace all long-lived service principal client secrets with OIDC Workload Identity Federation.',
-      'Require FIDO2 / passkey phishing-resistant MFA for all privileged role activations in PIM.',
+      'Require phishing-resistant MFA at every sign-in, so a role is only ever asked for from a strong session. To ask again at each request, add a Conditional Access authentication context in PIM.',
+      'Start every Conditional Access policy in report-only mode, and switch it on once the sign-in logs show who it would stop.',
       'Maintain two emergency break-glass accounts excluded from Conditional Access and monitored with high-severity alerts.',
     ],
     outcome: [
       'Leaves two monitored emergency accounts as the only standing admins, no stored secrets in pipelines, and a record of every elevation.',
+      'One Terraform file for the policies, roles, pipeline sign-in and logs, for about $540 a month with 50 people. $500 of that is their licenses.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
@@ -548,17 +728,18 @@ module "alz" {
     whenNotToUse: [
       'A company with no Microsoft Entra ID P2 licenses, or with nobody to approve an elevation. The approvals would only wait.',
       'Old systems that can sign in only with a stored password. Isolate those, and move them first.',
+      'A company whose devices are neither managed by Microsoft Intune nor joined to its own Active Directory. The device policy would refuse everyone.',
     ],
     finopsCostTraps: [
       costTrap(
         'Sign-in logs in Microsoft Sentinel',
-        'The sign-ins of apps and managed identities are many times more than those of people, and each GB is billed.',
-        'Keep the logs your alert rules read in the Analytics plan, and the rest in a cheaper one.'
+        'Background sign-ins, by apps for people and by apps for themselves, can take 5 to 10 times the space of the sign-ins people make, and each GB is billed.',
+        'Keep the logs your alert rules read in the analytics tier, and the rest in the cheaper data lake tier.'
       ),
       costTrap(
         'Licenses for everyone',
-        'Entra ID P2 is needed for the people who use its features, and not for the whole directory.',
-        'License those who hold or approve privileged roles, and review the list every quarter.'
+        'This design checks the risk of every sign-in, which is a Microsoft Entra ID P2 feature. So everybody who signs in needs that license, and it is most of the cost.',
+        'Keep the risk policy and the privileged roles to fewer people, and give the others P1. Look first whether your Microsoft 365 plan includes either.'
       ),
     ],
     tags: ['Zero Trust', 'Entra ID', 'PIM', 'Security'],
@@ -570,7 +751,8 @@ module "alz" {
     description:
       'Serverless integration pattern based on Event Grid, Functions, and Service Bus for near real-time distributed workflows.',
     promise:
-      'Decoupled, scale-to-zero event mesh combining Azure Event Grid for reactive routing, Service Bus for durable queuing, and Azure Functions.',
+      'Apps that do not know each other: Azure Event Grid routes the news, Service Bus keeps the work, and Azure Functions run only when there is something to do.',
+    estimatedCost: 'About $40 a month',
     howItWorks: [
       'Domain producers and Azure resource events publish lightweight notifications to Azure Event Grid topics.',
       'Event Grid filters and fans out events to subscribers based on event type and subject prefix.',
@@ -582,46 +764,71 @@ module "alz" {
       service(
         'Azure Event Grid',
         'bolt',
-        'Routes reactive pub/sub events with push delivery and declarative filtering.'
+        'Hands each event to every subscriber whose filter fits.',
+        azureIcon('event-grid-topics')
       ),
       service(
         'Azure Service Bus',
         'swap_horiz',
-        'Provides enterprise message brokering with FIFO sessions, transactions, and dead-letter queues.'
+        'Holds commands until they are done, on the Standard tier.',
+        azureIcon('service-bus')
       ),
       service(
         'Azure Functions',
         'functions',
-        'Executes event-driven compute handlers that scale on queue depth.'
+        'Two apps that run your code when there is work, and sleep when there is not.',
+        azureIcon('function-apps')
+      ),
+      service(
+        'Application Insights',
+        'insights',
+        'Follows one request from the publisher to the last function.',
+        azureIcon('application-insights')
+      ),
+      service(
+        'Azure Monitor alert',
+        'notifications_active',
+        'Sends an email at the first dead letter.',
+        azureIcon('alerts')
+      ),
+      service(
+        'Azure Storage account',
+        'inventory_2',
+        'Holds the functions’ code and the events that nobody took.',
+        azureIcon('storage-accounts')
       ),
     ],
     practices: [
-      'Use Service Bus for commands requiring guaranteed at-least-once delivery and Event Grid for state-change notifications.',
-      'Configure dead-letter queue alerts and idempotent message handlers in every Function consumer.',
+      'Use Service Bus for work that must wait until it is done, and Event Grid for news. Both can deliver twice, so write handlers that allow for it.',
+      'Set an alert on the dead-letter queue, and keep the events that Event Grid could not deliver in a storage container.',
       'Use managed identity for Service Bus triggers (`__fullyQualifiedNamespace`). Event Grid calls its trigger with a system key.',
     ],
     outcome: [
-      'Decouples microservices into resilient, independently scalable event consumers that pay only for actual execution.',
+      'Apps and functions that can be changed, scaled and stopped one at a time. What fails is kept and not lost, and the only key between them is the one Event Grid uses to call its function.',
+      'One Terraform file that builds all of it, for about $40 a month at list price in East US 2 with a million events. The base price of Service Bus is $10 of that, and the rest follows your traffic.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>Combines Event Grid push routing with Service Bus enterprise queuing and serverless compute handlers.</p>
+      <p><strong>Azure Event Grid</strong> tells every subscriber what happened. <strong>Azure Service Bus</strong> holds the work that must not be lost. Two <strong>Azure Functions</strong> apps do the rest, and stop when there is nothing to do.</p>
+      <h3>Standard or Premium</h3>
+      <p>This design runs on Service Bus Standard, which has queues, dead letters, duplicate detection and sign-in without keys. Take Premium, at about $677 a month for each messaging unit, when you need a private endpoint, messages over 256 KB, or capacity that is yours alone.</p>
     `,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
       'A caller that needs the answer in the same breath. Events are for work that can finish a moment later.',
       'One application with a small queue of its own. A queue inside it is simpler to run than a mesh around it.',
+      'Services that may not have a public address. This design has no virtual network, and closing the queue needs Service Bus Premium.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Service Bus Premium in test copies',
+        'Service Bus Premium you do not need',
         'A messaging unit costs about $677 a month, busy or not.',
-        'Use Standard where you need no private network, and keep Premium for production.',
+        'This design uses Standard. Move to Premium only for a private endpoint, messages over 256 KB, or capacity that is yours alone.',
         'https://azure.microsoft.com/en-us/pricing/details/service-bus/'
       ),
       costTrap(
         'Retries that never stop',
-        'Event Grid keeps trying a failing receiver for up to 24 hours, and each try is an operation you pay for.',
+        'Event Grid tries a failing receiver up to 30 times in 24 hours, and each try is an operation you pay for.',
         'Lower the number of tries, send what fails to a dead-letter container, and alert on it.'
       ),
     ],

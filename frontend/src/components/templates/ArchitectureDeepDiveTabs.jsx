@@ -145,8 +145,22 @@ function TerraformCard({ code, checked }) {
   );
 }
 
+// A part a finished design does without, and why, so it does not look forgotten.
+function LeftOutCard({ title, reason }) {
+  return (
+    <Card className="col-span-full bg-card" data-testid="design-left-out">
+      <CardHeader>
+        <CardTitle className="text-lg">{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="m-0 page-text text-ink-2">{reason}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
 function ImplementationTab({ architecture, sections }) {
-  const { hasLab, terraformCode, terraformChecked, deploymentSteps } = sections;
+  const { hasLab, leftOut, terraformCode, terraformChecked, deploymentSteps } = sections;
   return (
     <Part name="build" className="space-y-6">
       {deploymentSteps.length > 0 && (
@@ -167,6 +181,7 @@ function ImplementationTab({ architecture, sections }) {
       )}
 
       {terraformCode && <TerraformCard code={terraformCode} checked={terraformChecked} />}
+      {leftOut.terraform && <LeftOutCard title="The Terraform" reason={leftOut.terraform} />}
 
       {hasLab && <LabCard labId={architecture.interactiveLabId} />}
     </Part>
@@ -265,11 +280,12 @@ function BreakdownCard({ rows }) {
 // A design with its own list of prices shows that list. One without keeps the
 // estimate and the breakdown it was stored with.
 function CostTab({ sections, cost }) {
-  const { estimatedMonthly, costOptimizations, costBreakdown, finopsCostTraps } = sections;
+  const { estimatedMonthly, costOptimizations, costBreakdown, finopsCostTraps, leftOut } = sections;
   const itemized = Array.isArray(cost?.lines) && cost.lines.length > 0;
   return (
     <Part name="cost" className="grid gap-6 md:grid-cols-3">
       {itemized && <MonthlyCost cost={cost} />}
+      {leftOut.cost && <LeftOutCard title="Monthly cost" reason={leftOut.cost} />}
       {!itemized && String(estimatedMonthly).trim() && <EstimateCard estimate={estimatedMonthly} />}
       {!itemized && costBreakdown.length > 0 && <BreakdownCard rows={costBreakdown} />}
       {costOptimizations.length > 0 && (

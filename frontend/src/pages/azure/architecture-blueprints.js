@@ -38,6 +38,7 @@ export const staticBlueprints = [
     description:
       'Reference architecture for centralized connectivity, policy-driven segmentation, and shared security services across enterprise subscriptions.',
     level: '400',
+    cost: 'About $1,680 a month',
   },
   {
     icon: 'cloud_sync',
@@ -47,6 +48,7 @@ export const staticBlueprints = [
     description:
       'Phased migration of VMware and Hyper-V machines to Azure virtual machines, with dependency mapping, test runs and backup.',
     level: '200',
+    cost: 'About $2,150 a month',
   },
   {
     icon: 'monitoring',
@@ -65,6 +67,7 @@ export const staticBlueprints = [
     description:
       'Multi-region data architecture combining Cosmos DB and Azure SQL with geo-replication and tunable consistency.',
     level: '400',
+    cost: 'About $1,370 a month',
   },
   {
     icon: 'security',
@@ -74,6 +77,7 @@ export const staticBlueprints = [
     description:
       'Identity-first architecture using Entra ID, Conditional Access, PIM, and Defender for Cloud to enforce least privilege at scale.',
     level: '300',
+    cost: 'About $540 a month',
   },
   {
     icon: 'api',
@@ -83,5 +87,6 @@ export const staticBlueprints = [
     description:
       'Serverless integration pattern based on Event Grid, Functions, and Service Bus for near real-time distributed workflows.',
     level: '200',
+    cost: 'About $40 a month',
   },
 ];

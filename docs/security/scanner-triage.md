@@ -167,6 +167,12 @@ smells, the dashboard will follow with no change here.
 | `frontend/src/data/ansible/education.js` | Ansible certification, learning-path and resource records (the resource rows match VMware's) |
 | `frontend/src/data/architectures.js` | Architecture write-ups, one record per design, same sections each |
 | `frontend/src/data/aws/certifications.js` | AWS certification records, same fields each |
+| `frontend/src/data/designDetails/aws/container-orchestration/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/data-lake/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/global-load-balancing/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/hybrid-connectivity/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/multi-region-dr/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/serverless-api/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/designDetails/azure/azure-vmware-estate-migration/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/designDetails/azure/enterprise-hub-spoke-landing-zone/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/designDetails/azure/event-driven-serverless-mesh/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
@@ -174,6 +180,18 @@ smells, the dashboard will follow with no change here.
 | `frontend/src/data/designDetails/azure/global-data-tier-cosmos-sql/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/designDetails/azure/secure-2-tier-azure/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/designDetails/azure/zero-trust-identity-control-plane/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/budget-policy-framework/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/chargeback-allocation/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/multi-cloud-cost-optimization/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/real-time-cost-dashboard/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/ri-savings-plan-automation/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/waste-identification-alerts/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/bigquery-data-lake/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/cloud-run-microservices/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/global-load-balancing/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/hybrid-interconnect/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/vertex-ai-pipeline/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/zero-trust-security/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/labs/catalogue.js` | One record per lab, same fields each |
 | `frontend/src/data/serviceDocsData.js` | One entry per documented service or tool server, same fields each |
 | `frontend/src/data/vmware/education.js` | VMware certification, learning-path and resource records |
@@ -567,6 +585,96 @@ words a reader can use.
 | CKV_AZURE_24 | `azurerm_mssql_server.main` | False positive | Audit records go to Log Analytics, which has its own retention |
 | CKV2_AZURE_2 | the same | Accepted | It needs Microsoft Defender for SQL, a paid plan |
 | CKV_AZURE_224 | `azurerm_mssql_database.app` | Accepted | The ledger cannot be turned off again |
+
+The other Azure designs carry the same words on their resources. The table above
+is Secure 2-Tier's.
+
+**Azure VMware Estate Migration** (`azure-vmware-estate-migration/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV2_AZURE_35 | `azurerm_recovery_services_vault.main` | Accepted | The vault signs in to nothing here. It needs an identity only for an encryption key of your own or a private endpoint |
+| CKV_AZURE_276 | `azurerm_security_center_subscription_pricing.servers` | Accepted | Agentless scanning comes with plan 2, at about three times the price of plan 1 |
+| CKV_AZURE_277 | `azurerm_security_center_subscription_pricing.servers` | Accepted | File integrity monitoring comes with plan 2 as well. Set subplan = "P2" if you need both |
+| CKV_AZURE_278 | `azurerm_security_center_subscription_pricing.servers` | False positive | This block is the plan for servers. The rule looks for another plan, the one for DNS |
+
+**Enterprise Hub-and-Spoke Landing Zone** (`enterprise-hub-spoke-landing-zone/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV2_AZURE_31 | `azurerm_subnet.firewall` | Accepted | The firewall's own subnet works without a network security group. The firewall is the filter here |
+| CKV2_AZURE_31 | `azurerm_subnet.gateway` | Accepted | Azure does not support a network security group on the gateway subnet |
+| CKV_AZURE_216 | `azurerm_firewall.hub` | False positive | The policy above sets threat intelligence to Deny. A firewall with a policy takes the setting from there |
+| CKV_AZURE_182 | `azurerm_virtual_network.spoke_a`, `azurerm_virtual_network.spoke_b` | Accepted | One DNS address is enough. The resolver behind it runs in every availability zone |
+| CKV_AZURE_183 | `azurerm_virtual_network.spoke_a`, `azurerm_virtual_network.spoke_b` | False positive | The address is private and in the hub, one peering away. The scanner looks for it inside this network |
+
+**Event-Driven Serverless Integration Mesh** (`event-driven-serverless-mesh/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy AZU-0012 | `azurerm_storage_account.functions` | Accepted | As CKV_AZURE_35 below: no virtual network here, and the account accepts no keys |
+| CKV_AZURE_33 | `azurerm_storage_account.functions` | Accepted | It holds no queues |
+| CKV_AZURE_35 | `azurerm_storage_account.functions` | Accepted | The functions reach it over its public name, because this design has no virtual network. It accepts no keys, only identities with a role |
+| CKV_AZURE_59 | `azurerm_storage_account.functions` | Accepted | As above. To close it, put the functions in a virtual network and give the account a private endpoint |
+| CKV_AZURE_206 | `azurerm_storage_account.functions` | Accepted | It holds code you can deploy again and events that wait for a person. A copy in another region adds little |
+| CKV2_AZURE_1 | `azurerm_storage_account.functions` | Accepted | Keys that Azure manages are enough for code packages and undelivered events |
+| CKV2_AZURE_33 | `azurerm_storage_account.functions` | Accepted | This design has no virtual network to put a private endpoint in |
+| CKV2_AZURE_21 | `azurerm_storage_container.code` | Accepted | Reads here are the platform fetching the code package |
+| CKV2_AZURE_21 | `azurerm_storage_container.undelivered` | Accepted | Reads here are a person looking at undelivered events. Add storage logs if you must prove who did |
+| CKV_AZURE_199 | `azurerm_servicebus_namespace.main` | Accepted | A second layer of encryption needs the Premium tier. Azure encrypts the messages at rest in Standard too |
+| CKV_AZURE_201 | `azurerm_servicebus_namespace.main` | Accepted | A key of your own needs the Premium tier |
+| CKV_AZURE_204 | `azurerm_servicebus_namespace.main` | Accepted | A closed public address needs a private endpoint, and that needs the Premium tier. Every caller signs in with Microsoft Entra ID |
+| CKV_AZURE_212 | `azurerm_service_plan.handlers` | Accepted | It starts from nothing on purpose. You pay when there is work |
+| CKV_AZURE_225 | `azurerm_service_plan.handlers` | Accepted | Zones keep two instances running for each function all day. Turn them on when a late start costs you more than that |
+| CKV_AZURE_193 | `azurerm_eventgrid_topic.domain` | Accepted | Your apps publish over its public name, because this design has no virtual network. Each one signs in with Microsoft Entra ID |
+
+**FinOps Guardrails for Azure Subscriptions** (`finops-guardrails-azure/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy AZU-0057 | `azurerm_storage_account.exports` | Accepted | It asks for logs of a queue, and this account holds no queues |
+| CKV_AZURE_33 | `azurerm_storage_account.exports` | Accepted | It holds no queues |
+| CKV_AZURE_59 | `azurerm_storage_account.exports` | Accepted | Cost Management reaches it as a trusted Azure service. The firewall below refuses everyone but the ranges you name |
+| CKV_AZURE_206 | `azurerm_storage_account.exports` | Accepted | Cost Management can export up to 13 months again, so a second copy in another region is not worth its price |
+| CKV2_AZURE_1 | `azurerm_storage_account.exports` | Accepted | Keys that Azure manages are enough for cost files |
+| CKV2_AZURE_33 | `azurerm_storage_account.exports` | Accepted | There is no virtual network in this design. Add a private endpoint if your reports run in one |
+| CKV2_AZURE_40 | `azurerm_storage_account.exports` | Accepted | Older reporting tools still sign in with the account key. Set shared_access_key_enabled = false once yours do not |
+| CKV2_AZURE_41 | `azurerm_storage_account.exports` | False positive | Shared access links end after a day. See sas_policy at the end of this block |
+| CKV2_AZURE_21 | `azurerm_storage_container.focus` | Accepted | Logging each read needs a Log Analytics workspace, which this design does not have. Add it if the cost files are confidential |
+
+**Global Data Tier with Cosmos DB + SQL** (`global-data-tier-cosmos-sql/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_AZURE_140 | `azurerm_cosmosdb_account.main` | False positive | Keys are off: see local_authentication_enabled below. The scanner knows only the older name of that argument |
+| CKV_AZURE_100 | `azurerm_cosmosdb_account.main` | Accepted | Keys that Azure manages encrypt the data at rest. A key of your own also needs a Key Vault in the design |
+| CKV_AZURE_24 | `azurerm_mssql_server.regional` | False positive | Audit records go to Log Analytics, which keeps them for the days set on the workspace |
+| CKV2_AZURE_45 | `azurerm_mssql_server.regional` | False positive | Both servers have private endpoints, further down. The scanner does not follow the loop that makes them |
+| CKV2_AZURE_2 | `azurerm_mssql_server.regional` | Accepted | Vulnerability assessment comes with Microsoft Defender for SQL, which is a paid plan of yours to choose |
+| CKV_AZURE_224 | `azurerm_mssql_database.primary` | Accepted | The ledger is for data that must be proven unchanged. It cannot be turned off again, so it is not on by default |
+| CKV_AZURE_224 | `azurerm_mssql_database.secondary` | Accepted | It is a copy of the primary, so it follows the primary's choice about the ledger |
+| CKV_AZURE_229 | `azurerm_mssql_database.secondary` | Accepted | This is the copy in the second region. The primary has copies in several zones |
+| CKV_AZURE_212 | `azurerm_service_plan.regional` | Accepted | One instance in each region keeps the example small. The other region takes over when it stops |
+| CKV_AZURE_225 | `azurerm_service_plan.regional` | Accepted | Zones need two instances or more. Raise worker_count and set zone_balancing_enabled = true for that |
+| CKV_AZURE_13, trivy AZU-0003 | `azurerm_linux_web_app.app` | Accepted | Who may sign in is your application's choice. The platform's own sign-in would stand in front of every page |
+| CKV_AZURE_17 | `azurerm_linux_web_app.app` | Accepted | Front Door does not present a client certificate. The two rules below let in this Front Door only |
+| CKV_AZURE_88 | `azurerm_linux_web_app.app` | Accepted | The app keeps its data in the two databases and needs no file share |
+| CKV_AZURE_222 | `azurerm_linux_web_app.app` | Accepted | Front Door Standard reaches an app over its public name. A private link to it needs Front Door Premium, at $330 a month in place of $35 |
+
+**Zero Trust Identity Control Plane** (`zero-trust-identity-control-plane/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_AZURE_249 | `azuread_application_federated_identity_credential.pipeline` | Accepted | The subject is yours to fill in. The variable refuses an empty value and a wildcard |
+| CKV2_AZURE_32 | `azurerm_key_vault.workload` | Accepted | Only the application's subnet reaches it, over a service endpoint, which costs nothing. A private endpoint is the stricter choice |
+| CKV_AZURE_211 | `azurerm_service_plan.example` | Accepted | It shows how an application signs in without a secret. Pick a Premium plan for a real one |
+| CKV_AZURE_212 | `azurerm_service_plan.example` | Accepted | One server is enough for an example. A real application needs two or more |
+| CKV_AZURE_225 | `azurerm_service_plan.example` | Accepted | The Basic plan has no zones. A Premium plan does |
+| CKV_AZURE_13, trivy AZU-0003 | `azurerm_linux_web_app.example` | Accepted | There is no page to protect yet. Turn on sign-in with Microsoft Entra ID when you deploy one |
+| CKV_AZURE_17 | `azurerm_linux_web_app.example` | Accepted | Client certificates are for callers that are machines. People sign in through Microsoft Entra ID |
+| CKV_AZURE_88 | `azurerm_linux_web_app.example` | Accepted | It keeps no files |
+| CKV_AZURE_213 | `azurerm_linux_web_app.example` | Accepted | Set health_check_path when your application has a page that answers it |
+| CKV_AZURE_222 | `azurerm_linux_web_app.example` | Accepted | The pipeline deploys to it from the internet, with a token and no password |
 
 ## trivy
 
