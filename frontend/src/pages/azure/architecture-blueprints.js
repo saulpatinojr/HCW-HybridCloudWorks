@@ -74,6 +74,7 @@ export const staticBlueprints = [
     description:
       'Identity-first architecture using Entra ID, Conditional Access, PIM, and Defender for Cloud to enforce least privilege at scale.',
     level: '300',
+    cost: 'About $540 a month',
   },
   {
     icon: 'api',

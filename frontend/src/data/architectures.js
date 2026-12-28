@@ -390,31 +390,59 @@ module "alz" {
     promise:
       'Continuous cost governance across Azure subscriptions using mandatory cost-center tags, scheduled FOCUS exports, and anomaly alerts.',
     howItWorks: [
-      'Azure Policy requires environment, owner, and cost-center tags on every resource group at creation time and inherits them onto child resources.',
-      'Cost Management exports daily actual and amortized costs in one FOCUS file to an Azure Storage account.',
-      'Subscription and resource-group budgets evaluate actual and forecasted spend against monthly thresholds.',
-      'Automated anomaly detection alerts engineering leads when daily spend deviates from baseline.',
+      'Azure Policy requires environment, owner, and cost-center tags on every resource group at creation time, and copies them to resources that lack them.',
+      'A daily Cost Management export writes actual and amortized costs, together in the FOCUS format, to an Azure Storage account.',
+      'Subscription and resource-group budgets compare actual and forecasted spend with a monthly amount, and email the leads and finance.',
+      'Anomaly detection compares each day with the last 60, and emails the same people a day or two later when it does not fit.',
       'Advisor recommendations flag underused virtual machines and unattached disks for review.',
     ],
     keyServices: [
       service(
-        'Microsoft Cost Management',
-        'monitoring',
-        'Tracks actual and forecasted spend, reservation utilization, and daily anomaly alerts.'
-      ),
-      service(
         'Azure Policy',
         'policy',
-        'Blocks untagged deployments and restricts expensive VM SKU families in non-production subscriptions.'
+        'Refuses resource groups without the three tags, and copies the tags to what is inside them.',
+        azureIcon('policy')
+      ),
+      service(
+        'Cost Management exports',
+        'download',
+        'Writes the month’s costs to a file every day, in the FOCUS format.',
+        azureIcon('cost-export')
+      ),
+      service(
+        'Azure Storage',
+        'database',
+        'Holds the cost files for your reports, closed to every network you did not name.',
+        azureIcon('storage-accounts')
+      ),
+      service(
+        'Cost Management budgets',
+        'savings',
+        'Email people at 50%, 80% and 100% spent, and when the forecast reaches 100%.',
+        azureIcon('cost-budgets')
+      ),
+      service(
+        'Cost anomaly alerts',
+        'notifications',
+        'Email people about a day that does not look like the last 60.',
+        azureIcon('cost-alerts')
+      ),
+      service(
+        'Azure Advisor',
+        'lightbulb',
+        'Lists underused machines and disks that nothing uses.',
+        azureIcon('advisor')
       ),
     ],
     practices: [
       'Export amortized cost data daily rather than relying on manual portal CSV downloads.',
       'Configure budget alerts at 50%, 80%, and 100% of actual spend plus 100% forecasted spend.',
-      'Deny unapproved high-core or GPU VM SKUs in sandbox subscriptions via Azure Policy.',
+      'In a sandbox subscription, list the virtual machine sizes people may use, and let Azure Policy refuse the rest.',
+      'Look at what the tag rules would refuse before you let them refuse it, in any subscription that is already in use.',
     ],
     outcome: [
       'Gives engineering and finance teams consistent tag attribution and anomaly alerts before the invoice arrives.',
+      'One Terraform file that builds all of it but the FOCUS export, which you make in the portal. The guardrails themselves cost next to nothing.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
@@ -424,6 +452,7 @@ module "alz" {
     whenNotToUse: [
       'A sandbox or a hackathon. Rules that refuse untagged resources slow people down, and the spend is small.',
       'A company where nobody owns the exceptions. A policy with no one to ask only teaches people to work around it.',
+      'A pay-as-you-go subscription bought online under the Microsoft Online Services Program. It cannot export costs in the FOCUS format.',
     ],
     finopsCostTraps: [
       costTrap(
@@ -508,6 +537,7 @@ module "alz" {
       'Identity-first architecture using Entra ID, Conditional Access, PIM, and Defender for Cloud to enforce least privilege at scale.',
     promise:
       'Identity-as-the-perimeter control plane enforcing phishing-resistant MFA, just-in-time Privileged Identity Management, and workload identities.',
+    estimatedCost: 'About $540 a month',
     howItWorks: [
       'Every human sign-in, except two monitored emergency accounts, is evaluated by Microsoft Entra Conditional Access for device compliance, sign-in risk, and phishing-resistant MFA.',
       'Outside the two emergency accounts nobody holds a standing privileged role; operators activate time-bound roles through Privileged Identity Management (PIM) with approval and audit logging.',
@@ -519,26 +549,67 @@ module "alz" {
       service(
         'Microsoft Entra Conditional Access',
         'verified_user',
-        'Evaluates user, device health, location, and real-time risk on every authentication request.'
+        'Checks the sign-in method, the device and the risk each time somebody signs in.',
+        azureIcon('conditional-access')
+      ),
+      service(
+        'Emergency access accounts',
+        'emergency',
+        'Two accounts no policy can lock out. Every use raises an alert.',
+        azureIcon('alerts')
       ),
       service(
         'Privileged Identity Management (PIM)',
         'admin_panel_settings',
-        'Enforces just-in-time, approval-gated elevation for Azure RBAC and Entra directory roles.'
+        'Hands out Azure and Microsoft Entra roles on request, after an approval, for a few hours.',
+        azureIcon('entra-privileged-identity-management')
+      ),
+      service(
+        'Workload identity federation',
+        'link',
+        'Signs the pipeline in with a token from its own provider, so it stores no secret.',
+        azureIcon('app-registrations')
+      ),
+      service(
+        'Azure App Service',
+        'web',
+        'The example workload. It reads its secret with a managed identity.',
+        azureIcon('app-services')
+      ),
+      service(
+        'Azure Key Vault',
+        'key',
+        'Keeps the secrets that an identity cannot replace, for that workload only.',
+        azureIcon('key-vault')
       ),
       service(
         'Microsoft Defender for Cloud',
         'security',
-        'Monitors cloud security posture and detects suspicious identity and resource operations.'
+        'Checks how the subscription is set up, and alerts on suspicious management of it.',
+        azureIcon('azure-defender')
+      ),
+      service(
+        'Azure Monitor & Log Analytics',
+        'monitoring',
+        'Keeps the sign-in, audit and role logs for 90 days.',
+        azureIcon('log-analytics')
+      ),
+      service(
+        'Microsoft Sentinel',
+        'radar',
+        'Shows Defender’s alerts next to the sign-ins behind them.',
+        azureIcon('azure-sentinel')
       ),
     ],
     practices: [
       'Replace all long-lived service principal client secrets with OIDC Workload Identity Federation.',
-      'Require FIDO2 / passkey phishing-resistant MFA for all privileged role activations in PIM.',
+      'Require phishing-resistant MFA at every sign-in, so a role is only ever asked for from a strong session. To ask again at each request, add a Conditional Access authentication context in PIM.',
+      'Start every Conditional Access policy in report-only mode, and switch it on once the sign-in logs show who it would stop.',
       'Maintain two emergency break-glass accounts excluded from Conditional Access and monitored with high-severity alerts.',
     ],
     outcome: [
       'Leaves two monitored emergency accounts as the only standing admins, no stored secrets in pipelines, and a record of every elevation.',
+      'One Terraform file for the policies, roles, pipeline sign-in and logs, for about $540 a month with 50 people. $500 of that is their licenses.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
@@ -548,17 +619,18 @@ module "alz" {
     whenNotToUse: [
       'A company with no Microsoft Entra ID P2 licenses, or with nobody to approve an elevation. The approvals would only wait.',
       'Old systems that can sign in only with a stored password. Isolate those, and move them first.',
+      'A company whose devices are neither managed by Microsoft Intune nor joined to its own Active Directory. The device policy would refuse everyone.',
     ],
     finopsCostTraps: [
       costTrap(
         'Sign-in logs in Microsoft Sentinel',
-        'The sign-ins of apps and managed identities are many times more than those of people, and each GB is billed.',
-        'Keep the logs your alert rules read in the Analytics plan, and the rest in a cheaper one.'
+        'Background sign-ins, by apps for people and by apps for themselves, can take 5 to 10 times the space of the sign-ins people make, and each GB is billed.',
+        'Keep the logs your alert rules read in the analytics tier, and the rest in the cheaper data lake tier.'
       ),
       costTrap(
         'Licenses for everyone',
-        'Entra ID P2 is needed for the people who use its features, and not for the whole directory.',
-        'License those who hold or approve privileged roles, and review the list every quarter.'
+        'This design checks the risk of every sign-in, which is a Microsoft Entra ID P2 feature. So everybody who signs in needs that license, and it is most of the cost.',
+        'Keep the risk policy and the privileged roles to fewer people, and give the others P1. Look first whether your Microsoft 365 plan includes either.'
       ),
     ],
     tags: ['Zero Trust', 'Entra ID', 'PIM', 'Security'],
