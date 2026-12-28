@@ -691,11 +691,12 @@ describe('AI cover', () => {
   it('assigns the curated default hero on failure when a mapping exists (T-606)', async () => {
     const store = memStore({
       content: [
-        { id: 'c3', altCoverImageTrigger: true, 'Cloud Provider': 'AWS', _etag: 'e' },
+        { id: 'c3', altCoverImageTrigger: true, altCoverImagePrompt: 'A brass machine', 'Cloud Provider': 'AWS', _etag: 'e' },
         // Already has a cover: the default must not overwrite it.
         {
           id: 'c4',
           altCoverImageTrigger: true,
+          altCoverImagePrompt: 'A brass machine',
           contentImageUrl: '/api/public/media/covers/manual.png',
           _etag: 'e',
         },

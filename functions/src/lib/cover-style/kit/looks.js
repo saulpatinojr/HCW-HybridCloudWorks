@@ -9,7 +9,7 @@ import { shadesOf } from './color.js';
 import { folioBrush, neoBrush } from './paint.js';
 import { FOLIO_FIELDS, FOLIO_FONTS, LOGOS, NEO_COLORS, TILT, knownProvider, neoFonts } from './values.js';
 
-const rect = (x, y, width, height, radius, look) => `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" ${look}/>`;
+const rect = ([x, y, width, height], radius, look) => `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" ${look}/>`;
 export const place = (x, y, { scale = 1, turn = 0 }, content) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${scale})">${content}</g>`;
 
 /**
@@ -55,8 +55,8 @@ function stampBox(text, x, y, { font, size, fill, color, rim, line = '' }) {
   const height = size * 2.05;
   return (
     `<g transform="rotate(${TILT} ${x} ${y})">` +
-    rect(x - width / 2 - 7, y - height / 2 - 7, width + 14, height + 14, size * 0.62, `fill="${rim}"`) +
-    rect(x - width / 2, y - height / 2, width, height, size * 0.42, `fill="${fill}"${line}`) +
+    rect([x - width / 2 - 7, y - height / 2 - 7, width + 14, height + 14], size * 0.62, `fill="${rim}"`) +
+    rect([x - width / 2, y - height / 2, width, height], size * 0.42, `fill="${fill}"${line}`) +
     `${textShapes(text, { x, y: y + size * 0.36, font, size, fill: color, anchor: 'middle' })}</g>`
   );
 }
@@ -68,8 +68,8 @@ function meterBar({ value, valueLabel, limitLabel }, { x, y, width }, paint) {
   const type = { font: paint.font, size: 20 };
   const labelEnd = Math.max(mark, x + textWidth(valueLabel, type));
   return (
-    `<clipPath id="meter">${rect(x, y, width, height, height / 2, '')}</clipPath>` +
-    rect(x, y, width, height, height / 2, `fill="${paint.rest}"`) +
+    `<clipPath id="meter">${rect([x, y, width, height], height / 2, '')}</clipPath>` +
+    rect([x, y, width, height], height / 2, `fill="${paint.rest}"`) +
     `<rect clip-path="url(#meter)" x="${x}" y="${y}" width="${mark - x}" height="${height}" fill="${paint.used}"/>` +
     paint.edges({ x, y, width, height, mark }) +
     textShapes(valueLabel, { ...type, x: labelEnd, y: y - 16, fill: paint.valueColor, anchor: 'end' }) +
@@ -82,7 +82,7 @@ const TAG = Object.freeze({ size: 18, spacing: 1.5, height: 40 });
 function pill(text, x, middle, { font, look, color }) {
   const type = { font, size: TAG.size, spacing: TAG.spacing };
   const width = Math.round(textWidth(text, type)) + 44;
-  return rect(x + 1.5, middle - TAG.height / 2, width, TAG.height, TAG.height / 2, look) + textShapes(text, { ...type, x: x + 23.5, y: middle + 6.5, fill: color });
+  return rect([x + 1.5, middle - TAG.height / 2, width, TAG.height], TAG.height / 2, look) + textShapes(text, { ...type, x: x + 23.5, y: middle + 6.5, fill: color });
 }
 
 const TILE = 64;
@@ -109,13 +109,13 @@ export function folioLook(provider, ground = 'color') {
     number: (text, x, y, size) => textShapes(text, { x, y, font: 'folio/heavy', size, spacing: -size / 30, fill: ink, anchor: 'middle' }),
     head: (tag, x, y) => {
       const has = slug !== 'none';
-      const logos = has ? rect(x, y, TILE, TILE, 16, 'fill="#ffffff"') + providerLogo(LOGOS[slug].light, x + 9, y + 10, TILE - 18, TILE - 20) : '';
+      const logos = has ? rect([x, y, TILE, TILE], 16, 'fill="#ffffff"') + providerLogo(LOGOS[slug].light, x + 9, y + 10, TILE - 18, TILE - 20) : '';
       return logos + (tag ? pill(tag, has ? x + TILE + 16 : x, y + TILE / 2, { font: 'folio/label', look: `fill="none" stroke="${ink}" stroke-width="3"`, color: ink }) : '');
     },
     titleSpacing: (size) => -size / 50,
     /** The last line sits in a bar: it holds the payoff. */
     lastLine: (line, x, y, { font, size, width }) =>
-      rect(x - 4, y - size * 0.73, width + size * 0.36, size * 1.12, size * 0.16, `fill="${ink}"`) +
+      rect([x - 4, y - size * 0.73, width + size * 0.36, size * 1.12], size * 0.16, `fill="${ink}"`) +
       textShapes(line, { x: x + size * 0.12, y: y + size * 0.11, font, size, spacing: -size / 50, fill: page }),
     lastLineRoom: 0.36,
     stamp: (text, x, y, size = 34) => stampBox(text, x, y, { font: 'folio/heavy', size, fill: ink, color: page, rim: page }),
@@ -123,10 +123,10 @@ export function folioLook(provider, ground = 'color') {
     meter: (meter, at) =>
       meterBar(meter, at, {
         font: 'folio/label', rest: sheet, used: ink, valueColor: ink, limitColor: ink,
-        edges: ({ x, y, width, height }) => rect(x, y, width, height, height / 2, `fill="none" stroke="${ink}" stroke-width="5"`),
+        edges: ({ x, y, width, height }) => rect([x, y, width, height], height / 2, `fill="none" stroke="${ink}" stroke-width="5"`),
       }),
     logo: (x, y, width) => siteLogo(ink === '#000000' ? 'logo-wide-one-color-dark.svg' : 'logo-wide-one-color-white.svg', x, y, width),
-    cell: (x, y, width, height, last) => rect(x, y, width, height, 0, `fill="${last ? color : '#ffffff'}"`),
+    cell: (x, y, width, height, last) => rect([x, y, width, height], 0, `fill="${last ? color : '#ffffff'}"`),
     cellLines: (d) => brush.limb(d, 9),
     arrow: (d) => brush.limb(d, 18),
     moon: field,
@@ -175,10 +175,10 @@ export function neoLook(provider) {
     meter: (meter, at) =>
       meterBar(meter, { ...at, y: at.y + 2 }, {
         font: fonts.label, rest: N.amber, used: N.azure, valueColor: N.white, limitColor: N.redLabel,
-        edges: ({ x, y, width, height, mark }) => rect(mark - 1.5, y - 8, 3, height + 16, 0, `fill="${N.white}"`) + rect(x + width - 3, y - 8, 3, height + 16, 0, `fill="${N.red}"`),
+        edges: ({ x, y, width, height, mark }) => rect([mark - 1.5, y - 8, 3, height + 16], 0, `fill="${N.white}"`) + rect([x + width - 3, y - 8, 3, height + 16], 0, `fill="${N.red}"`),
       }),
     logo: (x, y, width) => siteLogo('logo-wide-on-dark.svg', x, y, width),
-    cell: (x, y, width, height, last) => (last ? rect(x, y, width, height, 0, `fill="${N.panel}"`) : ''),
+    cell: (x, y, width, height, last) => (last ? rect([x, y, width, height], 0, `fill="${N.panel}"`) : ''),
     cellLines: (d) => `<path d="${d}" fill="none" stroke="${N.azure}" stroke-width="4" opacity="0.6"/>`,
     arrow: (d) => brush.limb(d, 15),
     moon: N.gold,
