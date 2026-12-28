@@ -447,37 +447,77 @@ module "alz" {
     description:
       'Multi-region data architecture combining Cosmos DB and Azure SQL with geo-replication and tunable consistency.',
     promise:
-      'Low-latency global reads and resilient transactional writes using multi-region Cosmos DB alongside Active Geo-Replicated Azure SQL.',
+      'Fast reads and writes near the user with Cosmos DB in two regions, and Azure SQL with a copy in the second region that is ready to take over.',
+    estimatedCost: 'About $1,260 a month',
     howItWorks: [
-      'Global users connect to the nearest regional application stamp via Azure Front Door.',
+      'Users connect to Azure Front Door, which sends each of them to the region that answers fastest.',
       'High-throughput operational documents and session state are read and written locally through an Azure Cosmos DB account with multi-region writes enabled.',
       'Relational financial transactions commit to the primary Azure SQL Database and replicate asynchronously to a paired secondary region through a failover group.',
-      'Private Endpoints in each regional VNet isolate both Cosmos DB and Azure SQL from the public internet.',
+      'Private Endpoints in the virtual network of each region give Cosmos DB and both SQL servers a private address, so the app in region 2 can also write to the primary in region 1. Neither service has a public one.',
       'In a regional outage, Front Door shifts traffic and operators start the SQL failover, which typically completes in under 60 seconds.',
     ],
     keyServices: [
       service(
-        'Azure Cosmos DB',
-        'database',
-        'Provides single-digit millisecond global reads and tunable consistency across regions.'
+        'Azure Front Door',
+        'public',
+        'One address for the world. Sends each user to the fastest healthy region.',
+        azureIcon('front-doors')
       ),
       service(
-        'Azure SQL failover groups',
+        'Azure App Service',
+        'web',
+        'Runs the same application in both regions, open to Front Door only.',
+        azureIcon('app-services')
+      ),
+      service(
+        'Azure Virtual Network & NSGs',
+        'hub',
+        'A network in each region, with a subnet for the app and one for the databases.',
+        azureIcon('virtual-network')
+      ),
+      service(
+        'Azure Private Endpoint',
+        'lock',
+        'Gives every data service a private address inside each network.',
+        azureIcon('private-endpoint')
+      ),
+      service(
+        'Azure Cosmos DB',
+        'database',
+        'Documents and session state, read and written in both regions.',
+        azureIcon('azure-cosmos-db')
+      ),
+      service(
+        'Azure SQL Database',
+        'table_chart',
+        'Relational data, with one primary and a copy you can read in region 2.',
+        azureIcon('sql-database')
+      ),
+      service(
+        'Azure SQL failover group',
         'sync_alt',
-        'Manages geo-replication and stable read-write / read-only listener endpoints across regions.'
+        'Two names that stay the same when the primary moves to the other region.',
+        azureIcon('sql-database')
       ),
     ],
     practices: [
-      'Use Session consistency with multi-region writes, and keep each user’s reads and writes in one region.',
+      'Use Session consistency with multi-region writes, let each app use Cosmos DB in its own region, and carry the session token with the user.',
       'Test regional failover drills regularly through the failover group’s listener endpoints.',
-      'Bind both data services to regional Private Endpoints with Private DNS integration.',
+      'Give each region its own private DNS zones, and an endpoint to both SQL servers.',
     ],
     outcome: [
-      'Targets about one minute to recover SQL once the failover starts, with possible loss of the last unreplicated writes, and no public data endpoint.',
+      'Two regions that both serve users, and no public address on either database. Once a person starts it, the SQL failover typically takes less than a minute and can lose the last writes.',
+      'One Terraform file that builds all of it. The data tier and Front Door cost about $1,260 a month at list price, and your two App Service plans come on top.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>Pairs globally distributed NoSQL storage with geo-replicated relational SQL behind regional Private Endpoints.</p>
+      <p>Pairs <strong>Azure Cosmos DB</strong>, which takes writes in both regions, with <strong>Azure SQL Database</strong>, which has one primary and a copy in the second region. The apps reach both over private endpoints in their own network.</p>
+      <h3>When a region is lost</h3>
+      <ul>
+        <li><strong>Front Door</strong> stops sending users to it, by itself.</li>
+        <li><strong>Cosmos DB</strong> carries on in the other region, with no failover to start.</li>
+        <li><strong>Azure SQL</strong> waits for a person to start the failover, because the last writes can be lost.</li>
+      </ul>
     `,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
@@ -493,8 +533,8 @@ module "alz" {
       ),
       costTrap(
         'The second SQL database',
-        'The traffic of geo-replication is free, but the secondary is billed like the primary, all day.',
-        'Use the secondary for reports and other reads, so it earns its price.',
+        'The traffic of geo-replication is free, but the secondary is billed for its own compute, license and storage, all day.',
+        'Use the secondary for reports and other reads, so it earns its price. If nobody reads it, make it a standby replica, which has no license cost.',
         'https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/'
       ),
     ],
@@ -570,7 +610,8 @@ module "alz" {
     description:
       'Serverless integration pattern based on Event Grid, Functions, and Service Bus for near real-time distributed workflows.',
     promise:
-      'Decoupled, scale-to-zero event mesh combining Azure Event Grid for reactive routing, Service Bus for durable queuing, and Azure Functions.',
+      'Apps that do not know each other: Azure Event Grid routes the news, Service Bus keeps the work, and Azure Functions run only when there is something to do.',
+    estimatedCost: 'About $40 a month',
     howItWorks: [
       'Domain producers and Azure resource events publish lightweight notifications to Azure Event Grid topics.',
       'Event Grid filters and fans out events to subscribers based on event type and subject prefix.',
@@ -582,46 +623,71 @@ module "alz" {
       service(
         'Azure Event Grid',
         'bolt',
-        'Routes reactive pub/sub events with push delivery and declarative filtering.'
+        'Hands each event to every subscriber whose filter fits.',
+        azureIcon('event-grid-topics')
       ),
       service(
         'Azure Service Bus',
         'swap_horiz',
-        'Provides enterprise message brokering with FIFO sessions, transactions, and dead-letter queues.'
+        'Holds commands until they are done, on the Standard tier.',
+        azureIcon('service-bus')
       ),
       service(
         'Azure Functions',
         'functions',
-        'Executes event-driven compute handlers that scale on queue depth.'
+        'Two apps that run your code when there is work, and sleep when there is not.',
+        azureIcon('function-apps')
+      ),
+      service(
+        'Application Insights',
+        'insights',
+        'Follows one request from the publisher to the last function.',
+        azureIcon('application-insights')
+      ),
+      service(
+        'Azure Monitor alert',
+        'notifications_active',
+        'Sends an email at the first dead letter.',
+        azureIcon('alerts')
+      ),
+      service(
+        'Azure Storage account',
+        'inventory_2',
+        'Holds the functions’ code and the events that nobody took.',
+        azureIcon('storage-accounts')
       ),
     ],
     practices: [
-      'Use Service Bus for commands requiring guaranteed at-least-once delivery and Event Grid for state-change notifications.',
-      'Configure dead-letter queue alerts and idempotent message handlers in every Function consumer.',
+      'Use Service Bus for work that must wait until it is done, and Event Grid for news. Both can deliver twice, so write handlers that allow for it.',
+      'Set an alert on the dead-letter queue, and keep the events that Event Grid could not deliver in a storage container.',
       'Use managed identity for Service Bus triggers (`__fullyQualifiedNamespace`). Event Grid calls its trigger with a system key.',
     ],
     outcome: [
-      'Decouples microservices into resilient, independently scalable event consumers that pay only for actual execution.',
+      'Apps and functions that can be changed, scaled and stopped one at a time. What fails is kept and not lost, and the only key between them is the one Event Grid uses to call its function.',
+      'One Terraform file that builds all of it, for about $40 a month at list price in East US 2 with a million events. The base price of Service Bus is $10 of that, and the rest follows your traffic.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>Combines Event Grid push routing with Service Bus enterprise queuing and serverless compute handlers.</p>
+      <p><strong>Azure Event Grid</strong> tells every subscriber what happened. <strong>Azure Service Bus</strong> holds the work that must not be lost. Two <strong>Azure Functions</strong> apps do the rest, and stop when there is nothing to do.</p>
+      <h3>Standard or Premium</h3>
+      <p>This design runs on Service Bus Standard, which has queues, dead letters, duplicate detection and sign-in without keys. Take Premium, at about $677 a month for each messaging unit, when you need a private endpoint, messages over 256 KB, or capacity that is yours alone.</p>
     `,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
       'A caller that needs the answer in the same breath. Events are for work that can finish a moment later.',
       'One application with a small queue of its own. A queue inside it is simpler to run than a mesh around it.',
+      'Services that may not have a public address. This design has no virtual network, and closing the queue needs Service Bus Premium.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Service Bus Premium in test copies',
+        'Service Bus Premium you do not need',
         'A messaging unit costs about $677 a month, busy or not.',
-        'Use Standard where you need no private network, and keep Premium for production.',
+        'This design uses Standard. Move to Premium only for a private endpoint, messages over 256 KB, or capacity that is yours alone.',
         'https://azure.microsoft.com/en-us/pricing/details/service-bus/'
       ),
       costTrap(
         'Retries that never stop',
-        'Event Grid keeps trying a failing receiver for up to 24 hours, and each try is an operation you pay for.',
+        'Event Grid tries a failing receiver up to 30 times in 24 hours, and each try is an operation you pay for.',
         'Lower the number of tries, send what fails to a dead-letter container, and alert on it.'
       ),
     ],
