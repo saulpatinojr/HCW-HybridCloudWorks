@@ -200,6 +200,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Admin: the Editor saves a post whose cover comes from the Image Gallery, and a design takes a full-size draw.io
+  file.** The Editor refused such a post with "orderedImageUrls must contain absolute http(s) URLs", because the gallery
+  gives its pictures an address on this site. It now takes those too. The draw.io file of an architecture design could
+  be 12,000 characters, which is less than one diagram with icons. The limit is now 120,000, the same as for Terraform.
+  Both arrive with the next server deploy.
+
 - **Pins on an uploaded architecture diagram stand on their shapes.** They were placed on the frame around the picture
   and not on the picture, so on a picture of any other shape they sat beside what they point at.
 

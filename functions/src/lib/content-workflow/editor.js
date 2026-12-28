@@ -16,10 +16,13 @@ import {
   assertOptionalDateString,
 } from '../cms/content-update-validation.js';
 import { authoredMessage } from '../http/error-response.js';
+import { isLinkOrSitePath } from '../ambassador/fields.js';
 import { actor, auditRow, json, readBody, workflowFailure } from './shared.js';
 
 /**
- * The ordered image URLs of an editor save: absolute http(s), bounded.
+ * The ordered image URLs of an editor save, bounded. Each is a web address, or
+ * a path on this site: a picture chosen in the Image Gallery is stored as
+ * `/api/public/media/...`, and the site serves it from there.
  *
  * @param {unknown} [urls] - the list sent
  * @returns {string[]}
@@ -32,8 +35,10 @@ export function assertImageUrlList(urls = []) {
   return urls.map((value) => {
     const normalized = String(value || '').trim();
     if (!normalized) return normalized;
-    if (!/^https?:\/\//i.test(normalized)) {
-      throw new ContentValidationError('orderedImageUrls must contain absolute http(s) URLs');
+    if (!isLinkOrSitePath(normalized)) {
+      throw new ContentValidationError(
+        'orderedImageUrls must contain http(s) URLs or paths on this site'
+      );
     }
     if (normalized.length > 2048) {
       throw new ContentValidationError('orderedImageUrls contains an entry that exceeds 2048 characters');

@@ -372,9 +372,13 @@ function tryNormalizeKnownField(normalized, field, value) {
 const MAX_STRING_DEFAULT = 12_000;
 const MAX_STRING_LARGE = 120_000;
 
-/** `overviewHtml`, `terraformCode`, `blogDraft` and every other `…Html`/`…Code`/`…Draft`. */
+/**
+ * `overviewHtml`, `terraformCode`, `blogDraft` and every other
+ * `…Html`/`…Code`/`…Draft`, and `diagramXml`: a draw.io file with a dozen
+ * icons is 18,000 to 45,000 characters.
+ */
 function isLargeStringField(field) {
-  return /(Html|Code|Draft)$/i.test(field);
+  return /(Html|Code|Draft|^diagramXml)$/i.test(field);
 }
 
 /**
