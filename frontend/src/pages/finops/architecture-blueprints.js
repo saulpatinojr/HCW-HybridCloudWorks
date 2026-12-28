@@ -48,8 +48,9 @@ export const staticBlueprints = [
     title: 'Chargeback & Allocation',
     slug: 'chargeback-allocation',
     description:
-      'Allocation framework for unit-economics reporting with cost ownership, shared resource split rules, and monthly chargeback automation.',
+      'Splits the cost of shared clusters, networks and logs between teams, by rules everybody can read, and turns each closed month into entries for finance.',
     level: 'Standard',
+    cost: 'About $10 a month',
   },
   {
     id: 4,
@@ -58,7 +59,7 @@ export const staticBlueprints = [
     title: 'RI & Savings Plan Automation',
     slug: 'ri-savings-plan-automation',
     description:
-      'Automation workflow for committed-use planning, purchase simulation, and policy-based guardrails to reduce avoidable spend.',
+      'Works out which commitments fit your steady use on AWS, Azure and Google Cloud, and warns before one ends. It only proposes: a person approves and buys.',
     level: 'Production',
   },
   {
