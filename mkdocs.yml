@@ -311,6 +311,7 @@ nav:
           - Cover style: content/cover-style.md
           - Design details: content/design-details.md
           - Design diagrams: content/design-diagrams.md
+          - Prompt library: content/prompt-library.md
           - Style packs: content/style-packs.md
       - Repository:
           - README: repo/readme.md

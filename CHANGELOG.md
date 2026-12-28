@@ -30,6 +30,10 @@ This project has not cut a tagged release; entries are grouped under
   not been applied. The other designs keep their page until theirs is written, without the empty Well-Architected tab
   they had. How it is made: [Design details](docs/content/design-details.md).
 
+- **Admin: a Prompt Library.** A new page under Creative shows every prompt in one place, by what it makes: diagrams,
+  pictures in a style, writing, and the jobs built into the site. The two diagram prompts fill themselves in from any
+  of the 25 designs, or from a section of an article that you paste, and one press copies them. The page only reads, and
+  links to the place where each prompt is changed. How to use it is in the docs, under Prompt library.
 - **Architecture designs: all six FinOps designs now go all the way down, so every one of the 25 does.** The
   [multi-cloud cost](https://hybridcloudworks.com/finops/architecture-designs/multi-cloud-cost-optimization),
   [real-time dashboard](https://hybridcloudworks.com/finops/architecture-designs/real-time-cost-dashboard),
@@ -201,6 +205,13 @@ This project has not cut a tagged release; entries are grouped under
   Container Orchestration. The home page and the Azure page called the designs and their security patterns
   battle-tested. The designs say on their own pages that the Terraform has not been applied, so the two pages now say
   what each design comes with
+
+- **Admin: the Editor saves a post whose cover comes from the Image Gallery, and a design takes a full-size draw.io
+  file.** The Editor refused such a post with "orderedImageUrls must contain absolute http(s) URLs", because the gallery
+  gives its pictures an address on this site. It now takes those too. The draw.io file of an architecture design could
+  be 12,000 characters, which is less than one diagram with icons. The limit is now 120,000, the same as for Terraform.
+  Both arrive with the next server deploy.
+
 - **Pins on an uploaded architecture diagram stand on their shapes.** They were placed on the frame around the picture
   and not on the picture, so on a picture of any other shape they sat beside what they point at.
 

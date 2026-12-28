@@ -180,6 +180,7 @@ const AdminSubmitUrlsPage = lazyPage(() => import('@/pages/admin/SubmitUrlsPage'
 const AdminPublishedPage = lazyPage(() => import('@/pages/admin/PublishedPage'));
 const AdminLivePagesPage = lazyPage(() => import('@/pages/admin/LivePagesPage'));
 const AdminCalendarPage = lazyPage(() => import('@/pages/admin/CalendarPage'));
+const AdminPromptLibraryPage = lazyPage(() => import('@/pages/admin/PromptLibraryPage'));
 const AdminImagePromptsPage = lazyPage(() => import('@/pages/admin/ImagePromptsPage'));
 const AdminImageGalleryPage = lazyPage(() => import('@/pages/admin/ImageGalleryPage'));
 const AdminHealthPage = lazyPage(() => import('@/pages/admin/HealthPage'));
@@ -577,6 +578,7 @@ function App() {
                 <Route path="events" element={<AdminEventsPage />} />
                 <Route path="certifications" element={<AdminCertificationsPage />} />
                 <Route path="ambassador" element={<AdminAmbassadorPage />} />
+                <Route path="prompt-library" element={<AdminPromptLibraryPage />} />
                 <Route path="image-prompts" element={<AdminImagePromptsPage />} />
                 <Route path="image-gallery" element={<AdminImageGalleryPage />} />
                 <Route path="platform-settings" element={<AdminPlatformSettingsPage />} />

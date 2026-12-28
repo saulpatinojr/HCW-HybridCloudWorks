@@ -111,9 +111,9 @@ describe('validateAndNormalizeUpdateContentItemUpdates', () => {
     });
   });
 
-  it('gives …Html, …Code and …Draft fields the large string ceiling and others the default', () => {
+  it('gives …Html, …Code, …Draft and the draw.io file the large string ceiling and others the default', () => {
     const large = 'x'.repeat(12_001);
-    for (const field of ['overviewHtml', 'terraformCode', 'blogDraft', 'bodyHTML']) {
+    for (const field of ['overviewHtml', 'terraformCode', 'blogDraft', 'bodyHTML', 'diagramXml']) {
       expect(validateAndNormalizeUpdateContentItemUpdates({ [field]: large })[field]).toBe(large);
     }
     expect(() => validateAndNormalizeUpdateContentItemUpdates({ summaryText: large })).toThrow(
