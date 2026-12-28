@@ -103,7 +103,7 @@ const serviceDetails = [
   {
     id: 'compute-engine',
     name: 'Compute Engine',
-    icon: icon('computeengine'),
+    icon: icon('compute-engine'),
     steps: [4],
     summary:
       'Runs the website, as one container on each server. Each region has a group of servers that repairs itself and grows with the load.',
@@ -122,7 +122,7 @@ const serviceDetails = [
   {
     id: 'cloud-run',
     name: 'Cloud Run',
-    icon: icon('cloudrun'),
+    icon: icon('cloud-run'),
     steps: [4],
     summary:
       'Runs the API, with the same settings in both regions. The load balancer finds it through a serverless endpoint group in each region.',

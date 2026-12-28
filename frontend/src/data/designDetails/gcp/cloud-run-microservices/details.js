@@ -29,7 +29,7 @@ const serviceDetails = [
   {
     id: 'public-service',
     name: 'Public Cloud Run service',
-    icon: icon('cloudrun'),
+    icon: icon('cloud-run'),
     steps: [1, 2],
     summary:
       'Takes the requests of your users and answers them at once. What takes longer it hands on as a message.',
@@ -48,7 +48,7 @@ const serviceDetails = [
   {
     id: 'pub-sub',
     name: 'Pub/Sub',
-    icon: icon('dataanalytics'),
+    icon: icon('data-analytics'),
     steps: [2, 3],
     summary:
       'Holds the messages until they are dealt with, so the two services do not have to be up at the same time. A second topic takes the messages that keep failing.',
@@ -67,7 +67,7 @@ const serviceDetails = [
   {
     id: 'eventarc',
     name: 'Eventarc',
-    icon: icon('integrationservices'),
+    icon: icon('integration-services'),
     steps: [3, 4],
     summary:
       'Turns each message into an event in the CloudEvents format and sends it to the internal service as an HTTP request.',
@@ -86,7 +86,7 @@ const serviceDetails = [
   {
     id: 'internal-service',
     name: 'Internal Cloud Run service',
-    icon: icon('cloudrun'),
+    icon: icon('cloud-run'),
     steps: [4],
     summary:
       'Does the slow work and writes the result to the database. It starts when an event arrives and goes away when there is nothing left to do.',
@@ -123,7 +123,7 @@ const serviceDetails = [
   {
     id: 'database',
     name: 'Database on Compute Engine',
-    icon: icon('computeengine'),
+    icon: icon('compute-engine'),
     steps: [4],
     summary:
       'PostgreSQL 18 in a container on one small server, with a disk of its own for the data. You look after it yourself.',

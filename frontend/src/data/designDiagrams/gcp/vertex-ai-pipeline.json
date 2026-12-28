@@ -1,7 +1,7 @@
 {
   "width": 1590,
   "height": 780,
-  "alt": "Google Cloud diagram of a machine learning pipeline on the Gemini platform, formerly Vertex AI: raw data feeds a feature store, a pipeline validates, trains and evaluates a model, and a model that passes goes to the registry. After approval it serves predictions to applications, and monitoring can start a new training run.",
+  "alt": "Google Cloud diagram of a machine learning pipeline on the Gemini platform, formerly Vertex AI: raw data feeds a feature store, a pipeline validates, trains and evaluates a model, and a model that passes goes to the registry. After approval it serves predictions to applications, and monitoring sends an email when it is time to train again.",
   "caption": "A model reaches users only after it passes its tests and somebody approves it, and drift starts the loop again.",
   "steps": [
     {
@@ -67,7 +67,7 @@
         [1080, 201, 102, 39],
         [731, 211, 234, 18],
         [731, 211, 18, 104],
-        [796, 201, 77, 39],
+        [774, 201, 122, 39],
         [1232, 272, 36, 36]
       ]
     }

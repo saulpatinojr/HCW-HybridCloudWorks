@@ -1504,13 +1504,13 @@ export const gcpArchitectures = {
         'Compute Engine',
         'dns',
         'Runs the website on two to six servers in each region, and replaces the ones that stop answering.',
-        gcpIcon('computeengine')
+        gcpIcon('compute-engine')
       ),
       service(
         'Cloud Run',
         'cloud',
         'Runs the API in both regions, and tells the load balancer when one is unhealthy.',
-        gcpIcon('cloudrun')
+        gcpIcon('cloud-run')
       ),
     ],
     practices: [
@@ -1671,70 +1671,6 @@ export const gcpArchitectures = {
       'In each of two regions, a Cloud Router exchanges routes over two VLAN attachments and moves traffic when a path fails.',
       'An HA VPN over the internet waits as an encrypted backup. Interconnect itself is not encrypted by default.',
       'A Shared VPC network carries the connection to the service projects, so each team does not build its own.',
-    ],
-    topology: {
-      caption: 'Hybrid on-premises to Google Cloud routing topology with BGP multi-pathing',
-      surrounding: ['Cloud Router', 'Dedicated Interconnect', 'HA VPN', 'Shared VPC'],
-      stages: [
-        stage(
-          'onprem-dc',
-          'Customer Data Center',
-          'Redundant edge routers with 10 Gbps connections to two metros.',
-          'On-Premises',
-          'BGP Active-Active'
-        ),
-        stage(
-          'colocation-meet',
-          'Colocation facilities',
-          'Two connections in each of two metros, in separate zones.',
-          'Partner PoP',
-          'Physical Diversity'
-        ),
-        stage(
-          'cloud-router',
-          'Cloud Router & VLAN Attachments',
-          'Dynamic route exchange with Multi-Exit Discriminator metric controls.',
-          'Google Network',
-          'BGP Keepalives'
-        ),
-        stage(
-          'ha-vpn-backup',
-          'HA VPN Fallback',
-          'Encrypted backup path when the connections are down. Interconnect itself is not encrypted by default.',
-          'Internet Transport',
-          'IKEv2 Encryption'
-        ),
-        stage(
-          'shared-vpc',
-          'Shared VPC Host Network',
-          'Central hub network distributing connectivity across spoke projects.',
-          'Platform Network',
-          'Private Google Access'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-interconnect',
-        [25, 40],
-        'Dedicated Interconnect',
-        'Four lines of 10 Gbps',
-        'Primary high-bandwidth fiber connection to Google network.'
-      ),
-      hotspot(
-        'spot-router',
-        [55, 50],
-        'Cloud Router',
-        'BGP Peering Engine',
-        'Handles dynamic route advertisement and metric failover.'
-      ),
-      hotspot(
-        'spot-vpn',
-        [80, 65],
-        'HA VPN Standby',
-        'Encrypted Fallback',
-        'Two IPsec tunnels, up all the time and used when no line is left.'
-      ),
     ],
     keyServices: [
       service(
@@ -1931,68 +1867,6 @@ export const gcpArchitectures = {
       'VPC Service Controls draws a perimeter around the APIs of BigQuery and Cloud Storage, which lowers the risk of data leaving.',
       'Compute Engine and GKE answer without public IP addresses, and Security Command Center collects the findings.',
     ],
-    topology: {
-      caption: 'Context-aware access to private workloads, without a VPN',
-      surrounding: [
-        'Chrome Enterprise Premium (formerly BeyondCorp Enterprise)',
-        'Cloud Identity',
-        'VPC Service Controls',
-        'Security Command Center',
-      ],
-      stages: [
-        stage(
-          'client-context',
-          'Context-Aware Device Ingress',
-          'Checks of disk encryption, screen lock, operating system version and country.',
-          'Endpoint Device',
-          'Approved Device'
-        ),
-        stage(
-          'iap-perimeter',
-          'Identity-Aware Proxy (IAP)',
-          'Central reverse proxy verifying user identity and access levels per request.',
-          'Access Gateway',
-          'Context-Aware Policy'
-        ),
-        stage(
-          'vpc-controls',
-          'VPC Service Controls Perimeter',
-          'Perimeter around Google’s APIs that lowers the risk of data leaving BigQuery and Cloud Storage.',
-          'Security Perimeter',
-          'Exfiltration Prevention'
-        ),
-        stage(
-          'protected-workload',
-          'Isolated Enterprise Workloads',
-          'Internal compute services operating without public IP addresses or jump boxes.',
-          'Private VPC',
-          'Restricted Google APIs'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-iap',
-        [25, 40],
-        'Identity Proxy',
-        'Identity-Aware Proxy',
-        'Authenticates and authorizes requests before reaching backend VPCs.'
-      ),
-      hotspot(
-        'spot-perimeter',
-        [55, 55],
-        'Service Perimeter',
-        'VPC Service Controls',
-        'Keeps the APIs of BigQuery and Cloud Storage inside a perimeter.'
-      ),
-      hotspot(
-        'spot-workload',
-        [80, 65],
-        'Private Services',
-        'Internal Workload',
-        'Workload isolated in private subnets accessible only via IAP.'
-      ),
-    ],
     keyServices: [
       service(
         'Cloud Identity',
@@ -2105,25 +1979,25 @@ export const gcpArchitectures = {
         'Public Cloud Run service',
         'cloud',
         'Answers the users at once, and hands on what takes longer.',
-        gcpIcon('cloudrun')
+        gcpIcon('cloud-run')
       ),
       service(
         'Pub/Sub',
         'send',
         'Holds the messages between the services, and keeps the ones that fail for a second look.',
-        gcpIcon('dataanalytics')
+        gcpIcon('data-analytics')
       ),
       service(
         'Eventarc',
         'bolt',
         'Turns each message into a signed call to the internal service.',
-        gcpIcon('integrationservices')
+        gcpIcon('integration-services')
       ),
       service(
         'Internal Cloud Run service',
         'settings',
         'Does the slow work. Nobody can call it from outside.',
-        gcpIcon('cloudrun')
+        gcpIcon('cloud-run')
       ),
       service(
         'VPC network with Direct VPC egress',
@@ -2135,7 +2009,7 @@ export const gcpArchitectures = {
         'Database on Compute Engine',
         'storage',
         'PostgreSQL on one small server with a private address and a snapshot every night.',
-        gcpIcon('computeengine')
+        gcpIcon('compute-engine')
       ),
       service(
         'Cloud Trace',

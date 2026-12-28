@@ -791,6 +791,55 @@ The AWS designs, the same way:
 | trivy AWS-0095 | `aws_sns_topic.alarms` | Accepted | The messages name an alarm and hold nothing of your customers |
 | CKV_AWS_26 | `aws_sns_topic.alarms` | Accepted | An alarm cannot send through the key that AWS manages for SNS, and the messages name an alarm and no customer. Use a key of your own if you must |
 
+The Google Cloud designs, the same way. Two of them, Global Load Balancing and
+Hybrid Interconnect, skip no rule:
+
+**BigQuery Data Lake** (`bigquery-data-lake/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_62 | `google_storage_bucket.raw` | Accepted | Access logs of a bucket need a second bucket and somebody who reads them. Turn on the Data Access audit logs of Cloud Storage when you want to know who read a file |
+| CKV_GCP_121 | `google_bigquery_table.landing_orders` | Accepted | Every night overwrites this table, so there is nothing in it to protect |
+| CKV_GCP_80 | `google_bigquery_table.orders_view` | Accepted | A view holds no data. The table it reads is encrypted with your key |
+| CKV_GCP_121 | `google_bigquery_table.orders_view` | Accepted | A view can be made again from this file at any time |
+
+**Cloud Run Microservices** (`cloud-run-microservices/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_83 | `google_pubsub_topic.orders` | Accepted | Pub/Sub encrypts every message with a key that Google holds, for free. Take a key of your own when you must control or audit its use |
+| CKV_GCP_83 | `google_pubsub_topic.dead_letters` | Accepted | As for the topic above |
+| CKV_GCP_37 | `google_compute_disk.data` | Accepted | Compute Engine encrypts every disk with a key that Google holds, for free. Take a key of your own when you must control or audit its use |
+| CKV_GCP_38 | `google_compute_instance.database` | Accepted | As for the data disk above. The boot disk holds the system and no orders |
+
+**Vertex AI Pipeline** (`vertex-ai-pipeline/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_62 | `google_storage_bucket.main` | Accepted | Access logs of a bucket need a second bucket and somebody who reads them. Turn on the Data Access audit logs of Cloud Storage when you want to know who read a file |
+| CKV_GCP_81 | `google_bigquery_dataset.features` | Accepted | BigQuery encrypts every table with keys that Google looks after, for free. Take a key of your own when a rule asks you to control or audit its use |
+| CKV_GCP_80 | `google_bigquery_table.customer_features` | Accepted | As for the dataset above |
+| CKV_GCP_84 | `google_artifact_registry_repository.images` | Accepted | Artifact Registry encrypts images with keys that Google looks after, for free. Take a key of your own when a rule asks you to control or audit its use |
+| CKV_GCP_84 | `google_artifact_registry_repository.templates` | Accepted | As for the images above |
+| CKV2_GCP_33 | `google_vertex_ai_endpoint.predictions` | Accepted | Applications reach it at the public address of Google's API, over TLS and with an identity that may ask for predictions. Use Private Service Connect when they all run in one of your networks |
+| CKV2_GCP_24 | `google_vertex_ai_endpoint.predictions` | Accepted | Google encrypts the model on the endpoint with keys that it looks after, for free. Take a key of your own when a rule asks you to control or audit its use |
+
+**Zero Trust Security** (`zero-trust-security/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_16 | `google_dns_managed_zone.google_apis` | Accepted | The zone is private. DNSSEC signing is for public zones |
+| CKV_GCP_37 | `google_compute_instance_template.app` | Accepted | Google encrypts the disk already. A key of your own is one more thing to look after, and a server here holds no data |
+| trivy GCP-0061 | `google_container_cluster.services` | Accepted | An Autopilot cluster: Google sizes, hardens and updates the nodes. The control plane has no address to connect to. You reach it by its DNS name, where Google checks who you are and what IAM lets you do. So there is no IP address to put a list of allowed networks on |
+| CKV_GCP_20 | `google_container_cluster.services` | Accepted | The control plane has no IP address to put a list of networks on. It is reached by its DNS name, and IAM checks each call |
+| CKV_GCP_61 | `google_container_cluster.services` | False positive | The subnet has flow logs. Traffic between two pods on one node doesn't reach the network, and Autopilot decides about that setting itself |
+| CKV_GCP_65 | `google_container_cluster.services` | Accepted | Rights inside the cluster are given with IAM. Google Groups in Kubernetes roles need a group named gke-security-groups, which not every organization has |
+| CKV_GCP_66 | `google_container_cluster.services` | Accepted | Which images may run is a rule for the whole project, and no image is built here. Set a Binary Authorization policy when you have a pipeline that signs them |
+| CKV_GCP_81 | `google_bigquery_dataset.data` | Accepted | Google encrypts the tables already. Bring a key of your own when a rule asks for one, and plan who looks after it |
+| trivy GCP-0066 | `google_storage_bucket.data` | Accepted | Google encrypts the files already. Bring a key of your own when a rule asks for one, and plan who looks after it |
+| CKV_GCP_62 | `google_storage_bucket.data` | Accepted | Cloud Audit Logs say who changed what. Access logs to a second bucket add cost and little more |
+| CKV_GCP_83 | `google_pubsub_topic.findings` | Accepted | Google encrypts the messages already. They name a problem and hold no data of yours |
+
 ## trivy
 
 Inline suppressions are `#trivy:ignore:AVD-AZU-NNNN` on the line above the
