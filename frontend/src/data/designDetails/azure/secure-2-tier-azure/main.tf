@@ -170,7 +170,10 @@ resource "azurerm_subnet" "database" {
 }
 
 # Visitors come in on 443. The other two are what Azure needs to run and check
-# the gateway: it stops working without them.
+# the gateway: it stops working without them. It is a public website, so a
+# scanner's rule against letting everyone in is not followed on this one.
+#
+# trivy:ignore:AZU-0047
 resource "azurerm_network_security_group" "ingress" {
   name                = "nsg-ingress"
   location            = azurerm_resource_group.main.location
@@ -349,6 +352,7 @@ resource "azurerm_storage_account" "flow_logs" {
   #checkov:skip=CKV_AZURE_206:Flow logs of 30 days are not worth a second copy in another region.
   #checkov:skip=CKV2_AZURE_1:Keys that Azure manages are enough for flow logs.
   #checkov:skip=CKV2_AZURE_33:Nothing in the virtual network reads it.
+  #checkov:skip=CKV2_AZURE_41:Shared access links end after a day. See sas_policy at the end of this block.
   #checkov:skip=CKV2_AZURE_40:Network Watcher signs in with the account key unless you give it an identity.
   name                            = "stflow2tier${var.name_suffix}"
   location                        = azurerm_resource_group.main.location
