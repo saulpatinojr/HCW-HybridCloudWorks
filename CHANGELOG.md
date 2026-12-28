@@ -38,7 +38,7 @@ This project has not cut a tagged release; entries are grouped under
   [budgets](https://hybridcloudworks.com/finops/architecture-designs/budget-policy-framework) and
   [waste](https://hybridcloudworks.com/finops/architecture-designs/waste-identification-alerts) designs each have a section per
   service, an assessment against the 22 capabilities of the FinOps Framework, the build steps and one Terraform file to
-  download. Four show a monthly cost with prices read on December 28, 2026; the budgets and commitments designs cost
+  download. The assessment says that this framework is about a whole team, so one design scores low on it. Four show a monthly cost with prices read on December 28, 2026; the budgets and commitments designs cost
   about a dollar or less, and say so in words. The Terraform passes `terraform fmt` and `terraform validate` and has not
   been applied. The programs that the reader has to write are named on each page. The multi-cloud design and its entry in
   the site search now say FOCUS 1.2, the version all three clouds can export today.
