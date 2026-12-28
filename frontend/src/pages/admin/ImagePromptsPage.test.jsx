@@ -105,6 +105,29 @@ describe('the set grid', () => {
   });
 });
 
+describe('a set from a style pack', () => {
+  it('opens on its pages, with nothing to edit', async () => {
+    const set = { id: 'Plain', name: 'Plain', layout: 'style-pack', packVersion: '1.2.0' };
+    const prompt = { id: 'Plain-pack', name: 'Style pack', setName: 'Plain' };
+    getJSON.mockImplementation((route) => {
+      if (route === 'cms/image-prompts') {
+        return Promise.resolve({ ...TREE, sets: [set], prompts: [prompt] });
+      }
+      return Promise.resolve({ items: [], total: 0 });
+    });
+    render(<ImagePromptsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Plain/ }));
+    expect(await screen.findByText('v1.2.0')).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      expect.stringMatching(/^Pages/),
+      expect.stringMatching(/^Images/),
+    ]);
+    expect(screen.getByLabelText('Prompt for Azure Blog')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Rename' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+  });
+});
+
 describe('an open set', () => {
   async function openAzure() {
     render(<ImagePromptsPage />);

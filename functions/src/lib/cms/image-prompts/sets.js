@@ -116,5 +116,7 @@ export function buildSetSaveFields(existing, body, { nowIso, updatedBy }) {
 /** `${name}@v${version}` — the template version a generated image records. */
 export function promptTemplateVersionFor(set) {
   const name = normalizePromptConfigKey(set?.name || set?.id);
-  return name ? `${name}@v${Number(set?.version) || 1}` : '';
+  if (!name) return '';
+  // A style pack's set carries the pack's own version.
+  return set.packVersion ? `${name}@${set.packVersion}` : `${name}@v${Number(set?.version) || 1}`;
 }

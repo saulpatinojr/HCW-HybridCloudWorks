@@ -3,7 +3,8 @@
  * generation (hero/secondary1-3), one slot per call (PR #841 split of
  * manual-images.js).
  */
-import { generatedImageRecordFields, promptFromSet, PROVIDER_THEMES } from '../triggers/ai-cover.js';
+import { PACK_DRAWING, generatedImageRecordFields, promptFromSet, PROVIDER_THEMES } from '../triggers/ai-cover.js';
+import { isStylePackSet } from '../style-packs/index-doc.js';
 import { isHcwCoverSet } from '../cover-style/style.js';
 import { USAGE_SOURCES } from '../ai/usage.js';
 import {
@@ -14,6 +15,7 @@ import {
 } from '../cms/image-prompts.js';
 import { mediaUrlFor } from '../blob-paths.js';
 import {
+  NO_IMAGE_KEY,
   PREVIEW_SLOTS,
   compact,
   generationFailure,
@@ -51,15 +53,17 @@ export function buildPreviewSlotPrompt({
   return lines.filter(Boolean).join('\n');
 }
 
+/** Is this slot drawn by the site itself? Only the hero is, and only from a style pack. */
+const isDrawnHere = (slot, set) => slot === 'hero' && isStylePackSet(set);
+
 /** Why previews cannot be generated, as the response to send, or null. */
-function previewRefusal(articleId, slots, configured) {
+function previewRefusal(articleId, slots) {
   if (!articleId) return json(400, { error: 'articleId required' });
   if (!slots.length) {
     return json(400, {
       error: `aiImageTargets must name at least one of ${PREVIEW_SLOTS.join(', ')}`,
     });
   }
-  if (!configured) return json(503, { error: 'REPLICATE_API_KEY is not configured' });
   return null;
 }
 
@@ -80,15 +84,15 @@ function previewLineage({ set, promptDoc, prompt, slot, body }) {
 }
 
 /**
- * What one slot sends. A hero in the house style is planned and finished the
+ * What one slot sends. A hero in the house style or a style pack is planned and finished the
  * way every other cover is; the rest use the draft's own prompts.
  */
 async function previewPlan(ctx, slot, run) {
   const { body, title, summary, keyword, keywordLines, set, promptDoc } = run;
-  if (slot === 'hero' && isHcwCoverSet(set)) {
+  if (slot === 'hero' && (isHcwCoverSet(set) || isStylePackSet(set))) {
     const data = { title, summary, provider: body.provider };
     return promptFromSet(
-      { ai: ctx.ai, log: ctx.log },
+      { ai: ctx.ai, packs: ctx.packs, log: ctx.log },
       { set, prompt: promptDoc, slot, data, keyword, source: 'content' }
     );
   }
@@ -112,18 +116,22 @@ async function previewPlan(ctx, slot, run) {
   };
 }
 
-/** Generate, store and record one preview slot; `{ imageUrl, imageId, prompt }`. */
-async function generatePreviewSlot(ctx, slot, run) {
-  const { store, storage, replicate, fetchImage, composeCover, uuid } = ctx;
-  const { articleId, body, title, stamp } = run;
-  const { prompt, brief, aspectRatio, lineage } = await previewPlan(ctx, slot, run);
-  const generated = await replicate.generate(prompt, {
-    aspectRatio,
-    source: USAGE_SOURCES.imageManual,
-  });
+/** The picture of one slot: drawn by the site from a style pack, or made by the image model. */
+async function previewPicture({ replicate, fetchImage, composeCover, renderPictures }, slot, { prompt, brief, drawing, aspectRatio }) {
+  if (drawing) return (await renderPictures({ ...drawing, only: 'cover' }))[0];
+  const generated = await replicate.generate(prompt, { aspectRatio, source: USAGE_SOURCES.imageManual });
   const fetched = await fetchImage(generated);
   if (fetched.refused) throw new Error(`Generated ${slot} image refused: ${fetched.reason}`);
-  const { buffer, contentType } = brief ? await composeCover({ art: fetched.buffer, brief }) : fetched;
+  return brief ? composeCover({ art: fetched.buffer, brief }) : fetched;
+}
+
+/** Generate, store and record one preview slot; `{ imageUrl, imageId, prompt }`. */
+async function generatePreviewSlot(ctx, slot, run) {
+  const { store, storage, replicate, uuid } = ctx;
+  const { articleId, body, title, stamp } = run;
+  const plan = await previewPlan(ctx, slot, run);
+  const { prompt, lineage, drawing } = plan;
+  const { buffer, contentType } = await previewPicture(ctx, slot, plan);
   // Stamped, so re-generating a slot keeps the earlier preview's bytes
   // (ADR 0033 §6.2); old un-stamped paths still resolve.
   const blobPath = `preview-${articleId}-${slot}-${compact(stamp)}.png`;
@@ -148,7 +156,7 @@ async function generatePreviewSlot(ctx, slot, run) {
     folder: 'default',
     customTags: [],
     createdAt: stamp,
-    ...generatedImageRecordFields({ buffer, contentType, blobPath, replicate, lineage }),
+    ...generatedImageRecordFields({ buffer, contentType, blobPath, replicate: drawing ? PACK_DRAWING : replicate, lineage }),
   });
   return { imageUrl, imageId, prompt };
 }
@@ -169,7 +177,7 @@ export async function generatePreviewImages(ctx, request, context) {
     const slots = (Array.isArray(body.aiImageTargets) ? body.aiImageTargets : [])
       .map(String)
       .filter((slot) => PREVIEW_SLOTS.includes(slot));
-    const refusal = previewRefusal(articleId, slots, replicate.configured);
+    const refusal = previewRefusal(articleId, slots);
     if (refusal) return refusal;
 
     const stamp = now().toISOString();
@@ -178,6 +186,8 @@ export async function generatePreviewImages(ctx, request, context) {
     const keyword = await loadKeywordMatrix(store, context);
     const keywordLines = keywordMatrixLines(applyKeywordMatrix(`${title} ${summary}`, keyword));
     const { set, prompt: promptDoc } = await readNamedSet(store, body.promptSet, body.promptName);
+    const drawnHere = slots.every((slot) => isDrawnHere(slot, set));
+    if (!drawnHere && !replicate.configured) return NO_IMAGE_KEY();
     const run = { articleId, body, title, summary, keyword, keywordLines, set, promptDoc, stamp };
     const imageUrls = {};
     const imageRecords = {};
@@ -193,7 +203,7 @@ export async function generatePreviewImages(ctx, request, context) {
       imageUrls,
       imageRecords,
       promptLogs,
-      ...modelInfo(replicate),
+      ...modelInfo(drawnHere ? PACK_DRAWING : replicate),
     });
   } catch (error) {
     return generationFailure(

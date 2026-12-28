@@ -15,6 +15,7 @@ import { inUseBadgeWords } from '../imageDetails/imageDetailsFields';
 import {
   imageState,
   inputClass,
+  isStylePackSet,
   plural,
   sampleOptions,
   sampleProviderLine,
@@ -123,6 +124,14 @@ function SampleResult({ result, setName }) {
   );
 }
 
+/** What Generate does with this set, and what it costs. */
+function SampleHint({ set }) {
+  if (isStylePackSet(set)) {
+    return 'One cover, drawn by the site in this style. A text model picks the words and the object; no image model is used. The image lands in the gallery under this set.';
+  }
+  return "One hero through the same path the AI cover uses — primary prompt, the chosen prompt's hero template, style rules and the keyword matrix. The image lands in the gallery under this set. Each sample is billed by the image provider.";
+}
+
 export function SamplePanel({ set, prompts, busy, state, actions }) {
   const options = sampleOptions(prompts);
   const locked = state.sampling || busy || Boolean(set?.archivedAt);
@@ -132,9 +141,7 @@ export function SamplePanel({ set, prompts, busy, state, actions }) {
         <Sparkles className="h-4 w-4" aria-hidden="true" /> Generate a sample from this set
       </p>
       <p id={SAMPLE_HINT_ID} className="mt-1 text-xs text-muted-foreground">
-        One hero through the same path the AI cover uses — primary prompt, the chosen prompt&apos;s
-        hero template, style rules and the keyword matrix. The image lands in the gallery under this
-        set. Each sample is billed by the image provider.
+        <SampleHint set={set} />
       </p>
       <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-4">
         {SAMPLE_SELECTS.map((field) => (

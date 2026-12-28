@@ -10,6 +10,7 @@ import { pagePathsForContent } from './pages.js';
 import { promptTemplateVersionFor } from './sets.js';
 import { applyKeywordMatrix, keywordMatrixLines } from './keywords.js';
 import { readPromptSet, readSetPrompt } from './builtin.js';
+import { readDefaultPackSet } from '../../style-packs/library.js';
 
 /** A set by name, unless it is archived or missing. */
 async function readLiveSet(store, name) {
@@ -25,8 +26,12 @@ async function readNamedPrompt(store, setName, name) {
   return readSetPrompt(store, setName, promptName).catch(() => null);
 }
 
+/** Where a set came from when nobody chose it: it is asked for again each time, so a new default reaches articles that already have a cover. */
+const NOBODYS_CHOICE = new Set(['default', 'builtin']);
+
 /** The set the document's own lineage names, with its prompt. */
 async function resolveOwnSet(store, data) {
+  if (NOBODYS_CHOICE.has(data.imagePromptSetFrom)) return null;
   const setName = data.imagePromptSet || data.promptSet || data.imageLineage?.promptSet;
   const set = await readLiveSet(store, setName);
   if (!set) return null;
@@ -53,19 +58,27 @@ async function resolveAssignedSet(store, data) {
   return null;
 }
 
+/** The style pack new pictures are made in when nothing else applies. */
+async function resolveDefaultPack(store) {
+  const set = await readDefaultPackSet(store).catch(() => null);
+  return set && { set, prompt: null, pagePath: null, source: 'default' };
+}
+
 /**
  * The set (and prompt) a content document should generate with.
  *
  * Order: lineage already on the document (`imagePromptSet` / `imageLineage`,
- * written by the Submit URLs flow), then the page assignment for the
- * document's provider and type, then the provider landing page. A set that is
- * archived, or named but missing, resolves to null so the caller falls back.
+ * written by the Submit URLs flow; not a set its cover only fell back to), then
+ * the page assignment for the document's provider and type, then the provider
+ * landing page, then the style pack the owner made the default. A set that is
+ * archived, or named but missing, is passed over; null means the site's own
+ * cover.
  *
- * @returns {Promise<null | { set: object, prompt: object|null, pagePath: string|null, source: 'content'|'page' }>}
+ * @returns {Promise<null | { set: object, prompt: object|null, pagePath: string|null, source: 'content'|'page'|'default' }>}
  */
 export async function resolvePromptSetForContent(store, data = {}) {
   if (!store?.readDoc) return null;
-  return (await resolveOwnSet(store, data)) || (await resolveAssignedSet(store, data));
+  return (await resolveOwnSet(store, data)) || (await resolveAssignedSet(store, data)) || resolveDefaultPack(store);
 }
 
 /** Title / summary / topics lines for the article being illustrated. */

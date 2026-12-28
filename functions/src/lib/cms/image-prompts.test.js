@@ -13,6 +13,7 @@ import {
   hasLegacyPromptFields,
   ADMIN_PROMPT_PAGE_ALLOWLIST,
 } from './image-prompts.js';
+import { INSTALLED } from '../../../test/style-pack-fixture.js';
 
 const context = { log: vi.fn(), error: vi.fn() };
 
@@ -579,6 +580,21 @@ describe('renameSet / duplicateSet / archiveSet', () => {
     expect((await shown()).history[0].primaryPrompt).toContain('one single everyday object');
     await h.manageConfig(rpc({ action: 'deleteSet', setName: 'HCW cover' }), context);
     expect(await shown()).toMatchObject({ version: 1 });
+  });
+
+  it('a style pack’s set is listed and can be put on a page, and is changed only by its pack', async () => {
+    const { store, docs } = libraryStore();
+    docs.admin_config = new Map([[INSTALLED.id, INSTALLED]]);
+    const h = createImagePromptHandlers({ guard: allowGuard, store, ...fixed });
+    const { sets, prompts } = JSON.parse((await h.getConfigTree(makeRequest(), context)).body);
+    expect(sets.find(({ id }) => id === 'Plain')).toMatchObject({ layout: 'style-pack', packVersion: '1.0.0', builtIn: true });
+    expect(prompts.filter(({ setName }) => setName === 'Plain')).toHaveLength(1);
+    for (const action of ['saveSet', 'renameSet', 'duplicateSet', 'archiveSet', 'deleteSet', 'savePrompt']) {
+      const refused = await h.manageConfig(rpc({ action, setName: 'Plain', newSetName: 'Mine', promptName: 'P', primaryPrompt: 'x' }), context);
+      expect([action, refused.status]).toEqual([action, 409]);
+    }
+    const assigned = await h.manageConfig(rpc({ action: 'savePageAssignment', pagePath: '/azure/blog', setName: 'Plain' }), context);
+    expect(assigned.status).toBe(200);
   });
 
   it('archiveSet stamps archivedAt and clears the assignments; restoreSet clears the stamp', async () => {
