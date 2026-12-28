@@ -2067,22 +2067,24 @@ export const finopsArchitectures = {
     category: 'Cost Analysis',
     complexity: 'Production',
     description:
-      'Cross-cloud optimization architecture with shared tagging taxonomy, cost telemetry normalization, and rightsizing recommendation pipelines.',
+      'One cost table for AWS, Azure and Google Cloud, with the same columns and the same four tags, and a weekly list of what is idle or too large.',
     promise:
-      'One FOCUS cost table that unites Azure, AWS, and Google Cloud billing exports with automated rightsizing recommendation feeds.',
+      'One FOCUS cost table that unites Azure, AWS, and Google Cloud billing exports, and a weekly job that tells the owners what is idle or too large.',
+    estimatedCost: 'About $20 a month',
     howItWorks: [
-      'AWS Data Exports, Azure Cost Management and Google Cloud Billing each deliver their cost files daily.',
-      'Dataflow converts the three to one FOCUS version and matches the tags, so the same column means the same thing.',
-      'BigQuery keeps everything in one table, and the dashboards read from it.',
-      'A weekly job finds idle and oversized resources and sends its advice to the owners of the workloads.',
+      'AWS Data Exports and Azure Cost Management write a cost file every day, and this design copies the files to Cloud Storage. Cloud Billing writes Google Cloud’s own costs straight to BigQuery.',
+      'Once a day, Dataflow converts the three to FOCUS 1.2 and matches the tags, so the same column means the same thing.',
+      'BigQuery keeps every charge in one table, and a small one with daily totals for the dashboard.',
+      'A weekly job gathers what each cloud says is idle or too large, adds commitments that nobody uses, and sends its advice to the owners of the workloads. They decide what to change.',
     ],
     topology: {
-      caption: 'Multi-cloud cost ingestion, FOCUS normalization, and optimization engine',
+      caption:
+        'Three cost exports become one FOCUS table, and the table feeds a report and a weekly list of advice',
       surrounding: [
-        'FinOps Open Cost Specification',
-        'BigQuery Warehousing',
-        'Tagging Policy',
-        'Automated Recommendations',
+        'FinOps Open Cost and Usage Specification',
+        'BigQuery',
+        'Tag dictionary',
+        'Weekly advice',
       ],
       stages: [
         stage(
@@ -2090,28 +2092,28 @@ export const finopsArchitectures = {
           'Cloud Billing Exports',
           'Daily cost files from AWS Data Exports, Azure Cost Management, and Google Cloud Billing.',
           'Multi-Cloud Ingestion',
-          'Automated Daily Pulls'
+          'No stored keys'
         ),
         stage(
           'normalization-engine',
           'FOCUS normalization',
-          'Converts each provider’s export, which may follow different versions, to one FOCUS version.',
+          'Converts each provider’s export to FOCUS 1.2, and matches the tags.',
           'Data Transformation',
-          'Schema Validation'
+          'Tag dictionary'
         ),
         stage(
           'unified-lake',
-          'Unified FinOps Lakehouse',
-          'Central repository for multi-cloud queries, commitment tracking, and amortized models.',
+          'One cost table',
+          'Keeps every charge of the three clouds, with billed and amortized cost.',
           'Cost Repository',
-          'Query Cost Controls'
+          'Queries must name their days'
         ),
         stage(
           'actionable-recommendations',
-          'Optimization Recommendation Engine',
-          'Generates cross-cloud rightsizing, idle resource pruning, and purchase commitments.',
-          'Action Engine',
-          'Policy Thresholds'
+          'Weekly rightsizing job',
+          'Lists what is idle, too large or paid for and not used.',
+          'Advice',
+          'Changes nothing by itself'
         ),
       ],
     },
@@ -2121,67 +2123,90 @@ export const finopsArchitectures = {
         [25, 40],
         'Provider Exports',
         'Billing Data Ingestion',
-        'Collects raw billing exports from AWS, Azure, and GCP.'
+        'Collects the cost exports of AWS, Azure and Google Cloud.'
       ),
       hotspot(
         'spot-focus',
         [55, 50],
         'FOCUS Normalizer',
         'Schema Standardizer',
-        'Converts billing lines to one FOCUS version.'
+        'Converts billing lines to FOCUS 1.2.'
       ),
       hotspot(
         'spot-recommend',
         [80, 65],
-        'Rightsizing Feed',
-        'Optimization Engine',
-        'Flags unallocated resources and rightsizing candidates.'
+        'Weekly advice',
+        'Rightsizing job',
+        'Lists resources that are idle or too large, and commitments nobody uses.'
       ),
     ],
-    services: [
+    keyServices: [
       service(
-        'BigQuery Cost Warehouse',
-        'storage',
-        'Centralizes transformed multi-cloud billing datasets for ad-hoc SQL analysis.'
+        'AWS Data Exports',
+        'upload_file',
+        'Writes AWS costs and AWS’s own advice to Amazon S3.',
+        awsIcon('cost-and-usage-report')
       ),
       service(
-        'Cloud Storage Ingestion',
+        'Azure Cost Management',
+        'upload_file',
+        'Writes Azure costs to Blob Storage every day.',
+        azureIcon('cost-export')
+      ),
+      service(
+        'Cloud Billing export',
+        'receipt_long',
+        'Writes Google Cloud costs straight to BigQuery.',
+        gcpIcon('management-tools')
+      ),
+      service(
+        'Cloud Storage',
         'folder_open',
-        'Stages raw provider cost detail archives securely across cloud boundaries.'
+        'Receives the files, and keeps the tag dictionary.',
+        gcpIcon('cloud-storage')
       ),
       service(
-        'FinOps Policy Controller',
-        'rule',
-        'Validates tag compliance and allocates shared platform expenses.'
+        'Dataflow',
+        'transform',
+        'Converts the three exports to FOCUS 1.2 and matches the tags.',
+        gcpIcon('data-analytics')
       ),
       service(
-        'Data Studio / Grafana',
+        'BigQuery',
+        'database',
+        'Keeps every charge of three clouds in one table.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Data Studio',
         'analytics',
-        'Renders executive cost dashboards and department-level spend reports.'
+        'Shows spend by team and by cloud, at no charge of its own.',
+        gcpIcon('looker')
+      ),
+      service(
+        'Cloud Run',
+        'event_repeat',
+        'Runs the weekly job that writes the advice.',
+        gcpIcon('cloud-run')
       ),
     ],
     practices: [
-      'Pick one FOCUS version for the shared table, and convert each provider’s export to it.',
-      'Enforce required organizational tags: CostCenter, Environment, Owner, and Application.',
-      'Schedule automated rightsizing audits weekly to prevent idle resource sprawl.',
+      'Pick one FOCUS version for the shared table, and convert each provider’s export to it. This design uses 1.2, which all three can fill for the most part.',
+      'Agree on four tags in every cloud: cost center, environment, owner and application. A rule in each cloud has to ask for them, because this design only reads them.',
+      'Compare one full month with the invoice of each provider before anybody relies on the table.',
+      'Let the weekly job advise and the owner decide. Its account can read costs, and cannot touch a workload.',
     ],
     outcome: [
-      'Delivers unified cross-cloud spend transparency with measurable monthly cloud waste reduction.',
+      'One table that answers what a team spends in three clouds, and a list every week of what its owner could make smaller or remove.',
+      'One Terraform file that builds the Google Cloud part, for about $20 a month at list price in Iowa with 10 million bill lines a month. You switch on the exports in each cloud’s console, and you write the two programs it runs.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This FinOps architecture provides a centralized, normalized cost optimization engine that correlates billing data across Azure, AWS, and Google Cloud using the FinOps Open Cost and Usage Specification (FOCUS).</p>
+      <p>Each cloud writes its bill in its own way. The FinOps Open Cost and Usage Specification (FOCUS) gives the bills the same columns, and all three clouds can export it now. They do not follow the same version, and some columns stay empty.</p>
+      <p><strong>Dataflow</strong> takes away the last differences and matches the tags. <strong>BigQuery</strong> keeps the result, so a question about cost has one answer for three clouds. <strong>Cloud Run</strong> starts a job each week that tells the owners what they could make smaller or remove.</p>
+      <h3>What you write yourself</h3>
+      <p>Two programs: the pipeline that converts the files, and the job that writes the advice. A person also switches on the exports in the billing console of each cloud.</p>
     `,
-    terraformCode: `resource "google_bigquery_table" "finops_focus" {
-  dataset_id = "finops_repository"
-  table_id   = "focus_costs"
-  time_partitioning {
-    type  = "DAY"
-    field = "ChargePeriodStart"
-  }
-  # Partitioning on a column needs that column in the schema.
-  schema = file("focus_schema.json")
-}`,
     whenNotToUse: [
       'One cloud. Its own cost tools already show everything in one place.',
       'Resources without tags. The table would be complete, and still nobody could say whose cost it is.',
@@ -2190,7 +2215,7 @@ export const finopsArchitectures = {
       costTrap(
         'Queries over years of bills',
         'BigQuery costs $6.25 for each TiB a query reads, after the first one each month.',
-        'Split the table by the day of the charge, and let the dashboards read a small summary table.',
+        'This design splits the table by the day of the charge, refuses a query that names no days, and gives the dashboard a small table of its own.',
         'https://cloud.google.com/bigquery/pricing'
       ),
       costTrap(
@@ -2207,51 +2232,47 @@ export const finopsArchitectures = {
     category: 'Reporting',
     complexity: 'Production',
     description:
-      'Streaming dashboard pattern for near real-time cloud spend visibility across business units, products, and environments.',
+      'A dashboard with an estimate of what each team spends on Google Cloud, less than half an hour old, and the billed cost beside it when that arrives.',
     promise:
       'Near real-time estimated spend, from usage metrics times list price, corrected every day by the billing exports.',
+    estimatedCost: 'About $150 a month',
     howItWorks: [
-      'Usage metrics stream into Pub/Sub as they happen, and the billing exports arrive 8 to 24 hours later.',
-      'Dataflow multiplies the usage by list price and adds the owner of each resource, which gives an estimate.',
-      'BigQuery stores the hourly estimates, and a daily job replaces them with the billed cost.',
-      'The dashboard shows both, and a sudden jump alerts the team on call.',
+      'Every five minutes a small job reads usage from Cloud Monitoring and puts it on Pub/Sub. The billing export follows hours later, and Google gives no promise of when.',
+      'Dataflow multiplies the usage by list price and adds the team that owns the project, which gives an estimate.',
+      'BigQuery stores the estimates by the hour. A daily job puts the billed cost beside them, and from then on the billed cost is the one that counts.',
+      'The dashboard shows both and says which is which. A sudden jump in the estimate alerts the team on call.',
     ],
     topology: {
-      caption: 'Streaming cloud cost telemetry and real-time visualization pipeline',
-      surrounding: [
-        'Pub/Sub Messaging',
-        'Dataflow Streaming',
-        'Real-time Dashboards',
-        'Alert Webhooks',
-      ],
+      caption: 'A fast path with estimates, and a daily path with billed cost',
+      surrounding: ['Pub/Sub', 'Dataflow', 'Data Studio', 'Alert webhook'],
       stages: [
         stage(
           'stream-ingest',
           'Cloud Usage Metric Streaming',
-          'Streams usage metrics as they happen. Billing exports follow 8 to 24 hours later.',
-          'Telemetry Ingress',
-          'Encrypted Streaming'
+          'Reads usage every five minutes. The billing export follows hours later.',
+          'Usage sources',
+          'Read access to metrics only'
         ),
         stage(
           'stream-processing',
-          'Stream Transformation & Attribution',
-          'Enriches raw usage records with budget thresholds, cost center metadata, and anomaly tags.',
-          'Stream Processor',
-          'Windowed Aggregations'
+          'Usage times list price',
+          'Prices the usage and adds the team that owns the project.',
+          'Stream processor',
+          'Windows of five minutes'
         ),
         stage(
           'timeseries-store',
-          'High-Velocity Cost Store',
-          'Low-latency time-series storage supporting instant slice-and-dice queries.',
-          'Analytical Store',
-          'Automated Compaction'
+          'Estimate and billed cost',
+          'Keeps both by the hour, and marks which one is an estimate.',
+          'BigQuery',
+          'Corrected every day'
         ),
         stage(
           'executive-dashboard',
-          'Interactive Operations Display',
-          'Estimated spend through the day, with surge alarms, and billed cost the day after.',
-          'Reporting Layer',
-          'Role-Based Access'
+          'Dashboard and alert',
+          'Estimated spend through the day, a warning when it jumps, and billed cost a day or two later.',
+          'Reporting',
+          'Estimates are labeled'
         ),
       ],
     },
@@ -2259,58 +2280,92 @@ export const finopsArchitectures = {
       hotspot(
         'spot-stream',
         [25, 40],
-        'Telemetry Stream',
-        'Streaming Ingress',
-        'Collects live metric telemetry and usage events.'
+        'Usage stream',
+        'Usage numbers',
+        'Collects usage from Cloud Monitoring every five minutes.'
       ),
       hotspot(
         'spot-enrich',
         [55, 55],
-        'Attribution Engine',
-        'Real-time Attribution',
-        'Calculates amortized spend and compares with budget lines.'
+        'Pricing',
+        'Usage times list price',
+        'Works out an estimate and adds the team.'
       ),
       hotspot(
         'spot-dash',
         [80, 65],
-        'Live Dashboard',
-        'Visualization Board',
-        'Displays live burn rates and cost anomalies per team.'
+        'Dashboard',
+        'Estimate and billed cost',
+        'Shows both numbers for each team.'
       ),
     ],
-    services: [
+    keyServices: [
       service(
-        'Dataflow Streaming Engine',
-        'water_drop',
-        'Processes streaming cloud usage telemetry with sliding window anomaly detection.'
+        'Cloud Monitoring',
+        'monitoring',
+        'Knows how much of each resource is in use, within minutes.',
+        gcpIcon('observability')
       ),
       service(
-        'BigQuery Streaming Buffer',
-        'input',
-        'Receives the estimates as they are made, so they can be queried at once.'
+        'Cloud Billing export',
+        'receipt_long',
+        'Brings the billed cost hours later, and the price list every day.',
+        gcpIcon('management-tools')
       ),
       service(
-        'Cloud Pub/Sub',
+        'Pub/Sub',
         'send',
-        'Transports usage events and spend alert triggers with low latency.'
+        'Holds the usage until Dataflow has read it.',
+        gcpIcon('data-analytics')
       ),
-      service('Data Studio', 'dashboard', 'Shows the estimate and the billed cost side by side.'),
+      service(
+        'Dataflow',
+        'water_drop',
+        'Multiplies usage by list price and adds the team.',
+        gcpIcon('data-analytics')
+      ),
+      service(
+        'BigQuery',
+        'database',
+        'Keeps the estimate and the billed cost side by side.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Cloud Run',
+        'event_repeat',
+        'Collects the usage, and brings in the billed cost every day.',
+        gcpIcon('cloud-run')
+      ),
+      service(
+        'Alert webhook',
+        'notifications_active',
+        'Tells the team on call when the estimate jumps.',
+        gcpIcon('integration-services')
+      ),
+      service(
+        'Data Studio',
+        'dashboard',
+        'Shows both numbers, and says which one is an estimate.',
+        gcpIcon('looker')
+      ),
     ],
     practices: [
-      'Establish sliding 1-hour and 24-hour anomaly detection windows to catch unexpected cloud spend spikes.',
-      'Provide team-level filtered views so engineers see their direct deployment budget impact.',
-      'Maintain automated webhook alerts routing to incident management channels when run rates spike.',
+      'Write “estimate” next to every number that is one. It is the list price, without free tiers, credits or commitments.',
+      'Look at two windows, one hour and 24 hours, so you catch both a sudden jump and one that builds up over a day.',
+      'Give each team a view of its own spend and budget, and send a jump to the team on call.',
     ],
     outcome: [
-      'Transforms reactive end-of-month billing surprises into proactive, intraday spend management.',
+      'Teams see an estimate of today’s spend today, and the team on call hears about a jump within about an hour. The billed cost corrects the estimate a day or two later.',
+      'One Terraform file that builds the Google Cloud part, for about $150 a month at list price in Iowa with 1,000 metrics watched. Most of that is the pipeline that never stops. You switch on the billing exports, and you write the programs it runs.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This reference pattern establishes a streaming FinOps reporting pipeline that estimates spend from usage as it happens and warns engineers when it jumps. Billed cost arrives later (up to 24 hours on AWS and 8 to 24 on Azure) and replaces the estimate.</p>
+      <p>A bill is exact and late. Usage is there within minutes, and has no price on it. This design puts the two together for Google Cloud: usage times list price gives an <strong>estimate</strong> today, and the billing export corrects it later.</p>
+      <h3>How late is the bill</h3>
+      <p>Google gives no promise about when billing data reaches BigQuery. AWS refreshes its exports at least once a day, and Azure says 8 to 24 hours for most business accounts. So the daily job waits 24 hours and then goes over the last five days again.</p>
+      <h3>What the estimate leaves out</h3>
+      <p>It covers only the metrics that you gave a price. It knows nothing about free tiers, credits, commitments or tax. Use it to notice a jump, and never to charge a team.</p>
     `,
-    terraformCode: `resource "google_pubsub_topic" "cost_stream" {
-  name = "finops-cost-events"
-}`,
     interactiveLabId: 'landing-zone-builder-output',
     whenNotToUse: [
       'A small bill. The provider’s own daily view, with a budget alert, is enough.',
@@ -2320,12 +2375,12 @@ export const finopsArchitectures = {
       costTrap(
         'A pipeline that never sleeps',
         'One streaming worker with 4 vCPUs and 15 GB costs about $240 a month in Dataflow, before its data.',
-        'Run it once an hour as a batch when an hour of delay is fine.',
+        'This design starts with half of that, 2 vCPUs and 8 GB. Run it once an hour as a batch when an hour of delay is fine.',
         'https://cloud.google.com/dataflow/pricing'
       ),
       costTrap(
         'Writing every event',
-        'The old streaming inserts cost $0.01 for each 200 MiB. The gRPC Storage Write API costs $0.025 for each GiB, with 2 TiB free each month.',
+        'The old streaming inserts, which Google now also calls the Storage Write API (REST), cost $0.01 for each 200 MiB. The gRPC version costs $0.025 for each GiB, with 2 TiB free each month.',
         'Use the gRPC Storage Write API, and add up the events by the minute first.',
         'https://cloud.google.com/bigquery/pricing'
       ),
