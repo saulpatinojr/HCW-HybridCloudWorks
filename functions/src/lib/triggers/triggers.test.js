@@ -599,6 +599,7 @@ describe('AI cover', () => {
           Title: 'T',
           'Cloud Provider': 'AWS',
           aiImageTargets: ['hero', 'card'],
+          altCoverImagePrompt: 'A brass machine',
           _etag: 'e',
         },
       ],
@@ -615,20 +616,18 @@ describe('AI cover', () => {
       storage,
       replicate,
       fetchImage,
-      composeCover: async ({ art }) => ({ buffer: art, contentType: 'image/png' }),
       now,
       uuid: () => `g${++n}`,
     });
     const r = await gen.run('c1', 'ev1');
-    // No set is assigned to this document, so the house style applies.
     expect(r).toEqual({
       ran: true,
       reason: 'generated',
       targets: ['hero', 'card'],
-      promptSource: 'builtin',
+      promptSource: 'override',
     });
     expect(replicate.generate).toHaveBeenCalledTimes(2);
-    expect(replicate.generate.mock.calls[0][0]).toMatch(/one single everyday object/);
+    expect(replicate.generate.mock.calls[0][0]).toMatch(/A brass machine[\s\S]*Image slot: hero/);
     // Stamped paths (ADR 0033 §6.2): a regeneration writes beside, not over.
     const stamp = now().toISOString().replace(/[-:TZ]/g, '').replace(/\..*$/, '');
     const hero = `/api/public/media/covers/c1-ai-hero-${stamp}.png`;
@@ -649,7 +648,7 @@ describe('AI cover', () => {
     expect(store.data.generated_content_images.size).toBe(2);
     expect((await gen.run('c1', 'ev1')).reason).toBe(SKIP_REASONS.FLAG_NOT_SET);
 
-    store.data.content.set('c2', { id: 'c2', altCoverImageTrigger: true, _etag: 'e' });
+    store.data.content.set('c2', { id: 'c2', altCoverImageTrigger: true, altCoverImagePrompt: 'A brass machine', _etag: 'e' });
     replicate.generate.mockRejectedValueOnce(
       new CoverGenerationError('Replicate HTTP 503', { status: 503 })
     );
@@ -663,7 +662,7 @@ describe('AI cover', () => {
 
   it('fails the slot rather than storing a generation that is not an image (#415)', async () => {
     const store = memStore({
-      content: [{ id: 'c1', altCoverImageTrigger: true, aiImageTargets: ['hero'], _etag: 'e' }],
+      content: [{ id: 'c1', altCoverImageTrigger: true, altCoverImagePrompt: 'A brass machine', aiImageTargets: ['hero'], _etag: 'e' }],
     });
     const storage = { uploadBlob: vi.fn(async () => 'u') };
     const gen = createAiCoverGenerator({

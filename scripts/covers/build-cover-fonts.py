@@ -13,6 +13,7 @@ Run it only to change a font or add letters. It writes one file for each look:
     gcp.json      Google Sans
     github.json   Mona Sans
     stamp.json    DejaVu Sans Mono, for the code on the stamp
+    folio.json    Archivo, the font of the Folio style, at the widths it uses
 
 Amazon Ember is left out on purpose: its maker does not allow it to be
 changed, and turning letters into shapes is a change.
@@ -20,10 +21,15 @@ changed, and turning letters into shapes is a change.
 Figtree, Google Sans and Mona Sans are the files the website serves
 (frontend/public/fonts/). Selawik comes from
 https://github.com/microsoft/Selawik/releases and DejaVu Sans Mono from
-Ubuntu's fonts-dejavu-core. It needs three Python packages, fonttools, brotli
+Ubuntu's fonts-dejavu-core. Archivo, with its weight and width axes, comes from
+https://github.com/Omnibus-Type/Archivo. It needs three Python packages, fonttools, brotli
 and uharfbuzz:
 
-    python3 scripts/covers/build-cover-fonts.py <folder with Selawik> <DejaVuSansMono-Bold.ttf> [Figtree-Variable.woff2]
+    python3 scripts/covers/build-cover-fonts.py <folder with Selawik> <DejaVuSansMono-Bold.ttf> <Archivo variable font> [Figtree-Variable.woff2]
+
+To rebuild folio.json alone:
+
+    python3 scripts/covers/build-cover-fonts.py --folio <Archivo variable font>
 """
 
 import json
@@ -62,13 +68,14 @@ def face(path, chars):
     return {"glyphs": letters, "kern": kerning(path, scale, letters)}
 
 
-def as_ttf(path, folder, weight=None):
-    """The font as a plain file, which the kerning reader needs; one weight of it when it is variable."""
+def as_ttf(path, folder, weight=None, width=None):
+    """The font as a plain file, which the kerning reader needs; one weight (and width) of it when it is variable."""
     font = TTFont(path)
-    if weight:
-        font = instancer.instantiateVariableFont(font, {"wght": weight})
+    axes = {name: value for name, value in {"wght": weight, "wdth": width}.items() if value}
+    if axes:
+        font = instancer.instantiateVariableFont(font, axes)
     font.flavor = None
-    plain = Path(folder) / f"{Path(path).stem}-{weight or 'as-is'}.ttf"
+    plain = Path(folder) / f"{Path(path).stem}-{weight or 'as-is'}-{width or 'as-is'}.ttf"
     font.save(plain)
     return plain
 
@@ -94,9 +101,19 @@ def write(name, faces):
     (OUT / f"{name}.json").write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8")
 
 
+def write_folio(archivo, text):
+    """Archivo at the four weights and widths of the Folio style."""
+    cuts = {"title": (760, 116), "heavy": (800, 120), "label": (700, 110), "body": (500, 100)}
+    with tempfile.TemporaryDirectory() as folder:
+        write("folio", {name: face(as_ttf(archivo, folder, *cut), text) for name, cut in cuts.items()})
+
+
 def main():
-    selawik, mono = Path(sys.argv[1]), Path(sys.argv[2])
-    figtree = Path(sys.argv[3]) if len(sys.argv) > 3 else SITE_FONTS / "hcw/figtree/Figtree-Variable.woff2"
+    if sys.argv[1] == "--folio":
+        write_folio(Path(sys.argv[2]), ASCII + LATIN + SIGNS)
+        return
+    selawik, mono, archivo = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+    figtree = Path(sys.argv[4]) if len(sys.argv) > 4 else SITE_FONTS / "hcw/figtree/Figtree-Variable.woff2"
     google, mona = SITE_FONTS / "google/static", SITE_FONTS / "github/mona-sans/webfonts/static"
     text = ASCII + LATIN + SIGNS
     looks = {
@@ -111,6 +128,7 @@ def main():
         for look, files in looks.items():
             write(look, {weight: face(as_ttf(folders[look] / file, folder), text) for weight, file in files.items()})
     write("stamp", {"bold": face(mono, ASCII + SIGNS)})
+    write_folio(archivo, text)
 
 
 if __name__ == "__main__":

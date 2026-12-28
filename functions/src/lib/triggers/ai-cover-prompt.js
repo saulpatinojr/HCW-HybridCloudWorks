@@ -1,6 +1,6 @@
 /**
  * ai-cover-prompt.js — the words an AI cover is generated from, and where
- * its file goes: the built-in house style, the Image Prompts library or the
+ * its file goes: a house style, the Image Prompts library or the
  * editor's own, the per-provider default heroes, and the blob path.
  * ai-cover.js says how a cover is made and exports all of this again.
  */
@@ -12,9 +12,10 @@ import {
   providerSlugFor,
   resolvePromptSetForContent,
 } from '../cms/image-prompts.js';
-import { coverArticle, planCover } from '../cover-style/brief.js';
-import { BUILTIN_COVER_PROMPT, BUILTIN_COVER_SET, isHcwCoverSet } from '../cover-style/style.js';
+import { checkedBrief, coverArticle, planCover } from '../cover-style/brief.js';
+import { BUILTIN_SETS, FOLIO_SET, housePromptOf, styleOf } from '../cover-style/style.js';
 import { errorFacts } from '../http/error-response.js';
+import { CoverGenerationError } from './replicate-prediction.js';
 
 /**
  * The curated per-provider default heroes (T-606): admin_config/default_heroes
@@ -66,57 +67,68 @@ const isOldBuiltinPrompt = (text) =>
   /cute Lego minifigure-style characters/.test(text);
 
 /**
- * What the image model is told about one article in the house style: only the
- * object, because every other word invites it to write. Without a planned
- * object it gets the title and summary, and picks one.
+ * The pictures of one article in a house style: the form the kit draws them
+ * from (cover-style/kit/form.js). No image model is asked for anything, so the
+ * prompt a picture is recorded with is the form itself.
  */
-function objectBrief({ object, detail }, article, sceneNotes) {
-  if (object) return [`The object: ${object}.`, detail].filter(Boolean).join(' ');
-  return [
-    `Choose one everyday object that behaves the way this idea behaves: ${article.title}.`,
-    article.summary.slice(0, 400),
-    ...sceneNotes,
-  ]
-    .filter(Boolean)
-    .join(' ');
+async function houseForm({ ai, log }, { set, prompt, slot, data, keyword, source }) {
+  const article = { ...coverArticle(data), slug: providerSlugFor(data) };
+  const matrix = applyKeywordMatrix([article.title, article.summary, article.topics.join(' ')].join(' '), keyword);
+  const notes = [set.primaryPrompt, set.styleRules, set.negativePrompt && `Avoid: ${set.negativePrompt}.`, prompt?.additionalParameters, ...matrix.directives]
+    .map((note) => String(note || '').trim())
+    .filter(Boolean);
+  const form = await planCover({ ai, log }, article, { style: styleOf(set), notes });
+  const text = JSON.stringify(form);
+  return {
+    prompt: text,
+    form,
+    lineage: {
+      ...lineageFor({ set, prompt: prompt || (set.builtIn ? housePromptOf(set.name) : null), promptText: text, slot, source }),
+      summaryPrompt: form.summary,
+      detailsPrompt: text,
+    },
+  };
 }
 
 /**
- * The prompt for one picture from a set, and for a hero in the house style
- * the brief its words are drawn from afterwards (cover-style/compose.js).
+ * What one picture is made from: the text a set sends to the image model, or,
+ * for a set in a house style, the form its pictures are drawn from.
  *
- * @param {{ ai?: object|null, log?: object }} deps - `ai` plans the cover; without it the title alone does
+ * @param {{ ai?: object|null, log?: object }} deps - `ai` fills in the form; without it the title alone does
  * @param {{ set: object, prompt?: object|null, slot: string, data: object, keyword: object, source: string }} input
- * @returns {Promise<{ prompt: string, lineage: object, aspectRatio?: string, brief: object|null }>}
+ * @returns {Promise<{ prompt: string, lineage: object, aspectRatio?: string, form: object|null }>}
  */
 export async function promptFromSet({ ai = null, log = {} }, { set, prompt = null, slot, data, keyword, source }) {
-  const aspectRatio = String(set.aspectRatio || '').trim() || undefined;
-  if (slot !== 'hero' || !isHcwCoverSet(set)) {
-    const text = composeSetPrompt({ set, prompt, slot, article: data, keyword });
-    return {
-      prompt: text,
-      aspectRatio,
-      brief: null,
-      lineage: lineageFor({ set, prompt, promptText: text, slot, source }),
-    };
-  }
-  const article = coverArticle(data);
-  const sceneNotes = applyKeywordMatrix(
-    [article.title, article.summary, article.topics.join(' ')].join(' '),
-    keyword
-  ).directives;
-  // The provider decides the font and the corner icon (cover-style/style.js), never the words.
-  const brief = { ...(await planCover({ ai, log }, article, sceneNotes)), provider: providerSlugFor(data) };
-  const text = composeSetPrompt({ set, prompt, slot, article: { visualTheme: objectBrief(brief, article, sceneNotes) } });
+  if (styleOf(set)) return houseForm({ ai, log }, { set, prompt, slot, data, keyword, source });
+  const text = composeSetPrompt({ set, prompt, slot, article: data, keyword });
   return {
     prompt: text,
-    aspectRatio,
-    brief,
-    lineage: {
-      ...lineageFor({ set, prompt: prompt || (set.builtIn ? BUILTIN_COVER_PROMPT : null), promptText: text, slot, source }),
-      summaryPrompt: brief.summary,
-      detailsPrompt: text,
-    },
+    aspectRatio: String(set.aspectRatio || '').trim() || undefined,
+    form: null,
+    lineage: lineageFor({ set, prompt, promptText: text, slot, source }),
+  };
+}
+
+/** The form somebody put in the override box (cover-style/kit/form.js), or null when that is a prompt in words. */
+function givenForm(text) {
+  if (!text.startsWith('{')) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new CoverGenerationError('The form in the override box is not valid JSON.', { status: 422, code: 'COVER_FORM_INVALID' });
+  }
+}
+
+/** The pictures drawn from a form a person or an agent filled in, held to the article like the model's own. */
+function overrideForm(given, data, slot) {
+  const form = checkedBrief(given, { ...coverArticle(data), slug: providerSlugFor(data) }, given.style);
+  const text = JSON.stringify(form);
+  const set = BUILTIN_SETS.find(({ name }) => name === form.style);
+  return {
+    prompt: text,
+    source: 'override',
+    form,
+    lineage: { ...lineageFor({ set, prompt: housePromptOf(set.name), promptText: text, slot, source: 'override' }), summaryPrompt: form.summary, detailsPrompt: text },
   };
 }
 
@@ -126,7 +138,7 @@ function overridePrompt(provided, slot) {
     prompt: provided,
     source: 'override',
     aspectRatio: undefined,
-    brief: null,
+    form: null,
     lineage: lineageFor({ set: null, prompt: null, promptText: provided, slot, source: 'override' }),
   };
 }
@@ -134,17 +146,20 @@ function overridePrompt(provided, slot) {
 /**
  * The prompt a cover generation sends, and where it came from.
  *
- *   override  the editor typed one (`altCoverImagePrompt`), used verbatim
+ *   override  the editor typed one (`altCoverImagePrompt`), used verbatim; a
+ *             form in the box (it starts with a brace) is drawn as it is
  *   library   the Image Prompts set resolved for this document
- *   builtin   the house style, "HCW cover" (cover-style/style.js)
+ *   builtin   the default house style, Folio (cover-style/style.js)
  *
- * Never throws: a library that cannot be read falls through to the house
+ * Throws only for a form that cannot be read: a library that cannot be read falls through to the house
  * style with the reason logged, because a cover is still owed.
  *
- * @returns {Promise<{ prompt: string, source: 'override'|'library'|'builtin', lineage: object, aspectRatio?: string, brief: object|null }>}
+ * @returns {Promise<{ prompt: string, source: 'override'|'library'|'builtin', lineage: object, aspectRatio?: string, form: object|null }>}
  */
 export async function resolveCoverPrompt({ store, ai = null, log = {} }, data, { slot = 'hero' } = {}) {
   const provided = typeof data.altCoverImagePrompt === 'string' ? data.altCoverImagePrompt.trim() : '';
+  const given = givenForm(provided);
+  if (given) return overrideForm(given, data, slot);
   if (provided && !isOldBuiltinPrompt(provided)) return overridePrompt(provided, slot);
   const keyword = await loadKeywordMatrix(store, log);
   try {
@@ -158,7 +173,7 @@ export async function resolveCoverPrompt({ store, ai = null, log = {} }, data, {
       `[generateAiCover] prompt library unavailable, using the house style: ${errorFacts(error)}`
     );
   }
-  const house = { set: BUILTIN_COVER_SET, prompt: BUILTIN_COVER_PROMPT, slot, data, keyword, source: 'builtin' };
+  const house = { set: FOLIO_SET, prompt: housePromptOf(FOLIO_SET.name), slot, data, keyword, source: 'builtin' };
   return { source: 'builtin', ...(await promptFromSet({ ai, log }, house)) };
 }
 

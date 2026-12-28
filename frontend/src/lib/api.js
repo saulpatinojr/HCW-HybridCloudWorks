@@ -38,10 +38,11 @@ const FUNCTION_TIMEOUT_MS = {
   cleanLegacyStatusLabels: 90000,
   generateArticleDraft: 90000,
   createContentFromRecording: 90000,
-  // A cover made while the page waits: a text model plans it (15 s at most,
-  // functions/src/lib/cover-style/brief.js COVER_PLAN_BUDGET_MS), then the image
-  // model draws it. sync-budgets.test.js in functions holds these above that. Not
-  // retried: a second request makes, and bills, a second picture.
+  // A cover made while the page waits: a text model plans it (22 s at most,
+  // functions/src/lib/cover-style/brief.js COVER_PLAN_BUDGET_MS), then the site
+  // draws it, or an image model does when another set applies.
+  // sync-budgets.test.js in functions holds these above that. Not retried: a
+  // second request makes, and may bill, a second picture.
   generatePreviewImages: 60000,
   generateReviewHeroImage: 60000,
   'cms/image-prompts/sample': 60000,

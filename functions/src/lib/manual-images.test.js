@@ -28,8 +28,8 @@ function makeHandlers({
     ...extraStore,
   };
   const storage = { uploadBlob: vi.fn(async () => 'ok') };
-  // The picture itself is composed in cover-style's own tests.
-  const composeCover = vi.fn(async () => ({ buffer: Buffer.from('cover'), contentType: 'image/png' }));
+  // The pictures themselves are drawn in cover-style's own tests.
+  const renderPictures = vi.fn(async () => [{ slot: 'hero', buffer: Buffer.from('cover'), contentType: 'image/png' }]);
   const replicate = { configured, generate: vi.fn(async () => 'https://replicate/img.png') };
   let n = 0;
   const handlers = createManualImageHandlers({
@@ -38,11 +38,11 @@ function makeHandlers({
     storage,
     replicate,
     fetchImage,
-    composeCover,
+    renderPictures,
     now: () => new Date('2026-08-28T12:00:00Z'),
     uuid: () => `img-${++n}`,
   });
-  return { handlers, store, storage, replicate, composeCover };
+  return { handlers, store, storage, replicate, renderPictures };
 }
 
 describe('prompt builders', () => {
@@ -128,7 +128,8 @@ describe('generateReviewHeroImage', () => {
     // Stamped path (ADR 0033 §6.2): a regeneration never overwrites.
     const url = '/api/public/media/covers/c1-ai-hero-20260828120000.png';
     expect(body).toMatchObject({ success: true, imageUrl: url, promptSource: 'builtin' });
-    expect(body.imageProvider).toBe('replicate');
+    // Drawn by the site: no image model, and nothing to pay.
+    expect(body).toMatchObject({ imageProvider: 'hcw-kit', costPerImageUsd: 0 });
     // Gallery record via the shared path, carrying the delete ref, the model
     // and the lineage of the prompt that produced it…
     expect(store.upsertDoc).toHaveBeenCalledWith(
@@ -137,9 +138,9 @@ describe('generateReviewHeroImage', () => {
         slot: 'hero',
         sourceCollection: 'content',
         storagePath: 'covers/c1-ai-hero-20260828120000.png',
-        imageProvider: 'replicate',
-        promptSet: 'HCW cover',
-        promptTemplateVersion: 'HCW cover@v1',
+        imageProvider: 'hcw-kit',
+        promptSet: 'Folio',
+        promptTemplateVersion: 'Folio@v1',
         bytes: 5,
       })
     );
@@ -151,17 +152,18 @@ describe('generateReviewHeroImage', () => {
     );
   });
 
-  it('404s a missing doc and 503s when Replicate is unconfigured', async () => {
+  it('404s a missing doc, and needs the image model only for a picture it draws', async () => {
     const missing = makeHandlers();
     expect(
       (await missing.handlers.generateReviewHeroImage(request({ contentId: 'ghost' }), context))
         .status
     ).toBe(404);
-    const unconfigured = makeHandlers({ configured: false, doc: { id: 'c1' } });
-    expect(
-      (await unconfigured.handlers.generateReviewHeroImage(request({ contentId: 'c1' }), context))
-        .status
-    ).toBe(503);
+    const statusWithoutKey = async (doc) => {
+      const { handlers } = makeHandlers({ configured: false, doc });
+      return (await handlers.generateReviewHeroImage(request({ contentId: 'c1' }), context)).status;
+    };
+    expect(await statusWithoutKey({ id: 'c1' })).toBe(200);
+    expect(await statusWithoutKey({ id: 'c1', altCoverImagePrompt: 'A brass machine' })).toBe(503);
   });
 });
 
@@ -509,35 +511,36 @@ describe('lineage and the keyword matrix', () => {
   });
 
   it('generatePromptSetSample makes a finished cover from the built-in set, which nobody had to create', async () => {
-    const { handlers, store, storage, composeCover } = makeHandlers();
+    const { handlers, store, storage, renderPictures, replicate } = makeHandlers({ configured: false });
     const res = await handlers.generatePromptSetSample(
-      request({ setName: 'HCW cover', title: 'Cache the slow part' }),
+      request({ setName: 'Neo-flat', title: 'Cache the slow part' }),
       context
     );
-    expect(JSON.parse(res.body)).toMatchObject({ success: true, promptTemplateVersion: 'HCW cover@v1' });
-    expect(composeCover.mock.calls[0][0].brief.titleLines).toEqual(['Cache the slow part']);
+    expect(JSON.parse(res.body)).toMatchObject({ success: true, promptTemplateVersion: 'Neo-flat@v1', costPerImageUsd: 0 });
+    expect(renderPictures.mock.calls[0][0]).toMatchObject({ form: { style: 'Neo-flat', title: ['Cache the slow part'] }, only: 'cover' });
+    expect(replicate.generate).not.toHaveBeenCalled();
     expect(storage.uploadBlob.mock.calls[0][2].toString()).toBe('cover');
-    expect(store.upsertDoc.mock.calls[0][1]).toMatchObject({ promptSet: 'HCW cover', promptSource: 'sample' });
+    expect(store.upsertDoc.mock.calls[0][1]).toMatchObject({ promptSet: 'Neo-flat', promptSource: 'sample' });
   });
 
-  it('generatePreviewImages finishes the hero in the house style and leaves the other slots wide and plain', async () => {
-    const { handlers, replicate, composeCover, storage } = makeHandlers();
+  it('generatePreviewImages draws the hero in the house style and asks the image model for the other slots', async () => {
+    const { handlers, replicate, renderPictures, storage } = makeHandlers();
     const res = await handlers.generatePreviewImages(
       request({
         articleId: 'd1',
         title: 'Cache the slow part',
         summaryPrompt: 'A draft prompt',
-        promptSet: 'HCW cover',
+        promptSet: 'Folio',
         aiImageTargets: ['hero', 'secondary1'],
       }),
       context
     );
     const { promptLogs } = JSON.parse(res.body);
-    expect(promptLogs.hero).toContain('one single everyday object');
+    expect(JSON.parse(promptLogs.hero)).toMatchObject({ style: 'Folio', title: ['Cache the slow part'] });
     expect(promptLogs.secondary1).toContain('A draft prompt');
-    expect(composeCover).toHaveBeenCalledTimes(1);
+    expect(renderPictures).toHaveBeenCalledTimes(1);
     expect(storage.uploadBlob.mock.calls.map((call) => call[2].toString())).toEqual(['cover', 'png']);
-    expect(replicate.generate.mock.calls.map((call) => call[1].aspectRatio)).toEqual(['1:1', undefined]);
+    expect(replicate.generate.mock.calls.map((call) => call[1].aspectRatio)).toEqual([undefined]);
   });
 
   it('generatePromptSetSample 400s without a set, 404s an unknown one, 403s without the role', async () => {

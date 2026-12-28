@@ -18,9 +18,11 @@
  *     editor's override when one was typed, otherwise the Image Prompts set
  *     assigned to the document (its own lineage, then its provider's page),
  *     composed with the hero slot template, the set's style rules and the
- *     keyword matrix. A document no set applies to gets the house style,
- *     "HCW cover" (cover-style/style.js), since 2026-12-27; before that it
- *     got a hardcoded toy-brick prompt.
+ *     keyword matrix. A document no set applies to gets the default house
+ *     style, Folio (cover-style/style.js), since 2026-12-28; before that it
+ *     got a hardcoded toy-brick prompt. A house style's pictures are drawn by
+ *     code from a form: the cover, a square version and the mini pictures for
+ *     inside the article, all in one run, with no image model and no charge.
  *   - EVERY ROW IS A REAL FILE. The blob path carries the generation stamp
  *     (`{id}-ai-{slot}-{yyyymmddhhmmss}.png`), so regenerating no longer
  *     overwrites the previous cover's bytes and the history rows the gallery
@@ -50,7 +52,7 @@ import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { measureImage } from '../gallery-images.js';
 import { claimRisingEdge, releaseRisingEdgeClaim, SKIP_REASONS } from './rising-edge-claim.js';
 import { fetchImage as defaultFetchImage } from './fetch-image.js';
-import { composeCover as defaultComposeCover } from '../cover-style/compose.js';
+import { renderPictures as defaultRenderPictures } from '../cover-style/render.js';
 import { AuthoredError, errorCode, recordedFailure, errorFacts } from '../http/error-response.js';
 import { aiCoverBlobPath, pickDefaultHero, resolveAiCoverTargets, resolveCoverPrompt, DEFAULT_HEROES_CONFIG_ID } from './ai-cover-prompt.js';
 import { awaitPrediction, CoverGenerationError, createPrediction, predictionImageUrl } from './replicate-prediction.js';
@@ -307,37 +309,58 @@ export function generatedImageRecordFields({ buffer, contentType, blobPath, repl
   };
 }
 
-/**
- * What one slot sends and how it is finished. A hero in the house style is
- * sent as it is and gets its words drawn on afterwards; every other picture
- * names its slot, so a set of them does not come out the same.
- */
-function slotPlan(target, { prompt, brief, aspectRatio }) {
-  if (brief && target === 'hero') return { slotPrompt: prompt, ratio: aspectRatio, brief };
-  return {
-    slotPrompt: `${prompt}\n\nImage slot: ${target}. Keep composition distinct while preserving style continuity.`,
-    // The house style's square is for the object under its words; a picture on its own is wide.
-    ratio: brief ? undefined : aspectRatio,
-    brief: null,
-  };
-}
+/** What a gallery row says made a picture of a house style. */
+export const HOUSE_KIT = Object.freeze({ provider: 'hcw-kit', model: 'drawn from the library', costPerImageUsd: 0 });
 
 /**
- * The fields a document keeps about how its cover was made. A house style
- * cover writes its two prompts where the publish check looks for them
- * (cms/image-readiness.js), and leaves the override field empty: that field is
- * what the editor typed, and the review page would send it back as such.
+ * The pictures to make, in order. A house style draws its whole set at once,
+ * whatever slots were asked for; otherwise the image model draws one a slot,
+ * and each is told which it is, so a set of them does not come out the same.
  */
-function lineageUpdate(data, { prompt, lineage, brief }) {
-  const update = { altCoverImagePrompt: brief ? null : prompt };
+async function picturesFor({ replicate, fetchImage, renderPictures }, { targets, prompt, aspectRatio, form }) {
+  if (form) return (await renderPictures({ form })).map((picture) => ({ slotPrompt: prompt, maker: HOUSE_KIT, picture, slot: picture.slot, load: async () => picture }));
+  return targets.map((slot) => {
+    const slotPrompt = `${prompt}\n\nImage slot: ${slot}. Keep composition distinct while preserving style continuity.`;
+    const load = async () => {
+      const imageUrl = await replicate.generate(slotPrompt, { aspectRatio, source: USAGE_SOURCES.imageCover });
+      const fetched = await fetchImage(imageUrl);
+      // A generation that came back as something other than an image is a failed
+      // generation, so it fails the slot rather than being skipped (#415): the
+      // caller's catch writes `altCoverImageError` and the doc never claims a
+      // cover it has no bytes for.
+      if (fetched.refused) throw new CoverGenerationError(`Generated ${slot} cover refused: ${fetched.reason}`);
+      return fetched;
+    };
+    return { slotPrompt, maker: replicate, slot, load };
+  });
+}
+
+/** The words for somebody who cannot see a picture: its own, or the article's title. */
+const altTextOf = ({ picture }, form, title) => (picture?.mini ? picture.mini.caption : form?.altText) || title;
+
+/** Slots only a house style fills. A new set replaces the old one's, so a mini picture never outlives its cover. */
+const HOUSE_SLOT = /^(?:square|mini\d+)$/;
+
+/**
+ * The fields a document keeps about how its pictures were made. A house style
+ * writes its two texts where the publish check looks for them
+ * (cms/image-readiness.js), leaves the override field empty (that field is
+ * what the editor typed, and the review page would send it back as such), and
+ * says where in the article each mini picture belongs, for the button in Drafts.
+ */
+function lineageUpdate(data, { prompt, lineage, form, made }) {
+  const update = { altCoverImagePrompt: form ? null : prompt };
   if (lineage.promptSet) {
     update.imagePromptSet = lineage.promptSet;
     update.imagePromptName = lineage.promptName || '';
     update.promptTemplateVersion = lineage.promptTemplateVersion || '';
   }
-  if (brief) {
+  if (form) {
     const { promptSet, promptName, summaryPrompt, detailsPrompt } = lineage;
     update.imageLineage = { ...(data.imageLineage || {}), promptSet, promptName, summaryPrompt, detailsPrompt };
+    update.articlePictures = made
+      .filter(({ picture }) => picture?.mini)
+      .map(({ slot, picture: { mini } }) => ({ slot, after: mini.after, align: mini.align, caption: mini.caption }));
   }
   return update;
 }
@@ -358,49 +381,36 @@ export async function generateCoversForContent(
     storage,
     replicate,
     fetchImage = defaultFetchImage,
-    composeCover = defaultComposeCover,
+    renderPictures = defaultRenderPictures,
     now = () => new Date(),
     uuid,
   },
   contentId,
   data,
-  { targets, prompt, lineage = {}, aspectRatio, brief = null }
+  { targets, prompt, lineage = {}, aspectRatio, form = null }
 ) {
   const generatedUrls = {};
   const records = [];
   const stamp = now().toISOString();
-  for (const target of targets) {
-    const { slotPrompt, ratio, brief: words } = slotPlan(target, { prompt, brief, aspectRatio });
-    const imageUrl = await replicate.generate(slotPrompt, {
-      aspectRatio: ratio,
-      source: USAGE_SOURCES.imageCover,
-    });
-    const fetched = await fetchImage(imageUrl);
-    // A generation that came back as something other than an image is a failed
-    // generation, so it fails the slot rather than being skipped (#415): the
-    // caller's catch writes `altCoverImageError` and the doc never claims a
-    // cover it has no bytes for.
-    if (fetched.refused) {
-      throw new CoverGenerationError(`Generated ${target} cover refused: ${fetched.reason}`);
-    }
-    const { buffer, contentType } = words
-      ? await composeCover({ art: fetched.buffer, brief: words })
-      : fetched;
-    const blobPath = aiCoverBlobPath(contentId, target, stamp);
+  const title = data.Title || data.title || 'Untitled';
+  const made = await picturesFor({ replicate, fetchImage, renderPictures }, { targets, prompt, aspectRatio, form });
+  for (const item of made) {
+    const { slot, slotPrompt, maker } = item;
+    const { buffer, contentType } = await item.load();
+    const blobPath = aiCoverBlobPath(contentId, slot, stamp);
     await storage.uploadBlob('covers', blobPath, buffer, contentType, {
-      metadata: { contentId, slot: target },
+      metadata: { contentId, slot },
     });
     const publicUrl = mediaUrlFor('covers', blobPath);
-    generatedUrls[target] = publicUrl;
-    const title = data.Title || data.title || 'Untitled';
+    generatedUrls[slot] = publicUrl;
     const record = {
       id: uuid(),
       contentId,
       articleId: contentId,
-      slot: target,
+      slot,
       imageUrl: publicUrl,
       title,
-      altText: words?.altText || title,
+      altText: altTextOf(item, form, title),
       provider: data['Cloud Provider'] || data.cloudProvider || '',
       contentType: data.type || data.contentType || 'blog',
       sourceCollection: 'content',
@@ -412,8 +422,8 @@ export async function generateCoversForContent(
         buffer,
         contentType,
         blobPath,
-        replicate,
-        lineage: { ...lineage, prompt: slotPrompt, promptSlot: target },
+        replicate: maker,
+        lineage: { ...lineage, prompt: slotPrompt, promptSlot: slot },
       }),
     };
     await store.upsertDoc('generated_content_images', record);
@@ -422,11 +432,12 @@ export async function generateCoversForContent(
   const history = { ...(data.aiImageHistory || {}) };
   for (const [target, url] of Object.entries(generatedUrls))
     history[target] = [...new Set([...(history[target] || []), url])];
+  const kept = Object.entries(data.aiImageUrls || {}).filter(([slot]) => !(form && HOUSE_SLOT.test(slot)));
   const update = {
-    ...lineageUpdate(data, { prompt, lineage, brief }),
+    ...lineageUpdate(data, { prompt, lineage, form, made }),
     altCoverImageGeneratedAt: stamp,
     altCoverImageError: null,
-    aiImageUrls: { ...(data.aiImageUrls || {}), ...generatedUrls },
+    aiImageUrls: { ...Object.fromEntries(kept), ...generatedUrls },
     aiImageHistory: history,
   };
   if (generatedUrls.hero) update.altCoverImage = generatedUrls.hero;
@@ -443,7 +454,7 @@ async function generateAndStore(d, contentId, data) {
     prompt: resolved.prompt,
     lineage: resolved.lineage,
     aspectRatio: resolved.aspectRatio,
-    brief: resolved.brief,
+    form: resolved.form,
   });
   await store.patchDoc('content', contentId, {
     ...releaseRisingEdgeClaim(AI_COVER_CLAIM_FIELDS),
@@ -525,8 +536,8 @@ async function run(d, contentId, eventId) {
  * @param {{ uploadBlob: Function }} deps.storage
  * @param {{ generate: Function }} deps.replicate
  * @param {Function} [deps.fetchImage]
- * @param {{ generateJsonResponse: Function }|null} [deps.ai] - plans a house style cover (cover-style/brief.js)
- * @param {Function} [deps.composeCover] - finishes a house style cover; injectable for tests
+ * @param {{ generateJsonResponse: Function }|null} [deps.ai] - fills in a house style's form (cover-style/brief.js)
+ * @param {Function} [deps.renderPictures] - draws a house style's pictures; injectable for tests
  * @param {() => string} deps.uuid
  */
 export function createAiCoverGenerator({
@@ -535,11 +546,11 @@ export function createAiCoverGenerator({
   replicate,
   fetchImage = defaultFetchImage,
   ai = null,
-  composeCover = defaultComposeCover,
+  renderPictures = defaultRenderPictures,
   now = () => new Date(),
   uuid,
   log = {},
 }) {
-  const d = { store, storage, replicate, fetchImage, ai, composeCover, now, uuid, log };
+  const d = { store, storage, replicate, fetchImage, ai, renderPictures, now, uuid, log };
   return { run: (contentId, eventId) => run(d, contentId, eventId) };
 }

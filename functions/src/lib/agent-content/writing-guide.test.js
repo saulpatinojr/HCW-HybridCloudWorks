@@ -6,6 +6,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUTS, WRITING_GUIDE_VERSION, writingGuide } from './writing-guide.js';
 import { BANNED_PHRASES, MAX_MODULES } from '../cms/content-modules.js';
+import { OBJECT_NAMES } from '../cover-style/kit/objects.js';
+import { STYLES } from '../cover-style/kit/values.js';
 
 describe('the writing guide', () => {
   const guide = writingGuide();
@@ -48,6 +50,10 @@ describe('the writing guide', () => {
     // Neither tool is assumed: a key without drafts.read never sees list_drafts.
     expect(guide).not.toMatch(/with list_drafts first/);
     expect(guide).not.toMatch(/read them with list_published and list_drafts first/);
+  });
+
+  it('names the two picture styles and every object of the library, from the kit itself', () => {
+    for (const name of [...Object.values(STYLES), ...OBJECT_NAMES]) expect(guide).toContain(name);
   });
 
   it('writes no dashes of its own', () => {

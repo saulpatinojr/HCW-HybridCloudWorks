@@ -31,7 +31,7 @@ const handlers = () =>
     storage: { uploadBlob },
     // modelForTask: the manualImages task's model (ADR 0034 slice 5, #860).
     replicate: createReplicateClient({ store: { queryDocs, upsertDoc }, modelForTask }),
-    // Plans a cover in the house style (the coverBrief task). The page is waiting, so the
+    // Fills in the form of a cover in a house style (the coverBrief task). The page is waiting, so the
     // plan gets part of the request's time and the picture the rest.
     ai: { generateJsonResponse, budgetMs: COVER_PLAN_BUDGET_MS },
     uuid: () => crypto.randomUUID(),

@@ -19,6 +19,18 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Pictures: one kit draws every cover, and small pictures for inside the article, in two styles: Folio and Neo-flat.**
+  A text model fills in a short form and the code draws the pictures from a library of 30 objects
+  (`functions/src/lib/cover-style/kit/`), so every picture matches and no image model is paid. One press of **Generate AI
+  Cover** makes the cover, a square one for social posts and up to four small pictures. **Folio** is the new default: one
+  flat color, thick black line, and sometimes Bob, the mascot, with 18 faces and a shirt for each provider. **Neo-flat**
+  is the earlier navy cover, redrawn with the same objects. Both are sets on
+  [Image Prompts](https://hybridcloudworks.com/admin/image-prompts) and replace **HCW cover**; pages with a set of their
+  own keep it. In [Drafts](https://hybridcloudworks.com/admin/drafts), **Place the pictures** puts each small picture
+  beside the sentence it draws, for you to review and save. The same form can be pasted into the override box, or drawn
+  outside the site with `node scripts/covers/draw.mjs`. The pictures arrive with the next server deploy; until then the
+  new button stays hidden. The guide is [`docs/content/cover-style.md`](docs/content/cover-style.md).
+
 - **Ambassador: programs with members from day one, tiers that fill up through the year, and a points import.** Not
   every program decides on an application. A program can now be marked "Member from day one" on
   [Settings](https://hybridcloudworks.com/admin/ambassador?tab=settings), and its tiers can be edited there. Its card on

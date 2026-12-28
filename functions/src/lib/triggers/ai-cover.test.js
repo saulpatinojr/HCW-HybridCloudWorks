@@ -103,8 +103,7 @@ describe('resolveCoverPrompt', () => {
     expect(resolved.prompt).toContain('Show a gauge needle swinging upward.');
     expect(resolved.prompt).toContain('Style rules: Soft gradients');
     expect(resolved.prompt).toContain('Avoid: photorealism, text');
-    expect(resolved.prompt).not.toContain('everyday object');
-    expect(resolved.brief).toBeNull();
+    expect(resolved.form).toBeNull();
     expect(resolved.lineage).toMatchObject({
       promptSetId: 'Azure Chibi',
       promptSet: 'Azure Chibi',
@@ -134,15 +133,13 @@ describe('resolveCoverPrompt', () => {
   it('falls back to the house style when no set applies or the set is archived', async () => {
     const none = await resolveCoverPrompt({ store: memStore() }, CONTENT);
     expect(none.source).toBe('builtin');
-    expect(none.prompt).toMatch(/one single everyday object[\s\S]*Scaling AKS with KEDA/);
-    expect(none.aspectRatio).toBe('1:1');
     expect(none.lineage).toMatchObject({
-      promptSet: 'HCW cover',
-      promptName: 'Everyday object',
-      promptTemplateVersion: 'HCW cover@v1',
+      promptSet: 'Folio',
+      promptName: 'House style',
+      promptTemplateVersion: 'Folio@v1',
       promptSource: 'builtin',
     });
-    expect(none.brief.titleLines).toEqual(['Scaling AKS with KEDA']);
+    expect(none.form).toMatchObject({ style: 'Folio', provider: 'azure', title: ['Scaling AKS with KEDA'], minis: [] });
 
     const archived = memStore({
       image_prompt_sets: [{ ...SET, archivedAt: '2026-09-01T00:00:00Z' }],
@@ -158,7 +155,7 @@ describe('resolveCoverPrompt', () => {
     });
     const resolved = await resolveCoverPrompt({ store, log: { warn: vi.fn() } }, CONTENT);
     expect(resolved.source).toBe('builtin');
-    expect(resolved.prompt).toMatch(/one single everyday object/);
+    expect(resolved.form.style).toBe('Folio');
   });
 
   it('sets aside the old built-in prompt the review page sends back as if it had been typed', async () => {
@@ -168,75 +165,84 @@ describe('resolveCoverPrompt', () => {
     expect(resolved.source).toBe('builtin');
   });
 
-  it('plans the house style from the article and tells the image model about the object only', async () => {
+  it("fills in the form from the article, with the set's words and the keyword notes as standing notes", async () => {
     const ai = {
-      generateJsonResponse: vi.fn(async () => ({
-        tag: 'Kubernetes',
-        titleLines: ['Scaling AKS', 'with KEDA'],
-        object: 'an accordion',
-        detail: 'Stretched wide open, with golden buttons.',
-      })),
+      generateJsonResponse: vi.fn(async () => ({ tag: 'Kubernetes', title: ['Scaling AKS', 'with KEDA'], object: 'thermometer' })),
     };
     const store = memStore({
-      prompt_keyword_augmentations: [{ id: 'keda', patterns: ['keda'], directive: 'Show something that stretches.' }],
+      prompt_keyword_augmentations: [{ id: 'keda', patterns: ['keda'], directive: 'Show something that climbs.' }],
     });
     const resolved = await resolveCoverPrompt({ store, ai }, CONTENT);
-    expect(resolved.prompt).toContain('Visual metaphor: The object: an accordion. Stretched wide open, with golden buttons.');
-    expect(resolved.prompt).not.toContain('KEDA');
-    expect(resolved.brief).toMatchObject({ tag: 'KUBERNETES', titleLines: ['Scaling AKS', 'with KEDA'], provider: 'azure' });
-    expect(resolved.lineage.detailsPrompt).toBe(resolved.prompt);
-    // The keyword matrix's notes reach the one who chooses the object.
-    expect(ai.generateJsonResponse.mock.calls[0][0]).toMatchObject({ feature: 'coverBrief' });
-    expect(ai.generateJsonResponse.mock.calls[0][0].prompt).toContain('Show something that stretches.');
+    expect(resolved.form).toMatchObject({ tag: 'KUBERNETES', title: ['Scaling AKS', 'with KEDA'], object: 'thermometer', provider: 'azure' });
+    expect(JSON.parse(resolved.lineage.detailsPrompt)).toEqual(resolved.form);
+    const [call] = ai.generateJsonResponse.mock.calls[0];
+    expect(call).toMatchObject({ feature: 'coverBrief' });
+    expect(call.prompt).toContain('Show something that climbs.');
+    expect(call.prompt).toContain('dry humor');
   });
 
-  it('composes a set copied from the house style the same way, and pictures other than the hero not at all', async () => {
-    const copy = { ...SET, id: 'Mine', name: 'Mine', layout: 'hcw-cover', primaryPrompt: 'One object in brass' };
-    const store = memStore({ image_prompt_sets: [copy] });
-    const mine = await resolveCoverPrompt({ store }, { ...CONTENT, imagePromptSet: 'Mine' });
-    expect(mine.source).toBe('library');
-    expect(mine.prompt).toContain('One object in brass');
-    expect(mine.brief).not.toBeNull();
+  it('draws Neo-flat for an article that names it, and a copy of a house style in that style', async () => {
+    const neo = await resolveCoverPrompt({ store: memStore() }, { ...CONTENT, imagePromptSet: 'Neo-flat' });
+    expect(neo).toMatchObject({ source: 'library', form: { style: 'Neo-flat' }, lineage: { promptSet: 'Neo-flat' } });
+    const copy = { ...SET, id: 'Mine', name: 'Mine', layout: 'folio' };
+    const mine = await resolveCoverPrompt({ store: memStore({ image_prompt_sets: [copy] }) }, { ...CONTENT, imagePromptSet: 'Mine' });
+    expect(mine.form.style).toBe('Folio');
     expect(mine.lineage.promptName).toBe('');
-    const second = await resolveCoverPrompt({ store }, { ...CONTENT, imagePromptSet: 'Mine' }, { slot: 'secondary1' });
-    expect(second.brief).toBeNull();
   });
 });
 
-describe('createAiCoverGenerator in the house style', () => {
-  it('draws the words on the hero only, and records what the publish check asks for', async () => {
-    const store = memStore({ content: [{ ...CONTENT, aiImageTargets: ['hero', 'secondary1'], imageLineage: { kept: 1 } }] });
+describe('a form in the override box', () => {
+  it('is drawn as it is, held to the article, with no model asked', async () => {
+    const ai = { generateJsonResponse: vi.fn() };
+    const altCoverImagePrompt = JSON.stringify({ style: 'Neo-flat', title: ['Scaling AKS', 'with KEDA'], object: 'speed-sign', stamp: 'HTTP 500' });
+    const resolved = await resolveCoverPrompt({ store: memStore(), ai }, { ...CONTENT, altCoverImagePrompt });
+    expect(ai.generateJsonResponse).not.toHaveBeenCalled();
+    expect(resolved).toMatchObject({ source: 'override', form: { style: 'Neo-flat', object: 'speed-sign', provider: 'azure' }, lineage: { promptSet: 'Neo-flat' } });
+    // The article has no HTTP 500 in it.
+    expect(resolved.form.stamp).toBe('');
+  });
+
+  it('is refused, not sent to the image model, when it cannot be read', async () => {
+    await expect(resolveCoverPrompt({ store: memStore() }, { ...CONTENT, altCoverImagePrompt: '{ "title": ' })).rejects.toThrow('not valid JSON');
+  });
+});
+
+describe('createAiCoverGenerator in a house style', () => {
+  const MINI = { after: 'scales on queue length', align: 'left', caption: 'A queue that waits.' };
+  const PICTURES = [
+    { slot: 'hero', buffer: Buffer.from('cover'), contentType: 'image/png' },
+    { slot: 'square', buffer: Buffer.from('square'), contentType: 'image/png' },
+    { slot: 'mini1', buffer: Buffer.from('mini'), contentType: 'image/png', mini: MINI },
+  ];
+
+  it('makes the whole set in one run, asks no image model, and says where each mini picture belongs', async () => {
+    const earlier = { hero: 'old', square: 'old', mini1: 'old', mini2: 'old', secondary1: 'kept' };
+    const store = memStore({ content: [{ ...CONTENT, aiImageTargets: ['hero', 'secondary1'], aiImageUrls: earlier, imageLineage: { kept: 1 } }] });
     const storage = { uploadBlob: vi.fn(async () => 'u') };
-    const replicate = { generate: vi.fn(async () => 'https://img/x.png') };
-    const composeCover = vi.fn(async () => ({ buffer: Buffer.from('cover'), contentType: 'image/png' }));
+    const replicate = { generate: vi.fn() };
+    const renderPictures = vi.fn(async () => PICTURES);
     let n = 0;
-    const gen = createAiCoverGenerator({
-      store,
-      storage,
-      replicate,
-      composeCover,
-      fetchImage: vi.fn(async () => ({ buffer: Buffer.from('art'), contentType: 'image/jpeg' })),
-      now,
-      uuid: () => `g${++n}`,
-    });
+    const gen = createAiCoverGenerator({ store, storage, replicate, renderPictures, fetchImage: vi.fn(), now, uuid: () => `g${++n}` });
     expect(await gen.run('c1', 'ev1')).toMatchObject({ ran: true, promptSource: 'builtin' });
 
-    expect(composeCover).toHaveBeenCalledTimes(1);
-    expect(composeCover.mock.calls[0][0]).toMatchObject({ brief: { titleLines: ['Scaling AKS with KEDA'] } });
-    expect(storage.uploadBlob.mock.calls.map((call) => call[2].toString())).toEqual(['cover', 'art']);
-    // The hero's square is for the object; a picture on its own is the client's wide default.
-    expect(replicate.generate.mock.calls.map((call) => call[1].aspectRatio)).toEqual(['1:1', undefined]);
-    expect(replicate.generate.mock.calls[0][0]).not.toContain('Image slot');
-    expect(replicate.generate.mock.calls[1][0]).toContain('Image slot: secondary1');
+    expect(replicate.generate).not.toHaveBeenCalled();
+    expect(renderPictures.mock.calls[0][0].form.title).toEqual(['Scaling AKS with KEDA']);
+    expect(storage.uploadBlob.mock.calls.map((call) => call[2].toString())).toEqual(['cover', 'square', 'mini']);
 
     const doc = store.data.content.get('c1');
     expect(doc.altCoverImagePrompt).toBeNull();
-    expect(doc.imageLineage).toMatchObject({ kept: 1, promptSet: 'HCW cover', promptName: 'Everyday object' });
+    // The earlier set's second mini picture is gone with it; another slot stays.
+    expect(Object.keys(doc.aiImageUrls).sort()).toEqual(['hero', 'mini1', 'secondary1', 'square']);
+    expect(doc.aiImageUrls.mini1).toContain('c1-ai-mini1-');
+    expect(doc.articlePictures).toEqual([{ slot: 'mini1', ...MINI }]);
+    expect(doc.imageLineage).toMatchObject({ kept: 1, promptSet: 'Folio', promptName: 'House style' });
     expect(buildImageReadinessReport({ ...doc, altCoverImage: 'https://example.com/c.png' }, 'blog')).toMatchObject({
       ready: true,
       issues: [],
     });
-    expect(store.data.generated_content_images.get('g1').altText).toBe('Cover of the article "Scaling AKS with KEDA".');
+    const rows = store.data.generated_content_images;
+    expect(rows.get('g1')).toMatchObject({ slot: 'hero', altText: 'Cover of the article "Scaling AKS with KEDA".', imageProvider: 'hcw-kit' });
+    expect(rows.get('g3')).toMatchObject({ slot: 'mini1', altText: 'A queue that waits.' });
   });
 });
 

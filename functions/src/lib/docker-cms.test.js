@@ -18,7 +18,7 @@ import { brandingFor, buildCoverSvg } from './triggers/cover-svg.js';
 import { ANALYSIS_SYSTEM_PROMPT } from './content/inspect.js';
 import { VERTICAL_VOICE, voiceForProvider } from './content/voice.js';
 import { ADMIN_PROMPT_PAGE_ALLOWLIST, providerSlugFor } from './cms/image-prompts.js';
-import { lookFor } from './cover-style/style.js';
+import { LOGOS } from './cover-style/kit/values.js';
 import { buildPreviewSlotPrompt } from './manual-images/preview.js';
 import { normalizeProviderName } from './cms/content-update-validation.js';
 
@@ -60,7 +60,7 @@ describe('cover art', () => {
   });
 
   it("puts Docker's logo on a Docker cover in the house style", () => {
-    expect(lookFor(providerSlugFor({ cloudProvider: 'Docker' })).icon).toBe('docker.svg');
+    expect(LOGOS[providerSlugFor({ cloudProvider: 'Docker' })].light.file).toBe('docker.svg');
   });
 
   it('draws the template cover in Docker blue, labelled DOCKER, whatever the casing', () => {

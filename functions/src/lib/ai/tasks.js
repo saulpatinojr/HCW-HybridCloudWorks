@@ -373,9 +373,9 @@ export const AI_TASKS = Object.freeze({
   coverBrief: task({
     label: 'Cover plan',
     description:
-      'Reads an article and plans its cover: the everyday object that stands for the idea, and the tag, title lines, stamp and meter drawn around it.',
+      'Reads an article and fills in the form its pictures are drawn from: the object that stands for the idea, the words, the stamp and the meter, and up to four mini pictures for inside the article.',
     route:
-      'Every cover made in the HCW cover style: Generate AI Cover on a review page, the Generate buttons in the Review Queue, and a sample on Image Prompts. Off means the cover is made from the title alone, with no stamp or meter.',
+      'Every cover made in a house style (Folio or Neo-flat): Generate AI Cover on a review page, the Generate buttons in the Review Queue, and a sample on Image Prompts. Off means the cover is made from the title alone, with no stamp, meter or mini pictures.',
     modality: 'json',
     needs: ['text', 'json'],
     public: false,
@@ -530,7 +530,7 @@ export const AI_TASKS = Object.freeze({
   }),
   coverArt: task({
     label: 'Cover art',
-    description: 'Generates the cover image for a content document.',
+    description: 'Generates the cover image for a content document from an image set or prompt of your own. The house styles (Folio and Neo-flat) are drawn by the site and do not use it.',
     route:
       'The cover trigger on publish (change feed) and Generate cover on the Publish page. Off means the document stages with the default hero instead.',
     modality: 'image',

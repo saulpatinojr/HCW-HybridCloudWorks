@@ -1,101 +1,171 @@
-# The HCW cover style
+# Folio and Neo-flat: the picture kit
 
-Every article cover the site makes for you has one look: **one everyday object
-tells the story**. The owner chose it on December 27, 2026, from a cover drawn
-by hand. This page says what the look is, how a cover gets made, and what to do
-to get one.
+Every picture the site makes for an article comes from one kit: **one everyday
+object tells the story**, with a little dry humor, and the article's real result
+stamped on it. The kit draws in two styles. The owner named and approved both on
+December 28, 2026.
 
-## What is on a cover
+| Style | What it looks like | Use it for |
+|---|---|---|
+| **Folio** (the default) | One flat color, white shapes in a thick black line, wide heavy letters, and sometimes Bob | Most posts |
+| **Neo-flat** | Deep navy, objects that shade from emerald to blue, one golden part, no outlines | Security, architecture and client work |
 
-A cover is 1200 by 630 pixels.
+Pick one style for an article and keep to it: the cover and the small pictures
+inside the article match.
 
-| Place | What is there |
-|---|---|
-| Left, from the top | A short green tag, the title in two to four lines with its last line in blue, one plain sentence, and the Hybrid Cloud Works logo |
-| Right | One object that behaves the way the article's idea behaves, leaning a little to the left. A parking meter that has run out, for access that ends by itself |
-| On the object | A stamp with the article's real result, such as an error code. Only when the article has one |
-| Under the object | A small meter with the article's own threshold and limit. Only when the article has both |
-| Top right corner | The logo of the article's provider, such as Azure: 72 pixels from the top and from the right edge, and a little see-through |
+## What an article gets
 
-The rules behind it:
+One press makes the whole set.
 
-- **One object, not a scene.** No people, robots, clouds, padlocks or gears.
-- **Each article gets its own object.** The look repeats; the object does not.
-- **Everything on it is true to the article.** A number, a code or a stamp that
-  the article does not contain is left off by the code, whatever the model
-  suggested. The title on the cover is the article's own words, in order.
-- **Colours:** navy `#072947` turning to `#00589c`, green `#00c98a`, azure
-  `#00a8ff`, light blue `#29bdff`, amber `#ffac03`, red `#ff4940`, and gold
-  `#ffc958` for one detail of the object. They are in
-  [`style.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/cover-style/style.js).
+| Picture | Size | Where it goes |
+|---|---|---|
+| Cover | 1200 by 630 | The top of the article, lists and link previews |
+| Square | 1080 by 1080 | Social posts |
+| Mini pictures, up to four | 960 by 720 | Inside the article, each beside the sentence it draws |
+| One of them may compare four things | 1200 by 900 | Full width, under its paragraph |
 
-### The provider's font and logo
+## Why every picture matches
 
-An article's provider decides the font of the words and the logo in the corner.
-An article with no provider gets Figtree, the site's font, and no corner logo.
+**A text model fills in a form. The code draws the picture.** No image model is
+asked for anything, so nothing can drift, no word is misspelled, and a picture
+costs no more than reading the article once.
 
-| Provider | Font on the cover | Why |
+1. The **Cover plan** task under
+   [AI Engine → Tasks](https://hybridcloudworks.com/admin/ai-engine) reads the
+   article and fills in the form: which object, which words, which sentences get
+   a small picture. When it is switched off or fails, the cover is made from the
+   title alone, with no small pictures.
+2. The code checks the form against the article. A number, a code or a stamp
+   that the article does not contain is left off. The title is the article's own
+   words, in order. A small picture whose sentence is not in the article is left
+   out.
+3. The code draws every picture from the library, with fixed colors, fonts, line
+   widths, margins and layouts. A test holds those values, so a wrong color or
+   font cannot be merged by accident.
+
+## The library
+
+There are 30 objects, each drawn once and used by both styles. Each has a
+meaning, such as a ticket for temporary access or a spare tire for a backup.
+[`objects.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/cover-style/kit/objects.js)
+lists them with what each one stands for.
+
+To add one:
+
+1. Draw it in `objects.js` with the brush the others use. It then works in both
+   styles.
+2. Run `node scripts/covers/style-sheet.mjs <folder>` and show the owner the
+   page.
+3. Merge it only after the owner has approved the drawing.
+
+### Bob
+
+Bob is the Folio mascot, a small robot. He has 18 faces: ten moods, and eight
+that belong to a topic, such as dollar signs for eyes on a FinOps post. He can
+wear a shirt in the provider's color. He shows up sometimes, in one or two small
+pictures of a post or on the cover of a post about agents, and never in every
+picture. He is not in Neo-flat. His name is in one place, `MASCOT_NAME` in
+[`bob.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/cover-style/kit/bob.js).
+
+### Vendor logos
+
+- **On a cover**, the provider's logo stands beside the tag, small and
+  unaltered. The owner chose to keep it there on December 28, 2026, knowing that
+  the vendors' published rules, read strictly, ask for permission.
+- **On Bob's shirt or on an object**, there is never a vendor's logo. The
+  published rules of the vendors whose rules could be read do not allow it. A
+  shirt carries a plain name or a simple symbol of our own.
+
+### Colors and fonts
+
+In Folio the provider picks the one color, and every word is in Archivo. In
+Neo-flat the colors never change and the provider picks the font:
+
+| Provider | Font in Neo-flat | Why |
 |---|---|---|
 | Azure | Selawik | Azure pages use Segoe UI, which Microsoft does not allow others to pass on. Selawik is the free font Microsoft made to the same measurements |
 | Google Cloud | Google Sans | The font of its pages |
 | GitHub | Mona Sans | The font of its pages |
-| AWS | Figtree | Its pages use Amazon Ember, and the maker of that font does not allow it to be changed |
-| The others | Figtree | Their pages have no font of the provider's own |
+| The others | Figtree | The site's own font |
 
-## How a cover is made
+The values are in
+[`values.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/cover-style/kit/values.js).
 
-1. **A text model reads the article and plans the cover**: the object, the tag,
-   the sentence, the stamp and the meter. This is the **Cover plan** task under
-   [AI Engine → Tasks](https://hybridcloudworks.com/admin/ai-engine). When it is
-   switched off or fails, the cover is made from the title alone.
-2. **The code checks the plan** against the article, as described above.
-3. **An image model draws the object**, on plain navy, and is told to write
-   nothing. This is the **Cover art** task, the one paid image of a cover.
-4. **The code puts the cover together.** It cuts the object out of its
-   background and draws every word, the stamp, the meter and both logos.
-
-The image model never writes the words because image models misspell them and
-cannot copy a logo. The words are drawn as shapes because the server has no
-fonts installed.
-
-The code is in `functions/src/lib/cover-style/`.
-
-## How to get one
+## How to get the pictures
 
 1. Open the article from the
    [Review Queue](https://hybridcloudworks.com/admin/review-queue).
-2. Check that its provider is right. It decides the font and the corner logo.
-3. Leave **AI Image Prompt Override** empty. Text in that box is sent to the
-   image model as it is, and the picture that comes back is used without the
-   house style.
-4. Press **Generate AI Cover**. The new cover shows in the Images panel. The
-   previous one stays in the gallery.
-5. If you do not like the object, press it again. Each press makes and pays for
-   one new image.
+2. Check that its provider is right. It decides the color and the logo.
+3. Leave **AI Image Prompt Override** empty and press **Generate AI Cover**. The
+   cover shows in the Images panel. The earlier one stays in the gallery.
+4. Open the draft in [Drafts](https://hybridcloudworks.com/admin/drafts) and
+   press **Place the pictures** under the body. Each small picture goes to its
+   paragraph. Read it over, then save. A post that is already In Review has to
+   go back to Drafts for this.
 
-To try the style without an article, open **HCW cover** on
+To see a style without an article, open **Folio** or **Neo-flat** on
 [Image Prompts](https://hybridcloudworks.com/admin/image-prompts) and press
 **Generate**.
 
-## When another set is used instead
+### Which style an article gets
 
-A cover is made from the first of these that applies:
+The first of these that applies:
 
-1. The text in the override box.
+1. What is in the override box. Words are sent to an image model as they are,
+   and what comes back is used without a house style. A form (below) is drawn.
 2. The image set already recorded on the article.
 3. The image set assigned to the provider's page on Image Prompts.
-4. **HCW cover**.
+4. **Folio**.
 
-So a page that already has a set of its own keeps it. To move that page to this
-style, assign **HCW cover** to it.
+So to give a provider's page Neo-flat, assign **Neo-flat** to it on Image
+Prompts. A page that already has a set of its own keeps it.
 
-## Changing the style
+## The form
 
-- **The object's look** (its colours, its background, what to avoid) is the
-  **HCW cover** set on Image Prompts. Saving it keeps your wording and the
-  earlier wording in its history. Deleting it brings the original back. It
-  cannot be archived or renamed, because it is what a cover is made from when
-  nothing else applies. **Duplicate** it to start a set that is laid out the
-  same way.
-- **The words, positions, fonts and logos** are in the code, in
-  `functions/src/lib/cover-style/`.
+It is the same form everywhere: in the image maker, for an agent, and for a
+slide or a social post made outside the site.
+
+```json
+{
+  "style": "Folio",
+  "provider": "azure",
+  "tag": "Admin access",
+  "title": ["Put a timer", "on admin", "access"],
+  "layout": "side",
+  "object": "ticket",
+  "label": "60 min",
+  "stamp": "HTTP 403",
+  "meter": { "value": 75, "valueLabel": "45 min warning", "limitLabel": "60 min end" },
+  "minis": [
+    {
+      "after": "the role was still on at midnight",
+      "ground": "night",
+      "bob": { "face": "tired" },
+      "around": "loop",
+      "words": "still on",
+      "caption": "A role nobody switched off."
+    }
+  ]
+}
+```
+
+- **On the site:** paste a form into **AI Image Prompt Override** and generate.
+  It is held to the article like any other.
+- **Anywhere else:** `node scripts/covers/draw.mjs <form.json> <folder>` draws
+  the set as SVG files. It needs Node and nothing else. There is no article to
+  check against here, so check the numbers yourself.
+- **To see every field, object and face:**
+  `node scripts/covers/draw.mjs --guide`, or `--guide Neo-flat`.
+
+A field that does not fit is put right or left empty, so a form always gives a
+picture in the style.
+
+## Changing a style
+
+- **What the text model is told about tone** is the primary prompt of the
+  **Folio** and **Neo-flat** sets on Image Prompts. Saving a set keeps your
+  wording, and the earlier wording in its history. Deleting it brings the
+  original back. **Duplicate** one to start a set that draws the same way with
+  notes of its own.
+- **Colors, fonts, lines, layouts, objects and Bob** are in the code, in
+  `functions/src/lib/cover-style/kit/`.

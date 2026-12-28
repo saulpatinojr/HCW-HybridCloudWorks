@@ -14,7 +14,10 @@ github.json
   Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans), with
   Reserved Font Name "Mona"
 
-The four above: SIL Open Font License, Version 1.1, printed first below.
+folio.json
+  Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+
+The five above: SIL Open Font License, Version 1.1, printed first below.
 
 stamp.json
   DejaVu Sans Mono (https://dejavu-fonts.github.io). Its licence is printed last below.

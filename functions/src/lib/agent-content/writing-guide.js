@@ -15,9 +15,11 @@
 import { BANNED_PHRASES, MAX_MODULES } from '../cms/content-modules.js';
 import { getPublishContract } from '../cms/publish-contracts.js';
 import { NOT_LIKE_AI, NO_INVENTED_STORY, OWNER_VOICE } from '../content/owner-voice.js';
+import { OBJECT_NAMES } from '../cover-style/kit/objects.js';
+import { STYLES } from '../cover-style/kit/values.js';
 
 /** Bumped when the guide's content changes, so a client can tell it re-read a new one. */
-export const WRITING_GUIDE_VERSION = '2026-12-25';
+export const WRITING_GUIDE_VERSION = '2026-12-28';
 
 /**
  * The layouts a post may take. A post takes one, and not the one the
@@ -87,7 +89,16 @@ Use the site's own content blocks, inline, at the point they belong (never piled
 - Steps or a story: \`<module type="timeline" align="all">{"steps":[{"title":"Assess","body":"one line"},{"title":"Migrate"}]}</module>\`
 - Quote worth repeating large: \`<module type="pull_quote" align="left">{"text":"One striking sentence from the post."}</module>\`
 - Further reading: \`<module type="links" align="left">{"links":[{"title":"…","url":"https://learn.microsoft.com/…"}]}</module>\`, official documentation only.
-- Picture: \`<module type="picture" align="right">{"imageUrl":"https://…","caption":"…"}</module>\`, only with an image address the owner gave you or one already on hybridcloudworks.com. Never a made-up address and never an empty one. The cover image is added by the owner in the Editor.
+- Picture: \`<module type="picture" align="right">{"imageUrl":"https://…","caption":"…"}</module>\`, only with an image address the owner gave you or one already on hybridcloudworks.com. Never a made-up address and never an empty one.
+
+## The cover and the small pictures
+
+You do not make or describe pictures. The site draws them all from one kit, so they match: a cover, and up to four small pictures that each draw one sentence of the post. Your part is to write what can be drawn, and to say which style fits:
+
+- Give the post three or four sentences in which one concrete thing happens, spread over it: a call is refused, a bill arrives, a role expires at midnight. Each can become a small picture.
+- Write the real result where it happens, exactly as the product shows it (an error code, a status, a limit). It becomes the stamp on the cover. Never invent one for the picture.
+- When you tell the owner about the draft, name the style: ${STYLES.folio} for most posts, ${STYLES.neo} for security, architecture and client work. Name the one everyday object that would carry the cover, from this list: ${OBJECT_NAMES.join(', ')}.
+- The owner makes the pictures with Generate AI Cover, then places the small ones with Place the pictures in Drafts. Leave no gaps or notes for them in the text.
 
 ## Shape and length
 

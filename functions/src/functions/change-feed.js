@@ -59,7 +59,7 @@ async function handlers(context) {
       storage,
       // modelForTask: the coverArt task's model (ADR 0034 slice 5, #860).
       replicate: createReplicateClient({ store, modelForTask: ai.modelForTask }),
-      // Plans a cover in the house style (the coverBrief task).
+      // Fills in the form of a cover in a house style (the coverBrief task).
       ai,
       uuid: () => crypto.randomUUID(),
       log: context,

@@ -19,7 +19,7 @@ import { promptTemplateVersionFor } from './sets.js';
 import { loadKeywordMatrix } from './keywords.js';
 import { composeSetPrompt, resolvePromptSetForContent } from './resolve.js';
 import { CONFIG_ACTIONS } from './actions.js';
-import { withBuiltinPrompt, withBuiltinSet } from './builtin.js';
+import { withBuiltinPrompts, withBuiltinSets } from './builtin.js';
 
 const IMAGE_PROJECTION =
   'c.id, c.imageUrl, c.title, c.slot, c.contentId, c.articleId, c.promptSet, c.promptSetId, ' +
@@ -105,8 +105,8 @@ async function getConfigTree({ guard, store }, request, context) {
     return json(200, {
       success: true,
       pages,
-      sets: withBuiltinSet(sets),
-      prompts: withBuiltinPrompt(prompts),
+      sets: withBuiltinSets(sets),
+      prompts: withBuiltinPrompts(prompts),
       legacyPages,
       legacySets,
       images: [...generated, ...curated],

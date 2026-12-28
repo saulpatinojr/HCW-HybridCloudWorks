@@ -17,7 +17,7 @@ const UNITS = 1000;
  * The files in assets/fonts/. Named here one by one so that the check on the CI
  * filters (scripts/ci-filters.test.mjs) can see which files this module reads.
  */
-const FONT_FILES = ['house', 'azure', 'gcp', 'github', 'stamp'];
+const FONT_FILES = ['house', 'azure', 'gcp', 'github', 'stamp', 'folio'];
 
 let fonts = null;
 /** Every font file by its name, read the first time a cover is drawn and then kept. */

@@ -29,9 +29,9 @@
  * Each handler is a module-level function over `ctx` — the factory's deps —
  * and the factory only binds them (PR #841).
  */
-import { generateCoversForContent, resolveCoverPrompt } from './triggers/ai-cover.js';
+import { HOUSE_KIT, generateCoversForContent, resolveCoverPrompt } from './triggers/ai-cover.js';
 import { fetchImage as defaultFetchImage } from './triggers/fetch-image.js';
-import { composeCover as defaultComposeCover } from './cover-style/compose.js';
+import { renderPictures as defaultRenderPictures } from './cover-style/render.js';
 import { errorCode, errorFacts } from './http/error-response.js';
 import { generationFailure, json, modelInfo } from './manual-images/shared.js';
 import { generateCuratedArticleImage } from './manual-images/curated.js';
@@ -112,9 +112,8 @@ async function triggerAiImageGeneration({ guard, store }, request, context) {
 }
 
 /** Why a hero cannot be generated, as the response to send, or null. */
-function heroRefusal(contentId, configured, data) {
+function heroRefusal(contentId, data) {
   if (!contentId) return json(400, { error: 'contentId required' });
-  if (!configured) return json(503, { error: 'REPLICATE_API_KEY is not configured' });
   if (!data) return json(404, { error: `Content ${contentId} not found` });
   return null;
 }
@@ -131,14 +130,15 @@ async function generateReviewHeroImage(ctx, request, context) {
   try {
     const body = (await request.json().catch(() => null)) || {};
     const contentId = String(body.contentId || '').trim();
-    const data =
-      contentId && replicate.configured
-        ? await store.readDoc('content', contentId, contentId)
-        : null;
-    const refusal = heroRefusal(contentId, replicate.configured, data);
+    const data = contentId ? await store.readDoc('content', contentId, contentId) : null;
+    const refusal = heroRefusal(contentId, data);
     if (refusal) return refusal;
 
     const resolved = await resolveCoverPrompt({ store, ai: ctx.ai, log: context }, data);
+    // A house style is drawn by the site, so only the other pictures need the image model's key.
+    if (!resolved.form && !replicate.configured) {
+      return json(503, { error: 'REPLICATE_API_KEY is not configured' });
+    }
     const { generatedUrls, update } = await generateCoversForContent(
       ctx.coverDeps,
       contentId,
@@ -148,7 +148,7 @@ async function generateReviewHeroImage(ctx, request, context) {
         prompt: resolved.prompt,
         lineage: resolved.lineage,
         aspectRatio: resolved.aspectRatio,
-        brief: resolved.brief,
+        form: resolved.form,
       }
     );
     await store.patchDoc('content', contentId, {
@@ -160,7 +160,7 @@ async function generateReviewHeroImage(ctx, request, context) {
       imageUrl: generatedUrls.hero,
       promptSource: resolved.source,
       promptSet: resolved.lineage?.promptSet || '',
-      ...modelInfo(replicate),
+      ...modelInfo(resolved.form ? HOUSE_KIT : replicate),
     });
   } catch (error) {
     return generationFailure(
@@ -186,8 +186,8 @@ const HANDLERS = Object.freeze({
  * @param {{ readDoc: Function, patchDoc: Function, upsertDoc: Function, queryDocs?: Function }} deps.store
  * @param {{ uploadBlob: Function }} deps.storage
  * @param {{ configured: boolean, generate: Function, model?: string }} deps.replicate
- * @param {{ generateJsonResponse: Function }|null} [deps.ai] - plans a house style cover (cover-style/brief.js)
- * @param {Function} [deps.composeCover] - finishes one; injectable for tests
+ * @param {{ generateJsonResponse: Function }|null} [deps.ai] - fills in a house style's form (cover-style/brief.js)
+ * @param {Function} [deps.renderPictures] - draws its pictures; injectable for tests
  */
 export function createManualImageHandlers({
   guard,
@@ -196,12 +196,12 @@ export function createManualImageHandlers({
   replicate,
   fetchImage = defaultFetchImage,
   ai = null,
-  composeCover = defaultComposeCover,
+  renderPictures = defaultRenderPictures,
   now = () => new Date(),
   uuid,
   log = {},
 }) {
-  const coverDeps = { store, storage, replicate, fetchImage, composeCover, now, uuid };
+  const coverDeps = { store, storage, replicate, fetchImage, renderPictures, now, uuid };
   const ctx = { guard, ai, log, coverDeps, ...coverDeps };
   return Object.fromEntries(
     Object.entries(HANDLERS).map(([name, handler]) => [
