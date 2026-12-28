@@ -27,7 +27,8 @@ export const staticBlueprints = [
     title: 'Multi-Cloud Cost Optimization',
     slug: 'multi-cloud-cost-optimization',
     description:
-      'Cross-cloud optimization architecture with shared tagging taxonomy, cost telemetry normalization, and rightsizing recommendation pipelines.',
+      'One cost table for AWS, Azure and Google Cloud, with the same columns and the same four tags, and a weekly list of what is idle or too large.',
+    cost: 'About $20 a month',
     level: 'Production',
     featured: true,
   },
@@ -38,7 +39,8 @@ export const staticBlueprints = [
     title: 'Real-time Cost Dashboard',
     slug: 'real-time-cost-dashboard',
     description:
-      'Streaming dashboard pattern for near real-time cloud spend visibility across business units, products, and environments.',
+      'A dashboard with an estimate of what each team spends on Google Cloud, less than half an hour old, and the billed cost beside it when that arrives.',
+    cost: 'About $150 a month',
     level: 'Production',
   },
   {
