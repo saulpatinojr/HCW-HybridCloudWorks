@@ -196,6 +196,11 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Architecture designs: stray backticks and two claims taken out.** Three sentences on the design pages showed the
+  marks that Markdown uses for code around a setting name, on Event-Driven Serverless Mesh, Multi-Region DR and
+  Container Orchestration. The home page and the Azure page called the designs and their security patterns
+  battle-tested. The designs say on their own pages that the Terraform has not been applied, so the two pages now say
+  what each design comes with
 - **Pins on an uploaded architecture diagram stand on their shapes.** They were placed on the frame around the picture
   and not on the picture, so on a picture of any other shape they sat beside what they point at.
 

@@ -111,7 +111,7 @@ export default function LandingPage() {
       hero={{
         title: 'Architecture intelligence for Azure',
         description:
-          'Deploy enterprise-grade Azure landing zones with Bicep-driven infrastructure as code, hub-spoke networks with ExpressRoute connectivity, private AKS clusters, and battle-tested security patterns.',
+          'Deploy enterprise-grade Azure landing zones with Bicep-driven infrastructure as code, hub-spoke networks with ExpressRoute connectivity, private AKS clusters, and layered network security.',
         art: <AzureArt />,
         cta: { label: 'Explore Architectures', to: routes.architectureDesigns('azure') },
         also: { label: 'Build a landing zone', to: staticRoutes.landingZone },
