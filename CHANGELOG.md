@@ -116,6 +116,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Admin: the Editor saves a post whose cover comes from the Image Gallery, and a design takes a full-size draw.io
+  file.** The Editor refused such a post with "orderedImageUrls must contain absolute http(s) URLs", because the gallery
+  gives its pictures an address on this site. It now takes those too. The draw.io file of an architecture design could
+  be 12,000 characters, which is less than one diagram with icons. The limit is now 120,000, the same as for Terraform.
+  Both arrive with the next server deploy.
+
 - **A cover you upload no longer stops a post from going live.**
   The publish check asked every blog post for the prompt its cover was made from. A cover that was uploaded, imported or
   replaced in the Image Gallery has no prompt, and Drafts has no field for one, so every such post was refused with

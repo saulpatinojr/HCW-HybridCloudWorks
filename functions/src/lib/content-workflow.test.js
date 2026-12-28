@@ -81,6 +81,17 @@ describe('helpers', () => {
     expect(validateSaveEditorDraftBody({ orderedImageUrls: ['ftp://x'] }).error).toMatch(
       /http\(s\)/
     );
+    // A picture from the Image Gallery is stored as a path on this site.
+    const cover = '/api/public/media/covers/post-1/cover.png';
+    expect(validateSaveEditorDraftBody({ orderedImageUrls: [cover] }).validatedImageUrls).toEqual([
+      cover,
+    ]);
+    // A browser reads both of these as another site.
+    for (const elsewhere of ['//evil.example/x.png', '/\\evil.example/x.png', 'javascript:x']) {
+      expect(validateSaveEditorDraftBody({ orderedImageUrls: [elsewhere] }).ok, elsewhere).toBe(
+        false
+      );
+    }
     expect(validateSaveEditorDraftBody({ publishedDate: 'junk' }).error).toMatch(/valid date/);
     expect(validateSaveEditorDraftBody({ authorName: '  ' }).resolvedAuthor).toBe(
       'Hybrid Cloud Works'
