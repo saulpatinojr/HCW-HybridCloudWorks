@@ -10,8 +10,7 @@
 
 export default {
   examCode: 'MB-500',
-  title:
-    'Study guide for Exam MB-500: Microsoft Dynamics 365: Finance and Operations Apps Developer',
+  title: 'Study guide for Exam MB-500: Developing Finance and Operations Apps with Dynamics 365',
   sourceUrl:
     'https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/mb-500',
   areas: [
