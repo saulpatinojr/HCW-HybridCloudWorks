@@ -676,6 +676,121 @@ is Secure 2-Tier's.
 | CKV_AZURE_213 | `azurerm_linux_web_app.example` | Accepted | Set health_check_path when your application has a page that answers it |
 | CKV_AZURE_222 | `azurerm_linux_web_app.example` | Accepted | The pipeline deploys to it from the internet, with a token and no password |
 
+The AWS designs, the same way:
+
+**Container Orchestration** (`container-orchestration/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy AWS-0178 | `aws_vpc.main` | Accepted | Flow logs record every connection and are billed by the GB |
+| CKV2_AWS_11 | `aws_vpc.main` | Accepted | Flow logs are billed by the GB and are not in this design. Turn them on when you must show who talked to whom |
+| trivy AWS-0107 | `aws_vpc_security_group_ingress_rule.https_from_users` | Accepted | The site is for everyone, so its one open port is too |
+| trivy AWS-0057 | `aws_iam_policy_document.start` | Accepted | Signing in to ECR has no resource to name, so that action carries a star |
+| trivy AWS-0057 | `aws_iam_role_policy.start` | Accepted | As the policy document of the same name |
+| CKV_AWS_158 | `aws_cloudwatch_log_group.services` | Accepted | CloudWatch Logs encrypts every log with a key of its own. A key of yours costs money and adds a way to lose the logs |
+| CKV_AWS_338 | `aws_cloudwatch_log_group.services` | Accepted | Thirty days are enough to find a fault. Keep them longer when a rule asks you for a year |
+| CKV_AWS_65 | `aws_ecs_cluster.main` | Accepted | ECS measures CPU and memory of each service for free, and scaling uses that. Container Insights adds numbers for each task and is billed by the metric |
+| trivy AWS-0053 | `aws_lb.main` | Accepted | Users come from the internet, so the load balancer has a public address |
+| CKV_AWS_91 | `aws_lb.main` | Accepted | Access logs need a bucket with a policy of its own, which is not in this design. Turn them on when you must know who called |
+| CKV2_AWS_28 | `aws_lb.main` | Accepted | A web application firewall is not in this design. Put AWS WAF in front before you open the site to everyone |
+
+**Data Lake Architecture** (`data-lake/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_AWS_144 | `aws_s3_bucket.lake` | Accepted | A copy in another region doubles the storage bill. Add replication when you can't load the raw data again from its source |
+| CKV2_AWS_62 | `aws_s3_bucket.lake` | Accepted | The job runs on a schedule, so nothing listens for new files |
+| trivy AWS-0132 | `aws_s3_bucket.support` | Accepted | Amazon S3 can't deliver an access log to a bucket that encrypts with a key of your own, so this one uses the key that S3 manages |
+| CKV_AWS_18 | `aws_s3_bucket.support` | Accepted | This bucket holds the access log. Logging it into itself would never end |
+| CKV_AWS_144 | `aws_s3_bucket.support` | Accepted | The code comes from this file, and the access log is kept for 90 days only |
+| CKV_AWS_145 | `aws_s3_bucket.support` | Accepted | Amazon S3 can't deliver an access log to a bucket that encrypts with a key of your own |
+| CKV2_AWS_62 | `aws_s3_bucket.support` | Accepted | Nothing listens for new files here |
+| trivy AWS-0132 | `aws_s3_bucket_server_side_encryption_configuration.support` | Accepted | As above: the key that S3 manages, because of the access log |
+| trivy AWS-0057 | `aws_iam_role_policy.lake_formation` | Accepted | The star at the end of a path stands for every file in that place |
+| trivy AWS-0057 | `aws_iam_role_policy.crawler` | Accepted | A star at the end of a name stands for every file, table or log in that place. GetDataAccess is the exception: AWS accepts no narrower resource for it |
+| trivy AWS-0057 | `aws_iam_role_policy.job` | Accepted | A star at the end of a name stands for every file or log in that place |
+| trivy AWS-0006 | `aws_athena_workgroup.analysts` | Accepted | The engine is named, because the limit and the price for each TB belong to version 3. Results stay with Athena for 24 hours, free and encrypted, so there is no results bucket to pay for, close or empty. The scanner looks for a key on a results bucket, and there is no such bucket |
+| CKV_AWS_159 | `aws_athena_workgroup.analysts` | False positive | Athena keeps the results itself for 24 hours and encrypts them with a key that AWS owns. The rule looks for a bucket |
+| trivy AWS-0057 | `aws_iam_role_policy.analysts` | Accepted | Which tables an analyst may read is up to Lake Formation. This lets them ask. AWS accepts no narrower resource than a star for GetDataAccess |
+
+**Global Load Balancing** (`global-load-balancing/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV2_AWS_5 | `aws_security_group.load_balancer`, `aws_security_group.servers` | False positive | It is in use in both regions. The scanner only follows the first of two copies |
+| trivy AWS-0107 | `aws_vpc_security_group_ingress_rule.users_to_load_balancer` | Accepted | The accelerator keeps the address of each user, so the group has to let all of them in. The load balancer has no public address of its own |
+| trivy AWS-0089 | `aws_s3_bucket.logs` | Accepted | Load balancer logs can only be encrypted with keys that S3 manages, and a log file is written once, so versions and access logs of the bucket add nothing |
+| trivy AWS-0090 | `aws_s3_bucket.logs` | Accepted | Load balancer logs can only be encrypted with keys that S3 manages, and a log file is written once, so versions and access logs of the bucket add nothing |
+| trivy AWS-0132 | `aws_s3_bucket.logs` | Accepted | Load balancer logs can only be encrypted with keys that S3 manages, and a log file is written once, so versions and access logs of the bucket add nothing |
+| CKV_AWS_18 | `aws_s3_bucket.logs` | Accepted | This is the bucket the logs go to. Logging it would never end |
+| CKV_AWS_21 | `aws_s3_bucket.logs` | Accepted | Each log file is written once and never changed |
+| CKV_AWS_144 | `aws_s3_bucket.logs` | Accepted | Each region keeps its own logs. A copy in the other one adds little |
+| CKV_AWS_145 | `aws_s3_bucket.logs` | Accepted | Load balancer logs can only be encrypted with keys that S3 manages |
+| CKV2_AWS_62 | `aws_s3_bucket.logs` | Accepted | Nothing waits for a new log file |
+| CKV_AWS_192 | `aws_wafv2_web_acl.main` | False positive | AWSManagedRulesKnownBadInputsRuleSet, listed in managed_rules above, holds the Log4j rules |
+| CKV_AWS_75 | `aws_globalaccelerator_accelerator.main` | Accepted | The network flow logs and the load balancer logs of each region hold the same connections |
+
+**Hybrid Connectivity** (`hybrid-connectivity/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy AWS-0178 | `aws_vpc.main` | Accepted | Flow logs need a place to keep them, and this design has none. Turn them on at the transit gateway, which sees everything that crosses the hub |
+| CKV2_AWS_11 | `aws_vpc.main` | Accepted | Flow logs need a place to keep them, and this design has none. Turn them on at the transit gateway, which sees everything that crosses the hub |
+| CKV2_AWS_5 | `aws_security_group.dns_in` | False positive | The inbound resolver endpoint below uses it. The rule doesn't know that kind of resource |
+| CKV2_AWS_5 | `aws_security_group.dns_out` | False positive | The outbound resolver endpoint below uses it. The rule doesn't know that kind of resource |
+| CKV2_AWS_38 | `aws_route53_zone.private` | Accepted | The zone is private. DNSSEC signing is for public zones |
+| CKV2_AWS_39 | `aws_route53_zone.private` | Accepted | The zone is private. To record questions, turn on VPC Resolver query logging and give it a place to write |
+
+**Multi-Region DR** (`multi-region-dr/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy AWS-0178 | `aws_vpc.main` | Accepted | There are no flow logs, because the example keeps to recovery |
+| CKV2_AWS_11 | `aws_vpc.main` | Accepted | The example keeps to recovery. The Global Load Balancing design shows flow logs for two regions |
+| CKV2_AWS_5 | `aws_security_group.load_balancer`, `aws_security_group.servers`, `aws_security_group.database` | False positive | It is in use in both regions. The scanner only follows the first of two copies |
+| trivy AWS-0107 | `aws_vpc_security_group_ingress_rule.users_to_load_balancer` | Accepted | A public website lets everybody in on 443 |
+| CKV2_AWS_64 | `aws_kms_key.data` | Accepted | The default key policy leaves it to IAM in this account, and the roles below say who may use the key |
+| CKV2_AWS_8 | `aws_rds_cluster.primary` | Accepted | Aurora backs itself up all the time and keeps 7 days. Add AWS Backup when you need one place for all backups |
+| CKV2_AWS_27 | `aws_rds_cluster.primary` | Accepted | Logging every query fills the logs with your users' data. Errors are logged |
+| CKV_AWS_118 | `aws_rds_cluster_instance.primary` | Accepted | The measurements CloudWatch takes by itself are enough here. Enhanced monitoring adds the ones of the operating system |
+| CKV_AWS_226 | `aws_rds_cluster_instance.primary`, `aws_rds_cluster_instance.standby` | False positive | The setting has no effect in a global database. You upgrade it yourself |
+| CKV2_AWS_8 | `aws_rds_cluster.standby` | Accepted | As for the primary cluster |
+| CKV2_AWS_27 | `aws_rds_cluster.standby` | Accepted | As for the primary cluster |
+| CKV_AWS_118 | `aws_rds_cluster_instance.standby` | Accepted | As for the primary instance |
+| CKV_AWS_353 | `aws_rds_cluster_instance.standby` | Accepted | AWS advises 2 capacity units or more for it, and this one waits at 1. Turn it on when it becomes the primary |
+| trivy AWS-0089 | `aws_s3_bucket.files` | Accepted | Only the servers read these buckets, so there is no log of who reads them |
+| CKV_AWS_18 | `aws_s3_bucket.files` | Accepted | Only the servers read it. Turn on access logs or CloudTrail data events if you must prove who read what |
+| CKV_AWS_144 | `aws_s3_bucket.files` | Accepted | The primary bucket is copied to the standby one, below. The scanner asks the same of the copy |
+| CKV2_AWS_62 | `aws_s3_bucket.files` | Accepted | Nothing waits for a new file |
+| trivy AWS-0053 | `aws_lb.main` | Accepted | Your users come from the internet, so the load balancer is public |
+| CKV_AWS_91 | `aws_lb.main` | Accepted | The example keeps to recovery. The Global Load Balancing design shows access logs for two regions |
+| CKV2_AWS_28 | `aws_lb.main` | Accepted | The example keeps to recovery. The Global Load Balancing design shows AWS WAF for two regions |
+| trivy AWS-0095 | `aws_sns_topic.alerts` | Accepted | As CKV_AWS_26 below |
+| trivy AWS-0136 | `aws_sns_topic.alerts` | Accepted | As CKV_AWS_26 below |
+| CKV_AWS_26 | `aws_sns_topic.alerts` | Accepted | CloudWatch cannot send to a topic that is encrypted with the key AWS manages for SNS. The message holds the name of the alarm and a number |
+
+**Serverless API** (`serverless-api/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_AWS_119 | `aws_dynamodb_table.orders` | Accepted | DynamoDB encrypts every table with a key that AWS owns, for free. Take a key of your own when you must control or audit its use |
+| CKV_AWS_158 | `aws_cloudwatch_log_group.routes` | Accepted | CloudWatch Logs encrypts every log with a key of its own. A key of yours costs money and adds a way to lose the logs |
+| CKV_AWS_338 | `aws_cloudwatch_log_group.routes` | Accepted | Thirty days are enough to find a fault. Raise log_retention_days when a rule asks you for a year |
+| trivy AWS-0057 | `aws_iam_policy_document.routes` | Accepted | X-Ray has no resource to name, so its two actions carry a star |
+| trivy AWS-0057 | `aws_iam_role_policy.routes`, `aws_iam_role_policy.stream` | Accepted | As the policy document of the same name |
+| CKV_AWS_116 | `aws_lambda_function.routes` | Accepted | API Gateway waits for the answer of these functions, so a failure goes back to the caller. A dead-letter queue is for work that nobody waits for |
+| CKV_AWS_117 | `aws_lambda_function.routes` | Accepted | The function calls only AWS services over TLS. A private network would add cost and nothing to reach in it |
+| CKV_AWS_173 | `aws_lambda_function.routes` | Accepted | The one variable is the name of the table, which is no secret. Lambda encrypts it with a key of its own |
+| CKV_AWS_272 | `aws_lambda_function.routes` | Accepted | Signed code needs a signing profile in your pipeline. Add it when you have one |
+| CKV_AWS_158 | `aws_cloudwatch_log_group.stream`, `aws_cloudwatch_log_group.access` | Accepted | As for the logs of the routes above |
+| CKV_AWS_338 | `aws_cloudwatch_log_group.stream`, `aws_cloudwatch_log_group.access` | Accepted | As for the logs of the routes above |
+| trivy AWS-0057 | `aws_iam_policy_document.stream` | Accepted | The star stands for the date in the name of the stream, and for the log streams of one group |
+| CKV_AWS_116 | `aws_lambda_function.stream` | Accepted | What it cannot do goes to the queue above, which the event source mapping names. A dead-letter queue of the function is for another kind of call |
+| CKV_AWS_117 | `aws_lambda_function.stream` | Accepted | As for the functions of the routes above |
+| CKV_AWS_272 | `aws_lambda_function.stream` | Accepted | As for the functions of the routes above |
+| trivy AWS-0095 | `aws_sns_topic.alarms` | Accepted | The messages name an alarm and hold nothing of your customers |
+| CKV_AWS_26 | `aws_sns_topic.alarms` | Accepted | An alarm cannot send through the key that AWS manages for SNS, and the messages name an alarm and no customer. Use a key of your own if you must |
+
 ## trivy
 
 Inline suppressions are `#trivy:ignore:AVD-AZU-NNNN` on the line above the
