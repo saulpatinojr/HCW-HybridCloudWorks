@@ -39,8 +39,9 @@ export const staticBlueprints = [
     title: 'BigQuery Data Lake',
     slug: 'bigquery-data-lake',
     description:
-      'Analytics architecture combining BigQuery, Knowledge Catalog, and Cloud Storage lifecycle controls for governed enterprise reporting.',
+      'Raw files in Cloud Storage become clean BigQuery tables every night, checked by Knowledge Catalog. Analysts see only what they may. The cost is without Looker.',
     level: 'Production',
+    cost: 'About $40 a month',
   },
   {
     id: 3,
@@ -59,8 +60,9 @@ export const staticBlueprints = [
     title: 'Vertex AI Pipeline',
     slug: 'vertex-ai-pipeline',
     description:
-      'Machine learning from data to an approved model in service, with pipelines, a feature store and a model registry, across development, test and production projects.',
+      'Machine learning from data to an approved model in service, with a pipeline, a feature store, a model registry and an endpoint that is watched.',
     level: 'Production',
+    cost: 'About $820 a month',
   },
   {
     id: 5,
