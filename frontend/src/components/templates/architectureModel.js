@@ -65,14 +65,12 @@ function overviewSection(architecture) {
 function implementationSection(architecture) {
   const deploymentSteps = listOf(architecture?.deploymentSteps, hasText);
   const terraformCode = hasText(architecture?.terraformCode) ? architecture.terraformCode : '';
-  const hasLabVerification = Boolean(
-    architecture?.interactiveLabId || architecture?.ecosystemPartnerValidation
-  );
+  const hasLab = hasText(architecture?.interactiveLabId);
   return {
     deploymentSteps,
     terraformCode,
-    hasLabVerification,
-    hasImplementation: Boolean(terraformCode || deploymentSteps.length > 0 || hasLabVerification),
+    hasLab,
+    hasImplementation: Boolean(terraformCode || deploymentSteps.length > 0 || hasLab),
   };
 }
 

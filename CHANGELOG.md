@@ -479,6 +479,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Nothing on the site credits anyone but its author.** Owner direction 2026-12-28: he is the sole author, creator and
+  owner of the site, and nothing on it is co-authored or co-engineered. Five designs said "Co-engineered and validated
+  with" a vendor or a tool, and the other twenty said "Validated against multi-cloud production baselines". Nobody had
+  checked either, so both are gone, with the data behind them. The box they stood in now says what the browser lab is:
+  tools ready to use, working on the lab's own small example and not on the design. It no longer promises 15 minutes:
+  the labs that 13 of the 25 designs open take 20 or 25. The GitHub articles page and an article with no named author said "HCW team";
+  both now say Hybrid Cloud Works. A test (`frontend/src/public-copy.test.js`) reads the site's wording and fails if a
+  shared credit comes back. Website only.
+
 - **Pipeline: a piece's "sent from" chip names the record as it is called today.** Owner decision 2026-12-26, the
   last item of the hand-off audit. A piece another Page sent keeps the record's name as it was when the piece was
   sent, so renaming a program, talk, certification or recording left the old name on every chip. Each answer now

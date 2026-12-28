@@ -71,6 +71,12 @@ const BACKEND_TERMS = Object.freeze({
   // "Atlantis" is also a place name; no public file used it in that sense
   // when this was written. No file is allowed this term either.
   unapprovedTools: /\binfracost\b|\batlantis\b/i,
+  // The site has one author, creator and owner (owner direction 2026-12-28):
+  // nothing on it is co-authored, co-engineered, made with a partner or by a
+  // team. No file is allowed this term. A talk's co-speakers are people who
+  // spoke at it, and are not this.
+  sharedCredit:
+    /\bco-?(?:author|built|creat|develop|engineer|founded|owned|produced|written)\w*|\bco-design\w*|\bpartnered with\b|\bin (?:partnership|collaboration|association) with\b|\bHCW team\b|\bvalidated against multi-cloud\b/i,
 });
 
 /**
@@ -246,6 +252,10 @@ describe('the scan itself', () => {
     ['estimate costs with infracost breakdown', 'unapprovedTools'],
     ['Remote State & Atlantis', 'unapprovedTools'],
     ['run atlantis plan on the pull request', 'unapprovedTools'],
+    ['Co-engineered and validated with HashiCorp Terraform. ', 'sharedCredit'],
+    ['Validated against multi-cloud production baselines. ', 'sharedCredit'],
+    ['Built in partnership with a vendor', 'sharedCredit'],
+    ['Insights from the HCW team.', 'sharedCredit'],
   ])('catches %j', (text, term) => {
     expect(termsIn(text).map(([t]) => t)).toContain(term);
   });
@@ -271,6 +281,8 @@ describe('the scan itself', () => {
     'This card shows what Azure Arc reports for the lab host right now: its connection, its Arc agent and its policy compliance.',
     // The tools the Terraform pages keep (#1597).
     'Terraform CLI, TFLint and Sentinel',
+    // Speakers of a talk, not a shared credit for the site.
+    'Co-speakers',
   ])('passes %j', (text) => {
     expect(termsIn(text)).toEqual([]);
   });
@@ -313,6 +325,25 @@ describe('public pages, components and hooks', () => {
       }
     }
   );
+});
+
+describe('what the designs, tools and catalogues say', () => {
+  // `data/` and `lib/` hold the words of the design pages, the Landing Zone
+  // Builder and the catalogues. The study guides are the vendors' own words.
+  const files = ['data', 'lib']
+    .flatMap((root) => walkFiles(join(SRC, root)))
+    .map((path) => rel(path, SRC))
+    .filter((path) => SOURCE.test(path) && !TEST.test(path) && !/study-guides\//.test(path))
+    .sort();
+
+  it('reads the designs', () => {
+    expect(files).toContain('data/architectures.js');
+  });
+
+  it.each(files)('%s credits nobody else for the site', (file) => {
+    const texts = visibleStrings(readFileSync(join(SRC, file), 'utf8'), file);
+    expect(texts.filter((text) => BACKEND_TERMS.sharedCredit.test(text))).toEqual([]);
+  });
 });
 
 describe('the static files in public/', () => {

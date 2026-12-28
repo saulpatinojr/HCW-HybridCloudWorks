@@ -1,9 +1,9 @@
 import { AVM_MODULES } from '../lib/landingZone/avmVersions';
 
-// The example below calls avm-ptn-alz, and its "Verify in 15-Min Browser Lab"
-// button opens a lab whose image carries only the module versions the Landing
-// Zone Builder pins. So the example reads its source and version from those
-// pins instead of a typed-in number, which fell behind the weekly bump (#1604).
+// The example below calls avm-ptn-alz, and the page's browser-lab button opens
+// a lab whose image carries only the module versions the Landing Zone Builder
+// pins. So the example reads its source and version from those pins instead of
+// a typed-in number, which fell behind the weekly bump (#1604).
 const ALZ_MODULE = AVM_MODULES['avm-ptn-alz'];
 
 // Small builders for the rows that repeat in every architecture below. Each one
@@ -49,13 +49,6 @@ const wafScores = (scores, notes) => {
   );
   return card;
 };
-
-/** The "Verify in 15-Min Browser Lab" box: what it was checked with, and which lab opens. */
-const labCheck = (validatedWith, labSlug) => ({
-  validatedWith,
-  ctaLabel: 'Verify in 15-Min Browser Lab',
-  ctaUrl: `/education/labs/${labSlug}`,
-});
 
 export const azureArchitectures = {
   'secure-2-tier-azure': {
@@ -290,10 +283,6 @@ resource "azurerm_private_endpoint" "sql" {
         'Keep bulk export traffic within the regional backbone or attach an ACR/Storage Private Endpoint directly to the data subnet.'
       ),
     ],
-    ecosystemPartnerValidation: labCheck(
-      'HashiCorp Terraform + Azure Verified Modules (AVM)',
-      'terraform-validate-walkthrough'
-    ),
     tags: ['Two-Tier', 'WAF', 'Private Link', 'Zero Trust', 'Azure SQL'],
   },
   'enterprise-hub-spoke-landing-zone': {
@@ -366,10 +355,6 @@ resource "azurerm_private_endpoint" "sql" {
   location            = "eastus2"
   parent_resource_id  = data.azurerm_client_config.current.tenant_id
 }`,
-    ecosystemPartnerValidation: labCheck(
-      'HashiCorp Terraform + Azure Verified Modules (AVM)',
-      'terraform-validate-walkthrough'
-    ),
     tags: ['Landing Zone', 'Hub-and-Spoke', 'Azure Firewall', 'AVM'],
   },
   'azure-vmware-estate-migration': {
@@ -989,10 +974,6 @@ export const awsArchitectures = {
       ),
     ],
     interactiveLabId: 'aws-transit-gateway-walkthrough',
-    ecosystemPartnerValidation: labCheck(
-      'AWS Serverless Application Model (SAM) + Terraform AWS Provider',
-      'terraform-validate-walkthrough'
-    ),
     tags: ['Serverless', 'API', 'Cost-Effective'],
   },
   'data-lake': {
@@ -1288,10 +1269,6 @@ export const gcpArchitectures = {
       ),
     ],
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
-    ecosystemPartnerValidation: labCheck(
-      'Google Cloud Foundation Fabric + Terraform Google Provider',
-      'terraform-validate-walkthrough'
-    ),
     tags: ['Networking', 'Security', 'Global', 'Compute'],
   },
   'bigquery-data-lake': {
@@ -2085,10 +2062,6 @@ export const finopsArchitectures = {
       ),
     ],
     interactiveLabId: 'landing-zone-builder-output',
-    ecosystemPartnerValidation: labCheck(
-      'FinOps Foundation FOCUS 1.4 BigQuery & DuckDB Analytics Engine',
-      'landing-zone-builder-output'
-    ),
     tags: ['FinOps', 'Multi-Cloud', 'Cost Optimization', 'FOCUS'],
   },
   'real-time-cost-dashboard': {
