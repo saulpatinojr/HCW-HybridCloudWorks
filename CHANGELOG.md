@@ -30,6 +30,17 @@ This project has not cut a tagged release; entries are grouped under
   not been applied. The other designs keep their page until theirs is written, without the empty Well-Architected tab
   they had. How it is made: [Design details](docs/content/design-details.md).
 
+- **Architecture designs: all six AWS designs now go all the way down.** The [serverless API](https://hybridcloudworks.com/aws/architecture-designs/serverless-api),
+  [container orchestration](https://hybridcloudworks.com/aws/architecture-designs/container-orchestration),
+  [global load balancing](https://hybridcloudworks.com/aws/architecture-designs/global-load-balancing),
+  [multi-region disaster recovery](https://hybridcloudworks.com/aws/architecture-designs/multi-region-dr), the
+  [data lake](https://hybridcloudworks.com/aws/architecture-designs/data-lake) and
+  [hybrid connectivity](https://hybridcloudworks.com/aws/architecture-designs/hybrid-connectivity) each have a section
+  per service with AWS's own icon, an assessment against the questions of the AWS Well-Architected Framework as rewritten
+  in November 2026, the build steps, one Terraform file to download, and a monthly cost with prices read on December 28,
+  2026. The Terraform passes `terraform fmt` and `terraform validate` and has not been applied; the pages say so. For
+  hybrid connectivity it builds the AWS side, and you order the two Direct Connect lines yourself.
+
 - **Architecture designs: all seven Azure designs now go all the way down.** The
   [hub-and-spoke landing zone](https://hybridcloudworks.com/azure/architecture-designs/enterprise-hub-spoke-landing-zone),
   the [VMware migration](https://hybridcloudworks.com/azure/architecture-designs/azure-vmware-estate-migration), the

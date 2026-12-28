@@ -28,35 +28,41 @@ export const staticBlueprints = [
     title: 'Global Load Balancing',
     description:
       'High-availability routing with Global Accelerator, Route 53 and regional load balancers, with health checks and failover between regions.',
+    cost: 'About $240 a month',
   }),
   design('multi-region-dr', 'rebase_edit', '400', {
     category: 'Disaster Recovery',
     title: 'Multi-Region DR',
     description:
-      'Active-Passive setup using RDS Aurora Global Database and S3 Cross-Region Replication for mission-critical apps.',
+      'A small standby region with a live copy of the data, using Aurora Global Database and S3 Cross-Region Replication.',
+    cost: 'About $450 a month',
   }),
   design('container-orchestration', 'hub', '300', {
     category: 'Containers',
     title: 'Container Orchestration',
     description:
-      'Modern microservices deployment on ECS Fargate with automated scaling and service discovery.',
+      'Two services on Amazon ECS and AWS Fargate that find each other by name, scale by themselves and have no way out to the internet.',
+    cost: 'About $160 a month',
   }),
   design('serverless-api', 'api', '200', {
     category: 'Serverless',
     title: 'Serverless API',
     description:
-      'Cost-optimized event-driven backend using Lambda, API Gateway, and DynamoDB for massive scale.',
+      'An API on API Gateway, Lambda and DynamoDB that runs only when it is called, and is paid for by the request.',
+    cost: 'About $40 a month',
   }),
   design('data-lake', 'database', '300', {
     category: 'Analytics',
     title: 'Data Lake Architecture',
     description:
-      'Scalable data storage and analytics pipeline using S3, Glue, and Athena for serverless queries.',
+      'Files in Amazon S3 that analysts query with SQL: AWS Glue cleans them every night, and Lake Formation says who may read what.',
+    cost: 'About $30 a month',
   }),
   design('hybrid-connectivity', 'settings_input_component', '400', {
     category: 'Connectivity',
     title: 'Hybrid Connectivity',
     description:
-      'Secure enterprise connection via Direct Connect and Transit Gateway for hybrid cloud workloads.',
+      'A data center joined to three AWS networks over two private Direct Connect lines, with a VPN behind them and one hub in the middle.',
+    cost: 'About $4,160 a month',
   }),
 ];

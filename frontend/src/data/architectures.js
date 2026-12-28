@@ -27,6 +27,9 @@ const service = (name, icon, role, picture) => ({ name, icon, role, ...(picture 
 /** The vendor's own icon of an Azure service, shown in place of `icon`. */
 const azureIcon = (name) => `/diagrams/icons/azure/${name}.svg`;
 
+/** The same, of an AWS service. */
+const awsIcon = (name) => `/diagrams/icons/aws/${name}.svg`;
+
 /** The day the prices in the cost traps were read on the providers' own pages. */
 const PRICES_READ = '2026-12-28';
 
@@ -845,59 +848,72 @@ export const awsArchitectures = {
       'High-availability routing with Global Accelerator, Route 53 and regional load balancers, with health checks and failover between regions.',
     promise:
       'Active-active traffic across regions through one pair of static addresses, with AWS Global Accelerator in front of regional Application Load Balancers.',
+    estimatedCost: 'About $240 a month',
     howItWorks: [
       'Amazon Route 53 resolves the domain to Global Accelerator’s static anycast addresses through an alias record.',
       'Global Accelerator uses each Application Load Balancer’s own health checks to follow the health of its region.',
-      'Traffic enters at the nearest edge location and travels over the AWS global network.',
-      'Regional ALBs terminate TLS and distribute requests across healthy targets in multiple Availability Zones.',
-      'If a region fails, Global Accelerator sends new connections to the next healthy region.',
+      'Traffic enters at an edge location near the user and travels over the AWS network to the nearest healthy region.',
+      'AWS WAF checks each request. The load balancer of the region ends the TLS connection and passes the request to a healthy server in one of two Availability Zones.',
+      'If a region fails, Global Accelerator sends new connections to the next healthy region. Connections that are already open are not moved.',
     ],
     keyServices: [
       service(
         'Amazon Route 53',
         'public',
-        'Points the domain at the accelerator with an alias record.'
-      ),
-      service(
-        'Application Load Balancer (ALB)',
-        'hub',
-        'Terminates TLS and balances HTTP/HTTPS traffic across multi-AZ compute targets.'
+        'Points the domain at the accelerator with an alias record.',
+        awsIcon('route-53')
       ),
       service(
         'AWS Global Accelerator',
         'speed',
-        'Gives static anycast addresses, and moves new connections away from a region that fails.'
+        'Gives two fixed addresses, and sends new connections away from a region that fails.',
+        awsIcon('global-accelerator')
+      ),
+      service(
+        'AWS WAF',
+        'security',
+        'Blocks known attacks, and addresses that ask too often, in both regions.',
+        awsIcon('waf')
+      ),
+      service(
+        'Application Load Balancer (ALB)',
+        'hub',
+        'Ends TLS and spreads the requests over the healthy servers of its region.',
+        awsIcon('application-load-balancer')
+      ),
+      service(
+        'Amazon VPC',
+        'lan',
+        'A private network in each region, where nothing has a public address.',
+        awsIcon('vpc')
+      ),
+      service(
+        'Amazon EC2 Auto Scaling',
+        'dynamic_feed',
+        'Runs two to six servers in each region, and replaces the ones that stop answering.',
+        awsIcon('ec2-auto-scaling')
       ),
     ],
     practices: [
       'Point each load balancer’s health check at a page that tests the application, not only its port.',
-      'Put AWS WAF on every regional Application Load Balancer.',
-      'Keep regional infrastructure definitions identical using Terraform modules.',
+      'Keep no sessions on a server, and make sure both regions can reach the data. This design holds none.',
+      'Leave each region enough room to carry all users until it has added servers.',
+      'Build both regions from the same Terraform lines, and update one of them first.',
     ],
     outcome: [
-      'Moves new connections away from a failed region in under a minute, and gives users everywhere the same two addresses.',
+      'Users everywhere get the same two addresses, and new connections leave a failed region by themselves. AWS says the accelerator can notice an unhealthy endpoint and stop using it in less than a minute. Measure it with your own application.',
+      'One Terraform file that builds all of it. It costs about $240 a month at list price for a small example in N. Virginia and Oregon.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This pattern provides global high availability for web applications by distributing traffic across multiple AWS Regions. It uses <strong>AWS Global Accelerator</strong> to bring users to a healthy region and <strong>Elastic Load Balancing</strong> to spread them within it.</p>
-      <h3>Core Components</h3>
+      <p>Two AWS Regions run the same application, and both serve users all the time. <strong>AWS Global Accelerator</strong> brings each user to the nearest healthy region, and an <strong>Application Load Balancer</strong> spreads the requests within it.</p>
+      <h3>When something fails</h3>
       <ul>
-        <li><strong>Amazon Route 53:</strong> Points your domain at the accelerator’s addresses.</li>
-        <li><strong>Application Load Balancer (ALB):</strong> Terminates SSL/TLS and balances traffic across EC2 instances or containers in multiple Availability Zones.</li>
-        <li><strong>AWS Global Accelerator:</strong> Provides the static addresses, follows the health of each region, and carries traffic over the AWS global network.</li>
+        <li><strong>A server:</strong> the load balancer stops using it, and Auto Scaling replaces it.</li>
+        <li><strong>An Availability Zone:</strong> the servers in the other zone carry on.</li>
+        <li><strong>A region:</strong> the accelerator sends new connections to the other one, which adds servers when it gets busy.</li>
       </ul>
     `,
-    terraformCode: `resource "aws_route53_record" "www" {
-  zone_id = aws_route53_zone.primary.zone_id
-  name    = "example.com"
-  type    = "A"
-
-  alias {
-    name                   = aws_globalaccelerator_accelerator.main.dns_name
-    zone_id                = aws_globalaccelerator_accelerator.main.hosted_zone_id
-    evaluate_target_health = true
-  }
-}`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
       'Users in one country or one region. A second region doubles the servers and helps nobody.',
@@ -923,57 +939,87 @@ export const awsArchitectures = {
     category: 'Disaster Recovery',
     complexity: 'Level 400',
     description:
-      'Active-Passive setup using RDS Aurora Global Database and S3 Cross-Region Replication for mission-critical apps.',
+      'A small standby region with a live copy of the data, using Aurora Global Database and S3 Cross-Region Replication.',
     promise:
-      'A second region that is ready to take over, with Aurora replication that typically lags under a second and S3 objects copied across.',
+      'A second region that is small and already running, with a database copy that is typically less than a second behind and the files copied across. A person starts the takeover.',
+    estimatedCost: 'About $450 a month',
     howItWorks: [
-      'Primary region serves all read/write traffic through the active application tier and Aurora primary cluster.',
-      'Aurora Global Database replicates storage changes asynchronously to the secondary region with typical lag under 1 second.',
-      'Amazon S3 Cross-Region Replication (CRR) copies object writes and metadata to the standby regional bucket.',
-      'Standby region maintains warm or pilot-light compute capacity defined by the same Terraform workspace.',
-      'During a regional disaster, the secondary Aurora cluster is promoted to read/write and Route 53 cuts traffic over.',
+      'On a normal day Amazon Route 53 sends all users to the primary region, where the application reads and writes in the Aurora primary cluster.',
+      'Aurora Global Database copies every change to the cluster in the standby region, typically in less than a second.',
+      'Amazon S3 Cross-Region Replication copies new files to the bucket in the standby region, a little later than they were written.',
+      'The standby region runs all the time at a small size: one server and a small database, from the same Terraform file. It grows when users arrive.',
+      'When the primary region stops answering, Route 53 sends users to the standby by itself. They can only read there until a person promotes the standby database.',
     ],
     keyServices: [
       service(
+        'Amazon Route 53',
+        'public',
+        'Checks the primary region, and sends users to the standby when it stops answering.',
+        awsIcon('route-53')
+      ),
+      service(
+        'Application Load Balancer (ALB)',
+        'hub',
+        'The way into each region. Ends TLS and leaves out servers that do not answer.',
+        awsIcon('application-load-balancer')
+      ),
+      service(
+        'Amazon EC2 Auto Scaling',
+        'dynamic_feed',
+        'Runs two servers in the primary region and one in the standby, and adds more on demand.',
+        awsIcon('ec2-auto-scaling')
+      ),
+      service(
         'Amazon Aurora Global Database',
         'database',
-        'Replicates database storage across regions with sub-second latency and fast promotion.'
+        'Copies the database to the standby region, where it can be read, and promoted by a person.',
+        awsIcon('aurora')
       ),
       service(
         'Amazon S3 Cross-Region Replication',
         'cloud_sync',
-        'Copies objects to the second region. Objects encrypted with KMS need a setting of their own in the rule.'
+        'Copies new files to the standby region, one way, the encrypted ones too.',
+        awsIcon('s3')
       ),
       service(
-        'HashiCorp Terraform',
-        'code',
-        'Maintains parity between primary and standby regional network and compute stacks.'
+        'Amazon VPC',
+        'lan',
+        'A separate network in each region, with a layer for each part of the application.',
+        awsIcon('vpc')
+      ),
+      service(
+        'AWS Key Management Service (KMS)',
+        'key',
+        'A key in each region, so the copies can be opened when the primary region is gone.',
+        awsIcon('key-management-service')
+      ),
+      service(
+        'Amazon CloudWatch',
+        'notifications_active',
+        'Emails a person when the copy is late or when users arrive in the standby region.',
+        awsIcon('cloudwatch')
       ),
     ],
     practices: [
-      'Monitor Aurora Global Database replication lag (`AuroraGlobalDBReplicationLag`) with CloudWatch alarms.',
-      'Use S3 Replication Time Control (S3 RTC) for compliance-critical object buckets.',
-      'Run quarterly automated failover game days to verify RTO and DNS TTL behavior.',
+      'Watch how far the copy is behind (`AuroraGlobalDBReplicationLag`), with an alarm in the standby region.',
+      'Decide who may start a failover, and write the commands down outside the primary region.',
+      'Practice the failover a few times a year and write down the times. Until you have, you do not know your recovery time.',
+      'Turn on S3 Replication Time Control when you need a promised time for the copy of a file.',
     ],
     outcome: [
-      'Survives the loss of a region with data loss typically measured in seconds and recovery in minutes, once somebody starts the failover.',
+      'A second region with your data already in it, for the day the first one is lost. A failover can lose the last writes, and how long it takes depends on the person who starts it and on how fast the standby grows.',
+      'One Terraform file that builds all of it. It costs about $450 a month at list price for a small example in N. Virginia and Oregon.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>A robust Disaster Recovery (DR) strategy ensuring business continuity even in the event of a full regional outage. This pattern follows an <strong>Active-Passive</strong> (Pilot Light or Warm Standby) approach.</p>
-      <h3>Key Technologies</h3>
+      <p>This is a <strong>warm standby</strong>: a second region runs a small copy of the whole system, so it can answer at once and has to grow before it can carry everybody. <strong>Aurora Global Database</strong> and <strong>S3 Cross-Region Replication</strong> keep the data there.</p>
+      <h3>When the primary region is lost</h3>
       <ul>
-        <li><strong>RDS Aurora Global Database:</strong> Provides fast cross-region replication with typical latency of under 1 second.</li>
-        <li><strong>S3 Cross-Region Replication (CRR):</strong> Automatically replicates objects across regions for data backup.</li>
-        <li><strong>AWS CloudFormation/Terraform:</strong> Used to maintain identical infrastructure definitions across regions.</li>
+        <li><strong>Users</strong> are moved by Route 53, without anybody.</li>
+        <li><strong>The database</strong> waits for a person to promote it, because the last writes can be lost.</li>
+        <li><strong>The servers</strong> grow with the load. The minimum is for you to raise.</li>
       </ul>
     `,
-    terraformCode: `resource "aws_rds_global_cluster" "example" {
-  global_cluster_identifier = "global-test"
-  engine                    = "aurora-mysql"
-  engine_version            = "8.0.mysql_aurora.3.10.7"
-  database_name             = "example_db"
-}`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
       'A system that can be down for half a day. A nightly copy in another region is enough, and far cheaper.',
@@ -989,7 +1035,7 @@ export const awsArchitectures = {
       costTrap(
         'A second region at full size',
         'Servers that wait at full size cost the same as the ones that work.',
-        'Keep the database running there and the servers small, and scale out when you fail over.'
+        'Keep the database running there and the servers few, and add more when you fail over. That takes longer, so practice it.'
       ),
     ],
     tags: ['Disaster Recovery', 'Enterprise', 'Compliance'],
@@ -999,64 +1045,82 @@ export const awsArchitectures = {
     category: 'Containers',
     complexity: 'Level 300',
     description:
-      'Modern microservices deployment on ECS Fargate with automated scaling and service discovery.',
+      'Two services on Amazon ECS and AWS Fargate that find each other by name, scale by themselves and have no way out to the internet.',
     promise:
-      'Serverless container microservices on Amazon ECS with AWS Fargate, per-task IAM isolation, and AWS Cloud Map service discovery.',
+      'Containers without servers to patch: Amazon ECS runs them on AWS Fargate in two zones, each with its own role, and AWS Cloud Map keeps their names.',
+    estimatedCost: 'About $160 a month',
     howItWorks: [
-      'Container images are built, scanned, and pushed with immutable digests.',
-      'Amazon ECS schedules tasks onto AWS Fargate without EC2 node management.',
-      'Each task receives its own elastic network interface (`awsvpc`) and a least-privilege IAM task role.',
-      'With service discovery configured, ECS registers each task in AWS Cloud Map, so services find each other by name.',
-      'Application Auto Scaling adjusts desired task count based on ALB request rate or CPU/memory targets.',
+      'A pipeline builds the images and pushes them to Amazon ECR, which scans each one. The services run an image by its digest, and pull it through VPC endpoints.',
+      'Amazon ECS places the tasks on AWS Fargate, one of each service in each zone. There are no EC2 nodes to manage.',
+      'Each task has its own network interface (`awsvpc`) and a least-privilege IAM task role.',
+      'ECS Service Connect registers each service in AWS Cloud Map, so the orders tasks reach stock by its name.',
+      'Application Auto Scaling adds or removes tasks to follow the requests at the load balancer, the CPU or the memory.',
     ],
     keyServices: [
       service(
-        'Amazon ECS on AWS Fargate',
+        'Amazon ECR',
+        'inventory_2',
+        'Keeps the images, scans each one, and never lets a tag change.',
+        awsIcon('ecr')
+      ),
+      service(
+        'Amazon ECS',
         'deployed_code',
-        'Runs isolated container tasks without provisioning or patching host instances.'
+        'Keeps the tasks running, and rolls back a version that does not start.',
+        awsIcon('ecs')
+      ),
+      service(
+        'AWS Fargate',
+        'memory',
+        'Runs each task on its own capacity, with no server to patch.',
+        awsIcon('fargate')
+      ),
+      service(
+        'IAM roles for tasks',
+        'verified_user',
+        'Give each service only the rights it needs.',
+        awsIcon('iam-role')
+      ),
+      service(
+        'VPC endpoints',
+        'lan',
+        'Take the tasks to ECR, logs and secrets without the internet.',
+        awsIcon('vpc-endpoints')
+      ),
+      service(
+        'Application Load Balancer',
+        'alt_route',
+        'Takes HTTPS from the users and shares it between healthy tasks.',
+        awsIcon('application-load-balancer')
       ),
       service(
         'AWS Cloud Map',
         'hub',
-        'Maintains dynamic DNS and health-checked service registry for internal microservices.'
+        'Keeps the names that the services call each other by.',
+        awsIcon('cloud-map')
       ),
       service(
-        'IAM Roles for Tasks',
-        'verified_user',
-        'Scopes AWS API permissions to individual container tasks rather than shared nodes.'
+        'Application Auto Scaling',
+        'speed',
+        'Changes the number of tasks to follow the work.',
+        awsIcon('application-auto-scaling')
       ),
     ],
     practices: [
-      'Pin container images by SHA-256 digest and run tasks as a non-root UID with read-only root filesystems.',
-      'Place Fargate tasks in private subnets and route outbound traffic through NAT Gateways or VPC Endpoints.',
-      'Use VPC endpoints for ECR, S3 (a gateway endpoint), CloudWatch Logs, and Secrets Manager to avoid NAT charges.',
+      'Pin container images by SHA-256 digest, and run tasks as a user that is not root, on a read-only file system.',
+      'Put the tasks in private subnets. Without a NAT gateway, a task that was broken into cannot call out.',
+      'Use VPC endpoints for ECR, CloudWatch Logs, Secrets Manager and Service Connect, and the free one for S3. They keep the traffic private. For a small design they are not cheaper than a NAT gateway.',
     ],
     outcome: [
-      'Runs containerized microservices with strong task-level security boundaries and zero host patching overhead.',
+      'Two services that keep running when a task or a zone fails, each with rights of its own, and no host for you to patch.',
+      'One Terraform file that builds all of it, for about $160 a month at list price in US East (N. Virginia). The VPC endpoints are $73 of that, busy or not, and the four tasks are $58.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>Leverage <strong>Amazon ECS with AWS Fargate</strong> to run containers without managing servers. This architecture is ideal for microservices that require rapid scaling and high isolation.</p>
-      <h3>Key Features</h3>
-      <ul>
-        <li><strong>Serverless Compute:</strong> Fargate removes the need to provision or manage EC2 instances.</li>
-        <li><strong>Service Discovery:</strong> Integrated with AWS Cloud Map for microservices communication.</li>
-        <li><strong>IAM Roles for Tasks:</strong> Provides granular security permissions for each container service.</li>
-      </ul>
+      <p><strong>Amazon ECS</strong> keeps two services running on <strong>AWS Fargate</strong>, in private subnets of two zones. An <strong>Application Load Balancer</strong> takes the users to the orders service, which calls the stock service by its name.</p>
+      <h3>VPC endpoints or a NAT gateway</h3>
+      <p>The tasks here have no route to the internet. Five VPC endpoints take them to the AWS services they need, for $73 a month. Two NAT gateways would cost about $66 before any data, and would let every task call any address. Take NAT gateways when your applications have to call services outside AWS.</p>
     `,
-    terraformCode: `resource "aws_ecs_service" "app" {
-  name            = "my-app"
-  cluster         = aws_ecs_cluster.main.id
-  task_definition = aws_ecs_task_definition.app.arn
-  desired_count   = 3
-  launch_type     = "FARGATE"
-
-  # Fargate tasks always have a network interface of their own.
-  network_configuration {
-    subnets         = aws_subnet.private[*].id
-    security_groups = [aws_security_group.app.id]
-  }
-}`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
       'One small application or a static site. Lightsail, or S3 with CloudFront, is cheaper and has less to look after.',
@@ -1069,9 +1133,15 @@ export const awsArchitectures = {
         'Look at the real use in CloudWatch Container Insights, and follow what AWS Compute Optimizer suggests.'
       ),
       costTrap(
+        'A VPC endpoint for everything',
+        'Each interface endpoint costs $0.01 an hour in every zone, about $15 a month for two zones, used or not.',
+        'Add one only for a service that your tasks call, and share the network between applications.',
+        'https://aws.amazon.com/privatelink/pricing/'
+      ),
+      costTrap(
         'Images pulled through the NAT gateway',
         'A NAT gateway costs $0.045 for each GB, and every new task pulls its image.',
-        'Reach ECR and S3 through VPC endpoints. The one for S3 is free.',
+        'Reach ECR and S3 through VPC endpoints. The one for S3 is free, and the image layers come through it.',
         'https://aws.amazon.com/vpc/pricing/'
       ),
     ],
@@ -1082,67 +1152,92 @@ export const awsArchitectures = {
     category: 'Serverless',
     complexity: 'Level 200',
     description:
-      'Cost-optimized event-driven backend using Lambda, API Gateway, and DynamoDB for massive scale.',
+      'An API on API Gateway, Lambda and DynamoDB that runs only when it is called, and is paid for by the request.',
     promise:
-      'Pay-per-request REST API backend using Amazon API Gateway, AWS Lambda, and Amazon DynamoDB with automatic scale-to-zero.',
+      'An HTTP API with no server behind it: Amazon API Gateway checks the token, AWS Lambda does the work, Amazon DynamoDB keeps the data, and nothing runs in between.',
+    estimatedCost: 'About $40 a month',
     howItWorks: [
-      'Clients send HTTPS requests to Amazon API Gateway, which validates JWTs/authorizers and enforces throttling.',
-      'API Gateway invokes stateless AWS Lambda functions scoped to the route.',
-      'Lambda reads and writes single-digit millisecond items in Amazon DynamoDB using an execution role.',
-      'DynamoDB Streams optionally trigger downstream asynchronous Lambda processors.',
-      'CloudWatch Logs and AWS X-Ray capture structured request traces and cold-start metrics.',
+      'Clients call an HTTP API in Amazon API Gateway over HTTPS. It checks their JSON Web Token (JWT) with an authorizer, and holds back requests over the rate you set.',
+      'API Gateway invokes the AWS Lambda function of that route. The function keeps no state between calls.',
+      'The function reads or writes one item in Amazon DynamoDB, with a role that allows this action on this table only.',
+      'DynamoDB Streams can hand each change to another Lambda function, for work that can happen a moment later.',
+      'The functions write JSON logs to Amazon CloudWatch, with the time of a cold start. AWS X-Ray keeps a trace for a sample of the calls, from Lambda onwards.',
     ],
     keyServices: [
       service(
         'Amazon API Gateway',
         'api',
-        'Manages routing, JWT authorization, request validation, and rate limiting.'
+        'Checks tokens, limits requests, and sends each one to its function.',
+        awsIcon('api-gateway')
+      ),
+      service(
+        'Amazon Cognito',
+        'badge',
+        'Signs people in, unless you have a sign-in service already.',
+        awsIcon('cognito')
       ),
       service(
         'AWS Lambda',
         'bolt',
-        'Executes stateless request handlers billed per millisecond of compute.'
+        'Runs one function for each route, billed by the millisecond.',
+        awsIcon('lambda')
+      ),
+      service(
+        'IAM execution role',
+        'verified_user',
+        'Lets each function do one thing with one table.',
+        awsIcon('iam-role')
       ),
       service(
         'Amazon DynamoDB',
         'database',
-        'Provides serverless key-value and document storage with on-demand capacity scaling.'
+        'Keeps the data on demand, and can go back to any second of the last 35 days.',
+        awsIcon('dynamodb')
+      ),
+      service(
+        'DynamoDB Streams',
+        'dynamic_feed',
+        'Hands each change to a function that works in the background.',
+        awsIcon('dynamodb-streams')
+      ),
+      service(
+        'Amazon CloudWatch',
+        'monitoring',
+        'Keeps the logs, and emails you about errors.',
+        awsIcon('cloudwatch')
+      ),
+      service(
+        'AWS X-Ray',
+        'timeline',
+        'Shows where a sample of the calls spent their time.',
+        awsIcon('x-ray')
       ),
     ],
     practices: [
-      'Grant each Lambda function a dedicated IAM role restricted to its specific DynamoDB table and actions.',
-      'Enable Point-in-Time Recovery (PITR) on DynamoDB tables.',
-      'Set explicit reserved concurrency and API Gateway usage plans to help limit traffic spikes.',
+      'Give each Lambda function its own IAM role, with only the actions it needs on its own DynamoDB table.',
+      'Turn on point-in-time recovery for the table, and try a restore before you need one.',
+      'Set a rate limit on the API and reserved concurrency on each function. Limits for each caller need the usage plans of a REST API.',
     ],
     outcome: [
-      'Delivers a resilient API tier that has no compute charge at idle and scales elastically to thousands of concurrent requests.',
+      'An API that costs nothing for compute when nobody calls it, and starts more copies by itself when many do, up to a limit you set.',
+      'One Terraform file that builds all of it, for about $40 a month at list price in US East (N. Virginia) with five million requests. That is less than a cent for a thousand requests. About half of it is for traces, which you can turn off.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>A fully serverless API architecture that scales automatically from zero to thousands of concurrent requests. Perfect for startups and event-driven workloads.</p>
-      <h3>Core Stack</h3>
-      <ul>
-        <li><strong>Amazon API Gateway:</strong> Handles RESTful endpoints, authentication, and throttling.</li>
-        <li><strong>AWS Lambda:</strong> Executes business logic only when triggered, minimizing idle costs.</li>
-        <li><strong>Amazon DynamoDB:</strong> NoSQL database providing consistent, single-digit millisecond latency at any scale.</li>
-      </ul>
+      <p><strong>Amazon API Gateway</strong> takes the calls and checks who is calling. <strong>AWS Lambda</strong> runs your code for as long as a request takes. <strong>Amazon DynamoDB</strong> keeps the data and tells a second function what changed.</p>
+      <h3>HTTP API or REST API</h3>
+      <p>This design uses an HTTP API. It checks tokens and limits requests, and costs $1.00 for each million requests in place of $3.50. Take a REST API when you need AWS WAF, limits for each caller, checks on the body of a request, or traces that begin at the gateway.</p>
     `,
-    terraformCode: `resource "aws_lambda_function" "api_handler" {
-  filename      = "lambda.zip"
-  function_name = "api-handler"
-  role          = aws_iam_role.iam_for_lambda.arn
-  handler       = "index.handler"
-  runtime       = "nodejs24.x"
-}`,
     whenNotToUse: [
-      'Clients that need a connection that stays open, or a database that runs out of connections.',
+      'Clients that need a connection that stays open, or data that needs joins and reports. A relational database does that better.',
+      'A public API that needs AWS WAF or a limit for each customer. An HTTP API has neither, so take a REST API.',
       'Steady heavy traffic all day. At some point servers with a commitment cost less than paying for each request.',
     ],
     finopsCostTraps: [
       costTrap(
         'REST or HTTP API',
         'A REST API costs $3.50 for each million requests, and an HTTP API $1.00.',
-        'Use an HTTP API, unless you need API keys, request validation or AWS WAF. Only REST APIs have those.',
+        'This design uses an HTTP API. Move to a REST API only for API keys, request validation or AWS WAF, which an HTTP API does not have.',
         'https://aws.amazon.com/api-gateway/pricing/'
       ),
       costTrap(
@@ -1150,6 +1245,12 @@ export const awsArchitectures = {
         'A million writes cost $0.625. It suits traffic that comes and goes, and costs more than provisioned capacity when the traffic is steady.',
         'Once you know the pattern, switch a steady table to provisioned capacity with auto scaling.',
         'https://aws.amazon.com/dynamodb/pricing/'
+      ),
+      costTrap(
+        'Traces of every quiet second',
+        'X-Ray costs $5.00 for each million traces, five times as much as the requests. Lambda traces the first request of every second, so an API with few requests has most of them traced.',
+        'Turn tracing on for the functions you are looking at, and off for the rest.',
+        'https://aws.amazon.com/cloudwatch/pricing/'
       ),
     ],
     interactiveLabId: 'aws-transit-gateway-walkthrough',
@@ -1160,31 +1261,59 @@ export const awsArchitectures = {
     category: 'Analytics',
     complexity: 'Level 300',
     description:
-      'Scalable data storage and analytics pipeline using S3, Glue, and Athena for serverless queries.',
+      'Files in Amazon S3 that analysts query with SQL: AWS Glue cleans them every night, and Lake Formation says who may read what.',
     promise:
-      'Decoupled storage-and-compute analytics lakehouse on Amazon S3, AWS Glue Data Catalog, and Amazon Athena.',
+      'All your data in one Amazon S3 bucket, cleaned by AWS Glue, and open to SQL in Amazon Athena with no server to run.',
+    estimatedCost: 'About $30 a month',
     howItWorks: [
       'Raw events and batch files land in the bronze prefix of an encrypted Amazon S3 data lake bucket.',
-      'AWS Glue ETL jobs convert records into partitioned Parquet or Iceberg tables in the silver and gold prefixes, and crawlers register their schemas.',
-      'The AWS Glue Data Catalog records table schemas, partitions, and Lake Formation permissions.',
-      'Analysts run standard SQL queries directly over S3 via Amazon Athena without provisioning clusters.',
-      'S3 Intelligent-Tiering and lifecycle rules move cold partitions to cheaper storage classes, and keep queried data out of the archive tiers.',
+      'Every night an AWS Glue crawler records the columns of the new raw files, and an AWS Glue job turns the day before into Parquet tables, with a folder for each day, in the silver and gold prefixes.',
+      'The AWS Glue Data Catalog lists the columns and folders of every table, and AWS Lake Formation decides who may read which one.',
+      'Analysts run SQL on the curated tables with Amazon Athena. No server is needed, and a query that reads too much is stopped.',
+      'A lifecycle rule puts every file of 128 KB or more into S3 Intelligent-Tiering, which makes files cheaper to keep when nobody reads them. Its archive tiers stay off, because Athena can’t read those.',
     ],
     keyServices: [
       service(
         'Amazon S3',
         'storage',
-        'Provides 11 nines of durability for raw and curated columnar datasets.'
+        'Holds the data in three stages: raw, clean, and added up.',
+        awsIcon('s3')
       ),
       service(
-        'AWS Glue',
+        'AWS Glue ETL job',
+        'filter_alt',
+        'Turns one day of raw files into clean Parquet tables every night.',
+        awsIcon('glue')
+      ),
+      service(
+        'AWS Glue crawler',
+        'travel_explore',
+        'Finds out which columns the raw files have.',
+        awsIcon('glue-crawler')
+      ),
+      service(
+        'AWS Glue Data Catalog',
         'schema',
-        'Maintains the central metadata catalog and runs serverless Spark/Python transformations.'
+        'The list of tables, their columns and their folders.',
+        awsIcon('glue-data-catalog')
+      ),
+      service(
+        'AWS Lake Formation',
+        'shield_lock',
+        'Decides who may read which table.',
+        awsIcon('lake-formation')
       ),
       service(
         'Amazon Athena',
         'troubleshoot',
-        'Executes interactive serverless SQL queries directly against partitioned S3 objects.'
+        'Runs SQL on the files, with a limit on what one query may read.',
+        awsIcon('athena')
+      ),
+      service(
+        'S3 Intelligent-Tiering',
+        'savings',
+        'Lowers the price of files that nobody reads.',
+        awsIcon('s3-intelligent-tiering')
       ),
     ],
     practices: [
@@ -1193,25 +1322,21 @@ export const awsArchitectures = {
       'Set Athena workgroup per-query data scan limits to prevent runaway ad-hoc queries.',
     ],
     outcome: [
-      'Enables petabyte-scale SQL analytics where storage and query compute scale independently.',
+      'Analysts ask questions in SQL and see only the tables they were given. Storage and queries grow apart from each other, and neither waits for a server.',
+      'One Terraform file that builds all of it, for about $30 a month at list price in US East (N. Virginia) with 1,000 GB stored and 2 TB read. The job in it is a small example with orders, for you to replace.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>Build a modern Data Lake on AWS to store vast amounts of raw data in its native format. This decoupled architecture allows you to scale storage and compute independently.</p>
+      <p>A data lake keeps raw data as it came, next to clean tables made from it. Storage and queries are separate here, so you pay for each on its own.</p>
       <h3>Workflow</h3>
       <ul>
-        <li><strong>Ingestion:</strong> Data is collected in <strong>Amazon S3</strong> buckets.</li>
-        <li><strong>Schema Discovery:</strong> <strong>AWS Glue Crawlers</strong> automatically discover data formats and populate the Glue Data Catalog.</li>
-        <li><strong>Analysis:</strong> Use <strong>Amazon Athena</strong> to run SQL queries directly on data stored in S3.</li>
+        <li><strong>Collect:</strong> Your systems put files into one <strong>Amazon S3</strong> bucket, in a folder for each day.</li>
+        <li><strong>Describe:</strong> An <strong>AWS Glue crawler</strong> finds the columns of the raw files and writes them into the Glue Data Catalog.</li>
+        <li><strong>Clean:</strong> An <strong>AWS Glue job</strong> drops duplicates every night and writes the day as Parquet tables.</li>
+        <li><strong>Protect:</strong> <strong>AWS Lake Formation</strong> lets analysts read the clean tables and not the raw files.</li>
+        <li><strong>Ask:</strong> Analysts use <strong>Amazon Athena</strong> to run SQL on the files in S3.</li>
       </ul>
     `,
-    terraformCode: `resource "aws_s3_bucket" "datalake" {
-  bucket = "my-company-data-lake"
-}
-
-resource "aws_glue_catalog_database" "main" {
-  name = "datalake_db"
-}`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
       'An application that changes single rows all day. That is a job for a database.',
@@ -1238,31 +1363,53 @@ resource "aws_glue_catalog_database" "main" {
     category: 'Connectivity',
     complexity: 'Level 400',
     description:
-      'Secure enterprise connection via Direct Connect and Transit Gateway for hybrid cloud workloads.',
+      'A data center joined to three AWS networks over two private Direct Connect lines, with a VPN behind them and one hub in the middle.',
     promise:
-      'Predictable private bandwidth between on-premises data centers and multi-VPC AWS estates using Direct Connect, Transit Gateway, and VPN backup.',
+      'Private lines from your data center to every AWS network through one hub, with an encrypted VPN that takes over when the lines are down.',
+    estimatedCost: 'About $4,160 a month',
     howItWorks: [
-      'Dedicated circuits from the on-premises router terminate at an AWS Direct Connect location over a Transit VIF.',
-      'A Direct Connect Gateway aggregates regional AWS Transit Gateways across accounts and regions.',
-      'Each workload VPC attaches to the regional Transit Gateway with segmented route tables.',
+      'Two dedicated lines run from the on-premises router to two AWS Direct Connect locations. Each one carries a transit virtual interface.',
+      'A Direct Connect gateway joins both lines to the AWS Transit Gateway of the region.',
+      'The production, non-production and shared services VPCs attach to the transit gateway. Separate route tables keep production and non-production apart.',
       'An AWS Site-to-Site VPN connection over the internet takes over through BGP when Direct Connect is down.',
-      'Route 53 VPC Resolver inbound and outbound endpoints bridge DNS resolution between corporate Active Directory and private VPC zones.',
+      'Route 53 VPC Resolver endpoints in the shared services VPC answer names both ways: the data center asks for names in AWS, and the VPCs ask for names in Active Directory.',
     ],
     keyServices: [
       service(
         'AWS Direct Connect',
         'settings_input_component',
-        'Delivers dedicated private fiber connectivity between on-premises routers and AWS.'
+        'Two private lines to AWS, in two buildings. You order these.',
+        awsIcon('direct-connect')
+      ),
+      service(
+        'AWS Direct Connect gateway',
+        'merge_type',
+        'Joins both lines to the hub and says which ranges you hear.',
+        awsIcon('direct-connect-gateway')
       ),
       service(
         'AWS Transit Gateway',
         'hub',
-        'Acts as a regional cloud router connecting hundreds of VPCs and hybrid attachments.'
+        'The hub where every network meets, with a route table for each kind.',
+        awsIcon('transit-gateway')
+      ),
+      service(
+        'Amazon VPC',
+        'lan',
+        'Three networks, none with a way to the internet.',
+        awsIcon('vpc')
       ),
       service(
         'AWS Site-to-Site VPN',
         'vpn_key',
-        'Provides an encrypted backup path over BGP when Direct Connect is down.'
+        'The encrypted backup, up all the time.',
+        awsIcon('site-to-site-vpn')
+      ),
+      service(
+        'Amazon Route 53 VPC Resolver',
+        'dns',
+        'Lets each side find the names of the other.',
+        awsIcon('route-53-resolver')
       ),
     ],
     practices: [
@@ -1271,26 +1418,20 @@ resource "aws_glue_catalog_database" "main" {
       'Segment production and non-production VPC attachments into separate Transit Gateway route tables.',
     ],
     outcome: [
-      'Unifies on-premises and multi-account AWS networking under a single hub router with automated BGP failover.',
+      'Your data center and three AWS networks meet in one hub, and traffic moves to the backup by itself when both lines are down.',
+      'One Terraform file that builds the AWS side of it: the hub, the VPCs, the gateway, the VPN and DNS. You order the two lines yourself, because each needs a cable in a building. With them it costs about $4,160 a month at list price in US East (N. Virginia), and $3,285 of that is the two ports.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>Connect your on-premises data centers to the AWS Cloud with consistent network performance and enhanced security using <strong>AWS Direct Connect</strong>.</p>
+      <p>Two private lines with <strong>AWS Direct Connect</strong> join your data center to AWS, and a VPN over the internet stands behind them. Every network meets in one hub.</p>
       <h3>Key Components</h3>
       <ul>
-        <li><strong>Direct Connect (DX):</strong> Dedicated network connection from your premises to AWS.</li>
-        <li><strong>AWS Transit Gateway:</strong> Connects thousands of VPCs and on-premises networks through a central hub.</li>
-        <li><strong>Site-to-Site VPN:</strong> Used as a backup or secondary path for DX connections.</li>
+        <li><strong>AWS Direct Connect:</strong> Two dedicated lines from your premises to AWS, in two different buildings.</li>
+        <li><strong>AWS Transit Gateway:</strong> The hub that joins the lines, the VPN and three VPCs, with a route table for each kind of traffic.</li>
+        <li><strong>AWS Site-to-Site VPN:</strong> The backup, encrypted and always up.</li>
+        <li><strong>Route 53 VPC Resolver:</strong> Answers names for both sides.</li>
       </ul>
     `,
-    terraformCode: `resource "aws_ec2_transit_gateway" "main" {
-  description     = "Central transit gateway"
-  amazon_side_asn = 64513
-
-  # Each attachment gets a route table on purpose, not the shared one.
-  default_route_table_association = "disable"
-  default_route_table_propagation = "disable"
-}`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
       'A small office. A Site-to-Site VPN over the internet is enough, and it is ready in a day.',
@@ -1299,7 +1440,7 @@ resource "aws_glue_catalog_database" "main" {
     finopsCostTraps: [
       costTrap(
         'Ports are billed by the hour',
-        'A dedicated port costs $0.30 an hour at 1 Gbps and $2.25 at 10 Gbps, from the day it is ready, used or not.',
+        'A dedicated port costs $0.30 an hour at 1 Gbps and $2.25 at 10 Gbps, used or not. It is billed from the day it is up, or 90 days after AWS issues the letter for the cable, whichever comes first.',
         'Start with a hosted connection from an AWS Direct Connect Partner when you need less than 1 Gbps.',
         'https://aws.amazon.com/directconnect/pricing/'
       ),

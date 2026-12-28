@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { architecturesByProvider } from '../architectures';
+import { staticBlueprints as awsCards } from '@/pages/aws/architecture-blueprints';
 import { staticBlueprints as azureCards } from '@/pages/azure/architecture-blueprints';
 import { scoreChecklist } from '@/lib/designDetails/checklistScore';
 import { monthlyTotal, roundedTotal } from '@/lib/designDetails/monthlyCost';
@@ -15,9 +16,12 @@ import { DETAILED_DESIGNS, hasDesignDetails, loadDesignDetails } from './index';
 
 // The names alone; nothing is loaded.
 const ICONS = Object.keys(import.meta.glob('/public/diagrams/icons/**/*.svg'));
-const CARDS = { azure: azureCards };
+const CARDS = { aws: awsCards, azure: azureCards };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const DOCS = /^https:\/\/learn\.microsoft\.com\/en-us\//;
+const DOCS = {
+  aws: /^https:\/\/docs\.aws\.amazon\.com\//,
+  azure: /^https:\/\/learn\.microsoft\.com\/en-us\//,
+};
 
 describe('design details', () => {
   it('has none for a design that is not there, or a name that is not a provider', async () => {
@@ -46,7 +50,7 @@ describe.each(DETAILED_DESIGNS)('the details of $provider/$slug', ({ provider, s
       expect(ICONS, service.name).toContain(`/public${service.icon}`);
       expect(service.summary.length, service.name).toBeGreaterThan(40);
       expect(service.settings.length, service.name).toBeGreaterThan(1);
-      expect(service.docs.url, service.name).toMatch(DOCS);
+      expect(service.docs.url, service.name).toMatch(DOCS[provider]);
       for (const step of service.steps) {
         expect(step).toBeGreaterThan(0);
         expect(step).toBeLessThanOrEqual(design.howItWorks.length);
@@ -64,7 +68,7 @@ describe.each(DETAILED_DESIGNS)('the details of $provider/$slug', ({ provider, s
     expect(new Set(waf.checklist.map(({ code }) => code)).size).toBe(waf.checklist.length);
     for (const entry of waf.checklist) {
       expect(['met', 'partly', 'open'], entry.code).toContain(entry.result);
-      expect(entry.url, entry.code).toMatch(DOCS);
+      expect(entry.url, entry.code).toMatch(DOCS[provider]);
       expect(entry.why.length, entry.code).toBeGreaterThan(20);
     }
     for (const { id, lines, checklistLength } of pillars) {
