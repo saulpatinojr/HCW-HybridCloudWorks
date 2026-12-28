@@ -21,7 +21,7 @@ const serviceDetails = [
       'The only public way in. It ends the TLS connection, checks the request against the firewall rules, and opens a second TLS connection to a web server.',
     settings: [
       'WAF in Prevention mode: a request that matches a rule is blocked, not only logged.',
-      'Microsoft Default Rule Set 2.2, Bot Manager 1.1, and a limit of 300 requests a minute from one address.',
+      'Microsoft Default Rule Set 2.2 with its Log4j rule switched on, Bot Manager 1.1, and a limit of 300 requests a minute from one address.',
       'Two instances always ready and ten at most, spread over three availability zones.',
       'Listens on 443 only. The certificate comes from Key Vault, and a renewed one is picked up by itself.',
     ],
@@ -36,8 +36,9 @@ const serviceDetails = [
     icon: icon('virtual-network'),
     steps: [3, 5, 7],
     summary:
-      'One network with a subnet for each job, and a rule list on the web and database subnets that lets in the one thing each of them needs.',
+      'One network with a subnet for each job, and a rule list on every subnet that lets in only what it needs.',
     settings: [
+      'Ingress subnet: 443 from the internet, and the two things Azure needs to run and check the gateway.',
       'Web subnet: 443 from the ingress subnet. Everything else coming in is refused.',
       'Database subnet: 1433 from the web subnet. Everything else coming in is refused.',
       'Network policies for private endpoints are switched on, or the database rules would skip the private endpoint.',
@@ -250,7 +251,7 @@ const waf = {
       'security/segmentation',
       'Separate the parts',
       'met',
-      'A subnet for each tier, a rule list on both inner subnets, and an identity for each part.'
+      'A subnet and a rule list for each tier, and an identity for each part.'
     ),
     security(
       'SE:05',

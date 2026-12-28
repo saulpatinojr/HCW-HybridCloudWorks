@@ -169,6 +169,62 @@ resource "azurerm_subnet" "database" {
   private_endpoint_network_policies = "NetworkSecurityGroupEnabled"
 }
 
+# Visitors come in on 443. The other two are what Azure needs to run and check
+# the gateway: it stops working without them.
+resource "azurerm_network_security_group" "ingress" {
+  name                = "nsg-ingress"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+
+  security_rule {
+    name                       = "allow-https-from-internet"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    source_address_prefix      = "Internet"
+    destination_port_range     = "443"
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
+    name                       = "allow-gateway-manager"
+    priority                   = 110
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    source_address_prefix      = "GatewayManager"
+    destination_port_range     = "65200-65535"
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
+    name                       = "allow-load-balancer-checks"
+    priority                   = 120
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "*"
+    source_port_range          = "*"
+    source_address_prefix      = "AzureLoadBalancer"
+    destination_port_range     = "*"
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
+    name                       = "deny-everything-else-inbound"
+    priority                   = 4096
+    direction                  = "Inbound"
+    access                     = "Deny"
+    protocol                   = "*"
+    source_port_range          = "*"
+    source_address_prefix      = "*"
+    destination_port_range     = "*"
+    destination_address_prefix = "*"
+  }
+}
+
 resource "azurerm_network_security_group" "web" {
   name                = "nsg-web"
   location            = azurerm_resource_group.main.location
@@ -229,6 +285,11 @@ resource "azurerm_network_security_group" "database" {
   }
 }
 
+resource "azurerm_subnet_network_security_group_association" "ingress" {
+  subnet_id                 = azurerm_subnet.ingress.id
+  network_security_group_id = azurerm_network_security_group.ingress.id
+}
+
 resource "azurerm_subnet_network_security_group_association" "web" {
   subnet_id                 = azurerm_subnet.web.id
   network_security_group_id = azurerm_network_security_group.web.id
@@ -278,7 +339,17 @@ resource "azurerm_log_analytics_workspace" "main" {
   retention_in_days   = 30
 }
 
+# The lines that start with "checkov:skip" or "trivy:ignore" are for security
+# scanners. Each says why a rule of theirs is not followed here.
+#
+# trivy:ignore:AZU-0057
 resource "azurerm_storage_account" "flow_logs" {
+  #checkov:skip=CKV_AZURE_33:It holds no queues.
+  #checkov:skip=CKV_AZURE_59:Network Watcher reaches it as a trusted Azure service. The firewall below refuses everyone else.
+  #checkov:skip=CKV_AZURE_206:Flow logs of 30 days are not worth a second copy in another region.
+  #checkov:skip=CKV2_AZURE_1:Keys that Azure manages are enough for flow logs.
+  #checkov:skip=CKV2_AZURE_33:Nothing in the virtual network reads it.
+  #checkov:skip=CKV2_AZURE_40:Network Watcher signs in with the account key unless you give it an identity.
   name                            = "stflow2tier${var.name_suffix}"
   location                        = azurerm_resource_group.main.location
   resource_group_name             = azurerm_resource_group.main.name
@@ -286,10 +357,28 @@ resource "azurerm_storage_account" "flow_logs" {
   account_replication_type        = "LRS"
   min_tls_version                 = "TLS1_2"
   allow_nested_items_to_be_public = false
+
+  infrastructure_encryption_enabled = true
+
+  network_rules {
+    default_action = "Deny"
+    bypass         = ["AzureServices"]
+  }
+
+  blob_properties {
+    delete_retention_policy {
+      days = 7
+    }
+  }
+
+  sas_policy {
+    expiration_period = "01.00:00:00"
+  }
 }
 
 # Azure makes this Network Watcher itself when the virtual network is created.
 resource "azurerm_network_watcher_flow_log" "vnet" {
+  #checkov:skip=CKV_AZURE_12:30 days keeps the cost down. Raise it if a rule you follow asks for more.
   name                 = "flow-vnet-secure-2tier"
   network_watcher_name = "NetworkWatcher_${var.location}"
   resource_group_name  = "NetworkWatcherRG"
@@ -316,6 +405,7 @@ resource "azurerm_network_watcher_flow_log" "vnet" {
 # ---------------------------------------------------------------------------
 
 resource "azurerm_key_vault" "main" {
+  #checkov:skip=CKV2_AZURE_32:Only two subnets reach it, over a service endpoint, which costs nothing. A private endpoint is the stricter choice.
   name                       = "kv-2tier-${var.name_suffix}"
   location                   = azurerm_resource_group.main.location
   resource_group_name        = azurerm_resource_group.main.name
@@ -323,6 +413,7 @@ resource "azurerm_key_vault" "main" {
   sku_name                   = "standard"
   rbac_authorization_enabled = true
   purge_protection_enabled   = true
+  soft_delete_retention_days = 90
 
   network_acls {
     default_action             = "Deny"
@@ -368,6 +459,7 @@ resource "azurerm_role_assignment" "gateway_reads_certificate" {
 }
 
 resource "azurerm_web_application_firewall_policy" "main" {
+  #checkov:skip=CKV_AZURE_135:The scanner knows only the older OWASP sets. The Log4j rule it looks for is switched on below.
   name                = "waf-secure-2tier"
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
@@ -402,6 +494,17 @@ resource "azurerm_web_application_firewall_policy" "main" {
     managed_rule_set {
       type    = "Microsoft_DefaultRuleSet"
       version = "2.2"
+
+      # The rule for the Log4j attack is off by default in this set.
+      rule_group_override {
+        rule_group_name = "JAVA"
+
+        rule {
+          id      = "944240"
+          enabled = true
+          action  = "AnomalyScoring"
+        }
+      }
     }
 
     managed_rule_set {
@@ -437,7 +540,7 @@ resource "azurerm_application_gateway" "main" {
 
   ssl_policy {
     policy_type = "Predefined"
-    policy_name = "AppGwSslPolicy20220101"
+    policy_name = "AppGwSslPolicy20220101S"
   }
 
   gateway_ip_configuration {
@@ -529,6 +632,7 @@ resource "azurerm_monitor_diagnostic_setting" "gateway" {
 # ---------------------------------------------------------------------------
 
 resource "azurerm_linux_virtual_machine_scale_set" "web" {
+  #checkov:skip=CKV_AZURE_97:Encryption at host has to be switched on for the subscription first. Then set encryption_at_host_enabled = true.
   name                            = "vmss-web"
   location                        = azurerm_resource_group.main.location
   resource_group_name             = azurerm_resource_group.main.name
@@ -729,6 +833,8 @@ resource "azurerm_monitor_data_collection_rule_association" "web" {
 # ---------------------------------------------------------------------------
 
 resource "azurerm_mssql_server" "main" {
+  #checkov:skip=CKV_AZURE_24:Audit records go to Log Analytics, which keeps them for the days set on the workspace.
+  #checkov:skip=CKV2_AZURE_2:Vulnerability assessment comes with Microsoft Defender for SQL, which is a paid plan of yours to choose.
   name                          = "sql-2tier-${var.name_suffix}"
   location                      = azurerm_resource_group.main.location
   resource_group_name           = azurerm_resource_group.main.name
@@ -744,6 +850,7 @@ resource "azurerm_mssql_server" "main" {
 }
 
 resource "azurerm_mssql_database" "app" {
+  #checkov:skip=CKV_AZURE_224:The ledger is for data that must be proven unchanged. It cannot be turned off again, so it is not on by default.
   name                 = "sqldb-app"
   server_id            = azurerm_mssql_server.main.id
   sku_name             = "GP_Gen5_2"

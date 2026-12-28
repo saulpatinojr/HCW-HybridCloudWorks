@@ -202,7 +202,7 @@ export const azureArchitectures = {
     ],
     practices: [
       'Run the WAF in Prevention mode, with bot protection and a rate limit.',
-      'End the rule lists of the web and database subnets with an explicit deny.',
+      'End the rule list of every subnet with an explicit deny.',
       'Turn off public network access on Azure SQL, and open the Key Vault firewall to the web and ingress subnets only.',
       'Use Managed Identities, not passwords, from the web tier to Azure SQL and Key Vault.',
       'Give the web tier a NAT gateway for its way out: new virtual networks no longer have one by default.',
