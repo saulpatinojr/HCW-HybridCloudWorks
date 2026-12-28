@@ -58,6 +58,7 @@ import {
   Image,
   Images,
   LayoutDashboard,
+  LibraryBig,
   Link2,
   ListChecks,
   Mail,
@@ -211,6 +212,9 @@ export function roleLabel(role) {
  *                                 the Agents page (#1905); the Developer API tab reads cms/developer-api/keys at editor and its
  *                                 writes (make, rotate, re-scope, revoke) are super_admin
  *                                 (developer-api/admin-handlers.js, ADR 0042)
+ *   Prompt Library     editor     reads only: cms/image-prompts (cms/image-prompts/handlers.js), cms/style-packs
+ *                                 (style-packs/handlers.js), getForgeConfig (content/forge-studio/config.js), cms/ai-routing
+ *                                 (admin-integrations/ai-routing.js)
  *   Image Prompts      editor     cms/image-prompts (cms/image-prompts/handlers.js)
  *   Image Gallery      editor     cms/images (admin-integrations.js), cms/images/bulk (gallery-images.js); cms/images/recover is
  *                                 publisher (gallery/recover-old-files.js), gated
@@ -384,6 +388,14 @@ const ITEMS = [
     Bot,
     'AI Engine',
     'Which AI provider and model handles each kind of task, with fallbacks and usage.',
+    { minRole: 'editor' },
+  ],
+  [
+    'creative',
+    '/admin/prompt-library',
+    LibraryBig,
+    'Prompt Library',
+    'Every prompt in one place, by what it makes: diagrams, pictures in a style, writing, and the jobs built into the site.',
     { minRole: 'editor' },
   ],
   [

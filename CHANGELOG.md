@@ -30,6 +30,10 @@ This project has not cut a tagged release; entries are grouped under
   not been applied. The other designs keep their page until theirs is written, without the empty Well-Architected tab
   they had. How it is made: [Design details](docs/content/design-details.md).
 
+- **Admin: a Prompt Library.** A new page under Creative shows every prompt in one place, by what it makes: diagrams,
+  pictures in a style, writing, and the jobs built into the site. The two diagram prompts fill themselves in from any
+  of the 25 designs, or from a section of an article that you paste, and one press copies them. The page only reads, and
+  links to the place where each prompt is changed. How to use it is in the docs, under Prompt library.
 - **Architecture designs: all six FinOps designs now go all the way down, so every one of the 25 does.** The
   [multi-cloud cost](https://hybridcloudworks.com/finops/architecture-designs/multi-cloud-cost-optimization),
   [real-time dashboard](https://hybridcloudworks.com/finops/architecture-designs/real-time-cost-dashboard),
