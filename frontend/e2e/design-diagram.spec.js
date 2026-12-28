@@ -118,3 +118,37 @@ test.describe('the doors of a design', () => {
     expect(y).toBeLessThan(420);
   });
 });
+
+test.describe('every provider’s designs', () => {
+  for (const [provider, slug] of [
+    ['azure', 'global-data-tier-cosmos-sql'],
+    ['aws', 'container-orchestration'],
+    ['gcp', 'hybrid-interconnect'],
+    ['finops', 'budget-policy-framework'],
+  ]) {
+    test(`${provider}: the list shows the diagrams, and a design walks through its own`, async ({
+      page,
+    }) => {
+      const fits = () =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+        );
+      await page.goto(`/${provider}/architecture-designs/`);
+      const pictures = page.locator(`img[src^="/diagrams/${provider}/"]`);
+      await expect(pictures).toHaveCount(provider === 'azure' ? 7 : 6);
+      for (const picture of await pictures.all()) {
+        await picture.scrollIntoViewIfNeeded();
+        await expect.poll(() => picture.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+      }
+      expect(await fits(), 'the list').toBe(true);
+
+      await page.goto(`/${provider}/architecture-designs/${slug}/`);
+      await page.getByTestId('landing-pane-door-how-it-works').click();
+      await expect(page.getByTestId('diagram-step')).toContainText('Step 1 of');
+      expect(await fits(), 'the design').toBe(true);
+      await page.goto(`/${provider}/architecture-designs/${slug}/#cost`);
+      await expect(page.getByTestId('blueprint-finops-cost-traps')).toBeVisible();
+      expect(await fits(), 'its cost traps').toBe(true);
+    });
+  }
+});

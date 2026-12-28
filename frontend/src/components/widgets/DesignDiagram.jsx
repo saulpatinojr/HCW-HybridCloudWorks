@@ -66,21 +66,36 @@ function Spotlight({ width, height, step }) {
   );
 }
 
-/** The numbers in the picture, pressed with a mouse. The row below is the same for everyone. */
+/**
+ * The numbers in the picture, pressed with a mouse. The row below is the same
+ * for everyone. Drawn in the picture's own units and not placed with a `style`:
+ * the built pages list every distinct `style` in the site's security policy,
+ * and one for each number of each design does not fit in it.
+ */
 function StepsInPicture({ diagram, active, onPick }) {
-  return diagram.steps.map(({ at: [x, y] }, i) => (
-    <button
-      key={i}
-      type="button"
-      tabIndex={-1}
+  return (
+    <svg
+      viewBox={`0 0 ${diagram.width} ${diagram.height}`}
+      className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
       aria-hidden="true"
-      onClick={() => onPick(i)}
-      className={`absolute hidden size-8 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full lg:block ${
-        active === i ? 'ring-4 ring-black/40' : 'hover:ring-4 hover:ring-black/20'
-      }`}
-      style={{ left: `${(x / diagram.width) * 100}%`, top: `${(y / diagram.height) * 100}%` }}
-    />
-  ));
+      data-testid="diagram-numbers"
+    >
+      {diagram.steps.map(({ at: [x, y] }, i) => (
+        <circle
+          key={i}
+          cx={x}
+          cy={y}
+          r="21"
+          fill="transparent"
+          strokeWidth="6"
+          onClick={() => onPick(i)}
+          className={`pointer-events-auto cursor-pointer ${
+            active === i ? 'stroke-black/40' : 'stroke-transparent hover:stroke-black/20'
+          }`}
+        />
+      ))}
+    </svg>
+  );
 }
 
 function ZoomButtons({ zoom }) {
@@ -195,18 +210,14 @@ export default function DesignDiagram({ diagram, steps = [], title = '', id, wal
               wrapperStyle={{ width: '100%', overflow: 'hidden' }}
               contentStyle={{ width: '100%', transformOrigin: '0 0' }}
             >
-              <div
-                className="relative w-full"
-                style={{ aspectRatio: `${diagram.width} / ${diagram.height}` }}
-                data-testid="diagram-picture"
-              >
+              <div className="relative w-full" data-testid="diagram-picture">
                 <img
                   src={diagram.picture}
                   alt={diagram.alt}
                   width={diagram.width}
                   height={diagram.height}
                   decoding="async"
-                  className="absolute inset-0 h-full w-full select-none"
+                  className="block h-auto w-full select-none"
                 />
                 {step && <Spotlight width={diagram.width} height={diagram.height} step={step} />}
                 <StepsInPicture diagram={diagram} active={active} onPick={pick} />
