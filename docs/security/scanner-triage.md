@@ -551,6 +551,8 @@ words a reader can use.
 | CKV_AZURE_59, CKV2_AZURE_33 | the same | Accepted | Network Watcher writes to it as a trusted Azure service; the account's firewall refuses everyone else |
 | CKV_AZURE_206, CKV2_AZURE_1 | the same | Accepted | 30 days of flow logs need no second region and no key of your own |
 | CKV2_AZURE_40 | the same | Accepted | Network Watcher signs in with the account key unless it is given an identity |
+| CKV2_AZURE_41 | the same | False positive | `sas_policy` ends shared access links after a day; checkov does not see it |
+| trivy AZU-0047 | `azurerm_network_security_group.ingress` | Accepted | A public website lets everyone in on 443, and only on 443 |
 | CKV_AZURE_12 | `azurerm_network_watcher_flow_log.vnet` | Accepted | 30 days keeps the cost down; the comment says to raise it where a rule asks for more |
 | CKV2_AZURE_32 | `azurerm_key_vault.main` | Accepted | Two subnets reach it over a service endpoint; the comment names the stricter choice |
 | CKV_AZURE_135 | `azurerm_web_application_firewall_policy.main` | False positive | checkov looks only for the OWASP rule sets; the Log4j rule of Microsoft's Default Rule Set is switched on in the policy |
