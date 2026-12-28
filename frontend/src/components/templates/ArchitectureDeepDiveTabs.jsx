@@ -84,44 +84,24 @@ export function WafTab({ waf }) {
   );
 }
 
-// The partner-validation fields, in either spelling the content may use.
-function partnerValidation(architecture) {
-  const v = architecture.ecosystemPartnerValidation;
-  return {
-    validatedWith: v?.validated_with || v?.validatedWith,
-    ctaUrl: v?.cta_url || v?.ctaUrl || `/education/labs/${architecture.interactiveLabId}`,
-    ctaLabel: v?.cta_label || v?.ctaLabel || 'Launch Verification Lab',
-  };
-}
-
-function LabVerificationCard({ architecture }) {
-  const { validatedWith, ctaUrl, ctaLabel } = partnerValidation(architecture);
+// The browser lab beside a design. It says what the lab is, and never that
+// anyone checked the design with it: no lab runs these designs.
+function LabCard({ labId }) {
   return (
-    <Card
-      className="border-transparent bg-soft text-on-soft"
-      data-testid="blueprint-lab-verification"
-    >
+    <Card className="border-transparent bg-soft text-on-soft" data-testid="blueprint-lab">
       <CardHeader className="pb-3">
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <CardTitle className="text-lg">Verify Topology in Ephemeral Browser Lab</CardTitle>
-          <span className="rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft">
-            About 15 minutes, nothing to install
-          </span>
-        </div>
+        <CardTitle className="text-lg">Practice in a browser lab</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <p>
-          {validatedWith
-            ? `Co-engineered and validated with ${validatedWith}. `
-            : 'Validated against multi-cloud production baselines. '}
-          Launch an ephemeral browser container workspace with pre-installed CLI toolchains to
-          inspect, lint, and dry-run this architecture without installing local dependencies.
+          The lab opens in your browser with the command-line tools already installed, so there is
+          nothing to set up. It works on its own small example, not on this design.
         </p>
         <div className="pt-1">
           <Button asChild>
-            <Link to={ctaUrl}>
+            <Link to={`/education/labs/${labId}`}>
               <FlaskConical className="h-4 w-4 mr-2" />
-              {ctaLabel}
+              Open the browser lab
             </Link>
           </Button>
         </div>
@@ -131,11 +111,11 @@ function LabVerificationCard({ architecture }) {
 }
 
 export function ImplementationTab({ architecture, sections }) {
-  const { hasLabVerification, terraformCode, deploymentSteps } = sections;
+  const { hasLab, terraformCode, deploymentSteps } = sections;
   return (
     <TabsContent value="implementation" className="mt-6">
       <div className="space-y-6">
-        {hasLabVerification && <LabVerificationCard architecture={architecture} />}
+        {hasLab && <LabCard labId={architecture.interactiveLabId} />}
 
         {terraformCode && (
           <Card className="bg-card">

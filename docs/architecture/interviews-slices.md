@@ -25,10 +25,9 @@ Read the ADR first; this page says *where* and *in what order*, the ADR says
 - Work in your own worktree on a branch `feat/1565-<slice>`; never `git
   stash` (the worktrees share one stash list); name every scratch file by
   slice (`1565-a-body.md`, never `body.md`).
-- Commit as the owner's noreply identity, the message ending with the
-  Co-Authored-By line the session gives you; the pull request title is
-  `<area>: <what changed> (#1565)`, at most 72 characters, opened ready for
-  review with the template's sections.
+- Commit as the owner's noreply identity, with no Co-Authored-By line; the
+  pull request title is `<area>: <what changed> (#1565)`, at most 72
+  characters, opened ready for review with the template's sections.
 - Before opening the pull request, hand the branch to the matching
   reviewer named in each slice; fix what it finds.
 - **Do not edit `CHANGELOG.md`** in A, B or C. Slice D carries the entries

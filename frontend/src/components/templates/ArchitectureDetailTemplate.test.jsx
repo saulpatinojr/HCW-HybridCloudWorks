@@ -90,17 +90,14 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
       /Application Gateway.*Capacity Units/i
     );
 
-    // Implementation tab contains Browser Lab verification card
+    // Implementation tab: the browser lab, which claims nothing about the design
     fireEvent.click(screen.getByRole('button', { name: /View IaC Code/i }));
-    expect(await screen.findByTestId('blueprint-lab-verification')).toBeInTheDocument();
-    expect(screen.getByTestId('blueprint-lab-verification')).toHaveTextContent(
-      /Verify Topology in Ephemeral Browser Lab/i
-    );
-    expect(screen.getByTestId('blueprint-lab-verification')).toHaveTextContent(
-      /About 15 minutes, nothing to install/i
-    );
-    expect(screen.getByTestId('blueprint-lab-verification')).toHaveTextContent(
-      /validated with HashiCorp Terraform \+ Azure Verified Modules/i
+    const lab = await screen.findByTestId('blueprint-lab');
+    expect(lab).toHaveTextContent(/works on its own small example, not on this design/i);
+    expect(lab).not.toHaveTextContent(/validated|verif|engineered/i);
+    expect(lab.querySelector('a')).toHaveAttribute(
+      'href',
+      '/education/labs/terraform-validate-walkthrough'
     );
   });
 
