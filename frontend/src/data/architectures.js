@@ -1464,127 +1464,76 @@ export const gcpArchitectures = {
     category: 'Compute & Networking',
     complexity: 'Production',
     description:
-      'Global external HTTP(S) load balancing with Cloud Armor, regional failover policies, and CDN edge caching for resilient web workloads.',
+      'Global external Application Load Balancer with Cloud Armor, a cache close to the users, and failover between two regions.',
     promise:
       'One anycast address, automatic failover between regions, and Cloud Armor at the edge, in front of Cloud Run and Compute Engine.',
+    estimatedCost: 'About $240 a month',
     howItWorks: [
       'Visitors reach one anycast IP address, and Google takes the connection at the edge location nearest to them.',
-      'Google Cloud Armor checks each request against its rules and rate limits before it reaches a backend.',
-      'The load balancer’s URL map picks the backend service for the address that was asked for.',
-      'The backend service sends the request to the nearest healthy region, to Compute Engine instance groups or Cloud Run.',
-      'Cloud CDN answers for files it has cached, so those requests never reach a region.',
+      'Google Cloud Armor checks each request against its rules and rate limit before it reaches a backend.',
+      'The load balancer’s URL map picks the backend service by the path: /api goes to Cloud Run, everything else to the website on Compute Engine.',
+      'The backend service sends the request to the nearest healthy region. When that region fails, the next requests go to the other one.',
+      'Cloud CDN answers for files it has cached. Those requests never reach a region, and the Cloud Armor rules do not see them.',
     ],
-    topology: {
-      caption:
-        'Anycast ingress through Google Front End and Cloud Armor to regional backend services',
-      surrounding: ['Cloud DNS', 'Cloud Armor', 'Cloud Monitoring', 'VPC Network'],
-      stages: [
-        stage(
-          'users-anycast',
-          'Global Clients & Anycast IP',
-          'Traffic terminates at the nearest Google edge PoP over single anycast VIP.',
-          'Edge PoP',
-          'TLS 1.3 + HTTP/2'
-        ),
-        stage(
-          'cloud-armor',
-          'Cloud Armor Security Policy',
-          'Layer-7 filtering against OWASP Top 10 with adaptive rate limiting.',
-          'Edge Defense',
-          'WAF Prevention'
-        ),
-        stage(
-          'gfe-url-map',
-          'URL Map & SSL Proxy',
-          'Content-based routing directing traffic to nearest healthy backend region.',
-          'Google Front End',
-          'Region Affinity'
-        ),
-        stage(
-          'backend-services',
-          'Multi-Region Backend Services',
-          'Regional managed instance groups and serverless network endpoint groups.',
-          'Region Primary & Secondary',
-          'Capacity Health Checks'
-        ),
-        stage(
-          'cloud-cdn',
-          'Cloud CDN Cache Fill',
-          'Edge caching for static assets with signed URL validation for private media.',
-          'Edge Cache',
-          'Origin Shield'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-armor',
-        [25, 35],
-        'Cloud Armor',
-        'Edge DDoS & WAF Rules',
-        'Filters malicious requests before they reach the backends.'
-      ),
-      hotspot(
-        'spot-urlmap',
-        [50, 50],
-        'Global Forwarding',
-        'Anycast URL Map',
-        'Directs clients to lowest-latency regional backends.'
-      ),
-      hotspot(
-        'spot-backends',
-        [75, 65],
-        'Backend Services',
-        'Autoscaling Compute',
-        'Regional instance groups scaling dynamically on CPU load.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
-        'Global External Application Load Balancer',
+        'Global external Application Load Balancer',
         'hub',
-        'Distributes HTTP(S) traffic across multiple cloud regions using Google global network.'
+        'One address for the whole world. Ends TLS close to the user.',
+        gcpIcon('networking')
+      ),
+      service(
+        'URL map and backend services',
+        'alt_route',
+        'Pick the website or the API by the path, and the nearest healthy region.',
+        gcpIcon('networking')
       ),
       service(
         'Google Cloud Armor',
         'shield',
-        'Provides enterprise DDoS protection, IP allowlisting, and OWASP rule inspection.'
+        'Blocks known attacks, and addresses that ask too often.',
+        gcpIcon('networking')
       ),
       service(
         'Cloud CDN',
         'cached',
-        'Caches static and dynamic content at Google points of presence globally.'
+        'Keeps copies of the website’s static files close to the users.',
+        gcpIcon('networking')
       ),
       service(
-        'Compute Engine MIGs',
+        'Compute Engine',
         'dns',
-        'Autoscaling regional managed instance groups running containerized application tiers.'
+        'Runs the website on two to six servers in each region, and replaces the ones that stop answering.',
+        gcpIcon('computeengine')
+      ),
+      service(
+        'Cloud Run',
+        'cloud',
+        'Runs the API in both regions, and tells the load balancer when one is unhealthy.',
+        gcpIcon('cloudrun')
       ),
     ],
     practices: [
-      'Attach a Cloud Armor security policy with a rate limit to every backend service.',
-      'Give instance groups a health check with a timeout under 5 seconds. Serverless backends take none.',
-      'Enforce modern TLS profile requiring TLS 1.2+ with restricted cipher suites.',
+      'Attach a Cloud Armor security policy with a rate limit to every backend service, and put the rules against attacks before the limit.',
+      'Give instance groups a health check with a timeout under 5 seconds. Cloud Run takes none: give it a readiness probe and one waiting instance in each region.',
+      'Refuse everything older than TLS 1.2 with an SSL policy.',
+      'Leave each region enough quota to carry all users until the other one is back.',
     ],
     outcome: [
-      'Moves traffic to a healthy region, typically seconds after health checks fail, with DDoS protection at the edge.',
+      'Requests leave a failed region by themselves. A web server that stops answering gets no new requests after about ten seconds. Measure the failover with your own application.',
+      'One Terraform file that builds all of it. It costs about $240 a month at list price for a small example in Iowa and Belgium.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This reference architecture leverages Google Cloud Global External Application Load Balancer with Cloud Armor to deliver resilient, high-performance web applications across multiple regions.</p>
-      <h3>Core Components</h3>
+      <p>Two Google Cloud regions run the same website and the same API, and both serve users all the time. A <strong>global external Application Load Balancer</strong> gives them one address and sends each request to the nearest healthy region.</p>
+      <h3>When something fails</h3>
       <ul>
-        <li><strong>Global Forwarding Rule:</strong> Single anycast IP address advertising via BGP worldwide.</li>
-        <li><strong>Cloud Armor Policy:</strong> Evaluates incoming requests at the Google edge against OWASP CRS rulesets.</li>
-        <li><strong>Regional Backend Services:</strong> Balances requests across independent regional compute pools based on capacity and proximity.</li>
+        <li><strong>A server:</strong> the load balancer stops using it, and the instance group replaces it.</li>
+        <li><strong>A zone:</strong> the servers in the other zones carry on, and so does Cloud Run.</li>
+        <li><strong>A region:</strong> requests go to the other one, which adds servers and instances when it gets busy.</li>
       </ul>
+      <p>The website and the API fail over on their own. One can move to the other region while the other stays.</p>
     `,
-    terraformCode: `resource "google_compute_global_forwarding_rule" "default" {
-  name       = "global-alb-rule"
-  target     = google_compute_target_https_proxy.default.id
-  port_range = "443"
-  ip_address = google_compute_global_address.default.address
-}`,
     whenNotToUse: [
       'Services that only other services call, in one region. Use an internal load balancer.',
       'A static website. Cloud Storage with Cloud CDN serves it with no backend to run.',
@@ -2147,115 +2096,81 @@ export const gcpArchitectures = {
     category: 'Serverless',
     complexity: 'Production',
     description:
-      'Containerized microservices pattern using Cloud Run, Eventarc, and Pub/Sub with autoscaling and per-service least-privilege IAM.',
+      'Two containers on Cloud Run that meet only through a message: Pub/Sub and Eventarc between them, and a service account with few rights for each.',
     promise:
       'Microservices that scale to zero, with minimum instances where a cold start would hurt, and events that keep them apart.',
+    estimatedCost: 'About $30 a month',
     howItWorks: [
-      'Users call the public Cloud Run service, which scales with the requests, and Cloud Trace follows each one.',
+      'Users call the public Cloud Run service, which scales with the requests. Cloud Trace keeps a sample of them, to show how long they took.',
       'The service answers at once and publishes the slow work as a message to Pub/Sub. Messages that keep failing go to a dead-letter topic.',
-      'Eventarc turns each message into an event and sends it to the service that handles it.',
+      'Eventarc turns each message into an event and sends it to the service that handles it, signed with a service account of its own.',
       'The internal Cloud Run service does the work. It accepts internal traffic only, and reaches the private database through Direct VPC egress.',
     ],
-    topology: {
-      caption: 'Event-driven serverless microservices with Pub/Sub message broker and Cloud Run',
-      surrounding: ['Eventarc', 'Cloud Pub/Sub', 'Cloud Tasks', 'Cloud Trace'],
-      stages: [
-        stage(
-          'ingress-run',
-          'Public Gateway Service',
-          'Stateless frontend API container auto-scaling from zero on demand.',
-          'API Ingress',
-          'mTLS & IAM Tokens'
-        ),
-        stage(
-          'pubsub-broker',
-          'Cloud Pub/Sub Messaging',
-          'High-throughput asynchronous message broker with dead-letter queueing.',
-          'Event Backbone',
-          'At-Least-Once Delivery'
-        ),
-        stage(
-          'eventarc-triggers',
-          'Eventarc Event Router',
-          'Standardized CloudEvents routing triggers dispatching to worker microservices.',
-          'Event Routing',
-          'CloudEvents v1.0'
-        ),
-        stage(
-          'worker-services',
-          'Internal Processing Services',
-          'Worker containers with internal ingress only, reaching the VPC through Direct VPC egress.',
-          'Internal Microservices',
-          'Internal Ingress Only'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-ingress',
-        [20, 40],
-        'Cloud Run API',
-        'Serverless API',
-        'Handles HTTP requests, with minimum instances to cut cold starts.'
-      ),
-      hotspot(
-        'spot-pubsub',
-        [50, 55],
-        'Pub/Sub Broker',
-        'Message Queue',
-        'Decouples service communication with persistent delivery guarantees.'
-      ),
-      hotspot(
-        'spot-workers',
-        [80, 65],
-        'Cloud Run Workers',
-        'Private Workers',
-        'Scales horizontally on backlog queue depth without idle compute cost.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
-        'Google Cloud Run',
+        'Public Cloud Run service',
         'cloud',
-        'Runs stateless containerized microservices that scale down to zero when idle.'
+        'Answers the users at once, and hands on what takes longer.',
+        gcpIcon('cloudrun')
       ),
       service(
-        'Cloud Pub/Sub',
+        'Pub/Sub',
         'send',
-        'Decouples microservices through scalable asynchronous event ingestion and delivery.'
+        'Holds the messages between the services, and keeps the ones that fail for a second look.',
+        gcpIcon('dataanalytics')
       ),
       service(
         'Eventarc',
         'bolt',
-        'Routes events from Cloud Storage, BigQuery, and custom apps in standard CloudEvents format.'
+        'Turns each message into a signed call to the internal service.',
+        gcpIcon('integrationservices')
       ),
       service(
-        'Cloud Monitoring & Trace',
+        'Internal Cloud Run service',
+        'settings',
+        'Does the slow work. Nobody can call it from outside.',
+        gcpIcon('cloudrun')
+      ),
+      service(
+        'VPC network with Direct VPC egress',
+        'lan',
+        'The way from the internal service to the database, with no connector to pay for.',
+        gcpIcon('networking')
+      ),
+      service(
+        'Database on Compute Engine',
+        'storage',
+        'PostgreSQL on one small server with a private address and a snapshot every night.',
+        gcpIcon('computeengine')
+      ),
+      service(
+        'Cloud Trace',
         'insights',
-        'Provides distributed request tracing and latency waterfall analysis across services.'
+        'Shows how long a sample of the requests took.',
+        gcpIcon('observability')
       ),
     ],
     practices: [
-      'Configure internal microservices with internal ingress to prevent public internet access.',
-      'Attach dead-letter topics and retry policies to every Pub/Sub subscription.',
+      'Let internal services accept internal traffic only, and only signed calls.',
+      'Give every subscription a dead-letter topic, and that topic a subscription, or the failed messages are lost.',
+      'Write the internal service so that the same message can arrive twice without harm.',
+      'Give each service an account of its own, with only the rights it needs.',
       'Reach private databases through Direct VPC egress.',
     ],
     outcome: [
-      'Provides a highly elastic, cost-efficient microservices architecture with zero idle compute infrastructure.',
+      'Users never wait for the slow work, and it is not lost when the service behind it is down. The services cost nothing while nobody calls them. The database server runs all the time.',
+      'One Terraform file that builds all of it, and two commands to run after it. It costs about $30 a month at list price for a small example in Iowa.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This event-driven microservices pattern couples Google Cloud Run container execution with Cloud Pub/Sub and Eventarc routing for scalable, decoupled services.</p>
+      <p>Two services on <strong>Cloud Run</strong> share the work. The public one answers the user at once. The internal one does what takes longer, and hears about it through <strong>Pub/Sub</strong> and <strong>Eventarc</strong>.</p>
+      <h3>When something fails</h3>
+      <ul>
+        <li><strong>The internal service:</strong> users notice nothing. The messages wait and are tried again.</li>
+        <li><strong>One bad message:</strong> after about ten tries it goes to the dead-letter topic, and an email tells you.</li>
+        <li><strong>The database:</strong> the work waits. There is one server, so somebody has to repair it or restore a snapshot.</li>
+      </ul>
     `,
-    terraformCode: `resource "google_cloud_run_v2_service" "api_service" {
-  name     = "orders-api"
-  location = "us-central1"
-  template {
-    containers {
-      image = "us-docker.pkg.dev/project/repo/orders-api:v1.0"
-    }
-  }
-}`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
       'Work that runs for longer than an hour. Cloud Run services stop a request after 60 minutes.',

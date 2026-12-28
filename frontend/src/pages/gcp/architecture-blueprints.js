@@ -27,8 +27,9 @@ export const staticBlueprints = [
     title: 'Global Load Balancing',
     slug: 'global-load-balancing',
     description:
-      'Global external HTTP(S) load balancing with Cloud Armor, regional failover policies, and CDN edge caching for resilient web workloads.',
+      'Global external Application Load Balancer with Cloud Armor, a cache close to the users, and failover between two regions.',
     level: 'Production',
+    cost: 'About $240 a month',
     featured: true,
   },
   {
@@ -78,7 +79,8 @@ export const staticBlueprints = [
     title: 'Cloud Run Microservices',
     slug: 'cloud-run-microservices',
     description:
-      'Containerized microservices pattern using Cloud Run, Eventarc, and Pub/Sub with autoscaling and per-service least-privilege IAM.',
+      'Two containers on Cloud Run that meet only through a message: Pub/Sub and Eventarc between them, and a service account with few rights for each.',
     level: 'Production',
+    cost: 'About $30 a month',
   },
 ];
