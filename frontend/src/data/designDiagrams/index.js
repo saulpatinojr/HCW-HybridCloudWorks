@@ -17,8 +17,8 @@ const DIAGRAMS = {
 };
 
 /** Every drawn design as `{ provider, slug }`. */
-export const DRAWN_DESIGNS = Object.entries(DIAGRAMS).flatMap(([provider, bySlug]) =>
-  Object.keys(bySlug).map((slug) => ({ provider, slug }))
+export const DRAWN_DESIGNS = Object.keys(DIAGRAMS).flatMap((provider) =>
+  Object.keys(DIAGRAMS[provider]).map((slug) => ({ provider, slug }))
 );
 
 /** The diagram of a built-in design with the addresses of its files, or null. */

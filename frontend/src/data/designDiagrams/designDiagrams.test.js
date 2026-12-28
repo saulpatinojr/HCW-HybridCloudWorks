@@ -13,7 +13,9 @@ import { architecturesByProvider } from '../architectures';
 import { parseDrawioFile } from '@/lib/drawio/parseDrawio';
 import { DRAWN_DESIGNS, designDiagram } from './index';
 
-const file = (address) => join(process.cwd(), 'public', address);
+// The three files of a design, in public/diagrams/<provider>/.
+const FOLDER = join(process.cwd(), 'public', 'diagrams');
+const fileOf = (name) => join(FOLDER, name);
 
 describe('designDiagram', () => {
   it('is null for a design nobody has drawn, and for a name that is not a provider', () => {
@@ -33,11 +35,13 @@ describe.each(DRAWN_DESIGNS)('the diagram of $provider/$slug', ({ provider, slug
   });
 
   it('ships its picture, its link preview and its source', () => {
-    for (const address of [diagram.picture, diagram.sharePicture, diagram.source]) {
-      expect(existsSync(file(address)), address).toBe(true);
-    }
+    const name = `${provider}/${slug}`;
+    expect(diagram.picture).toBe(`/diagrams/${name}.svg`);
+    expect(diagram.sharePicture).toBe(`/diagrams/${name}.png`);
+    expect(diagram.source).toBe(`/diagrams/${name}.drawio`);
+    expect(existsSync(fileOf(`${name}.png`))).toBe(true);
     // A picture that names another file or runs a script would break, or worse.
-    const svg = readFileSync(file(diagram.picture), 'utf8');
+    const svg = readFileSync(fileOf(`${provider}/${slug}.svg`), 'utf8');
     expect(svg).toContain(`viewBox="0 0 ${diagram.width} ${diagram.height}"`);
     expect(svg).not.toMatch(/<script|<foreignObject|href="(?!data:image\/)/i);
   });
@@ -47,7 +51,9 @@ describe.each(DRAWN_DESIGNS)('the diagram of $provider/$slug', ({ provider, slug
   });
 
   it('puts every number and every lit part where the draw.io file has it', async () => {
-    const { shapes } = await parseDrawioFile(readFileSync(file(diagram.source), 'utf8'));
+    const { shapes } = await parseDrawioFile(
+      readFileSync(fileOf(`${provider}/${slug}.drawio`), 'utf8')
+    );
     const byId = new Map(shapes.map((shape) => [shape.id, shape]));
     diagram.steps.forEach(({ at, partIds, parts }, i) => {
       const badge = byId.get(`step_${i + 1}`);

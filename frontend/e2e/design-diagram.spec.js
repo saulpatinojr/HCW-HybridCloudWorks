@@ -38,6 +38,8 @@ test.describe('a design’s diagram', () => {
   test('a mouse can press the number in the picture', async ({ page, isMobile }) => {
     test.skip(isMobile, 'the numbers in the picture are for a mouse');
     const picture = await open(page);
+    // A press at a point does not scroll there by itself, as a press on an element does.
+    await picture.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     const image = await picture.locator('img').boundingBox();
     // Step 3 is drawn at 540, 370 of 1590 by 890.
     await page.mouse.click(

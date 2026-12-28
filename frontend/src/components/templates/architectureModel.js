@@ -160,10 +160,12 @@ export function landingPanes(architecture, specComponents, specPatterns) {
 
 // The drawn diagram of a built-in design, or null. Its numbers are the lines of
 // "How it works", so a design whose steps were rewritten in the admin and no
-// longer count the same shows its topology strip instead of wrong numbers.
-export function drawnDiagram(staticData, providerKey, slug, panes) {
-  const diagram = staticData ? designDiagram(providerKey, slug) : null;
-  return diagram && diagram.steps.length === panes.howItWorks.length ? diagram : null;
+// longer count the same shows its topology strip instead of wrong numbers. A
+// diagram uploaded in the admin (`diagramUrl`) wins over the drawn one.
+export function drawnDiagram({ architecture, staticData, providerKey, slug, panes }) {
+  if (architecture.diagramUrl || !staticData) return null;
+  const diagram = designDiagram(providerKey, slug);
+  return diagram?.steps.length === panes.howItWorks.length ? diagram : null;
 }
 
 // The one-line promise shown on the landing frame (undefined when none).

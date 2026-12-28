@@ -54,6 +54,17 @@ function useDeepDiveTabs(availableTabs) {
   return { deepDiveRef, resolvedActiveTab, setActiveTab, openDeepDiveTab };
 }
 
+// What the page shows of a design's drawn diagram: the walk-through, the
+// picture for a link preview and the draw.io file. All unset when it has none.
+function drawnFrame(drawn, steps, title) {
+  if (!drawn) return {};
+  return {
+    diagram: <DesignDiagram diagram={drawn} steps={steps} title={title} />,
+    sharePicture: drawn.sharePicture,
+    source: drawn.source,
+  };
+}
+
 /**
  * Detail page template for architecture designs (#1084).
  *
@@ -108,14 +119,17 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
   };
 
   const panes = landingPanes(architecture, sections.specComponents, sections.specPatterns);
-  // The drawn diagram of a built-in design. One uploaded in the admin wins.
-  const drawn = architecture.diagramUrl ? null : drawnDiagram(staticData, providerKey, slug, panes);
+  const drawn = drawnFrame(
+    drawnDiagram({ architecture, staticData, providerKey, slug, panes }),
+    panes.howItWorks,
+    architecture.title
+  );
 
   return (
     <div className="page-shell">
       <ArchitectureHelmet
         architecture={architecture}
-        sharePicture={drawn?.sharePicture}
+        sharePicture={drawn.sharePicture}
         canonicalUrl={`https://hybridcloudworks.com/${provider}/architecture-designs/${slug}`}
       />
 
@@ -143,11 +157,7 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
         promise={architecturePromise(architecture)}
         badges={landingBadges(architecture)}
         tags={architecture.tags || []}
-        diagram={
-          drawn && (
-            <DesignDiagram diagram={drawn} steps={panes.howItWorks} title={architecture.title} />
-          )
-        }
+        diagram={drawn.diagram}
         diagramUrl={architecture.diagramUrl}
         hotspots={resolvedHotspots}
         topology={architecture.topology}
@@ -159,7 +169,7 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
         actions={
           <LandingActions
             architecture={architecture}
-            diagramSource={drawn?.source}
+            diagramSource={drawn.source}
             hasImplementation={sections.hasImplementation}
             onViewCode={() => openDeepDiveTab('implementation')}
           />
