@@ -2392,17 +2392,74 @@ export const finopsArchitectures = {
     category: 'Billing',
     complexity: 'Standard',
     description:
-      'Allocation framework for unit-economics reporting with cost ownership, shared resource split rules, and monthly chargeback automation.',
+      'Splits the cost of shared clusters, networks and logs between teams, by rules everybody can read, and turns each closed month into entries for finance.',
     promise:
-      'Full allocation of shared costs to business units, with split rules for idle capacity, overhead and network.',
+      'Every shared cost on the Google Cloud bill gets an owner: by measured use where there is a measure, and by a fixed share for idle capacity and support.',
+    estimatedCost: 'About $10 a month',
     howItWorks: [
-      'The bills for shared things, such as clusters, the network hub and logging, are collected in one place.',
+      'The detailed Google Cloud bill arrives in BigQuery. It has the costs of shared things in it, such as clusters, the network hub and logging.',
       'Each one is split by measured use, or by a fixed share where nothing can be measured, such as idle capacity and support.',
-      'The split costs are joined with business numbers, which gives a figure such as the cost of one order.',
-      'The finance ledger gets the entries each month, and every team gets a report with the rules that made it.',
+      'The split costs are joined with business numbers that you load, which gives a figure such as the cost of one order.',
+      'From day 11, the finance ledger can read the entries of the month before. Every team sees its share in a report, with the rules that made it.',
+    ],
+    keyServices: [
+      service(
+        'Google Kubernetes Engine',
+        'view_in_ar',
+        'Runs the shared clusters, with a namespace for each team.',
+        gcpIcon('gke')
+      ),
+      service(
+        'Network hub',
+        'hub',
+        'The shared network, whose cost is split by the bytes each team sends.',
+        gcpIcon('networking')
+      ),
+      service(
+        'Cloud Logging',
+        'receipt_long',
+        'The logs of the clusters, whose cost is split by volume.',
+        gcpIcon('observability')
+      ),
+      service(
+        'Cloud Billing export to BigQuery',
+        'request_quote',
+        'Brings the detailed bill into one table.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Cloud Monitoring',
+        'monitoring',
+        'Knows how much CPU, memory and network each team used.',
+        gcpIcon('observability')
+      ),
+      service(
+        'Split rules job on Cloud Run',
+        'calculate',
+        'Splits every shared cost, and refuses a split that does not add up.',
+        gcpIcon('cloudrun')
+      ),
+      service(
+        'Unit cost tables in BigQuery',
+        'table_chart',
+        'Hold the cost of each team, and of one order or one active user.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Data Studio',
+        'bar_chart',
+        'Shows each team its share and the rules behind it.',
+        gcpIcon('looker')
+      ),
+      service(
+        'Cloud Scheduler',
+        'schedule',
+        'Starts the job once a day.',
+        gcpIcon('developer-tools')
+      ),
     ],
     topology: {
-      caption: 'Shared cost pool decomposition and automated chargeback allocation pipeline',
+      caption: 'Shared costs, the rules that split them, and the results for teams and finance',
       surrounding: [
         'ERP Integration',
         'Cluster Telemetry',
@@ -2413,30 +2470,30 @@ export const finopsArchitectures = {
         stage(
           'shared-pools',
           'Shared Infrastructure Pools',
-          'Aggregates shared costs: Kubernetes clusters, transit gateways, support tiers, and logging.',
+          'The detailed bill, with the cost of clusters, the network hub, logging and support.',
           'Shared Cost Pool',
-          'Audit Logging'
+          'Read by one job only'
         ),
         stage(
           'split-rules',
           'Allocation Engine & Split Rules',
-          'Applies proportional consumption algorithms based on CPU, memory, and network bytes.',
+          'Splits each pool by CPU, memory, bytes sent and log volume, and the rest by fixed shares.',
           'Allocation Logic',
-          'Mathematical Reconciliation'
+          'The split has to add up to the bill'
         ),
         stage(
           'unit-economics',
           'Unit Economics Calculation',
-          'Correlates allocated cloud spend with business KPIs such as transactions or active users.',
+          'Divides the cost of a team by its orders or active users.',
           'Business Intelligence',
-          'Historical Baseline'
+          'One row for each month'
         ),
         stage(
           'ledger-export',
           'Financial Ledger & Chargeback',
-          'Exports clean journal entries to corporate ERP systems for monthly internal billing.',
+          'Shows the entries of each closed month to the finance system, which reads them.',
           'Finance Gateway',
-          'Reconciled journal entries'
+          'Closed after day 10'
         ),
       ],
     },
@@ -2446,65 +2503,40 @@ export const finopsArchitectures = {
         [25, 40],
         'Shared Pool',
         'Unallocated Resources',
-        'Centralizes shared network, Kubernetes, and support expenditures.'
+        'The costs of the network, the clusters, the logs and support.'
       ),
       hotspot(
         'spot-rules',
         [55, 55],
         'Split Rules',
         'Proportional Algorithms',
-        'Distributes shared costs based on actual container resource usage.'
+        'Splits shared costs by what each team’s containers used.'
       ),
       hotspot(
         'spot-ledger',
         [80, 65],
         'Finance Ledger',
-        'ERP Journal Export',
-        'Generates automated chargeback reports for finance.'
-      ),
-    ],
-    services: [
-      service(
-        'Cloud Billing Allocation Engine',
-        'calculate',
-        'Splits shared costs by the rules you set.'
-      ),
-      service(
-        'Container Cost Telemetry',
-        'view_in_ar',
-        'Extracts pod-level CPU and memory consumption to calculate cluster chargeback.'
-      ),
-      service(
-        'BigQuery Financial Models',
-        'table_chart',
-        'Runs reconciliation queries balancing allocated costs to invoice totals.'
-      ),
-      service(
-        'Cloud Workflow Scheduler',
-        'schedule',
-        'Triggers monthly chargeback report generation and journal distribution.'
+        'Journal entries',
+        'Holds the entries of each closed month for finance to read.'
       ),
     ],
     practices: [
-      'Reconcile allocated totals with raw provider invoices to ensure zero untracked unallocated cost.',
-      'Combine static tag allocations with dynamic metric allocations for container workloads.',
-      'Publish transparent allocation formulas to all engineering product owners.',
+      'Compare the total of each month with the invoice before finance books it. The job only checks that the split adds up to the bill it was given.',
+      'Put a team label on every project that has one owner, and split by use only what teams really share.',
+      'Show the rules next to the numbers, so a team can work out its own share.',
     ],
     outcome: [
-      'Establishes clear financial accountability by giving every shared cost an owner, by a rule each team can read.',
+      'Every shared cost has an owner, by a rule each team can read, and a cost without a team label shows up as unassigned.',
+      'One Terraform file that builds the FinOps project, for about $10 a month at list price in Iowa (us-central1), with 13 months of a bill that grows by 30 GiB a month. You switch on the billing export and build the report yourself.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This architecture automates the decomposition and chargeback of shared cloud resources, ensuring every dollar spent on shared clusters, networks, and licenses is assigned to a responsible cost center.</p>
+      <p>Some costs belong to one team, and a label on the project says which. Others are shared: clusters, the network hub, logs and support. This design gives each of those a rule, and gives every team its part of the bill.</p>
+      <h3>By use or by a fixed share</h3>
+      <p><strong>Cloud Monitoring</strong> says how much CPU, memory and network each team used, and how many logs it wrote. What nobody used, such as idle capacity, and what nobody can measure, such as support, goes by fixed shares that the teams agree on.</p>
+      <h3>When a month is closed</h3>
+      <p>Google has the invoice ready by the fifth business day of the next month. The job keeps working on the month before until day 10, and the finance system can read the entries from day 11. A cost that is reported even later is on the next invoice.</p>
     `,
-    terraformCode: `resource "google_bigquery_routine" "chargeback_split" {
-  dataset_id   = "finops_allocation"
-  routine_id   = "calculate_kubernetes_chargeback"
-  routine_type = "PROCEDURE"
-  language     = "SQL"
-  # A placeholder. Your split rules go here.
-  definition_body = "SELECT 1;"
-}`,
     interactiveLabId: 'landing-zone-builder-output',
     whenNotToUse: [
       'A company with one product and one budget. Splitting the bill changes no decision.',
@@ -2518,8 +2550,8 @@ export const finopsArchitectures = {
       ),
       costTrap(
         'Measuring that costs more than it finds',
-        'Collectors on every Kubernetes node use CPU and memory that the clusters then pay for.',
-        'Measure once a minute, not every few seconds, and keep only the numbers the split needs.'
+        'Extra collectors on every Kubernetes node use CPU and memory that the clusters then pay for.',
+        'This design adds none. It reads the numbers that GKE already sends once a minute, and keeps one row a day for each team.'
       ),
     ],
     tags: ['FinOps', 'Chargeback', 'Allocation', 'Unit Economics'],
@@ -2529,49 +2561,99 @@ export const finopsArchitectures = {
     category: 'Automation',
     complexity: 'Production',
     description:
-      'Automation workflow for committed-use planning, purchase simulation, and policy-based guardrails to reduce avoidable spend.',
+      'Works out which commitments fit your steady use on AWS, Azure and Google Cloud, and warns before one ends. It only proposes: a person approves and buys.',
     promise:
-      'Continuous coverage targeting with risk-managed break-even simulation, minimizing unblended on-demand compute overages.',
+      'Proposals for one-year and three-year commitments, each with the month it breaks even, and a reminder 60 days before a term ends. Nothing in it can buy: a person approves and makes every purchase.',
     howItWorks: [
-      'BigQuery holds 30, 60 and 90 days of use from AWS, Azure and Google Cloud, and shows how much of it is steady.',
-      'A simulation job compares one-year and three-year terms and finds when each would pay for itself.',
-      'Finance and platform receive the proposal and approve or decline it. A person makes the purchase.',
+      'You load the hourly use of AWS, Azure and Google Cloud into BigQuery. The last 30, 60 and 90 days show how much of it is steady.',
+      'A simulation job compares the one-year and three-year terms you can get, and finds the month in which each breaks even.',
+      'Finance and platform receive the proposal by email and approve or decline it. A person makes the purchase in the console of that cloud.',
       'A daily check flags every term 60 days before it ends, and that starts a new simulation.',
     ],
+    keyServices: [
+      service(
+        'AWS Savings Plans',
+        'savings',
+        'Compute on AWS at a lower price, for a promise of one or three years.',
+        awsIcon('savings-plans')
+      ),
+      service(
+        'Azure Reservations',
+        'event_repeat',
+        'The same on Azure. Switch off its automatic renewal.',
+        azureIcon('reservations')
+      ),
+      service(
+        'Google Cloud committed use discounts',
+        'memory',
+        'The same on Google Cloud, by spend or by machine.',
+        gcpIcon('computeengine')
+      ),
+      service(
+        'BigQuery',
+        'table_chart',
+        'Holds the use, the terms on offer, the commitments and the decisions.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Simulation job on Cloud Run',
+        'tune',
+        'Works out what to commit to. It proposes and cannot buy.',
+        gcpIcon('cloudrun')
+      ),
+      service(
+        'Proposal email from Cloud Monitoring',
+        'mail',
+        'Asks finance and the platform team for a decision. A person buys.',
+        gcpIcon('integrationservices')
+      ),
+      service(
+        'Cloud Scheduler',
+        'schedule',
+        'Starts the expiry monitor every day.',
+        gcpIcon('developer-tools')
+      ),
+      service(
+        'Expiry monitor on Cloud Run',
+        'notifications_active',
+        'Warns 60 days before a term ends. It cannot renew one.',
+        gcpIcon('cloudrun')
+      ),
+    ],
     topology: {
-      caption: 'Commitment discount evaluation, purchase simulation, and coverage guardrails',
+      caption: 'Steady use, a proposal, a decision by people, and a daily check of end dates',
       surrounding: [
-        'Commitment API',
-        'Risk Modeling Engine',
-        'Approval Gateway',
-        'Expiration Monitor',
+        'Hourly use of three clouds',
+        'Simulation job',
+        'Finance and platform',
+        'Expiry monitor',
       ],
       stages: [
         stage(
           'baseline-analysis',
           'Historical Baseline Analyzer',
-          'Evaluates rolling 30/60/90-day stable compute, memory, and database usage footprints.',
+          'Finds the use that is there in 95 of 100 hours, over 30, 60 and 90 days.',
           'Usage Profiler',
-          'Seasonality Smoothing'
+          'Takes the lowest of the three'
         ),
         stage(
           'break-even-sim',
           'Commitment Simulation Engine',
-          'Simulates 1-year and 3-year commitment discount curves to identify break-even horizons.',
+          'Works out the cost and the break-even month of each one-year and three-year term.',
           'Risk Calculator',
-          'Utilization Floor'
+          'Covers 70% to 85% of steady use'
         ),
         stage(
           'approval-dispatch',
           'Approval & Notification Gate',
-          'Dispatches purchase recommendation packets to finance and platform stakeholders.',
+          'Emails the proposal to finance and the platform team. A person decides, and a person buys.',
           'Governance Gate',
-          'Dual Sign-Off'
+          'No account here can buy'
         ),
         stage(
           'portfolio-monitor',
           'Commitment Lifecycle Monitor',
-          'Continuously monitors portfolio expiration dates and flags expiring terms 60 days ahead.',
+          'Checks the end dates every day and flags a term 60 days before it ends.',
           'Portfolio Tracker',
           'Expiration Alerts'
         ),
@@ -2583,71 +2665,40 @@ export const finopsArchitectures = {
         [25, 40],
         'Usage Baseline',
         'Historical Compute',
-        'Identifies stable continuous compute floor across regions.'
+        'Finds the part of your use that is always there.'
       ),
       hotspot(
         'spot-sim',
         [55, 50],
         'Discount Simulator',
         'Break-Even Model',
-        'Models savings vs commitment risk across contract tiers.'
+        'Works out when each term breaks even.'
       ),
       hotspot(
         'spot-alerts',
         [80, 65],
         'Expiration Tracker',
         'Lifecycle Warnings',
-        'Alerts finance before commitment windows lapse.'
-      ),
-    ],
-    services: [
-      service(
-        'Cloud Commitment Recommendations API',
-        'savings',
-        'Surfaces native provider reserved instance and committed use discount recommendations.'
-      ),
-      service(
-        'Commitment Modeling Engine',
-        'tune',
-        'Simulates blended compute and flexible savings plan trade-offs.'
-      ),
-      service(
-        'Automation Worker',
-        'bolt',
-        'Executes automated recommendation digestion and notification dispatch.'
-      ),
-      service(
-        'Cloud Monitoring Alerts',
-        'notifications_active',
-        'Sends 60-day, 30-day, and 15-day commitment expiry notifications.'
+        'Tells finance 60 days before a term ends.'
       ),
     ],
     practices: [
-      'Maintain a target commitment coverage between 70% and 85% of baseline capacity to prevent over-commitment.',
-      'Prioritize flexible compute commitment tiers over rigid single-zone instance reservations.',
-      'Conduct quarterly reviews of expiring commitments to stagger expiration waves.',
+      'Aim to cover 70% to 85% of your steady use, and leave the rest on demand.',
+      'Prefer commitments on spend, which fit many kinds of machine, over a reservation for one machine in one place.',
+      'Buy in small parts through the year, so the terms do not all end on the same day.',
     ],
     outcome: [
-      'Lowers compute cost through higher commitment coverage, with a person approving every purchase.',
+      'Commitments that follow the use you always have, and no term that ends without a warning. A person approves and makes every purchase.',
+      'One Terraform file that builds the FinOps project and has nothing in it that can buy. It runs for less than one dollar a month at list price in Iowa (us-central1). Loading the use of each cloud is up to you.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This automation blueprint optimizes cloud commitment purchases by analyzing baseline compute demand, modeling break-even timelines, and providing structured workflows for reserved capacity management.</p>
+      <p>A commitment lowers the price of cloud use, and you pay for it to the end of the term, used or not. This design does the math and the reminders for that decision, for three clouds at once.</p>
+      <h3>What it does not do</h3>
+      <p>It does not buy. It holds no key for AWS or Azure, and none of its accounts has a role that may buy a commitment. Finance and the platform team approve or decline a proposal, and a person makes the purchase in the console of that cloud.</p>
+      <h3>Break-even</h3>
+      <p>The break-even month is when on demand would have cost as much as the whole term. If the use ends before that month, the commitment was the more expensive choice.</p>
     `,
-    terraformCode: `# No metric tells you that a commitment is about to end, so a job looks every day.
-resource "google_cloud_scheduler_job" "commitment_expiration" {
-  name      = "commitment-expiration-check"
-  schedule  = "0 7 * * *"
-  time_zone = "Etc/UTC"
-
-  http_target {
-    http_method = "POST"
-    uri         = google_cloud_run_v2_service.commitments.uri
-    oidc_token {
-      service_account_email = google_service_account.commitments.email
-    }
-  }
-}`,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
       'A company about to change its platform. A commitment for machines you will switch off is money lost.',
@@ -2656,13 +2707,13 @@ resource "google_cloud_scheduler_job" "commitment_expiration" {
     finopsCostTraps: [
       costTrap(
         'Three years on one kind of machine',
-        'The longest and most specific terms give the biggest discount, and they keep you on hardware that ages.',
+        'A long term for one kind of machine keeps you on hardware that ages.',
         'Prefer one-year and flexible terms, and leave part of the use without a commitment.'
       ),
       costTrap(
         'Commitments nobody uses',
         'A commitment is billed even when the machines it was bought for are gone.',
-        'Check the use of each one every day, and alert when it drops.'
+        'Check the use of each one every day, and alert when it drops, as the expiry monitor does here.'
       ),
     ],
     tags: ['FinOps', 'Automation', 'Savings Plans', 'Reserved Instances'],
