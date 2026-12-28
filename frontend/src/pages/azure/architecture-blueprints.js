@@ -38,6 +38,7 @@ export const staticBlueprints = [
     description:
       'Reference architecture for centralized connectivity, policy-driven segmentation, and shared security services across enterprise subscriptions.',
     level: '400',
+    cost: 'About $1,680 a month',
   },
   {
     icon: 'cloud_sync',
@@ -47,6 +48,7 @@ export const staticBlueprints = [
     description:
       'Phased migration of VMware and Hyper-V machines to Azure virtual machines, with dependency mapping, test runs and backup.',
     level: '200',
+    cost: 'About $2,150 a month',
   },
   {
     icon: 'monitoring',
