@@ -25,8 +25,8 @@ export default {
         {
           title: 'Configure automation for Microsoft Defender XDR and Microsoft Sentinel',
           objectives: [
-            'Configure email notifications in Microsoft Defender XDR, including incidents, actions, and threat analytics',
-            'Configure alert notifications in Microsoft Defender XDR, including tuning, suppression, and correlation',
+            'Configure email notifications in Microsoft Defender XDR, including incidents, actions, and Threat intelligence',
+            'Configure alerts in Microsoft Defender XDR, including tuning, suppression, and correlation',
             'Configure Microsoft Defender for Endpoint advanced features',
             'Configure rules settings in Microsoft Defender for Endpoint',
             'Configure custom data collection in Microsoft Defender for Endpoint',
@@ -129,9 +129,9 @@ export default {
             'Identify the appropriate table to use in a KQL query',
             'Identify threats by using Kusto Query Language (KQL)',
             'Create Advanced Hunting queries',
-            'Interpret threat analytics in Microsoft Defender XDR',
+            'Interpret Threat intelligence in Microsoft Defender XDR',
             'Create hunting graphs, including blast radius',
-            'Analyze relationships between entities by using Sentinel Graph',
+            'Analyze relationships between entities by using Microsoft Sentinel graph',
           ],
         },
         {
