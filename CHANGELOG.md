@@ -23,8 +23,8 @@ This project has not cut a tagged release; entries are grouped under
   private storage, so the cards on [Speaking](https://hybridcloudworks.com/speaking) showed a drawing. The server now
   hands out those 17 pictures by name, from a fixed list (`functions/src/lib/gallery/talk-pictures.js`), and anyone can
   open them. The storage itself stays private, because it also holds the Ambassador page's attachments: any other file
-  in it still answers "not found". A picture that is missing keeps its drawing. The pictures come back with the next
-  server deploy; until then the cards keep their drawings.
+  in it still answers "not found". A picture that is missing keeps its drawing. A talk that names two pictures now
+  tries the second when the first does not load, which brings back the 17th, on The World of Microsoft Cloud Frameworks.
 
 - **Ambassador: programs with members from day one, tiers that fill up through the year, and a points import.** Not
   every program decides on an application. A program can now be marked "Member from day one" on
