@@ -13,6 +13,9 @@
  *   - The media route accepts one set of characters in a path. A name with
  *     any other has its public copy under a name with those characters
  *     replaced by `_`.
+ * A talk's picture is not answered here: talk-pictures.js holds the few that
+ * may be served, so nothing that reads this module can reach another file of
+ * the private `speakerevents` container.
  *
  * The browser works out the same address in
  * frontend/src/lib/legacyImageUrl.js, and legacyImageUrl.test.js there fails
@@ -31,7 +34,7 @@ export const COPIED_PRIVATE_FOLDERS = new Set([
 const MAX_PATH_LENGTH = 300;
 
 /** A file's path with every character the media route refuses replaced. */
-function servablePath(path) {
+export function servablePath(path) {
   const clean = path.replace(/[^A-Za-z0-9._/-]/g, '_').replace(/\.(?=\.)/g, '_');
   return /^[A-Za-z0-9]/.test(clean) ? clean : `x${clean}`;
 }

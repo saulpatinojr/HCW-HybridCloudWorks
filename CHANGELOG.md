@@ -19,6 +19,13 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Speaking: 17 talks show their own pictures again (owner-approved 2026-12-28).** The move to Azure put them in
+  private storage, so the cards on [Speaking](https://hybridcloudworks.com/speaking) showed a drawing. The server now
+  hands out those 17 pictures by name, from a fixed list (`functions/src/lib/gallery/talk-pictures.js`), and anyone can
+  open them. The storage itself stays private, because it also holds the Ambassador page's attachments: any other file
+  in it still answers "not found". A picture that is missing keeps its drawing. The pictures come back with the next
+  server deploy; until then the cards keep their drawings.
+
 - **Ambassador: programs with members from day one, tiers that fill up through the year, and a points import.** Not
   every program decides on an application. A program can now be marked "Member from day one" on
   [Settings](https://hybridcloudworks.com/admin/ambassador?tab=settings), and its tiers can be edited there. Its card on

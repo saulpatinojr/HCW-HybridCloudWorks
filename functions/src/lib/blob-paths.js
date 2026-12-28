@@ -29,7 +29,9 @@ export const UPLOAD_CONTAINERS = new Set([
  * Deliberately NOT the same set as `UPLOAD_CONTAINERS`. `content` holds raw
  * content assets, and `speakerevents` is declared private in Terraform with the
  * comment "event assets served via API" — serving either anonymously would
- * quietly undo that. Adding a container here is a disclosure decision.
+ * quietly undo that. Adding a container here is a disclosure decision. The one
+ * exception is a fixed list of talk pictures (gallery/talk-pictures.js), which
+ * public-media.js serves by name while the container stays private.
  *
  * Every entry must also appear in UPLOAD_CONTAINERS or in
  * GENERATED_MEDIA_CONTAINERS below, so that each publicly readable container
