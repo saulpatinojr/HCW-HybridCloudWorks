@@ -1744,8 +1744,9 @@ export const gcpArchitectures = {
       'Private connectivity pattern using Dedicated Interconnect, Cloud Router, and HA VPN fallback for critical hybrid systems.',
     promise:
       'Four Dedicated Interconnect connections in two metros, the layout Google’s 99.99% SLA asks for, with HA VPN tunnels behind them.',
+    estimatedCost: 'About $7,250 a month',
     howItWorks: [
-      'Two edge routers in your data center announce its routes to Google Cloud over BGP.',
+      'Two edge routers in your data center announce its address ranges to Google Cloud over BGP.',
       'Dedicated Interconnect connects them through two metros, with two connections in each, so no single site carries everything.',
       'In each of two regions, a Cloud Router exchanges routes over two VLAN attachments and moves traffic when a path fails.',
       'An HA VPN over the internet waits as an encrypted backup. Interconnect itself is not encrypted by default.',
@@ -1753,7 +1754,7 @@ export const gcpArchitectures = {
     ],
     topology: {
       caption: 'Hybrid on-premises to Google Cloud routing topology with BGP multi-pathing',
-      surrounding: ['Cloud Router', 'Dedicated Interconnect', 'HA Cloud VPN', 'Cloud Monitoring'],
+      surrounding: ['Cloud Router', 'Dedicated Interconnect', 'HA VPN', 'Shared VPC'],
       stages: [
         stage(
           'onprem-dc',
@@ -1778,7 +1779,7 @@ export const gcpArchitectures = {
         ),
         stage(
           'ha-vpn-backup',
-          'HA Cloud VPN Fallback',
+          'HA VPN Fallback',
           'Encrypted backup path when the connections are down. Interconnect itself is not encrypted by default.',
           'Internet Transport',
           'IKEv2 Encryption'
@@ -1797,7 +1798,7 @@ export const gcpArchitectures = {
         'spot-interconnect',
         [25, 40],
         'Dedicated Interconnect',
-        '10 Gbps VLAN Attachments',
+        'Four lines of 10 Gbps',
         'Primary high-bandwidth fiber connection to Google network.'
       ),
       hotspot(
@@ -1812,50 +1813,67 @@ export const gcpArchitectures = {
         [80, 65],
         'HA VPN Standby',
         'Encrypted Fallback',
-        'Standby IPsec tunnels ready for seamless failover.'
+        'Two IPsec tunnels, up all the time and used when no line is left.'
       ),
     ],
-    services: [
+    keyServices: [
       service(
         'Dedicated Interconnect',
         'settings_ethernet',
-        'Provides direct physical fiber cross-connects between on-premises and Google networks.'
+        'Four private lines to Google, in two metros. You order these.',
+        gcpIcon('networking')
       ),
       service(
         'Cloud Router',
         'router',
-        'Exchanges routes between enterprise on-premises networks and Google VPCs via BGP.'
+        'Exchanges routes with your routers, so traffic moves by itself.',
+        gcpIcon('networking')
       ),
       service(
-        'HA Cloud VPN',
+        'HA VPN',
         'vpn_lock',
-        'Delivers 99.99% SLA encrypted backup IPsec tunnels over standard public connectivity.'
+        'The encrypted backup, up all the time.',
+        gcpIcon('networking')
       ),
       service(
         'Shared VPC',
         'hub',
-        'Centralizes network administration and connects workloads across multiple service projects.'
+        'One network that the projects of all teams use.',
+        gcpIcon('networking')
+      ),
+      service(
+        'Compute Engine',
+        'memory',
+        'Servers of one team, in a shared subnet.',
+        gcpIcon('compute-engine')
+      ),
+      service(
+        'Google Kubernetes Engine (GKE)',
+        'deployed_code',
+        'A cluster of another team, in a shared subnet.',
+        gcpIcon('gke')
       ),
     ],
     practices: [
       'For 99.99%, order four connections, two in each of two metros, with four VLAN attachments in two regions, two Cloud Routers and global routing.',
-      'Configure Cloud Router BGP keepalive intervals and advertise summary routes only.',
-      'Deploy HA Cloud VPN with automated failover testing to maintain 99.99% availability.',
+      'Give the lines a BGP priority of 200 or less and the VPN 10200 or more, in both directions, so the VPN is used only when no line is left.',
+      'Turn on BFD, which notices a dead line in about five seconds, and take each path down once a year to see that the next one works.',
     ],
     outcome: [
-      'Keeps the two networks connected when a circuit, a facility or a metro fails, with routes that move by themselves.',
+      'Keeps the two networks connected when a line, a building or a metro fails, with routes that move by themselves.',
+      'One Terraform file that builds the Google Cloud side of it: the shared network, the routers, the VLAN attachments and the VPN. You order the four lines yourself, because each needs a cable in a building. With them it costs about $7,250 a month at list price, and $6,798 of that is the four lines.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This mission-critical networking pattern connects corporate data centers to Google Cloud using redundant Dedicated Interconnect circuits backed by high-availability IPsec tunnels.</p>
+      <p>Four private lines with <strong>Dedicated Interconnect</strong> join your data center to Google Cloud in two metros, and a VPN over the internet stands behind them. One shared network brings them to every team.</p>
+      <h3>Key Components</h3>
+      <ul>
+        <li><strong>Dedicated Interconnect:</strong> Four lines from your routers to Google, two in each metro.</li>
+        <li><strong>Cloud Router:</strong> One in each of two regions. It exchanges routes and picks the path.</li>
+        <li><strong>HA VPN:</strong> The backup, encrypted and always up.</li>
+        <li><strong>Shared VPC:</strong> One network in a host project, used by the projects of the teams.</li>
+      </ul>
     `,
-    terraformCode: `resource "google_compute_router" "hybrid_router" {
-  name    = "cr-hybrid-hub"
-  network = "shared-vpc"
-  bgp {
-    asn = 64514
-  }
-}`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
       'Test environments. An HA VPN is far cheaper and enough for them.',
@@ -2012,12 +2030,13 @@ export const gcpArchitectures = {
     category: 'Security',
     complexity: 'Mission Critical',
     description:
-      'Identity-Aware Proxy and Chrome Enterprise Premium architecture enforcing context-aware access and workload isolation across environments.',
+      'Private applications behind Identity-Aware Proxy, which checks the person and the device on every request, with a perimeter around the data.',
     promise:
-      'Zero-VPN employee and contractor access enforced by context-aware device health signals, IAM conditions, and VPC Service Controls.',
+      'Employees and contractors reach internal applications without a VPN. The health of the device, an IAM condition and VPC Service Controls decide what opens.',
+    estimatedCost: 'About $590 a month',
     howItWorks: [
       'The person signs in, and Chrome Enterprise Premium, formerly BeyondCorp Enterprise, reports the health of the device.',
-      'Identity-Aware Proxy checks both on every request, and lets it through only when the access level is met.',
+      'Identity-Aware Proxy, in the load balancer, checks both on every request, and lets it through only when the access level is met.',
       'VPC Service Controls draws a perimeter around the APIs of BigQuery and Cloud Storage, which lowers the risk of data leaving.',
       'Compute Engine and GKE answer without public IP addresses, and Security Command Center collects the findings.',
     ],
@@ -2033,9 +2052,9 @@ export const gcpArchitectures = {
         stage(
           'client-context',
           'Context-Aware Device Ingress',
-          'Endpoint health signals, OS patch status, and geographic geolocation checks.',
+          'Checks of disk encryption, screen lock, operating system version and country.',
           'Endpoint Device',
-          'Device Certificate'
+          'Approved Device'
         ),
         stage(
           'iap-perimeter',
@@ -2055,8 +2074,8 @@ export const gcpArchitectures = {
           'protected-workload',
           'Isolated Enterprise Workloads',
           'Internal compute services operating without public IP addresses or jump boxes.',
-          'Private Spoke VPC',
-          'Private Service Connect'
+          'Private VPC',
+          'Restricted Google APIs'
         ),
       ],
     },
@@ -2083,45 +2102,78 @@ export const gcpArchitectures = {
         'Workload isolated in private subnets accessible only via IAP.'
       ),
     ],
-    services: [
+    keyServices: [
+      service(
+        'Cloud Identity',
+        'badge',
+        'Knows who your people are, with 2-Step Verification.',
+        gcpIcon('security-identity')
+      ),
+      service(
+        'Chrome Enterprise Premium',
+        'lock',
+        'Reports the state of the laptop. Licensed for each person.',
+        gcpIcon('security-identity')
+      ),
       service(
         'Identity-Aware Proxy',
         'verified_user',
-        'Controls access to web applications and VMs running on Google Cloud without VPNs.'
+        'The only door. Checks person and device on every request.',
+        gcpIcon('security-identity')
+      ),
+      service(
+        'Compute Engine',
+        'memory',
+        'Runs the internal application, with no public address.',
+        gcpIcon('compute-engine')
+      ),
+      service(
+        'Google Kubernetes Engine (GKE)',
+        'deployed_code',
+        'Runs the internal services, on private nodes.',
+        gcpIcon('gke')
       ),
       service(
         'VPC Service Controls',
         'security',
-        'Establishes service perimeters around Google Cloud APIs to lower the risk of data leaving.'
+        'A perimeter around the APIs that hold the data.',
+        gcpIcon('security-identity')
       ),
+      service('BigQuery', 'database', 'The tables, inside the perimeter.', gcpIcon('bigquery')),
       service(
-        'Chrome Enterprise Premium (formerly BeyondCorp Enterprise)',
-        'lock',
-        'Enforces real-time context-aware access policies combining user identity and device posture.'
+        'Cloud Storage',
+        'folder',
+        'The files, inside the perimeter.',
+        gcpIcon('cloud-storage')
       ),
       service(
         'Security Command Center',
         'policy',
-        'Provides threat detection, vulnerability scanning, and compliance tracking.'
+        'Looks for threats, and emails the people on call.',
+        gcpIcon('security-command-center')
       ),
     ],
     practices: [
-      'Require multi-factor authentication and managed device certificates for all internal resources.',
-      'Enforce VPC Service Controls perimeters encompassing BigQuery, Cloud Storage, and Compute APIs.',
-      'Audit access logs continuously through Security Command Center with automated alert routing.',
+      'Require 2-Step Verification for every person, and an encrypted, approved laptop for every request.',
+      'Start the VPC Service Controls perimeter in dry-run mode, fix what its log shows, and enforce it only then.',
+      'Turn on the audit logs of Identity-Aware Proxy, and have each application check the header it signs.',
     ],
     outcome: [
-      'Eliminates legacy corporate VPN overhead while enforcing granular, real-time context-aware security policies.',
+      'People reach the internal applications from anywhere without a VPN, and only from a laptop that meets your rules.',
+      'One Terraform file that builds what is inside the project: the proxy, both places to run an application, the data, the perimeter and the alert. The accounts, the licenses and Security Command Center are set up by a person. For 50 people it costs about $590 a month at list price in Iowa, and $300 of that is the licenses.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This zero-trust reference architecture, the model Google calls BeyondCorp, enables secure, context-aware access to corporate applications without traditional VPN concentrators or jump hosts.</p>
+      <p>Being on the right network opens nothing here. <strong>Identity-Aware Proxy</strong> checks who is asking and from which laptop, on every request. Google calls this model BeyondCorp.</p>
+      <h3>Key Components</h3>
+      <ul>
+        <li><strong>Cloud Identity and Chrome Enterprise Premium:</strong> Say who the person is and in what state the laptop is.</li>
+        <li><strong>Identity-Aware Proxy:</strong> The only door to the applications.</li>
+        <li><strong>Compute Engine and GKE:</strong> Run the applications, with no public addresses.</li>
+        <li><strong>VPC Service Controls:</strong> Keeps BigQuery and Cloud Storage from being read from outside.</li>
+        <li><strong>Security Command Center:</strong> Finds threats and tells the people on call.</li>
+      </ul>
     `,
-    terraformCode: `resource "google_iap_web_type_app_engine_iam_member" "iap_app" {
-  app_id = "default"
-  role   = "roles/iap.httpsResourceAccessor"
-  member = "group:internal-engineers@example.com"
-}`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
       'A public website where customers sign in with their own accounts. This design is for the people who work for you.',
