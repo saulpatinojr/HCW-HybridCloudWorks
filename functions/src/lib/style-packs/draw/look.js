@@ -7,6 +7,7 @@
  * that makes one style look like itself does not belong in this file.
  */
 import { providerLogo, siteLogo } from './logos.js';
+import { isSeenOn } from './color.js';
 import { paletteFor } from './palette.js';
 
 const rect = ({ x, y, width, height, radius = 0 }, look) => `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" ${look}/>`;
@@ -151,6 +152,13 @@ const logoInk = ({ look: { siteLogo: logo }, colors, roles }) => {
   return roles.ink === colors.derive?.inks[0] ? logo.dark : logo.light;
 };
 
+/** The moon in its own color, or in the ink where the page has that color too. */
+function moonOf({ look, roles, colorOf }) {
+  const moon = colorOf(look.moon);
+  const { page } = roles;
+  return page && !moon.startsWith('url') && !isSeenOn(page, moon) ? colorOf(look.title.fill) : moon;
+}
+
 /**
  * How one pack draws, for one provider and one ground.
  *
@@ -172,7 +180,7 @@ export function lookFor(pack, provider, ground = 'color') {
     letters,
     stampWidth,
     ink: colorOf(look.title.fill),
-    moon: colorOf(look.moon),
+    moon: moonOf(context),
     numberFont: fontOf(look.number.font),
     titleSpacing: (size) => size / look.title.spacing,
     lastLineRoom: look.lastLine.room,

@@ -20,6 +20,9 @@ export function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05);
 }
 
+/** The ink that reads best on a color. */
+const inkFor = (field, { inks: [dark, light] }) => (contrast(field, dark) >= contrast(field, light) ? dark : light);
+
 const STEP = 0.02;
 const LEAST = 0.01;
 
@@ -30,8 +33,9 @@ const LEAST = 0.01;
  * @param {{ inks: [string, string], echo: number, readable: number, darkSheet: number }} derive - the two inks (dark, light),
  *   how far the echo moves toward the ink, the contrast it must keep with it, and how much darker the sheet is under light ink
  */
-export function shadesOf(field, { inks: [dark, light], echo: most, readable, darkSheet }) {
-  const ink = contrast(field, dark) >= contrast(field, light) ? dark : light;
+export function shadesOf(field, derive) {
+  const { inks: [dark, light], echo: most, readable, darkSheet } = derive;
+  const ink = inkFor(field, derive);
   let echo = field;
   for (let part = most; part > LEAST && echo === field; part -= STEP) {
     const shade = mix(field, ink, part);
@@ -39,3 +43,20 @@ export function shadesOf(field, { inks: [dark, light], echo: most, readable, dar
   }
   return { field, ink, echo, sheet: ink === dark ? light : mix(field, dark, darkSheet) };
 }
+
+/**
+ * `field` for a picture that stands on `page` instead: the ink has to read on
+ * the page, so a field that this ink does not read on moves toward the page
+ * until it does. A field it reads on stays as it is.
+ */
+export function fieldOn(page, field, derive) {
+  const ink = inkFor(page, derive);
+  const reads = (color) => inkFor(color, derive) === ink && contrast(color, ink) >= derive.readable;
+  let shade = field;
+  for (let part = STEP; part < 1 && !reads(shade); part += STEP) shade = mix(field, page, part);
+  return shade;
+}
+
+const LEAST_SEEN = 1.5;
+/** Can a shape in this color be seen on that one? */
+export const isSeenOn = (page, color) => contrast(page, color) >= LEAST_SEEN;

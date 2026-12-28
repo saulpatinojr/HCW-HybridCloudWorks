@@ -4,16 +4,22 @@
  * provider and the picture's ground give it.
  */
 import { StylePackRefused } from '../refusal.js';
-import { shadesOf } from './color.js';
+import { fieldOn, shadesOf } from './color.js';
 
 /** The grounds a picture can stand on; a cover always has `color`. */
 export const GROUNDS = Object.freeze(['color', 'white', 'night']);
+
+/** The field a ground starts from: another provider's, the provider's own, or its own made to go with a page that has a color of its own. */
+function fieldFor({ own, from, page, derive }) {
+  if (from) return from;
+  return page?.startsWith('#') ? fieldOn(page, own, derive) : own;
+}
 
 /** One field color for each provider, and the rest worked out from it. */
 function providerRoles({ providers, derive, grounds }, provider, ground) {
   const own = providers[provider];
   const { from, ...set } = grounds[ground];
-  const field = from ? providers[from] : own;
+  const field = fieldFor({ own, from: providers[from], page: set.page, derive });
   const shades = shadesOf(field, derive);
   const known = { ...shades, provider: own, night: from ? field : own };
   const roles = { page: shades.field, ...shades, provider: own };

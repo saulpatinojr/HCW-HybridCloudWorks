@@ -7,8 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { MASCOT_JSON, OBJECTS_JSON, PACK_JSON, manifestOf, packFiles, packZip } from '../../../test/style-pack-fixture.js';
 import { makeZip } from '../../../test/zip-fixture.js';
 import { provePack, readPack } from './check.js';
+import { contrast } from './draw/color.js';
 import { PROVIDERS } from './draw/logos.js';
 import { lookFor } from './draw/look.js';
+import { paletteFor } from './draw/palette.js';
 import { StylePackRefused } from './refusal.js';
 import { MAX_ZIP_BYTES, unzipPack } from './unzip.js';
 
@@ -50,13 +52,21 @@ describe('a style pack that is whole', () => {
       kind: 'one-per-provider',
       providers: { ...Object.fromEntries(PROVIDERS.map((name) => [name, '#999999'])), azure: '#444444' },
       derive: { inks: ['#111111', '#fafafa'], echo: 0.3, readable: 3, darkSheet: 0.3 },
-      grounds: { color: {}, white: { field: '#ffffff' }, night: { from: 'none' } },
+      grounds: { color: {}, white: { page: '#ffffff' }, night: { from: 'none', page: '@field' } },
     };
     const text = JSON.stringify(PACK_JSON.look).replaceAll('@paper', '@sheet').replaceAll('@mid', '@echo');
     const pack = read({ pack: { colors, look: JSON.parse(text) } });
     const inkOn = (provider) => lookFor(pack, provider).ink;
     // The ink that reads best: dark on the light field, light on the dark one.
     expect([inkOn('aws'), inkOn('azure')]).toEqual(['#111111', '#fafafa']);
+    // On a white page the ink is dark for everyone, and a field too dark for it is made lighter.
+    const onWhite = (provider) => paletteFor(pack.colors, provider, 'white', {}).roles;
+    expect(['aws', 'azure'].map((provider) => onWhite(provider).ink)).toEqual(['#111111', '#111111']);
+    expect(onWhite('aws').field).toBe('#999999');
+    expect(contrast(onWhite('azure').field, '#111111')).toBeGreaterThanOrEqual(colors.derive.readable);
+    // A moon nobody could see on its night is drawn in the ink.
+    const moonOn = (night) => lookFor({ ...pack, look: { ...pack.look, moon: '#444444' }, colors: { ...pack.colors, providers: { ...pack.colors.providers, none: night } } }, 'azure', 'night').moon;
+    expect([moonOn('#454545'), moonOn('#cccccc')]).toEqual(['#fafafa', '#444444']);
     const { azure: _missing, ...some } = colors.providers;
     expect(refusalOf(() => read({ pack: { colors: { ...colors, providers: some }, look: JSON.parse(text) } }))).toContain('azure');
   });
