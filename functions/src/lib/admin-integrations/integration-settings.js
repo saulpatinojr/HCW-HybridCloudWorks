@@ -23,7 +23,7 @@ const SETTINGS_DOC_ID = 'integrations';
 export const INTEGRATIONS_SETTING_AUDIT_ACTION = 'platform_setting_updated';
 export const INTEGRATIONS_SETTING_NAME = 'integrations';
 
-export const INTEGRATIONS_SETTINGS_FIELDS = ['sessionizeSpeakerId', 'speakerProfile', 'futureEvents'];
+export const INTEGRATIONS_SETTINGS_FIELDS = ['sessionizeSpeakerId', 'speakerProfile', 'futureEvents', 'bookingUrl'];
 
 /** GET /api/cms/settings — the integrations doc, {} when missing. */
 async function getSettings(ctx, request, context) {
@@ -118,6 +118,26 @@ function cleanSpeakerProfile(raw) {
   return { value: profile };
 }
 
+/** Longer than any booking address, short enough for a link. */
+const BOOKING_URL_MAX = 2000;
+
+/**
+ * The page visitors book time on, or null when it is taken off. https only,
+ * because Publish puts it on the public site as a button; an address with a
+ * user name or password in it is refused for the same reason.
+ */
+function cleanBookingUrl(raw) {
+  const text = raw === null ? '' : raw;
+  if (typeof text !== 'string') return { error: 'bookingUrl must be text' };
+  const trimmed = text.trim();
+  if (!trimmed) return { value: null };
+  const parsed = URL.canParse(trimmed) ? new URL(trimmed) : null;
+  if (trimmed.length > BOOKING_URL_MAX || parsed?.protocol !== 'https:' || parsed.username || parsed.password) {
+    return { error: 'bookingUrl must be a full https address' };
+  }
+  return { value: parsed.href };
+}
+
 function validateIntegrationsSettings(body) {
   const { id: _ignored, ...updates } = body;
   const unknown = Object.keys(updates).filter((key) => !INTEGRATIONS_SETTINGS_FIELDS.includes(key));
@@ -137,6 +157,11 @@ function validateIntegrationsSettings(body) {
     const futureEvents = cleanFutureEvents(updates.futureEvents);
     if (futureEvents.error) return { error: futureEvents.error };
     clean.futureEvents = futureEvents.value;
+  }
+  if (updates.bookingUrl !== undefined) {
+    const bookingUrl = cleanBookingUrl(updates.bookingUrl);
+    if (bookingUrl.error) return { error: bookingUrl.error };
+    clean.bookingUrl = bookingUrl.value;
   }
   return { updates: clean };
 }

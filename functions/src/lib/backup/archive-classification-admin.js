@@ -187,8 +187,8 @@ export const ADMIN_SETTINGS_KEEP = Object.freeze({
     'agentic-engine': null,
     // Which commands the site's Telegram bot answers (telegram/bot.js): on/off switches.
     telegram_bot: null,
-    // The owner's speaker id, speaker profile and Future Events choices (admin-integrations.js INTEGRATIONS_SETTINGS_FIELDS).
-    integrations: Object.freeze({ ...keep('scalar', ['id', 'sessionizeSpeakerId', 'updatedAt']), speakerProfile: 'nested', futureEvents: 'nested' }),
+    // The owner's speaker id, booking link, speaker profile and Future Events choices (admin-integrations.js INTEGRATIONS_SETTINGS_FIELDS).
+    integrations: Object.freeze({ ...keep('scalar', ['id', 'sessionizeSpeakerId', 'bookingUrl', 'updatedAt']), speakerProfile: 'nested', futureEvents: 'nested' }),
   }),
   prefixes: Object.freeze([
     // One news source each: its name, web addresses and limits (rss/source-handlers.js).
