@@ -587,9 +587,13 @@ describe('the service registry', () => {
     it('says what the Agent Vault probe found, and that an older server cannot run it yet (ADR 0057)', async () => {
       const answer = (data) => postJSON.mockResolvedValueOnce({ ok: true, status: 200, data });
       answer({ writesOn: true, paused: 0 });
-      await expect(runnerFor('agent-notes')()).resolves.toBe('Connected:  writing is on; no agent is paused.');
+      await expect(runnerFor('agent-notes')()).resolves.toBe(
+        'Connected:  writing is on; no agent is paused.'
+      );
       answer({ writesOn: false, paused: 1 });
-      await expect(runnerFor('agent-notes')()).resolves.toMatch(/off for the whole vault; 1 of 2 agents paused/);
+      await expect(runnerFor('agent-notes')()).resolves.toMatch(
+        /off for the whole vault; 1 of 2 agents paused/
+      );
       postJSON.mockRejectedValueOnce(new Error('probe must be one of telegram, podbean'));
       await expect(runnerFor('agent-notes')()).rejects.toThrow(/after the next server deploy/);
     });
