@@ -206,6 +206,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Admin: the Editor keeps an article's publish date, and says how to change it.** The **Published date** box on the
+  Metadata tab showed today for every article, and a save put that day over the real one. It now shows the date the
+  article has, and only a change in the box moves it. With no date, the box is empty and the article gets the day it
+  goes live. A line under the box says which of these applies. A picked day also reads the same for visitors in the
+  Americas, where it used to print as the day before
+
 - **The addresses of the older hub-and-spoke design lead to the design that replaced it.** "Enterprise Hub-and-Spoke with
   Zero Trust Edge" was taken off the site on 2026-12-28. Its three addresses now go to
   [Enterprise Hub-and-Spoke Landing Zone](https://hybridcloudworks.com/azure/architecture-designs/enterprise-hub-spoke-landing-zone).

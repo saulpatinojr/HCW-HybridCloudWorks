@@ -15,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { stripHtmlTags } from '@/lib/blogUtils';
 import { useEditor } from '../context/EditorContext';
+import { publishDateHint } from '../hooks/editorDocModel';
 import { ImageOrderManager } from '@/components/admin/ImageOrderManager';
 import { ImageGalleryPicker } from '@/components/admin/ImageGalleryPicker';
 import { resolveMediaUrl } from '../../../lib/functionsBase';
@@ -67,6 +68,7 @@ export function MetadataTab() {
   // Each box names the line that explains it, so a screen reader reads the
   // line with the box.
   const hintBase = useId();
+  const dateHintId = `${hintBase}-date-hint`;
   const tagsHintId = `${hintBase}-tags-hint`;
   const summaryHintId = `${hintBase}-summary-hint`;
   const sidebarHintId = `${hintBase}-sidebar-hint`;
@@ -191,7 +193,11 @@ export function MetadataTab() {
             id="metadata-published-date"
             value={publishedDate}
             onChange={(e) => setField('publishedDate', e.target.value)}
+            aria-describedby={dateHintId}
           />
+          <p id={dateHintId} className="text-sm text-muted-foreground">
+            {publishDateHint(blog, publishedDate)}
+          </p>
         </div>
       </div>
 

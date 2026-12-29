@@ -1,4 +1,4 @@
-import { toMillis } from '@/lib/dateUtils';
+import { toDate, toMillis } from '@/lib/dateUtils';
 import { postJSON } from '@/lib/api';
 import { ensureTldrSectionAtEnd } from '@/lib/contentDraft';
 import { firstField } from '@/components/shared/firstField';
@@ -87,6 +87,8 @@ export const INITIAL_FIELDS = {
   sidebarContent: '',
 };
 
+// Where a document may keep its publish date, in the order the site reads
+// them. The Editor writes the first one.
 const DATE_FIELDS = [
   'publishedDate',
   'datePublished',
@@ -94,21 +96,51 @@ const DATE_FIELDS = [
   'blogPublishedAt',
   'publishedAt',
 ];
+const OTHER_DATE_FIELDS = DATE_FIELDS.slice(1);
 
-// The document's publish date as YYYY-MM-DD, or today when it has none.
+function storedDate(data, keys) {
+  return toDate(firstField(data, keys, null));
+}
+
+function dayOf(date) {
+  return date ? date.toISOString().slice(0, 10) : '';
+}
+
+/**
+ * The document's own publish date as YYYY-MM-DD, or '' when it has none.
+ * Never today: a save writes this field back, so a made-up day here replaced
+ * the date of the article.
+ */
 function publishedDateFromDoc(data) {
-  let publishedDate = '';
-  const rawDate = firstField(data, DATE_FIELDS, undefined);
-  if (rawDate) {
-    const dateObj = rawDate?.toDate?.() || rawDate;
-    if (dateObj instanceof Date) {
-      [publishedDate] = dateObj.toISOString().split('T');
-    }
+  return dayOf(storedDate(data, DATE_FIELDS));
+}
+
+/**
+ * The publish date to send with a save, for the day in the date box.
+ *
+ * A day nobody changed goes back with the time it was stored with, so two
+ * articles of one day keep their order. Any other day is sent as noon UTC:
+ * the article page and the lists print a date in the reader's own time zone,
+ * and midnight UTC is still the day before in all of the Americas. A stored
+ * midnight is a day without a time, so it is sent as noon too.
+ */
+export function publishDateToSave(blog, day) {
+  if (!day) return '';
+  const stored = storedDate(blog, DATE_FIELDS);
+  const hasTime = stored && stored.getTime() % 86_400_000 !== 0;
+  return hasTime && dayOf(stored) === day ? stored.toISOString() : `${day}T12:00:00.000Z`;
+}
+
+/** The line under the date box: what the site will do with what is in it. */
+export function publishDateHint(blog, day) {
+  if (day) {
+    return isLiveDoc(blog)
+      ? 'The date readers see. Change it any time, then press Save live.'
+      : 'The date readers will see, even if it goes live on another day. Clear it to use that day.';
   }
-  if (!publishedDate) {
-    [publishedDate] = new Date().toISOString().split('T');
-  }
-  return publishedDate;
+  const other = dayOf(storedDate(blog, OTHER_DATE_FIELDS));
+  if (other) return `With no date here, the article keeps ${other}, the date it came with.`;
+  return 'No date yet: the article gets the day it goes live. Pick one to set it yourself.';
 }
 
 export function fieldsFromDoc(data) {

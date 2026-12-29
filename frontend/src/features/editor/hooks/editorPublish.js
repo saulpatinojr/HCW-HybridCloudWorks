@@ -1,7 +1,7 @@
 import { postJSON } from '@/lib/api';
 import { logAdminAction } from '@/lib/auditLog';
 import { ensureTldrSectionAtEnd } from '@/lib/contentDraft';
-import { getDestinationUrl, resolveBlogProvider } from './editorDocModel';
+import { getDestinationUrl, publishDateToSave, resolveBlogProvider } from './editorDocModel';
 
 // The server calls behind useEditorState's save and publish buttons.
 
@@ -9,7 +9,14 @@ import { getDestinationUrl, resolveBlogProvider } from './editorDocModel';
  * Sends the editor's fields to `saveEditorDraft`. Returns the server's reply
  * and the draft as sent (with the TL;DR section moved to the end).
  */
-export async function saveDraft({ blogId, fields, expectedEditedAtMs, force, orderedImageUrls }) {
+export async function saveDraft({
+  blog,
+  blogId,
+  fields,
+  expectedEditedAtMs,
+  force,
+  orderedImageUrls,
+}) {
   const { draft, title, authorName, publishedDate, summary, tags, sidebarContent } = fields;
   const normalizedDraft = ensureTldrSectionAtEnd(draft);
   const response = await postJSON('saveEditorDraft', {
@@ -19,7 +26,7 @@ export async function saveDraft({ blogId, fields, expectedEditedAtMs, force, ord
     draft: normalizedDraft,
     title,
     authorName,
-    publishedDate,
+    publishedDate: publishDateToSave(blog, publishedDate),
     summary,
     tags,
     sidebarContent,

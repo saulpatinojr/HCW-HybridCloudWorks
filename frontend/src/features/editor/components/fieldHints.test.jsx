@@ -57,8 +57,9 @@ describe('the Metadata tab and its hints', () => {
     expect(screen.getByLabelText('Summary')).toHaveAccessibleDescription(
       'Used in article previews and cards'
     );
+    expect(screen.getByLabelText('Published date')).toHaveAccessibleDescription(/^No date yet/);
     expect(screen.getByLabelText('Title')).not.toHaveAttribute('aria-describedby');
-    expectEveryHintNamed(container, { atLeast: 2 });
+    expectEveryHintNamed(container, { atLeast: 3 });
   });
 
   it('reads the sidebar line with its box once the section is open', () => {
