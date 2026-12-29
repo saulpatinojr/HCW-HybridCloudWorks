@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T07:29:56.481Z",
+  "generatedAt": "2026-12-29T06:25:26.388Z",
   "routes": [
     "/azure/blog/ai-0n8jwlc9",
     "/azure/blog/governance-1k5ayjbe",
@@ -1126,18 +1126,9 @@
           "location": "Nelson Andrews Leadership Center, Nashville, TN",
           "eventUrl": "https://www.communitydays.org/event/2026-09-11/nashville-microsoft-community-day",
           "display": true
-        },
-        {
-          "id": "event-1798098806697",
-          "name": "The Azure and AI Show",
-          "date": "2026-10-17",
-          "location": "Virtual",
-          "presentationUrl": "https://www.linkedin.com/events/7515842344152313856/",
-          "status": "accepted",
-          "display": true
         }
       ],
-      "publishedAt": "2026-12-26"
+      "publishedAt": "2026-12-28"
     },
     "certifications:snapshot": {
       "items": [
@@ -2553,7 +2544,7 @@
           "credentialImage": "https://images.credly.com/size/340x340/images/2030e43f-8003-4d4b-9630-847add403c87/image.png"
         }
       ],
-      "publishedAt": "2026-12-26"
+      "publishedAt": "2026-12-28"
     }
   },
   "skipped": [],
@@ -2575,7 +2566,7 @@
       "code": 0,
       "audio": 6,
       "audio-architecture": 6,
-      "architecture-designs": 1,
+      "architecture-designs": 0,
       "interviews": 0
     },
     "gcp": {
