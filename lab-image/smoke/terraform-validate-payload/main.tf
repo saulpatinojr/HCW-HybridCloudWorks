@@ -71,7 +71,7 @@ module "management" {
 
 module "alz" {
   source  = "Azure/avm-ptn-alz/azurerm"
-  version = "0.24.0"
+  version = "0.24.1"
 
   architecture_name  = "alz"
   location           = "centralus"
