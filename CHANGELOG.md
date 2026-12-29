@@ -258,6 +258,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Certifications: 47 badge pictures were missing.** The [Certifications](https://hybridcloudworks.com/certifications)
+  page draws many badges from the issuer's own server, and 47 of those pictures had been taken down there, so each card
+  showed the words **Image Failed**. The site kept its own copy of these badges when it moved to Azure, and the page now
+  shows that copy when the issuer's picture does not load: on the card, in the badge's window and in the list of
+  prerequisites. An older badge whose picture is taken down later is covered the same way, and a badge added in Admin is
+  already copied to the site when it is saved. When there is no working picture at all, the card shows the same icon as
+  a certification with no badge. No certification was changed, and no server deploy is needed.
+
 - **Retiring certifications: VMware's pages can be read.** Broadcom's certification pages arrive empty and fill
   themselves in inside the browser, so on the first day the server found nothing on all six and said so. It now asks
   broadcom.com for the same content the browser does. When a provider's pages can't all be read, its Learn page says

@@ -11,14 +11,39 @@
  */
 import React from 'react';
 import { Link } from 'react-router';
-import { resolveMediaUrl } from '@/lib/functionsBase';
 import { certificationHref } from './certificationLinks';
 import { certDates } from './certificationDates';
 import { landingView, shownPrerequisites } from './certificationViews';
+import { useBadgePicture } from './useBadgePicture';
 
 export const NO_PREREQUISITES = 'This certification lists no prerequisites.';
 
 export { shownPrerequisites };
+
+/** The badge at the start of a row, or an award icon when there is no picture to show. */
+function RowBadge({ cert }) {
+  const picture = useBadgePicture(cert);
+  if (!picture.src) {
+    return (
+      <span
+        className="material-symbols-outlined flex h-12 w-12 shrink-0 items-center justify-center text-ink-2"
+        aria-hidden="true"
+      >
+        workspace_premium
+      </span>
+    );
+  }
+  return (
+    <img
+      key={picture.src}
+      src={picture.src}
+      alt=""
+      loading="lazy"
+      className="h-12 w-12 shrink-0 object-contain"
+      onError={picture.onError}
+    />
+  );
+}
 
 export default function CertificationPrerequisites({ cert, certs }) {
   const listed = shownPrerequisites(cert, certs);
@@ -39,21 +64,7 @@ export default function CertificationPrerequisites({ cert, certs }) {
               to={certificationHref(item.id, landingView(item, certs))}
               className="flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-left hover:border-accent-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue transition-colors"
             >
-              {item.image_url ? (
-                <img
-                  src={resolveMediaUrl(item.image_url)}
-                  alt=""
-                  loading="lazy"
-                  className="h-12 w-12 shrink-0 object-contain"
-                />
-              ) : (
-                <span
-                  className="material-symbols-outlined flex h-12 w-12 shrink-0 items-center justify-center text-ink-2"
-                  aria-hidden="true"
-                >
-                  workspace_premium
-                </span>
-              )}
+              <RowBadge cert={item} />
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-sm font-semibold text-ink">
                   {item.name}
