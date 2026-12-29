@@ -300,6 +300,19 @@ export async function fetchPublicCertEvents({ platform } = {}) {
 }
 
 /**
+ * GET public/cert-retirements?platform= — the certifications a provider has
+ * announced it is retiring, read from the provider's own pages once a day:
+ * `{ items: [{ code, name, retiresOn, url }], checkedOn, unread }`
+ * (lib/certRetirements.js joins them to the catalogue).
+ */
+export async function fetchPublicCertRetirements({ platform } = {}) {
+  if (!platform) return null;
+  const params = new URLSearchParams({ platform });
+  const body = await publicGet(`public/cert-retirements?${params}`);
+  return body ? { items: body.items || [], checkedOn: body.checkedOn, unread: body.unread } : null;
+}
+
+/**
  * GET public/feed — rss_cache documents for one provider, in a single round
  * trip (the old code ran two Firestore queries; the second, `ai_insights`,
  * fed a panel retired on 2026-09-05 — T-765).

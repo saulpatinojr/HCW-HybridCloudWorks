@@ -6,7 +6,7 @@
  * ones when the API has nothing or is unreachable (#461 item 4).
  */
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import AzureEducationPage from './EducationPage';
@@ -178,6 +178,44 @@ describe('AzureEducationPage', () => {
       }
     }
     expect(html).not.toMatch(/ends Jun 30, 2026/);
+  });
+
+  it('shows AZ-400 as retiring on February 1, 2027: in its section, on its card and on the timeline', () => {
+    mockToday.mockReturnValue('2026-12-29');
+    const { container } = renderPage();
+    const section = screen.getByRole('region', { name: 'Retiring certifications' });
+    const row = within(section)
+      .getAllByRole('listitem')
+      .find((item) => item.textContent.includes('AZ-400'));
+    expect(row).toHaveTextContent('Last day to take it: Feb 1, 2027, in 34 days');
+    expect(container.querySelector('[data-event-id="az-400-retires"]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Expiring' }));
+    expect(pageToCard('AZ-400')).toBeDefined();
+    mockToday.mockReset();
+  });
+
+  it('shows a retirement the server has just read, before the catalogue has it', async () => {
+    mockToday.mockReturnValue('2026-12-29');
+    const url = certifications.find((c) => c.code === 'AZ-104').learnUrl;
+    fetchMock.mockImplementation(async (address) =>
+      jsonResponse(
+        address.includes('cert-retirements')
+          ? {
+              success: true,
+              checkedOn: '2026-12-29',
+              unread: 0,
+              items: [
+                { code: 'AZ-104', name: 'Azure Administrator', retiresOn: '2027-06-30', url },
+              ],
+            }
+          : { success: true, items: [], total: 0 }
+      )
+    );
+    renderPage();
+    const section = screen.getByRole('region', { name: 'Retiring certifications' });
+    expect(await within(section).findByText(/AZ-104\)/)).toBeInTheDocument();
+    expect(section).toHaveTextContent('Jun 30, 2027');
+    mockToday.mockReset();
   });
 
   it('states the catalogue date instead of a refresh cadence it does not have', () => {

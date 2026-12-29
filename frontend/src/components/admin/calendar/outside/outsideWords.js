@@ -30,6 +30,13 @@ export const SENDS = Object.freeze(
       'cal-k-out cal-s-flag',
     ],
     [
+      'retirements',
+      'Certifications that retire',
+      'A week before the last day to take one. The day stays open.',
+      'Reminder: its name is retiring',
+      'cal-k-out cal-s-flag',
+    ],
+    [
       'calls',
       'Calls for speakers',
       'The day they close. The day stays open.',
@@ -64,6 +71,7 @@ const WORDS = Object.freeze({
         : title.replace(/^Renew: /, 'renew ')
     }`,
   ],
+  'cert-retirement': ({ title }) => ['retirements', `Reminder: ${title}`],
   'cfp-deadline': ({ title }) => [
     'calls',
     `Reminder: ${title.replace(/^CFP deadline: /, '')}, call for speakers closes`,

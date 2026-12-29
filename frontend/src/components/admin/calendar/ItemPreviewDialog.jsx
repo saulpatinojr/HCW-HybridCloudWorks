@@ -53,6 +53,7 @@ import AlertPreviewBody from '@/components/admin/calendar-alerts/AlertPreviewBod
 import { deleteSocialPost, patchSocialPost, unscheduleContent } from './calendarApi';
 import OutsideLine from './outside/OutsideLine';
 import { lookOf } from '@/lib/calendarLook';
+import { formatIsoDate } from '@/lib/certStatus';
 import {
   browserTimeZone,
   itemStatus,
@@ -250,6 +251,28 @@ function SocialActions({ item, busy, onEdit, onCancel }) {
   );
 }
 
+/** A certification a provider is retiring: put the exam on the Calendar, or read what the provider says. */
+function RetirementActions({ item, label }) {
+  const { vendorUrl } = item.meta || {};
+  return (
+    <>
+      <LinkAction to="/admin/certifications?tab=dates" icon={CalendarClock} primary>
+        Add an exam date
+      </LinkAction>
+      {vendorUrl ? (
+        <Button asChild variant="outline" size="sm" className="gap-2">
+          <a href={vendorUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="h-4 w-4" /> Read the provider’s page
+          </a>
+        </Button>
+      ) : null}
+      <LinkAction to={item.href} icon={ExternalLink}>
+        {label}
+      </LinkAction>
+    </>
+  );
+}
+
 /** What the one link of a kind with a page of its own says. */
 const OPEN_WORDS = Object.freeze({
   newsletter: 'Open the issue',
@@ -258,6 +281,7 @@ const OPEN_WORDS = Object.freeze({
   exam: 'Open the exam',
   voucher: 'Open the voucher',
   certification: 'Open the certification',
+  'cert-retirement': 'Open the Learn page',
   attend: 'Open the event',
   'attend-deadline': 'Open the event',
 });
@@ -284,6 +308,7 @@ function Actions({ item, busy, onReschedule, onEdit, onConfirm }) {
     );
   }
   const label = OPEN_WORDS[item.kind] || `Open ${kindMeta(item.kind).label}`;
+  if (item.kind === 'cert-retirement') return <RetirementActions item={item} label={label} />;
   return (
     <LinkAction to={item.href} icon={ExternalLink}>
       {label}
@@ -299,6 +324,7 @@ function ItemFacts({ item }) {
     ['What', meta.topic],
     ['Where', meta.location || meta.city],
     ['Pays for', meta.covers],
+    ['Last day to take it', meta.retiresOn ? formatIsoDate(meta.retiresOn) : null],
     // A talk the owner has switched off, or that is not accepted, is on no public page.
     [
       'Visitors',

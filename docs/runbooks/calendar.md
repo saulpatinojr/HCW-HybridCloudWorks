@@ -35,7 +35,8 @@ that leads to its own page.
 | Talk, and when its call for speakers closes | [Speaking](https://hybridcloudworks.com/admin/speaking) |
 | Event you applied to, or whose call you want to answer | [Events to apply to](https://hybridcloudworks.com/admin/speaking?tab=apply), by its status there. Once it is a talk on Speaking with the same name and day, only the talk shows |
 | Exam, and a voucher's last day | [Certifications, Dates](https://hybridcloudworks.com/admin/certifications?tab=dates) |
-| A certification running out | [Certifications](https://hybridcloudworks.com/admin/certifications) |
+| A certification of yours running out | [Certifications](https://hybridcloudworks.com/admin/certifications) |
+| A certification its provider is retiring, a week before the last day | Read from the provider's own page: [Retiring certifications](retiring-certifications.md) |
 | Event you attend, its trip and its reminders | [Events](https://hybridcloudworks.com/admin/events) |
 | Articles, newsletters, social posts, audio | Their own hubs. Drag an article to another day to move it |
 
@@ -68,6 +69,7 @@ use a voucher, tick **I've used it**, and it leaves the Calendar.
 |---|---|
 | The calendar's read | `GET cms/calendar` (`functions/src/lib/calendar.js`, `functions/src/lib/calendar/collectors.js`) |
 | Exams and vouchers | `cms/cert-plans` (`functions/src/lib/cert-plans/`): one document each in `admin_config`, ids `cert_exam_…` and `cert_voucher_…`. The [Certification Tracker](../architecture/cert-tracker.md) takes them over when it is built |
+| Retiring certifications | `functions/src/lib/cert-retirements/collector.js`, kind `cert-retirement` |
 | Hours and time zones | `functions/src/lib/wall-time.js`, and its copy for the website, `frontend/src/lib/wallTime.js` |
 | How a thing looks | `frontend/src/lib/calendarLook.js` and `frontend/src/styles/calendar.css` |
 | The Calendar page | `frontend/src/pages/admin/CalendarPage.jsx`, `frontend/src/components/admin/calendar/` |

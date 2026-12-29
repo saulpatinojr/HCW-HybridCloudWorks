@@ -33,6 +33,7 @@ export default function AnsibleEducationPage() {
         {/* The site's own Ansible lab, under this hub (ADR 0033 §8). */}
         <ProviderLabsSection provider="ansible" />
         <EducationTracks
+          provider="ansible"
           certifications={certifications}
           learningPaths={learningPaths}
           resources={resources}

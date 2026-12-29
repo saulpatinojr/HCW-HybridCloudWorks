@@ -19,6 +19,9 @@ HCW (keeps everything) -> your Outlook, a calendar named HCW -> your work calend
   other calendars.
 - A block says only that you are taken: `Speaking: Cloud Summit`,
   `Hold: speaking`, `Exam: AZ-305`. No place, link, note, voucher or cost.
+- A certification that its provider retires goes out a week before its last
+  day, as `Reminder: DevOps Engineer Expert (AZ-400) is retiring`. The day
+  stays open ([where the dates come from](retiring-certifications.md)).
 - Articles, newsletters and social posts are never sent.
 - When a date moves or is deleted, its block does too. The site checks every
   15 minutes, so a change it missed is caught by the next check.

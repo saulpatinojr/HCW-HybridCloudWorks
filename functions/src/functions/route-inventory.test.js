@@ -259,6 +259,12 @@ const PUBLIC_ROUTES = new Set([
   // scraper source for a platform validated against the provider list, and
   // capped. No document id is accepted from the caller.
   "public/cert-events",
+  // The certifications each provider has announced it is retiring. Public
+  // because the Learn pages show them to every visitor; safe because every
+  // value is the provider's own public statement (name, exam code, last day,
+  // its page), the platform is validated against the provider list, and no
+  // document id is accepted from the caller.
+  "public/cert-retirements",
   // One evidence file of a displayed certification, to be looked at (owner
   // decision 2026-12-26, ADR 0054). Public because the About page shows it to
   // every visitor; safe because it serves only a file the owner ticked

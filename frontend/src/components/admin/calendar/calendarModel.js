@@ -9,6 +9,7 @@
  * toolbar so a reader in another zone knows what they are looking at.
  */
 import {
+  Archive,
   Award,
   BadgeCheck,
   BellRing,
@@ -76,6 +77,12 @@ export const KIND_META = Object.freeze({
   certification: {
     label: 'Certification',
     Icon: Award,
+  },
+  // A provider ending a certification for everyone, a week before its last
+  // day. Not one of the owner's own running out: that is `certification`.
+  'cert-retirement': {
+    label: 'Retiring certification',
+    Icon: Archive,
   },
   ambassador: {
     label: 'Ambassador',

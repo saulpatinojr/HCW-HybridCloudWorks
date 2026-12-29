@@ -1,0 +1,85 @@
+# Retiring certifications: where the dates come from
+
+**Scope:** how the site finds out that a provider is retiring a certification,
+where it shows, and what to do when a page can't be read or a certification is
+added.
+
+## What you see
+
+- **On each provider's Learn page**, a section **Retiring certifications**: the
+  certification, the last day to take it, how long that is, and a link to the
+  provider's own page. The card in the catalogue says **Retiring** too. When
+  nothing is announced, the section says so, and says how that provider
+  announces retirements.
+- **On the [Calendar](https://hybridcloudworks.com/admin/calendar)**, one week
+  before the last day, a flag such as **DevOps Engineer Expert (AZ-400) is
+  retiring**. Open it to add an exam date or to read the provider's page. A
+  retirement found less than a week ahead shows on the day it was found.
+- **In Outlook**, when it is connected, the same line as a reminder that leaves
+  the day open. **Certifications that retire** on
+  [Your other calendars](https://hybridcloudworks.com/admin/calendar?tab=outside)
+  switches it off.
+
+A provider ending a certification for everyone is not the same as one of your
+own running out. Your own are kept on
+[Certifications](https://hybridcloudworks.com/admin/certifications) and say
+**Expires** or **Renew**.
+
+## Where each date comes from
+
+A date comes only from the provider's own page. Nothing is guessed, and no
+blog or training company is read.
+
+| Provider | What is read | How far to trust it |
+|---|---|---|
+| Microsoft | [Its retirement page](https://learn.microsoft.com/en-us/credentials/support/credential-retirement), which lists the next twelve months with dates | Best: one dated list |
+| AWS | Each exam's own page, which prints "The last day to take the exam is …" | Good. There is no list |
+| GitHub | Each certification's page on Microsoft Learn, which carries a dated note | Good. There is no list |
+| Google Cloud, HashiCorp, Red Hat, FinOps Foundation | Each certification's own page | Weaker: they publish no list, and none was announcing a retirement when this was built (2026-12-29), so their wording is not known yet |
+| VMware (Broadcom) | Each certification's own page | Weaker: Broadcom lists exams only once they have retired |
+| Docker | Mirantis' page for the Docker Certified Associate | Weaker, for the same reason |
+
+A sentence about one language of an exam ("the exam in Korean will be
+retired"), a course, a voucher or a beta exam is left out. So is a page that
+gives two different last days for the same exam: it counts as a page that
+could not be read.
+
+## When it runs
+
+- **Every day**, on the server: one provider at a time, from the timer that
+  also checks the lab's agents (`checkAgentHealth`). There is no new timer to
+  switch on.
+- **Every Monday**, in GitHub: the Learn catalogue update writes Microsoft's
+  dates into the site's own list and opens its usual pull request. That is what
+  the detail page of an exam shows, and what stays when the server can't be
+  reached.
+
+## When a page can't be read
+
+What was found before stays. The Learn page says how many pages could not be
+read the last time. After a week of that, you get one Telegram message with the
+addresses. Open one of them:
+
+- **It opens and shows the certification.** The provider is turning the server
+  away. Nothing is broken on the site; look at that page yourself now and then.
+- **It opens another page, or none.** The provider moved it. Put the new
+  address in `functions/src/lib/cert-retirements/pages.js` and deploy the
+  server.
+
+## When you add a certification to a Learn page
+
+Add its page to `functions/src/lib/cert-retirements/pages.js` as well, except
+for Microsoft's. A check (`frontend/src/lib/certRetirements.pages.test.js`)
+fails and names it when you forget.
+
+## Where it lives
+
+| Part | Where |
+|---|---|
+| The pages, and reading them | `functions/src/lib/cert-retirements/` (`pages.js`, `reader.js`, `dates.js`) |
+| What was found | one document, `admin_config/cert_retirements` (`record.js`) |
+| The daily run | `watch.js`, from `checkAgentHealth` in `functions/src/functions/schedulers.js` |
+| The Calendar's flag, and how early it stands | `collector.js`; `NOTICE_DAYS` in `record.js` |
+| The Learn pages' read | `GET public/cert-retirements?platform=` (`public.js`) |
+| The section on the Learn pages | `frontend/src/components/education/RetiringCertifications.jsx`, `frontend/src/lib/certRetirements.js` |
+| Microsoft's dates in the catalogue | `frontend/scripts/applied-skills-retirements.mjs` |
