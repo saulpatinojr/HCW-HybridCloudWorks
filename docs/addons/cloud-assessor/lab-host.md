@@ -19,7 +19,7 @@ as one `docker_container` named `hcw-addon-cloud-assessment` behind the host's C
 |---|---|
 | `id` | `cloud-assessment` |
 | `image` | `docker.io/hybridcloudworks/img-ca-lab-addon` |
-| `image_tag` | the release tag, for humans (`v0.1.6` on 2026-12-21) |
+| `image_tag` | the release tag, for humans (`v0.2.0` on 2026-12-29) |
 | `image_digest` | the `sha256:…` printed by `publish-images.yml` in its run summary; the only coupling |
 | `attestation_identity_regexp` | `^https://github\.com/saulpatinojr/HCW-CloudAssessor_AddOn/\.github/workflows/publish-images\.yml@refs/tags/`: before it pulls, the role checks that the image carries a signed build record (an attestation) made by this repository's `publish-images.yml` on a tag, and refuses a row that has a digest but no such line |
 | `port` | `18083` (published as `127.0.0.1:18083:8080`; the role asserts loopback and uniqueness) |
