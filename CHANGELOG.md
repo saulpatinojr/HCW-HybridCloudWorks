@@ -19,6 +19,8 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Certification Tracker: the design note** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)). A proposal only, nothing built: [`docs/architecture/cert-tracker.md`](docs/architecture/cert-tracker.md) designs an owner-only admin Page for the certifications the owner is working on (vouchers held, typed deadlines such as the booking deadline, a "needs portal check" view, short study sparks that link to the Second Brain, and what happens on a pass), with the owner's approvals of 2026-12-28 folded in. It hands a passed certification to the existing Certifications page as a hidden record rather than keeping a second list, stores no voucher codes, writes nothing to Notion, and breaks the build into pull requests T2 to T5 with their tests.
+
 - **Image Prompts: a style pack can be made for a topic.** A pack may list topics, and an article with one of them in its
   title is drawn in that pack by itself: nothing to assign and nothing to paste. It comes before the set of the
   provider's page and after a set the article names itself. The pack's row on

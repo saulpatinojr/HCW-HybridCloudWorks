@@ -298,6 +298,7 @@ nav:
           - Second Brain: architecture/second-brain.md
           - Second Brain validation: architecture/second-brain-validation.md
           - Agentic AI job contract (proposal): architecture/agentic-ai-job-contract.md
+          - Certification Tracker (proposal): architecture/cert-tracker.md
           - App-to-AddOn program:
               - architecture/app-to-addon/README.md
               - Migration: architecture/app-to-addon/migration.md
