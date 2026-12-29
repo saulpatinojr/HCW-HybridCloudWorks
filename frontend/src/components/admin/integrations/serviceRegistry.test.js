@@ -40,6 +40,7 @@ describe('the service registry', () => {
       'Resend',
       'Linkie',
       'Telegram',
+      'Outlook calendar',
       // #2163: the shared secret the inbound mail service sends.
       'Speaking email intake',
       'Podbean',

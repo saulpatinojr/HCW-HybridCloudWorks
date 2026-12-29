@@ -65,6 +65,14 @@ vi.mock('@/components/admin/calendar/UnscheduledPanel', () => ({
   ),
 }));
 
+vi.mock('@/components/admin/calendar/outside/useOutlook', async (importActual) => ({
+  ...(await importActual()),
+  default: (enabled) => {
+    seen.outlook = enabled;
+    return { connection: null, missing: true };
+  },
+}));
+
 vi.mock('@/components/admin/calendar/AddDate', () => ({
   default: ({ onSaved }) => <button onClick={onSaved}>Add a date</button>,
 }));
@@ -179,6 +187,22 @@ describe("CalendarPage and the owner's alerts", () => {
     act(() => seen.grid.onChanged());
     expect(seen.refreshUnscheduled).toHaveBeenCalledTimes(1);
     expect(seen.reloadAlerts).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['super_admin', 1],
+    ['editor', 0],
+    ['viewer', 0],
+  ])('offers Your other calendars to the owner alone (%s)', (role, shown) => {
+    render(
+      <AdminRoleProvider value={role}>
+        <MemoryRouter initialEntries={['/admin/calendar?tab=outside']}>
+          <CalendarPage />
+        </MemoryRouter>
+      </AdminRoleProvider>
+    );
+    expect(screen.queryAllByRole('tab', { name: 'Your other calendars' })).toHaveLength(shown);
+    expect(seen.outlook).toBe(shown === 1);
   });
 
   it('names alerts in the page help; the Calendar alerts card explains them (#1951)', () => {

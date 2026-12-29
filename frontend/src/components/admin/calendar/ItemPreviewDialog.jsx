@@ -51,6 +51,7 @@ import {
 import RoleGate from '@/components/admin/RoleGate';
 import AlertPreviewBody from '@/components/admin/calendar-alerts/AlertPreviewBody';
 import { deleteSocialPost, patchSocialPost, unscheduleContent } from './calendarApi';
+import OutsideLine from './outside/OutsideLine';
 import { lookOf } from '@/lib/calendarLook';
 import {
   browserTimeZone,
@@ -324,6 +325,7 @@ function ItemFacts({ item }) {
           ))}
         </dl>
       )}
+      <OutsideLine item={item} />
     </>
   );
 }

@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { createPublicReadHandlers } from '../public-reads.js';
 import { createPublicContentManifestHandlers } from '../public-content-manifest.js';
 import { createPublicPreviewHandlers } from '../public-preview.js';
+import { SOURCES as OUTLOOK_SOURCES } from '../outlook-calendar/blocks.js';
 import { CALENDAR_ALERTS_DOC_ID, SEED_ALERTS } from './model.js';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -199,7 +200,13 @@ describe('nothing but the alerts module itself names the alerts', () => {
       `functions${sep}calendar-http.js`,
       `lib${sep}agent-content${sep}publishing.js`,
       `lib${sep}decision-center${sep}sources.js`,
+      `lib${sep}outlook-calendar${sep}sync.js`,
     ]);
+    // The Outlook check reads only the sources it names, and the alerts are not one.
+    expect(OUTLOOK_SOURCES).not.toContain('alert');
+    expect(readFileSync(join(SRC, 'lib', 'outlook-calendar', 'sync.js'), 'utf8')).toMatch(
+      /SOURCES\.map\(\(source\) => \[source, collectors\[source\]\]\)/
+    );
     expect(readFileSync(join(SRC, 'lib', 'decision-center', 'sources.js'), 'utf8')).toMatch(
       /import \{ isContainerMissing \} from '\.\.\/calendar\/collectors\.js'/
     );

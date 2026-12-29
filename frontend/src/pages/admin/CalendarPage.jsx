@@ -7,6 +7,7 @@
  *                       what is coming up beside it
  *   Waiting for a date  approved content with no publish time
  *   Alerts              the owner's own calendar alerts, the whole list
+ *   Your other calendars  what goes to the owner's Outlook (the owner alone)
  *
  * Every write refetches what it can have changed: the grid, the waiting list
  * and the alerts. An alert is one more kind on the grid, on its due day, so
@@ -20,6 +21,8 @@ import AddDate from '@/components/admin/calendar/AddDate';
 import SharedCalendar from '@/components/admin/calendar/SharedCalendar';
 import UnscheduledPanel from '@/components/admin/calendar/UnscheduledPanel';
 import CalendarAlertsPanel from '@/components/admin/calendar-alerts/CalendarAlertsPanel';
+import OtherCalendarsTab from '@/components/admin/calendar/outside/OtherCalendarsTab';
+import useOutlook, { OutsideContext } from '@/components/admin/calendar/outside/useOutlook';
 import useCalendarAlerts from '@/components/admin/calendar-alerts/useCalendarAlerts';
 import useUnscheduledContent from '@/components/admin/calendar/useUnscheduledContent';
 import { TABS, resolveTab } from '@/components/admin/calendar/tabs';
@@ -86,44 +89,52 @@ export default function CalendarPage() {
     if (canUseAlerts) reloadAlerts();
   }, [unscheduled, reloadAlerts, canUseAlerts]);
 
-  const tabs = canUseAlerts ? TABS : TABS.filter(({ id }) => id !== 'alerts');
+  // What leaves the site is the owner's alone, on the server too.
+  const owner = role === null || satisfiesRole(role, 'super_admin');
+  const outlook = useOutlook(authReady && owner);
+
+  const may = { alerts: canUseAlerts, outside: owner };
+  const tabs = TABS.filter(({ id }) => may[id] !== false);
   const requested = resolveTab(searchParams.get('tab'), hash);
   const active = tabs.some(({ id }) => id === requested) ? requested : 'calendar';
   // Leaves a `#alerts` behind, so the address says the tab that is open.
   const setTab = (tab) => setSearchParams({ tab });
 
   return (
-    <div className="space-y-6">
-      <PageHeader help={HELP} actions={<AddDate enabled={authReady} onSaved={bumpGrid} />} />
-      <HubTabs
-        tabs={tabs}
-        active={active}
-        onSelect={setTab}
-        idPrefix="calendar"
-        label={navItemById('calendar').label}
-      >
-        {active === 'calendar' && (
-          <SharedCalendar
-            beside
-            enabled={authReady}
-            unscheduled={unscheduled.data}
-            onChanged={gridChanged}
-            refreshToken={version}
-            scheduleRequest={scheduleRequest}
-            onScheduleHandled={() => setScheduleRequest(null)}
-          />
-        )}
-        {active === 'waiting' && (
-          <WaitingTab
-            unscheduled={unscheduled}
-            onSchedule={(content) => {
-              setScheduleRequest({ content, day: new Date() });
-              setTab('calendar');
-            }}
-          />
-        )}
-        {active === 'alerts' && <CalendarAlertsPanel state={alerts} />}
-      </HubTabs>
-    </div>
+    <OutsideContext.Provider value={outlook.connection}>
+      <div className="space-y-6">
+        <PageHeader help={HELP} actions={<AddDate enabled={authReady} onSaved={bumpGrid} />} />
+        <HubTabs
+          tabs={tabs}
+          active={active}
+          onSelect={setTab}
+          idPrefix="calendar"
+          label={navItemById('calendar').label}
+        >
+          {active === 'calendar' && (
+            <SharedCalendar
+              beside
+              enabled={authReady}
+              unscheduled={unscheduled.data}
+              onChanged={gridChanged}
+              refreshToken={version}
+              scheduleRequest={scheduleRequest}
+              onScheduleHandled={() => setScheduleRequest(null)}
+            />
+          )}
+          {active === 'waiting' && (
+            <WaitingTab
+              unscheduled={unscheduled}
+              onSchedule={(content) => {
+                setScheduleRequest({ content, day: new Date() });
+                setTab('calendar');
+              }}
+            />
+          )}
+          {active === 'alerts' && <CalendarAlertsPanel state={alerts} />}
+          {active === 'outside' && <OtherCalendarsTab outlook={outlook} />}
+        </HubTabs>
+      </div>
+    </OutsideContext.Provider>
   );
 }

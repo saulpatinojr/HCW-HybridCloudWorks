@@ -91,6 +91,7 @@ export const SOURCE_DISPLAY_NAMES = Object.freeze({
   content_archive_blocked: 'the yearly content archive',
   'cloudflare-rate-limit': 'the daily Cloudflare rate limit check',
   security_findings: 'the security findings watch',
+  outlook_calendar: 'the Outlook calendar check',
 });
 
 export function formatTelegramText({ title, message, severity, source }) {

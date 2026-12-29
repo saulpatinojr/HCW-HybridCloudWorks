@@ -124,6 +124,7 @@ const EXPECTED_SHIM_FILES = [
   "newsletter-http.js",
   "newsletter-insights-http.js",
   "ops-health-http.js",
+  "outlook-calendar-http.js",
   "platform-health-http.js",
   "platform-settings-http.js",
   "podcast-http.js",

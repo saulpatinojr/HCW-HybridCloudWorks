@@ -28,6 +28,7 @@
  * `msal-not-on-public-routes.test.js` is what actually holds the line.
  */
 import { requireFunctionsBase } from '@/lib/functionsBase';
+import { noteWrite } from '@/lib/writeEvents';
 
 const DEFAULT_TIMEOUT_MS = 20000;
 const FUNCTION_TIMEOUT_MS = {
@@ -435,6 +436,7 @@ export async function postJSON(fnName, body) {
     method: 'POST',
     body: JSON.stringify(body),
   });
+  noteWrite(fnName);
   return res.json();
 }
 
@@ -567,5 +569,6 @@ export async function sendJSON(fnName, method, body, { headers } = {}) {
     ...(headers ? { headers } : {}),
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
+  noteWrite(fnName);
   return res.json();
 }

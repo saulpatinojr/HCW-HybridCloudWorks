@@ -12,13 +12,19 @@
  * and a job that waited past its task's limit expires. That step never
  * throws, so a problem there cannot stop the step above.
  *
+ * And it checks the owner's Outlook calendar (lib/outlook-calendar/sync.js,
+ * the owner's calendar design of 2026-12-28): with Outlook not connected that
+ * is one small read. It never throws either.
+ *
  * Same gating as every timer (schedulers.js): `FEATURE_FLAG_SCHEDULERS` as
  * the master switch and its own `FEATURE_FLAG_PLATFORM_JOB_SWEEPER`.
  */
 import { app, output } from '@azure/functions';
-import { queryDocs, patchDoc, readDoc, replaceDocIfMatch } from '../lib/cosmos-client.js';
+import { createDoc, queryDocs, patchDoc, readDoc, replaceDocIfMatch, upsertDoc } from '../lib/cosmos-client.js';
 import { createJobSweeper, JOBS_QUEUE } from '../lib/jobs.js';
 import { sweepAgenticJobs } from '../lib/agentic/service.js';
+import { createNotifier } from '../lib/notify.js';
+import { syncOutlook } from '../lib/outlook-calendar/sync.js';
 
 const queueOutput = output.storageQueue({
   queueName: JOBS_QUEUE,
@@ -52,6 +58,11 @@ app.timer('platformJobSweeper', {
         `platformJobSweeper: Agentic AI put back or failed ${agentic.lapsed} lapsed job(s), expired ${agentic.expired}`
       );
     }
+    await syncOutlook({
+      store: { createDoc, queryDocs, readDoc, replaceDocIfMatch },
+      log: context,
+      notify: createNotifier({ store: { readDoc, upsertDoc, patchDoc }, log: context }).notifyTelegram,
+    });
     const msg =
       `platformJobSweeper: re-enqueued ${requeued.length} stale job(s), ` +
       `reaped ${reaped.length} abandoned running job(s)`;

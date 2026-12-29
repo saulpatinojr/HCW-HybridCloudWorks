@@ -60,6 +60,13 @@ export const BRANDS = Object.freeze({
     color: '#0078D4',
     site: 'https://learn.microsoft.com',
   },
+  // No brand page was read for Outlook's own colour, hence approximate.
+  'outlook-calendar': {
+    name: 'Microsoft Outlook',
+    color: '#0078D4',
+    site: 'https://outlook.live.com',
+    approximate: true,
+  },
   perplexity: { name: 'Perplexity', color: '#20808D', site: 'https://www.perplexity.ai' },
   elevenlabs: {
     name: 'ElevenLabs',

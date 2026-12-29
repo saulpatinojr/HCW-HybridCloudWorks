@@ -192,6 +192,8 @@
     "cmsListenAndLearnBooks",
     "cmsListenAndLearnChapter",
     "cmsListenAndLearnChapters",
+    "cmsOutlookCalendar",
+    "cmsOutlookCalendarAction",
     "cmsPlatformSetting",
     "cmsPlatformSettingHistory",
     "cmsRecordSource",
