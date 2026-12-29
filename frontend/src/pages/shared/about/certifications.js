@@ -8,6 +8,10 @@
  * here, so a new spelling is a new row and not a new branch.
  */
 
+// By its path and not `@/`: a server test reads this file without the site's
+// build (functions/src/lib/triggers/image-mirror.own-media.test.js).
+import { recoverLegacyImageUrl } from '../../../lib/legacyImageUrl.js';
+
 /** The first of `keys` that `obj` carries with a value. */
 export function firstDefined(obj, keys) {
   for (const key of keys) {
@@ -102,8 +106,10 @@ const UPLOAD_URL_KEYS = ['downloadURL', 'downloadUrl', 'url', 'src', 'link'];
 // from another. Undefined, so the caller's existing falsy branch omits the
 // image rather than rendering a broken frame. The server points a badge at its
 // copy in Azure when it publishes, once it has checked the file is there
-// (functions/src/lib/snapshot-badges.js), so one still on the old host has no
-// copy. `http` and case-insensitive, to catch every spelling.
+// (functions/src/lib/snapshot-badges.js), but not a badge that also names a
+// picture elsewhere: that one is what the page draws, and the copy is what it
+// falls back to (`resolveImageCopyUrl` below). `http` and case-insensitive, to
+// catch every spelling.
 const DEAD_STORAGE_URL = /^https?:\/\/(storage|firebasestorage)\.googleapis\.com\//i;
 // Case-insensitive: `startsWith('http')` treated `HTTPS://example.com/x` as
 // a relative path and prefixed it with `/`, producing a URL that resolves
@@ -118,19 +124,31 @@ export function cleanUrl(value) {
   return ABSOLUTE_OR_ROOTED.test(key) ? key : `/${key}`;
 }
 
-/** The URL inside an upload object, or the first of an array of them. */
-function urlFromUpload(value) {
+/** The address inside an upload object, or the first of an array of them, as it is stored. */
+function storedUploadUrl(value) {
   const upload = Array.isArray(value) ? value[0] : value;
   if (!upload || typeof upload !== 'object') return undefined;
-  return cleanUrl(UPLOAD_URL_KEYS.map((key) => upload[key]).find(Boolean));
+  return UPLOAD_URL_KEYS.map((key) => upload[key]).find(Boolean);
 }
 
 /** The upload object wins over a plain URL field when it yields a URL. */
 export function resolveImageUrl(raw) {
   return (
-    urlFromUpload(firstDefined(raw, IMAGE_OBJECT_KEYS)) ??
+    cleanUrl(storedUploadUrl(firstDefined(raw, IMAGE_OBJECT_KEYS))) ??
     cleanUrl(firstDefined(raw, IMAGE_URL_KEYS))
   );
+}
+
+/**
+ * The site's own copy of the badge, for when the picture above does not load.
+ *
+ * An older certification names two pictures: an upload in the retired Google
+ * storage, and the issuer's own address. The page draws the second, and the
+ * issuer can take it down. The upload was copied to Azure, so its old address
+ * still says where the site's copy is. Undefined when no old upload is named.
+ */
+export function resolveImageCopyUrl(raw) {
+  return recoverLegacyImageUrl(storedUploadUrl(firstDefined(raw, IMAGE_OBJECT_KEYS))) ?? undefined;
 }
 
 // ── The row ──────────────────────────────────────────────────────────────────
@@ -139,8 +157,8 @@ const identity = (v) => v;
 
 /**
  * Output field → the source spellings tried in order → how the value read
- * is normalised. `id` and `image_url` sit outside the table: the first is
- * taken as is, the second reads several fields at once.
+ * is normalised. `id` and the two pictures sit outside the table: the first
+ * is taken as is, the others read several fields at once.
  */
 const FIELDS = [
   ['name', ['name', 'Name'], identity],
@@ -205,6 +223,9 @@ export function normalizeCertification(raw) {
     normalized[field] = normalise(firstDefined(raw, sources));
   }
   normalized.image_url = resolveImageUrl(raw);
+  // Only behind a picture: with none, the server has already looked for the
+  // copy when it published the list and found that it is not there.
+  normalized.image_copy_url = normalized.image_url ? resolveImageCopyUrl(raw) : undefined;
   normalized.prerequisites = normalizePrerequisites(raw.prerequisites, raw.id);
   normalized.evidence = normalizeEvidence(raw.evidence);
   return normalized;
