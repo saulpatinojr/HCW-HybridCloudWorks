@@ -24,6 +24,7 @@ import { DRAFT_ORIGINS } from '../cms/drafts-stage.js';
 import { MAX_DRAFT_BODY_BYTES } from '../cms/drafts.js';
 import { MAX_LISTED_DRAFTS } from '../cms/drafts-handlers.js';
 import { createPublicReadHandlers } from '../public-reads.js';
+import { createCaptureHandlers } from '../brain-capture/handlers.js';
 import { errorResponse } from '../http/error-response.js';
 import { describePolicy } from './admin-access.js';
 import { API_BASE_PATH, REQUESTS_PER_MINUTE, enabledCapabilities } from './keys.js';
@@ -54,6 +55,8 @@ export const ENDPOINTS = Object.freeze([
   ['POST', 'content/{id}/schedule', 'calendar.schedule'],
   ['POST', 'content/{id}/unschedule', 'calendar.schedule'],
   ['POST', 'content/{id}/publish', 'posts.publish'],
+  ['POST', 'brain/candidates', 'brain.capture'],
+  ['GET', 'brain/candidates/{receiptId}', 'brain.capture'],
 ]);
 
 const json = (status, body) => ({
@@ -128,6 +131,8 @@ export function withoutBody(response) {
  * @param {(contentId: string, params: object, reads: { readDoc: Function }) => Promise<object>} [deps.processPublish]
  *   the publish pipeline (publish.js processPublishContent) over the given readDoc, for `posts.publish`
  * @param {(contentId: string) => Promise<unknown>} [deps.onContentDeleted]
+ * @param {object} [deps.captureStore] the capture routes' store (brain-capture/handlers.js), for `brain.capture`
+ * @param {Record<string, string | undefined>} [deps.env]
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
  * @param {object} [deps.log]
@@ -138,11 +143,18 @@ export function createAgentContentHandlers({
   publicStore,
   processPublish = null,
   onContentDeleted = null,
+  captureStore = null,
+  env = process.env,
   now,
   uuid,
   log = {},
 }) {
   const published = createPublicReadHandlers({ store: publicStore });
+  const captures = createCaptureHandlers({
+    store: captureStore || noCaptureStore,
+    env,
+    ...(now ? { now } : {}),
+  });
   const publishing = createAgentPublishing({
     store,
     processPublish: processPublish || noPublisher,
@@ -238,6 +250,12 @@ export function createAgentContentHandlers({
     publishPost: withCapability('posts.publish', 'publish the post', (request, context, auth) =>
       publishing.publish(request, context, auth),
     ),
+    submitCandidate: withCapability('brain.capture', 'store the capture', (request, context, auth) =>
+      captures.submit(request, context, auth),
+    ),
+    candidateStatus: withCapability('brain.capture', 'read the capture receipt', (request, context, auth) =>
+      captures.status(request, context, auth),
+    ),
   };
 }
 
@@ -245,3 +263,19 @@ export function createAgentContentHandlers({
 async function noPublisher() {
   return { error: 'Publishing is not wired on this route.' };
 }
+
+/** The store a handler set built without a capture store answers with: every call fails, so nothing is stored. */
+const noCaptureStore = Object.freeze({
+  readDoc: async () => {
+    throw new Error('capture store not wired');
+  },
+  createDoc: async () => {
+    throw new Error('capture store not wired');
+  },
+  incrementIf: async () => {
+    throw new Error('capture store not wired');
+  },
+  replaceDocIfMatch: async () => {
+    throw new Error('capture store not wired');
+  },
+});

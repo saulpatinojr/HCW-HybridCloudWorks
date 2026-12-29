@@ -93,6 +93,15 @@ export const CAPABILITIES = Object.freeze([
     description:
       'Publish a post that is In Review, Approved or Forge ready, through the same publish pipeline and checks a person goes through, none of them skipped. It cannot unpublish, change a live page, set a slug or delete.',
   },
+  // Captures for the Second Brain (#2476). Off for every key until the owner
+  // turns it on. It stores a candidate and reads back where that candidate
+  // stands; it cannot read the brain, write a note, set a tag or publish.
+  {
+    id: 'brain.capture',
+    label: 'Send captures to the Second Brain',
+    description:
+      'Send an idea, a saved web address or a short note for the Second Brain to consider, and ask what became of it by its receipt. It cannot read your notes, write a note, set a tag or publish; the site decides whether each capture becomes a note.',
+  },
   // The admin sections (ADR 0038). Each opens the routes admin-access.js lists
   // under it, through the admin role guard, with the same key.
   {

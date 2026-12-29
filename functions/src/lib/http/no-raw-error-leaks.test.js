@@ -1529,6 +1529,7 @@ function realTree() {
  * classes.
  */
 const ALLOWED = [
+  { site: "lib/brain-capture/handlers.js › submit › refusal(authoredMessage(error, 'The capture is not valid.'))", class: 'b', why: 'CandidateInputError sentences written in lib/brain-capture/candidate.js (#2476): fixed field rules for the agent key, never a database sentence' },
   { site: "lib/brain/handlers.js › route › error: authoredMessage(error, 'Could not complete the action.')", class: 'b', why: 'Owner-only authored BrainError sentence; upstream errors use errorResponse.' },
   { site: 'lib/brain/handlers.js › route › ...authoredDetails(error)', class: 'b', why: 'Owner-only conflict projection of the current private note, constructed by the repository after authorization.' },
   { site: "lib/brain/handlers.js › route › error: authoredMessage(error, 'Invalid input.')", class: 'b', why: 'Existing draft/taxonomy validator sentences; provider and database text is never returned.' },

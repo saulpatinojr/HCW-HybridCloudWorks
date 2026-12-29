@@ -27,6 +27,7 @@ import {
   createDoc,
   deleteDoc,
   deleteDocIfMatch,
+  incrementIf,
   patchDoc,
   queryDocs,
   readDoc,
@@ -68,6 +69,10 @@ const agentOver = (guard, context) =>
     guard,
     store: { queryDocs, readDoc, createDoc, patchDoc, deleteDocIfMatch, upsertDoc },
     publicStore: { queryDocs, readDoc },
+    // The capture routes (#2476): create and read candidates, and the
+    // hour's counter. brain-capture/candidate-store.js narrows this to
+    // candidates only.
+    captureStore: { readDoc, createDoc, incrementIf, replaceDocIfMatch },
     processPublish: (contentId, params, reads) => publishPipeline(context, reads)(contentId, params),
     onContentDeleted: withArticleAudioCleanup({ getContainerClient, deleteBlob }, (contentId) =>
       createDashboardStatsMaintainer({
@@ -109,6 +114,8 @@ export const AGENT_CONTENT_ROUTES = Object.freeze([
   ['agentContentSchedule', 'content/{id}/schedule', { POST: 'schedulePost' }],
   ['agentContentUnschedule', 'content/{id}/unschedule', { POST: 'unschedulePost' }],
   ['agentContentPublish', 'content/{id}/publish', { POST: 'publishPost' }],
+  ['agentContentBrainCandidates', 'brain/candidates', { POST: 'submitCandidate' }],
+  ['agentContentBrainCandidate', 'brain/candidates/{receiptId}', { GET: 'candidateStatus' }],
 ]);
 
 for (const [name, path, methods] of AGENT_CONTENT_ROUTES) {

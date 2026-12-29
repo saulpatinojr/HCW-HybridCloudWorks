@@ -71,7 +71,7 @@ function checkRecordHead(input) {
     fail(400, 'INVALID', 'A stable item id is required.');
   if (
     ['state', 'indexing', 'sync-status'].includes(input.id) ||
-    /^(ref|revision|mutation|event|provenance)_/.test(input.id)
+    /^(ref|revision|mutation|event|provenance|candidate)_/.test(input.id)
   )
     fail(400, 'INVALID', 'That item id is reserved for workspace metadata.');
   if (!TYPES.includes(input.type)) fail(400, 'INVALID', 'Unknown item type.');

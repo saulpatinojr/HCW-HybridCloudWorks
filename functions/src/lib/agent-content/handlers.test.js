@@ -486,7 +486,7 @@ describe('the status route', () => {
     expect(res.body.keyHint).toBe(RECORD.keyHint);
     // Koda's new record holds its nine switches on, and the Cloudflare (#1905),
     // calendar and publish (ADR 0050) switches off.
-    const LATER = ['calendar.schedule', 'posts.publish'];
+    const LATER = ['calendar.schedule', 'posts.publish', 'brain.capture'];
     expect(res.body.capabilities).toEqual(
       CAPABILITY_IDS.filter((id) => id !== 'drafts.review' && !id.startsWith('admin.cloudflare') && !LATER.includes(id))
     );
