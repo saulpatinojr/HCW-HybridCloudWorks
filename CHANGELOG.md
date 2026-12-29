@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Integrate Microsoft Bookings to HCW: the design note** ([#2474](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2474)).
+  A proposal only, nothing built: [`docs/architecture/microsoft-bookings.md`](docs/architecture/microsoft-bookings.md).
+  A "Book a session" section on the Speaking page and in the About page's Contact section, as a button that opens the
+  booking page in a new tab (no embedded frame, so the site's security rules do not change and nothing from outside
+  loads until a visitor presses it). The link is an admin setting, and with no link set the section is not drawn.
+
 - **The four assessment tools get the new look: the lab host's add-on pins move to the releases of 2026-12-28**
   (`lab-host/ansible/group_vars/all.yml`). MigrateOrchestrator goes to `v0.4.0`, NetworkEyes to `v0.2.0`, Cloud Assessor
   to `v0.2.0` and Cloud Crawler to `v0.5.0`. Each pane now has the Raincloud logo, the Figtree font and its own color, as
