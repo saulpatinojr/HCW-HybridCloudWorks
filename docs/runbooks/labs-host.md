@@ -4034,19 +4034,19 @@ Success looks like: one line, `hcw-vault-set: set vault_addon_migration_turnstil
 appears on a command line or in output. The `addons` role refuses to start
 the container while this key is unset, naming the key and this line.
 
-**2. Write the digest in.** The add-on's `v0.3.8` release prints
+**2. Write the digest in.** The add-on's `v0.4.0` release prints
 `docker.io/hybridcloudworks/img-mo-lab-addon@sha256:…` in its
 `publish-images` run summary; the same value, read from the registry.
 PowerShell, anywhere with Docker:
 
 ```powershell
-docker buildx imagetools inspect docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.8
+docker buildx imagetools inspect docker.io/hybridcloudworks/img-mo-lab-addon:v0.4.0
 ```
 
 The `Digest:` line is the value for `image_digest` of the `migration` row in
-`lab-host/ansible/group_vars/all.yml`: for `v0.3.8`,
-`sha256:becf5803658f29195c26f4b998f45ff723726f3ea358c94f053f5d2fa3174d18`,
-read from the tag's publish-images run on 2026-12-20. A row whose digest is empty deploys nothing and
+`lab-host/ansible/group_vars/all.yml`: for `v0.4.0`,
+`sha256:350d78a85a12f944c90b4f33452f53be7c0914a5b2d03ed6779b4797dfb945f8`,
+read from Docker Hub's tag record on 2026-12-29. A row whose digest is empty deploys nothing and
 says so.
 Merge, then run the playbook as after any merge. PowerShell:
 
@@ -4064,7 +4064,7 @@ ssh hcw-lab "curl -s http://127.0.0.1:18081/api/health"
 ```
 
 Success looks like a JSON body with `"ok":true`, `"id":"migration"` and a
-`"version"` matching the pinned tag without its `v` (`0.3.5`). From outside, the name answers
+`"version"` matching the pinned tag without its `v` (`0.4.0`). From outside, the name answers
 with the site-only `frame-ancestors` and the add-on's own headers. PowerShell:
 
 ```powershell
@@ -4082,7 +4082,7 @@ sent to `https://hybridcloudworks.com/tools/migration`.
 request sets it; nothing is seeded. Once applied,
 `https://hybridcloudworks.com/tools/migration` shows the pane, and
 `https://hybridcloudworks.com/admin/integrations?tab=services` (Tool add-ons,
-*Migration add-on*, **Test**) answers `Connected: version 0.3.3, edition demo.`
+*Migration add-on*, **Test**) answers `Connected: version 0.4.0, edition lab.`
 Until the host runs the container, the same page and the status read say the
 tool isn't available, which is the truth.
 
@@ -4109,7 +4109,7 @@ and gets a drift check. The first pull request of
 [#1357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1357) put
 everything the host needs into this repository: its row in
 `lab-host/ansible/group_vars/all.yml` (the `v0.2.0` image then, `v0.3.0` from
-2026-11-05 and `v0.4.0` on 2026-12-27, the row's `image_tag`, pinned by its
+2026-11-05 and `v0.5.0` on 2026-12-29, the row's `image_tag`, pinned by its
 digest, on port 18084), the vault key `vault_addon_cloud_crawler_turnstile_secret`
 in the documents, and the Function App setting `ADDON_CLOUD_CRAWLER_URL` (the
 address the site's backend reads to find the tool). **Nothing ran until the
@@ -4297,7 +4297,7 @@ sentence.
 **4. Check it from three places.** Each is read-only.
 
    1. From the host (PowerShell). You should see JSON containing `"ok":true`,
-      `"id":"cloud-crawler"`, `"version":"0.4.0"` (the version in the row's `image_tag`), `"edition":"lab"` and
+      `"id":"cloud-crawler"`, `"version":"0.5.0"` (the version in the row's `image_tag`), `"edition":"lab"` and
       `"azureConnectivity":"disabled-by-design"`:
 
       ```powershell
@@ -4331,7 +4331,7 @@ sentence.
       curl.exe -s https://api-azure.hybridcloudworks.com/api/public/addons/cloud-crawler/status
       ```
 
-      Success is `{"configured":true,"reachable":true,"version":"0.4.0",
+      Success is `{"configured":true,"reachable":true,"version":"0.5.0",
       "edition":"lab",…}` with a list of capabilities that includes
       `upload-evidence`. If you still see `{"configured":false}`, the
       Terraform run (the first step) has not applied, or the Function App has

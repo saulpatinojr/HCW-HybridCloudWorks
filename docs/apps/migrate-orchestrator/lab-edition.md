@@ -25,7 +25,7 @@ prerequisites, risks and example Terraform, scripts and runbooks in a downloadab
   ([ADR-0011](decisions/0011-uploads-are-never-persisted-and-every-demo-conclusion-carries-an-evidence-state.md)).
 - **It has hard limits**: 5 MB and 5,000 rows per upload, 10 uploads per visitor every 10 minutes, 2 assessments at
   once.
-- **It is not production.** Its bundle carries `DEMO-NOT-FOR-PRODUCTION.md`, and its Terraform is illustrative
+- **It is not production.** Its bundle carries `LAB-NOT-FOR-PRODUCTION.md`, and its Terraform is illustrative
   scaffolding
   ([ADR-0012](decisions/0012-terraform-generation-is-illustrative-scaffolding-never-production-ready.md)).
 

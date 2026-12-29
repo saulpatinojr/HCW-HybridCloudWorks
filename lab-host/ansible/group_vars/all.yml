@@ -451,13 +451,20 @@ cosign_checksum: sha256:51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c5
 # pulls and runs nothing for that row and says so, renders the route all the
 # same (the name then answers 503 with the site's sentence, and the site's
 # status proxy reads the add-on as unreachable), and asserts a non-empty
-# digest before deploying. The migration row's digest is v0.3.8's image
-# index (#2246), the one the add-on's publish-images run pushed and attested
-# at refs/tags/v0.3.8 on 2026-12-20
-# (https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/runs/50557531371,
-# tag on commit 5ecee2c0, the commit its dry run passed on). GitHub's
-# attestations API holds one SLSA provenance record for this digest; the
-# role's cosign check verifies the signature on deploy. v0.3.8 builds on
+# digest before deploying. The migration row's digest is v0.4.0's image
+# index, read on 2026-12-29 from Docker Hub's tag record and equal to the one
+# the add-on's publish-images run pushed and attested at refs/tags/v0.4.0
+# (https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/runs/52446831590,
+# tag on commit 47f68698). GitHub's attestations API holds one SLSA
+# provenance record for this digest; the role's cosign check verifies the
+# signature on deploy. v0.4.0 gives the pane the look the website and every
+# HCW app now share, fixes a request that could stop the lab API for every
+# visitor, and moves the upstream packages from v0.4.3 to v0.4.4, so
+# /api/health now says edition lab where it said demo. The env below is
+# unchanged: it reads no new setting.
+# From 2026-12-20 to 2026-12-29 the row pinned v0.3.8
+# (digest sha256:becf5803658f29195c26f4b998f45ff723726f3ea358c94f053f5d2fa3174d18,
+# run 50557531371, tag on commit 5ecee2c0; #2246). v0.3.8 builds on
 # node:26-trixie-slim with Node 26.15.1, which fixes the critical
 # CVE-2026-143945 that Docker Scout reported in v0.3.7 (Node 26.15.0); its
 # apt upgrade also installs Debian's current libc-bin, libc6, libzstd1,
@@ -517,10 +524,10 @@ addons:
   - id: migration
     enabled: true
     image: docker.io/hybridcloudworks/img-mo-lab-addon
-    image_tag: "v0.3.8"
-    image_digest: "sha256:becf5803658f29195c26f4b998f45ff723726f3ea358c94f053f5d2fa3174d18"
+    image_tag: "v0.4.0"
+    image_digest: "sha256:350d78a85a12f944c90b4f33452f53be7c0914a5b2d03ed6779b4797dfb945f8"
     # ONE REPOSITORY NAME. The add-on's repository was renamed from HCW-AzMigrateOrchestrator_Addon on 2026-10-24, and a
-    # build attestation names the repository that built the image. The image pinned above (v0.3.8) was built after the
+    # build attestation names the repository that built the image. The image pinned above was built after the
     # rename and verified against the new name, so the old name is no longer accepted: an image attested under it is
     # refused. Rolling back to v0.3.1 or earlier therefore means putting the old name back here as well.
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
@@ -543,15 +550,22 @@ addons:
       AMO_WORKSPACE_PROVIDER: disabled
     secret_env:
       TURNSTILE_SECRET: vault_addon_migration_turnstile_secret
-  # NetworkEyes (#1779, #2009, #2196). image_digest is the v0.1.6 image
-  # INDEX, read on 2026-12-16 from Docker Hub's tag record for
-  # docker.io/hybridcloudworks/img-ne-lab-addon:v0.1.6 (the hub.docker.com tags
-  # API), equal to the one the tag run pushed and attested
-  # (https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/runs/49744764429,
-  # tag on commit 850ee4af). The attestation was read from GitHub's
-  # attestations API: one SLSA provenance record for this digest, naming the
-  # publish-images workflow at refs/tags/v0.1.6 of HCW-NetworkEyes_AddOn and
-  # that run; the role's cosign check verifies the signature on deploy.
+  # NetworkEyes (#1779, #2009, #2196).
+  # image_digest is the v0.2.0 image INDEX, read on 2026-12-29 from Docker Hub's
+  # tag record for docker.io/hybridcloudworks/img-ne-lab-addon:v0.2.0, equal to the one
+  # the tag run pushed and attested
+  # (https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/runs/52446206013,
+  # tag on commit 883a7b80). GitHub's attestations API holds one provenance record
+  # for this digest, naming the publish-images workflow at refs/tags/v0.2.0 of
+  # HCW-NetworkEyes_AddOn and that run; the role's cosign check verifies the
+  # signature on deploy.
+  # v0.2.0 gives the pane the look the website and every HCW app now share, and
+  # moves the engine from 0.1.5 to 0.1.6, which rewords its rule texts and changes
+  # no rule id, severity or result. The env below is unchanged: it reads no new
+  # setting.
+  # From 2026-12-16 to 2026-12-29 the row pinned v0.1.6
+  # (digest sha256:668027bf703211fc4931c59269c8f5637e30cfbaa4dd4e18bb959e27c05deaa6,
+  # run 49744764429, tag on commit 850ee4af).
   # v0.1.6 republishes the add-on on python:3.15.3-slim-trixie, whose Debian
   # packages already carry the glibc fix (libc6 and libc-bin 2.41-12+deb13u6)
   # for CVE-2026-136270 and CVE-2026-84243 (#2196): the build's apt upgrade
@@ -583,8 +597,8 @@ addons:
   - id: network-assessment
     enabled: true
     image: docker.io/hybridcloudworks/img-ne-lab-addon
-    image_tag: "v0.1.6"
-    image_digest: "sha256:668027bf703211fc4931c59269c8f5637e30cfbaa4dd4e18bb959e27c05deaa6"
+    image_tag: "v0.2.0"
+    image_digest: "sha256:cdde831c202a96db19df24eb5fd04db0b81cb6ce722145046aba18079ae88e35"
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-NetworkEyes_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
     port: 18082
     memory: 512m
@@ -608,15 +622,22 @@ addons:
       NA_MAX_ITEMS: "200"
     secret_env:
       TURNSTILE_SECRET: vault_addon_network_assessment_turnstile_secret
-  # Cloud Assessor (#1562, #1600, #1779, #2009, #2196). image_digest is the
-  # v0.1.6 image INDEX, read on 2026-12-16 from Docker Hub's tag record for
-  # docker.io/hybridcloudworks/img-ca-lab-addon:v0.1.6 (the hub.docker.com tags
-  # API), equal to the one the tag run pushed and attested
-  # (https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/runs/49744784500,
-  # tag on commit 0f55c904). The attestation was read from GitHub's
-  # attestations API: one SLSA provenance record for this digest, naming the
-  # publish-images workflow at refs/tags/v0.1.6 of HCW-CloudAssessor_AddOn and
-  # that run; the role's cosign check verifies the signature on deploy.
+  # Cloud Assessor (#1562, #1600, #1779, #2009, #2196).
+  # image_digest is the v0.2.0 image INDEX, read on 2026-12-29 from Docker Hub's
+  # tag record for docker.io/hybridcloudworks/img-ca-lab-addon:v0.2.0, equal to the one
+  # the tag run pushed and attested
+  # (https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/runs/52446416047,
+  # tag on commit 13ae08d3). GitHub's attestations API holds one provenance record
+  # for this digest, naming the publish-images workflow at refs/tags/v0.2.0 of
+  # HCW-CloudAssessor_AddOn and that run; the role's cosign check verifies the
+  # signature on deploy.
+  # v0.2.0 gives the pane the look the website and every HCW app now share, and
+  # moves the engine from 0.3.2 to 0.5.0, whose changes leave the scores and the
+  # findings of an upload as they were. The env below is unchanged: it reads no
+  # new setting.
+  # From 2026-12-16 to 2026-12-29 the row pinned v0.1.6
+  # (digest sha256:ff4286cc8716030675bd24beec8ffcd80ad9b3cc13d61e214ad0af0efe072349,
+  # run 49744784500, tag on commit 0f55c904).
   # v0.1.6 republishes the add-on on python:3.15.3-slim-trixie, whose Debian
   # packages already carry the glibc fix (libc6 and libc-bin 2.41-12+deb13u6)
   # for CVE-2026-136270 and CVE-2026-84243 (#2196): the build's apt upgrade
@@ -650,8 +671,8 @@ addons:
   - id: cloud-assessment
     enabled: true
     image: docker.io/hybridcloudworks/img-ca-lab-addon
-    image_tag: "v0.1.6"
-    image_digest: "sha256:ff4286cc8716030675bd24beec8ffcd80ad9b3cc13d61e214ad0af0efe072349"
+    image_tag: "v0.2.0"
+    image_digest: "sha256:1c1f17379dcd386c09baf1160d7d4e506029cd9eb4931944aa475f9089a68622"
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-CloudAssessor_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
     port: 18083
     memory: 512m
@@ -673,16 +694,24 @@ addons:
   # Cloud Crawler (#1357). The row is here before the site's catalogue row says
   # `available`: the host runs the container first, and the site flips the row
   # (and its frame-src entry) once the status route answers configured and
-  # reachable. image_digest is the v0.4.0 image INDEX, read on 2026-12-27 from
-  # Docker Hub's tag record for docker.io/hybridcloudworks/img-cc-lab-addon:v0.4.0
-  # (the hub.docker.com tags API), equal to the one the tag run pushed and
-  # attested (https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/52077867268,
-  # tag on commit 8cc69229). gh attestation verify accepted it: the signing
-  # certificate names the publish-images workflow at refs/tags/v0.4.0 of
-  # HCW-CloudCrawler_AddOn; the role's cosign check verifies it again on deploy.
-  # v0.4.0 adds the findings as a spreadsheet file and five more decision rules,
-  # and carries engine cloud-crawler-core 0.4.0 (every image from v0.3.0 to
-  # v0.3.4 carried 0.1.1). The env below is unchanged: it reads no new setting.
+  # reachable.
+  # image_digest is the v0.5.0 image INDEX, read on 2026-12-29 from Docker Hub's
+  # tag record for docker.io/hybridcloudworks/img-cc-lab-addon:v0.5.0, equal to the one
+  # the tag run pushed and attested
+  # (https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/52446622318,
+  # tag on commit 1fd4280f). GitHub's attestations API holds one provenance record
+  # for this digest, naming the publish-images workflow at refs/tags/v0.5.0 of
+  # HCW-CloudCrawler_AddOn and that run; the role's cosign check verifies the
+  # signature on deploy.
+  # v0.5.0 gives the pane the look the website and every HCW app now share, and
+  # moves the engine from 0.4.0 to 0.4.1; no verdict changes. The env below is
+  # unchanged: it reads no new setting.
+  # From 2026-12-27 to 2026-12-29 the row pinned v0.4.0
+  # (digest sha256:661fd29491a293822fc10d6abef49ad82b042f1b86eb0d26098330e38351a233,
+  # run 52077867268, tag on commit 8cc69229), which
+  # added the findings as a spreadsheet file and five more decision rules, and
+  # carried engine cloud-crawler-core 0.4.0 (every image from v0.3.0 to v0.3.4
+  # carried 0.1.1).
   # From 2026-12-16 to 2026-12-27 the row pinned v0.3.4
   # (digest sha256:cd691659a0bee42b115dcdcb8fafbffd536f97c4ecd41787829c47c3ae9a109d,
   # run 49744801121), a republish on python:3.15.3-slim-trixie whose Debian
@@ -723,8 +752,8 @@ addons:
   - id: cloud-crawler
     enabled: true
     image: docker.io/hybridcloudworks/img-cc-lab-addon
-    image_tag: "v0.4.0"
-    image_digest: "sha256:661fd29491a293822fc10d6abef49ad82b042f1b86eb0d26098330e38351a233"
+    image_tag: "v0.5.0"
+    image_digest: "sha256:454301d4aa1d30c81b83de03f1d519b0a6eb1ba1d06b3d63007e995a4016fe98"
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-CloudCrawler_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
     port: 18084
     memory: 512m
