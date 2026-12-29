@@ -114,6 +114,7 @@ test.describe('the Calendar', () => {
     identity.answerApi('cms/calendar-alerts', { alerts: [], today: READ_ON });
     identity.answerApi('cms/cert-plans', { exams: [], vouchers: [] });
     identity.answerApi('cms/outlook-calendar', { ok: true, connection: null });
+    identity.answerApi('cms/work-bookings', { ok: true, bookings: null });
     identity.answerApi('cms/calendar', (request) => {
       // The grid asks for a window, and the flag is put nine days into it.
       const from = Date.parse(new URL(request.url()).searchParams.get('from'));

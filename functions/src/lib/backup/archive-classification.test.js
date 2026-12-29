@@ -839,6 +839,7 @@ describe('admin_settings: one document at a time', () => {
     const result = archiveRecord('admin_settings', {
       id: 'integrations',
       sessionizeSpeakerId: 'made-up-speaker-id',
+      bookingUrl: 'https://booking.example/me',
       speakerProfile: { name: 'Owner', bio: 'A bio', links: [{ label: 'Site', url: 'https://example.com' }], apiToken: 'made-up-profile-token' },
       futureEvents: { view: 'open', daysKept: 30 },
       publerApiKey: 'made-up-legacy-key',
@@ -847,6 +848,7 @@ describe('admin_settings: one document at a time', () => {
     expect(result.doc).toEqual({
       id: 'integrations',
       sessionizeSpeakerId: 'made-up-speaker-id',
+      bookingUrl: 'https://booking.example/me',
       speakerProfile: { name: 'Owner', bio: 'A bio', links: [{ label: 'Site', url: 'https://example.com' }] },
       futureEvents: { view: 'open', daysKept: 30 },
       updatedAt: '2026-01-01T00:00:00.000Z',

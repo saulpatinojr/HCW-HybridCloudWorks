@@ -14,6 +14,7 @@ import { collectCertRetirements } from '../cert-retirements/collector.js';
 import { collectOpportunities } from '../community-days/collector.js';
 import { collectRenewals } from '../cost/collector.js';
 import { timedSpan } from '../wall-time.js';
+import { collectBookings } from '../work-bookings/collector.js';
 import { closingDate, effectiveDeadline } from '../ambassador/deadline.js';
 import { isMemberFromStart } from '../ambassador/joining-rule.js';
 import { ambassadorHref } from '../decision-center/links.js';
@@ -549,4 +550,7 @@ export const COLLECTORS = Object.freeze({
   // for the event and its trip items, kind attend-deadline for its dates.
   // Owner only: lib/calendar.js runs it only for OWNER_ONLY_SOURCES' role.
   attend: collectAttendEvents,
+  // What visitors booked with the owner in Microsoft Bookings, read from
+  // Microsoft each time and never kept (lib/work-bookings). Owner only.
+  booking: collectBookings,
 });

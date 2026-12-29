@@ -19,6 +19,18 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Book time with me: a button that opens your booking page.** The [Speaking](https://hybridcloudworks.com/speaking)
+  page and the Contact section of the [About](https://hybridcloudworks.com/about#contact) page can now send a visitor to
+  a page where they pick a time with you, such as your personal page in Microsoft Bookings. Paste its link in
+  **Admin, Speaking, Settings, Booking link**, save it, then press **Publish**. Until you do, no button is shown, and
+  emptying the box and publishing takes it off again. The link is a setting and is not in the code. Saving it works
+  after the next server deploy.
+- **Meetings people book with you, on the admin Calendar.** The site can read the calendar that Microsoft Bookings writes
+  to and show each booked meeting on the Calendar, with the guest's name and the time, in a color of its own. It is off
+  until you set it up under **Calendar, Your other calendars, Bookings**, and the
+  [runbook](docs/runbooks/work-bookings.md) has the steps. The site signs in as itself, may read only that one calendar,
+  shows only meetings that have the name of one of your meeting types, and saves none of them. Only the super admin sees
+  them. It needs the next server deploy.
 - **Second Brain: your Bee.** Voice notes from your Bee come into the Second Brain Inbox by themselves, every 30 minutes
   once you turn the timer on. Conversations wait on a new Bee view, read live, and nothing of theirs is stored until you
   press **Keep**; the transcript is added only if you tick it, and speakers are never named. A private list of hold words

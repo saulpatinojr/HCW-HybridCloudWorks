@@ -153,6 +153,7 @@ const EXPECTED_SHIM_FILES = [
   "style-packs-http.js",
   "telegram-http.js",
   "visitor-session-sweep.js",
+  "work-bookings-http.js",
   "write-draft-jobs.js",
 ];
 
