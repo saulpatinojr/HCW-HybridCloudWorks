@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Run hcw-agent-notes-history.service every few minutes
+
+[Timer]
+OnCalendar={{ agent_notes_history_on_calendar }}
+Persistent=true
+Unit=hcw-agent-notes-history.service
+
+[Install]
+WantedBy=timers.target

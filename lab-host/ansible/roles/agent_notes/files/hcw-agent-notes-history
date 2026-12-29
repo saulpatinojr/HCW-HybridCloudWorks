@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Ansible managed
+# Saves every change in the agents' notes as a version (roles/agent_notes).
+# The versions are a git repository on the host, outside the notes, so neither
+# agent nor Obsidian Sync can reach them. Run by hcw-agent-notes-history.timer.
+set -euo pipefail
+umask 077
+base="${HCW_AGENT_NOTES_HISTORY_DIR:-/var/lib/hcw-agent-notes}"
+notes="${HCW_AGENT_NOTES_DIR:-$(docker volume inspect --format '{{.Mountpoint}}' hcw-agent-notes-vault)}"
+export GIT_CONFIG_NOSYSTEM=1 HOME="$base"
+g() {
+  git -c safe.directory='*' -c core.quotePath=false -c core.symlinks=false -c core.hooksPath=/dev/null \
+    -c gc.autoDetach=false --git-dir="$base/history.git" --work-tree="$notes" "$@"
+}
+
+exec 9> "$base/.lock"
+flock -w 60 9
+if [ ! -d "$base/history.git" ]; then
+  git init -q --bare "$base/history.git"
+  g config core.bare false
+fi
+
+save() { # save <author> <paths...>
+  local author=$1 gone
+  shift
+  g add -A -- "$@"
+  if g diff --cached --quiet; then return 0; fi
+  gone=$(g diff --cached --name-only --diff-filter=D | wc -l)
+  g -c user.name="$author" -c user.email="${author,,}@agent-notes.invalid" commit -q \
+    -m "$author: $(g diff --cached --name-only | wc -l) note(s) changed, $gone removed" \
+    -m "$(g diff --cached --name-status | sed -n '1,50p')"
+  if [ "$gone" -ge 5 ]; then
+    logger -p user.warning -t hcw-agent-notes "$gone notes disappeared in one step; sudo hcw-agent-notes history shows them"
+  fi
+}
+
+for agent in Claude Koda; do
+  if [ -e "$notes/$agent" ] || [ -n "$(g ls-files -- "$agent")" ]; then save "$agent" "$agent"; fi
+done
+save Owner . ':(exclude).obsidian' ':(exclude).trash'

@@ -1522,6 +1522,15 @@ jobs:
       - name: hcw-tailscale-forward-guard test
         run: sudo bash roles/tailscale/tests/hcw-tailscale-forward-guard.test.sh
 
+      # /usr/local/libexec/hcw-agent-notes-egress lets the agents' notes
+      # containers connect only to each other and to TCP 443 on public
+      # addresses. Real connections through real iptables, in network
+      # namespaces of its own: private, tailnet and metadata addresses are
+      # refused, and the add-ons' and Tailscale's rules stay as they were.
+      # As root, because it writes iptables.
+      - name: hcw-agent-notes-egress test
+        run: sudo bash roles/agent_notes/tests/hcw-agent-notes-egress.test.sh
+
       # /usr/local/sbin/hcw-coder-template-push is handed a token that can
       # publish templates, so the helper the coder role renders is rendered
       # here with the role's defaults (this job's Jinja2) and run against a

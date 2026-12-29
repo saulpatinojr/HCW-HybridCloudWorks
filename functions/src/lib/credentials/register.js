@@ -953,6 +953,71 @@ const OTHER_ENTRIES = [
     rotate:
       'Only when the lab host must join again: make a one-off, pre-approved, tagged auth key on Tailscale\'s Keys page, then (PowerShell, key on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_tailscale_auth_key" and re-run bootstrap.sh.',
   },
+  // The agents' notes (ADR 0032, amendment of 2026-12-28): one Obsidian vault
+  // the owner's two agents share. Only the lab host reads these four, so they
+  // stay in its vault and are never copied to Key Vault. None of them expires,
+  // so none has a reminder: each is replaced when it may have leaked.
+  {
+    id: "lab-agent-notes-server-token",
+    name: "vault_agent_notes_server_token",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: the notes server’s master key, which the owner enters on its Obsidian sign-in page",
+    issuer: "The owner (made in the password manager)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_server_token" and then re-run bootstrap.sh. It also signs Claude out.',
+  },
+  {
+    id: "lab-agent-notes-claude-secret",
+    name: "vault_agent_notes_claude_secret",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: approves Claude’s connector, once",
+    issuer: "The owner (made in the password manager)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_claude_secret" and then re-run bootstrap.sh.',
+  },
+  {
+    id: "lab-agent-notes-koda-key",
+    name: "vault_agent_notes_koda_key",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: the key Koda signs in with",
+    issuer: "The owner (made in the password manager)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_koda_key", then re-run bootstrap.sh and give Koda the new key in its secure box.',
+  },
+  {
+    id: "lab-agent-notes-obsidian-password",
+    name: "vault_agent_notes_obsidian_password",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: the end-to-end encryption password of the shared Obsidian vault",
+    issuer: "The owner (chosen when the vault was created in Obsidian)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Obsidian sets it when a remote vault is created, so a new password means a new remote vault. Then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_obsidian_password" and re-run bootstrap.sh.',
+  },
+  // Optional, and unset until the admin portal has its page for the notes.
+  {
+    id: "lab-agent-notes-site-key",
+    name: "vault_agent_notes_site_key",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: will let the admin portal read the notes, write in From Owner/ and pause an agent. Not set until that page is built",
+    issuer: "The owner (made in the password manager)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_site_key" and re-run bootstrap.sh.',
+  },
 
   // ── Lab host: files ─────────────────────────────────────────────────────
   {

@@ -19,6 +19,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Lab host: a shared notebook for the owner's two agents.** Koda and Claude can now use one Obsidian vault, at
+  `agent-notes.lab.hybridcloudworks.com`, so each sees what the other is doing. A guard keeps each agent in its own
+  folder and refuses deletes, both start read-only, and every change is saved as a version on the host. The run stops
+  if the notes server's image isn't the one its publisher signed, and the two containers can connect only to each other
+  and to port 443 on public addresses. An optional fifth key will let a page in the admin portal read the notes, write in
+  `From Owner/` and pause an agent; until it is set, the site has no way in. It works once
+  the four keys are set and the owner has run `bootstrap.sh`. How it works:
+  `lab-host/ansible/roles/agent_notes/README.md`; why it is on this host:
+  [ADR 0032](docs/decisions/0032-learner-labs-platform.md), amendment of 2026-12-28.
 - **Retiring certifications: the site finds them by itself, and the Calendar says so a week ahead.** Every provider's
   Learn page, such as [Azure's](https://hybridcloudworks.com/azure/education#retiring), has a section **Retiring
   certifications** with the last day to take each one and a link to the provider's own page. Once a day the server reads
