@@ -433,9 +433,13 @@ const CALENDAR_ROWS = [
   ['content', 'scheduled', 'Example article', 9, 9],
   ['social', 'scheduled', 'Example post', 9, 9],
   ['content', 'failed', 'Example article that did not publish', 11, 10],
-  ['speaking', 'deadline', 'Example talk: proposals close', 12],
+  ['cfp-deadline', 'deadline', 'Example talk: proposals close', 12],
   ['newsletter', 'scheduled', 'Example issue 2', 16, 8],
-  ['speaking', 'accepted', 'Example talk', 18, 14],
+  ['speaking', 'approved', 'Example talk', 18, 14],
+  ['opportunity', 'pending', 'Example talk applied for', 20],
+  ['exam', 'booked', 'Example exam', 21, 9],
+  ['voucher', 'deadline', 'Example voucher runs out', 22],
+  ['attend', 'attending', 'Example event', 25],
   ['audio', 'scheduled', 'Example audio chapter', 19, 7],
   ['certification', 'deadline', 'Example Certification expires', 23],
   ['ambassador', 'deadline', 'Example Program: applications close', 24],
@@ -450,56 +454,15 @@ const calendar = (request) => {
   return { items: CALENDAR_ROWS.map((row) => calendarItem(gridStart, row)), warnings: [] };
 };
 
-/** Approved content with no publish time, for the Unscheduled panel. */
-const unscheduledContent = {
-  items: [
-    { id: 'c1', Title: 'Example approved piece', contentStatus: 'approved', type: 'blog' },
-    { id: 'c2', Title: 'Example ready piece', contentStatus: 'forge_ready', type: 'framework' },
-  ],
-};
-
-/** One of the owner's own alerts, as the alerts panel lists it. */
-const alert = (id, title, state, daysUntilDue, extra = {}) => ({
-  id,
-  title,
-  state,
-  status: state,
-  daysUntilDue,
-  dueDate: dayFromNow(daysUntilDue),
-  dueTime: null,
-  link: '',
-  note: 'Example note.',
-  snoozedUntil: null,
-  ...extra,
-});
-
-/**
- * Three alerts, of which the panel under the grid draws one card: it opens
- * on its "Open" filter, and the snoozed and finished ones are behind filter
- * buttons the scan does not press (the buttons show their counts). None is
- * due within a week, so the sign-in pop-up, which would cover the Page,
- * stays closed.
- */
-const calendarAlerts = () => ({
-  today: dayFromNow(0),
-  alerts: [
-    alert('a1', 'Example alert', 'open', 20),
-    alert('a2', 'Example snoozed alert', 'snoozed', 25, { snoozedUntil: dayFromNow(10) }),
-    alert('a3', 'Example finished alert', 'done', -5),
-  ],
-});
-
 const CALENDAR_PAGE = {
   route: '/admin/calendar',
   ready: [
     'button[data-kind="content"][data-status="failed"]', // cms/calendar: an item on the grid
-    'div[draggable="true"]:has-text("Example approved piece")', // cms/content: an Unscheduled card
-    'li[data-state="open"]:has-text("Example alert")', // cms/calendar-alerts: the alert's card
+    'button[data-kind="exam"]', // and one in a colour of its own
   ],
   api: {
     'cms/calendar': calendar,
-    'cms/content': unscheduledContent,
-    'cms/calendar-alerts': calendarAlerts,
+    'cms/cert-plans': { exams: [], vouchers: [] },
   },
 };
 

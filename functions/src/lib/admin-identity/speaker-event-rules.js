@@ -9,6 +9,7 @@ import { cleanSpeakerEventIds } from './speaker-event-ids.js';
 import { checkListUrls, cleanEvidence, cleanSessions, isHttpUrl } from './speaker-event-lists.js';
 import { cleanSpeakerEventMerges } from './speaker-event-merges.js';
 import { SPEAKER_EVENT_STATUSES } from './speaker-event-statuses.js';
+import { cleanSpeakerEventTimes } from './speaker-event-times.js';
 import { SPEAKER_EVENT_SYNC_FIELDS, syncFillFor } from './speaker-event-sync.js';
 import {
   SPEAKER_EVENT_TECHNOLOGIES_MAX,
@@ -33,6 +34,11 @@ export const SPEAKER_EVENT_FIELDS = Object.freeze([
   'eventName',
   'name',
   'date',
+  // The talk's own hours on its day, with the time zone they are in. A save
+  // names all three together (speaker-event-times.js).
+  'startTime',
+  'endTime',
+  'timeZone',
   'location',
   'location_coords',
   'eventUrl',
@@ -178,6 +184,7 @@ const SPEAKER_EVENT_STEPS = [
   cleanSpeakerEventIds,
   cleanSpeakerEventText,
   cleanSpeakerEventDates,
+  cleanSpeakerEventTimes,
   cleanSpeakerEventUrls,
   (out) => checkListUrls(out, SPEAKER_EVENT_URL_MAX_CHARS),
   cleanSpeakerEventCoords,

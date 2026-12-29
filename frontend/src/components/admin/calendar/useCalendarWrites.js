@@ -24,27 +24,6 @@ const whenSentence = (when) =>
 
 const refuse = (title, message) => ({ kind: 'refuse', title, message });
 
-/** An Unscheduled card dropped on `day`: 09:00 that day, or a dialog when nine has passed. */
-function planUnscheduledDrop(day, payload, { unscheduled, now }) {
-  const content = unscheduled.find((row) => row.id === payload.contentId) || null;
-  const when = combineDateTime(day, '09:00');
-  if (when.getTime() <= now.getTime()) {
-    return {
-      kind: 'dialog',
-      content: content || { id: payload.contentId, title: 'this content' },
-      day,
-    };
-  }
-  return {
-    kind: 'write',
-    label: 'Scheduled',
-    contentId: payload.contentId,
-    when,
-    publishTarget: payload.publishTarget || (content ? getPublishTargetForItem(content) : null),
-    done: whenSentence(when),
-  };
-}
-
 /** A scheduled chip dragged to `day`: keep its time of day, refuse a time already gone. */
 function planCalendarDrop(day, payload, { now }) {
   const when = combineDateTime(day, timeInputValue(payload.start));
@@ -61,28 +40,23 @@ function planCalendarDrop(day, payload, { now }) {
   };
 }
 
-/** One planner per drag source; anything else was not a calendar item. */
-const PLANNERS = { unscheduled: planUnscheduledDrop, calendar: planCalendarDrop };
-
 /**
  * What a drop on `day` should do. Pure.
  *
- *   refuse   a past day, or a moved time that has already passed today
- *   dialog   an Unscheduled card dropped on today after nine: pick a time
- *   write    schedule (unscheduled → 09:00 that day) or move (keep the time of day)
+ *   refuse   a past day, a time that has already passed today, or no calendar item
+ *   write    move it, keeping its time of day
  */
-export function planDrop(day, payload, { unscheduled = [], now = new Date() } = {}) {
+export function planDrop(day, payload, { now = new Date() } = {}) {
   if (isPastDay(day, now)) {
     return refuse('That day has passed', 'Drop it on today or a later day.');
   }
-  const plan = PLANNERS[payload.source];
-  return plan
-    ? plan(day, payload, { unscheduled, now })
+  return payload.source === 'calendar'
+    ? planCalendarDrop(day, payload, { now })
     : refuse('Nothing to drop', 'That was not a calendar item.');
 }
 
 /**
- * @param {{ unscheduled: object[], onChanged: () => void }} args
+ * @param {{ onChanged: () => void }} args
  *   `onChanged` is called after every successful write: the refetch.
  * @returns {{
  *   busy: boolean,
@@ -93,7 +67,7 @@ export function planDrop(day, payload, { unscheduled = [], now = new Date() } = 
  *   quickCreate: (day: Date) => void,
  * }}
  */
-export default function useCalendarWrites({ unscheduled, onChanged }) {
+export default function useCalendarWrites({ onChanged }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   // `{ content?, day?, time?, mode, excludeId? }` while the schedule dialog is open.
@@ -115,13 +89,9 @@ export default function useCalendarWrites({ unscheduled, onChanged }) {
   };
 
   const onDrop = (day, payload) => {
-    const plan = planDrop(day, payload, { unscheduled, now: new Date() });
+    const plan = planDrop(day, payload, { now: new Date() });
     if (plan.kind === 'refuse') {
       toast({ title: plan.title, description: plan.message, variant: 'destructive' });
-      return;
-    }
-    if (plan.kind === 'dialog') {
-      setScheduling({ content: plan.content, day: plan.day, time: '09:00', mode: 'schedule' });
       return;
     }
     write(

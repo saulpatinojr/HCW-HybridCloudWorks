@@ -34,6 +34,7 @@ import {
   toInputDate,
 } from './speakingEvents.js';
 import { isIsoDate, isPastDate } from './certDates.js';
+import { hoursWords, timedSpan } from './wallTime.js';
 
 /** The key the page reads the snapshot under; the build seeds the same key. */
 export const SPEAKING_SNAPSHOT_KEY = 'speaking:snapshot';
@@ -88,6 +89,16 @@ export function formatTalkDate(day) {
   const [year, month, date] = day.split('-').map(Number);
   return `${date} ${MONTHS[month - 1]} ${year}`;
 }
+
+/** "Wednesday, February 17": one language and one zone, so every browser and the build print the same. */
+const LONG_DAY = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+
+const HOUR_FIELDS = ['startTime', 'endTime', 'timeZone'];
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
@@ -154,11 +165,16 @@ function readTalk(row, today) {
   });
   if (!SHOWN_STATUSES.includes(status)) return null;
   const sessions = readSessions(row);
+  const hours = pick(row, HOUR_FIELDS);
   return {
     id: String(row.id ?? `${name}-${day}`),
     name,
     day,
     dateLabel: formatTalkDate(day),
+    dayLabel: LONG_DAY.format(new Date(`${day}T00:00:00.000Z`)),
+    hoursLabel: hoursWords(hours),
+    // The instants, for a calendar file and a search engine; null with no start.
+    span: timedSpan({ ...hours, day }),
     location: text(row.location),
     eventUrl: httpsUrl(row.eventUrl),
     isPast: status === 'delivered' || isPastDate(day, today),
@@ -166,6 +182,10 @@ function readTalk(row, today) {
     slidesUrl: ownSlidesUrl(row, sessions),
   };
 }
+
+/** By day, then by start; a talk with no time yet comes first on its day. */
+const soonestFirst = (a, b) =>
+  a.day.localeCompare(b.day) || (a.span?.start || '').localeCompare(b.span?.start || '');
 
 const rowsOf = (items) => (Array.isArray(items) ? items : []);
 
@@ -181,7 +201,7 @@ export function speakingLists(items, today) {
     .map((row) => readTalk(row, today))
     .filter(Boolean);
   const past = talks.filter((talk) => talk.isPast).sort((a, b) => b.day.localeCompare(a.day));
-  const upcoming = talks.filter((talk) => !talk.isPast).sort((a, b) => a.day.localeCompare(b.day));
+  const upcoming = talks.filter((talk) => !talk.isPast).sort(soonestFirst);
   return { upcoming, past };
 }
 
@@ -190,6 +210,7 @@ const ROW_FIELDS = [
   'id',
   'name',
   'date',
+  ...HOUR_FIELDS,
   'location',
   'eventUrl',
   'presentationUrl',
@@ -280,7 +301,8 @@ export function speakingJsonLd({ name, role, talks }) {
     performerIn: talks.map((talk) => ({
       '@type': 'Event',
       name: talk.name,
-      startDate: talk.day,
+      startDate: talk.span?.start || talk.day,
+      endDate: talk.span?.end,
       location: talk.location ? { '@type': 'Place', name: talk.location } : undefined,
       url: talk.eventUrl || undefined,
     })),

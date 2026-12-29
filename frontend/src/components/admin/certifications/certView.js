@@ -1,7 +1,7 @@
 /**
  * Pure helpers every Certifications Hub tab shares (#572, ADR 0033 Spotlight
  * slice): reading a cert document, the stats strip, the catalog filter, the
- * renewals list, the verification source, the editor's validation and the
+ * verification source, the editor's validation and the
  * public-snapshot diff. No React, no fetching, so each is tested on its own
  * in certView.test.js.
  *
@@ -23,8 +23,6 @@ export const COLLECTION = 'certifications';
 
 /** The stats strip's "Expiring 90d" and the card's Expiring badge. */
 export const EXPIRING_SOON_DAYS = 90;
-/** How far ahead Renewals looks; the old page's "expiring" view used the same. */
-export const RENEWAL_WINDOW_DAYS = 180;
 
 /** Resolve current API media paths while preserving absolute URLs on migrated records. */
 export const normalizeUrl = (raw) => {
@@ -157,25 +155,6 @@ export function filterCatalog(items, { search, issuer }) {
 export const featuredCerts = (items) => sortByDisplayOrder(items.filter((c) => c.featured));
 
 export const hiddenCerts = (items) => items.filter((c) => c.display !== true);
-
-/**
- * Renewals: every cert that has expired, or expires within the renewal
- * window, soonest first, with whole calendar days left (negative once
- * expired: a cert that expired yesterday is "1 day ago", never 0).
- */
-export function renewalRows(items, nowMs) {
-  return items
-    .map((cert) => ({ cert, days: daysToExpiry(cert, nowMs) }))
-    .filter(({ days }) => days !== null && days <= RENEWAL_WINDOW_DAYS)
-    .sort((a, b) => a.days - b.days)
-    .map(({ cert, days }) => ({
-      cert,
-      due: toIso(cert.expDate),
-      daysLeft: days,
-      expired: days < 0,
-      renewalDate: toIso(cert.renewalDate) || null,
-    }));
-}
 
 export function isCredlyUrl(value) {
   try {

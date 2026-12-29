@@ -8,7 +8,10 @@
  */
 import { collectAttendEvents } from '../attend-events/collector.js';
 import { collectAlerts } from '../calendar-alerts/collector.js';
+import { collectCertPlans } from '../cert-plans/collector.js';
+import { collectOpportunities } from '../community-days/collector.js';
 import { collectRenewals } from '../cost/collector.js';
+import { timedSpan } from '../wall-time.js';
 import { closingDate, effectiveDeadline } from '../ambassador/deadline.js';
 import { isMemberFromStart } from '../ambassador/joining-rule.js';
 import { ambassadorHref } from '../decision-center/links.js';
@@ -209,6 +212,26 @@ function endOf(row, when) {
 }
 
 /**
+ * The hours of a talk that has a start, as instants. A talk over several days
+ * keeps its days: one pair of hours cannot say when on each of them.
+ */
+const hoursOf = (row, when) =>
+  when.allDay
+    ? timedSpan({
+        day: when.iso.slice(0, 10),
+        startTime: row.startTime,
+        endTime: row.endTime,
+        timeZone: row.timeZone,
+      })
+    : null;
+
+/** What the talk is called, from its first session, else its topic. */
+function sessionTitle(row) {
+  const first = Array.isArray(row.sessions) ? row.sessions.find((session) => session?.title) : null;
+  return text(first?.title || row.topic) || null;
+}
+
+/**
  * One speaking date as a calendar item: the talk itself (kind `speaking`) or
  * its call-for-papers deadline (kind `cfp-deadline`, all day). Both open the
  * talk on the Speaking page and point at the one `speakerevents` record, so a
@@ -235,17 +258,23 @@ function speakingItem(row, when, field) {
       meta: { deadline: 'cfp', talkStatus: row.status || null, label },
     });
   }
+  const end = endOf(row, when);
+  const hours = end ? null : hoursOf(row, when);
   return item({
     ...common,
     id: `speaking:${row.id}`,
     kind: 'speaking',
     title,
-    end: endOf(row, when),
+    start: hours ? hours.start : when.iso,
+    end: hours ? hours.end : end,
+    allDay: !hours && when.allDay,
     status,
     meta: {
       label,
       talkStatus: row.status || null,
       location: row.location || null,
+      topic: sessionTitle(row),
+      timeZone: hours ? row.timeZone || null : null,
       hidden: row.display === false,
       imported: Boolean(row.icsUid),
     },
@@ -282,7 +311,7 @@ function speakingItemsOf(row, window) {
 export async function collectSpeakingEvents({ store, from, to }) {
   const rows = await store.queryDocs(
     'speakerevents',
-    `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.eventName, c.name, c.date, c.endDate, c.cfpDeadline, c.status, c.location, c.display, c.icsUid FROM c WHERE (IS_STRING(c.date) AND c.date < @toDay AND (c.date >= @fromDay OR (IS_STRING(c.endDate) AND c.endDate >= @fromDay))) OR (IS_STRING(c.cfpDeadline) AND c.cfpDeadline >= @fromDay AND c.cfpDeadline < @toDay)`,
+    `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.eventName, c.name, c.date, c.endDate, c.startTime, c.endTime, c.timeZone, c.cfpDeadline, c.status, c.location, c.topic, c.sessions, c.display, c.icsUid FROM c WHERE (IS_STRING(c.date) AND c.date < @toDay AND (c.date >= @fromDay OR (IS_STRING(c.endDate) AND c.endDate >= @fromDay))) OR (IS_STRING(c.cfpDeadline) AND c.cfpDeadline >= @fromDay AND c.cfpDeadline < @toDay)`,
     dayParams(from, to)
   );
   return (rows || []).flatMap((row) => speakingItemsOf(row, { from, to }));
@@ -307,7 +336,7 @@ function certificationItem(row, when, field) {
     status: 'deadline',
     // The certification itself, with its editor open over the Renewals tab (the
     // page reads `certification`); it used to open the Renewals list only.
-    href: `/admin/certifications?tab=renewals&certification=${encodeURIComponent(row.id)}`,
+    href: `/admin/certifications?tab=dates&certification=${encodeURIComponent(row.id)}`,
     sourceId: row.id,
     sourceCollection: 'certifications',
     meta: { issuer: row.issuer || null, deadline },
@@ -489,7 +518,13 @@ export const COLLECTORS = Object.freeze({
   // Talks (kind speaking) and their CFP deadlines (kind cfp-deadline): one
   // source, so `?kinds=speaking` brings both.
   speaking: collectSpeakingEvents,
+  // Community events the owner marked on Events to apply to: kind opportunity
+  // for one applied to or accepted, kind cfp-deadline for a call that closes.
+  opportunity: collectOpportunities,
   certification: collectCertifications,
+  // The owner's exam dates (kind exam) and vouchers' last days (kind voucher).
+  // Owner only, like attend below.
+  exam: collectCertPlans,
   ambassador: collectAmbassadorDeadlines,
   audio: collectListenAndLearnReleases,
   // The owner's own dated alerts (lib/calendar-alerts); read-only, like every source.

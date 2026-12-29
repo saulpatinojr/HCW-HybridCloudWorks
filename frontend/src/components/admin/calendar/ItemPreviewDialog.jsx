@@ -13,6 +13,9 @@
  *               content: it is never rescheduled, published or posted.
  *   everything else  Open its hub
  *
+ * Beside the calendar it is a card (ItemPanel); where there is no room, a
+ * dialog. Both hold the same body.
+ *
  * Destructive actions confirm first. Every action the dialog performs is
  * reported back through `onDone`, which refetches.
  */
@@ -43,16 +46,19 @@ import {
   RotateCcw,
   Share2,
   Trash2,
+  X,
 } from 'lucide-react';
 import RoleGate from '@/components/admin/RoleGate';
 import AlertPreviewBody from '@/components/admin/calendar-alerts/AlertPreviewBody';
 import { deleteSocialPost, patchSocialPost, unscheduleContent } from './calendarApi';
+import { lookOf } from '@/lib/calendarLook';
 import {
   browserTimeZone,
-  formatWhen,
   itemStatus,
   kindMeta,
+  overlapsOf,
   socialComposeHref,
+  whenWords,
 } from './calendarModel';
 
 /** `YYYY-MM-DDTHH:MM` local, for a datetime-local input. */
@@ -243,6 +249,18 @@ function SocialActions({ item, busy, onEdit, onCancel }) {
   );
 }
 
+/** What the one link of a kind with a page of its own says. */
+const OPEN_WORDS = Object.freeze({
+  newsletter: 'Open the issue',
+  speaking: 'Open the talk',
+  opportunity: 'Open Events to apply to',
+  exam: 'Open the exam',
+  voucher: 'Open the voucher',
+  certification: 'Open the certification',
+  attend: 'Open the event',
+  'attend-deadline': 'Open the event',
+});
+
 function Actions({ item, busy, onReschedule, onEdit, onConfirm }) {
   if (item.kind === 'content') {
     return (
@@ -264,7 +282,7 @@ function Actions({ item, busy, onReschedule, onEdit, onConfirm }) {
       />
     );
   }
-  const label = item.kind === 'newsletter' ? 'Open the issue' : `Open ${kindMeta(item.kind).label}`;
+  const label = OPEN_WORDS[item.kind] || `Open ${kindMeta(item.kind).label}`;
   return (
     <LinkAction to={item.href} icon={ExternalLink}>
       {label}
@@ -272,14 +290,61 @@ function Actions({ item, busy, onReschedule, onEdit, onConfirm }) {
   );
 }
 
-export default function ItemPreviewDialog({ item, onClose, onDone, onReschedule }) {
+/** What the item is: its status, and what else is known of it. */
+function ItemFacts({ item }) {
+  const { meta = {} } = item;
+  const also = [meta.provider, meta.platforms?.join(', '), meta.contentStatus?.replace(/_/g, ' ')];
+  const facts = [
+    ['What', meta.topic],
+    ['Where', meta.location || meta.city],
+    ['Pays for', meta.covers],
+    // A talk the owner has switched off, or that is not accepted, is on no public page.
+    [
+      'Visitors',
+      item.kind === 'speaking' && meta.hidden ? 'Switched off on your Speaking page' : null,
+    ],
+  ].filter(([, value]) => typeof value === 'string' && value);
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <StatusBadge status={itemStatus(item)} />
+        {also.filter(Boolean).map((words) => (
+          <span key={words} className="text-muted-foreground">
+            {words}
+          </span>
+        ))}
+      </div>
+      {facts.length > 0 && (
+        <dl className="m-0 space-y-3">
+          {facts.map(([name, value]) => (
+            <div key={name}>
+              <dt className="text-sm text-muted-foreground">{name}</dt>
+              <dd className="m-0 font-medium">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </>
+  );
+}
+
+/** The things that take time at the same hours. */
+function Overlaps({ item, items }) {
+  const others = overlapsOf(item, items);
+  if (others.length === 0) return null;
+  return (
+    <p className="m-0 rounded-md bg-warn-soft px-4 py-3 font-medium text-warn">
+      {others.map((other) => `Overlaps ${other.title}, ${whenWords(other).hours}.`).join(' ')}
+    </p>
+  );
+}
+
+/** Everything about an item below its name: facts, warnings and what can be done with it. */
+function ItemBody({ item, items, onClose, onDone, onReschedule }) {
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(null); // 'unschedule' | 'cancel-social'
   const [busy, setBusy] = useState(false);
-  if (!item) return null;
-  const meta = kindMeta(item.kind);
-  const { Icon } = meta;
 
   const run = async (label, action, done) => {
     setBusy(true);
@@ -297,72 +362,44 @@ export default function ItemPreviewDialog({ item, onClose, onDone, onReschedule 
 
   return (
     <>
-      <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              {item.title}
-            </DialogTitle>
-            <DialogDescription>
-              {meta.label} · {formatWhen(item.start, item.allDay)} ({browserTimeZone()})
-            </DialogDescription>
-          </DialogHeader>
+      <Overlaps item={item} items={items} />
+      <ItemFacts item={item} />
 
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <StatusBadge status={itemStatus(item)} />
-            {item.meta?.provider && (
-              <span className="text-muted-foreground">{item.meta.provider}</span>
-            )}
-            {item.meta?.platforms?.length > 0 && (
-              <span className="text-muted-foreground">{item.meta.platforms.join(', ')}</span>
-            )}
-            {item.meta?.contentStatus && (
-              <span className="text-sm text-muted-foreground">
-                ({item.meta.contentStatus.replace(/_/g, ' ')})
-              </span>
-            )}
+      {item.meta?.error && (
+        <p
+          role="alert"
+          className="m-0 rounded-md border border-bad-border bg-bad-soft px-3 py-2 text-sm text-bad"
+        >
+          {item.meta.error}
+        </p>
+      )}
+
+      {item.kind === 'social' && item.meta?.url && (
+        <p className="m-0 truncate text-sm text-muted-foreground" title={item.meta.url}>
+          {item.meta.url}
+        </p>
+      )}
+
+      {item.kind === 'alert' && <AlertPreviewBody item={item} onDone={onDone} onClose={onClose} />}
+      {item.kind !== 'alert' &&
+        (editing ? (
+          <SocialEditor item={item} onDone={onDone} onClose={() => setEditing(false)} />
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <Actions
+              item={item}
+              busy={busy}
+              onReschedule={onReschedule}
+              onEdit={() => setEditing(true)}
+              onConfirm={setConfirm}
+            />
           </div>
-
-          {item.meta?.error && (
-            <p
-              role="alert"
-              className="rounded-md border border-bad-border bg-bad-soft px-3 py-2 text-sm text-bad"
-            >
-              {item.meta.error}
-            </p>
-          )}
-
-          {item.kind === 'social' && item.meta?.url && (
-            <p className="truncate text-sm text-muted-foreground" title={item.meta.url}>
-              {item.meta.url}
-            </p>
-          )}
-
-          {item.kind === 'alert' && (
-            <AlertPreviewBody item={item} onDone={onDone} onClose={onClose} />
-          )}
-          {item.kind !== 'alert' &&
-            (editing ? (
-              <SocialEditor item={item} onDone={onDone} onClose={() => setEditing(false)} />
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                <Actions
-                  item={item}
-                  busy={busy}
-                  onReschedule={onReschedule}
-                  onEdit={() => setEditing(true)}
-                  onConfirm={setConfirm}
-                />
-              </div>
-            ))}
-        </DialogContent>
-      </Dialog>
+        ))}
 
       <ConfirmModal
         open={confirm === 'unschedule'}
         title="Unschedule this content?"
-        description="The publish time is cleared. The content keeps its status and returns to the Unscheduled panel."
+        description="The publish time is cleared. The content keeps its status and goes back to Waiting for a date."
         confirmLabel="Unschedule"
         destructive={false}
         onCancel={() => setConfirm(null)}
@@ -370,7 +407,7 @@ export default function ItemPreviewDialog({ item, onClose, onDone, onReschedule 
           run(
             'Unscheduled',
             () => unscheduleContent(item.sourceId),
-            `“${item.title}” is back in the Unscheduled panel.`
+            `“${item.title}” is waiting for a date again.`
           )
         }
       />
@@ -389,5 +426,81 @@ export default function ItemPreviewDialog({ item, onClose, onDone, onReschedule 
         }
       />
     </>
+  );
+}
+
+/** The kind, in words beside its colour. */
+const KindLine = ({ item }) => (
+  <span className={`flex items-center gap-2 text-sm font-semibold ${lookOf(item)}`}>
+    <i className="cal-square" aria-hidden="true" />
+    {kindMeta(item.kind).label}
+  </span>
+);
+
+/** The item as a dialog, where there is no room beside the calendar. */
+export default function ItemPreviewDialog({ item, items = [], onClose, onDone, onReschedule }) {
+  if (!item) return null;
+  const when = whenWords(item);
+  return (
+    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <KindLine item={item} />
+          <DialogTitle>{item.title}</DialogTitle>
+          <DialogDescription>
+            {when.day}, {when.hours} ({browserTimeZone()})
+          </DialogDescription>
+        </DialogHeader>
+        <ItemBody
+          key={item.id}
+          item={item}
+          items={items}
+          onClose={onClose}
+          onDone={onDone}
+          onReschedule={onReschedule}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The item as a card beside the calendar. */
+export function ItemPanel({ item, items = [], onClose, onDone, onReschedule }) {
+  const when = whenWords(item);
+  return (
+    <section
+      aria-live="polite"
+      aria-label={item.title}
+      className="space-y-4 rounded-xl border bg-card p-6"
+    >
+      <div>
+        <div className="flex items-start justify-between gap-2">
+          <KindLine item={item} />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="-mr-2 -mt-2"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <X className="h-6 w-6" aria-hidden="true" />
+          </Button>
+        </div>
+        <h2 className="type-section-title m-0 break-words">{item.title}</h2>
+        <p className="m-0 mt-2 text-lg font-medium">
+          {when.day}
+          <br />
+          {when.hours}
+        </p>
+      </div>
+      <ItemBody
+        key={item.id}
+        item={item}
+        items={items}
+        onClose={onClose}
+        onDone={onDone}
+        onReschedule={onReschedule}
+      />
+    </section>
   );
 }

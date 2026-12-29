@@ -1,7 +1,4 @@
-/**
- * The Unscheduled list on the Calendar: a piece's title is a link to the
- * piece, and the row is still what gets dragged onto a day.
- */
+/** The list on the Calendar's Waiting for a date tab: open a piece, or give it a date. */
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -11,23 +8,19 @@ import { contentItemHref } from '@/lib/itemLinks';
 
 const ITEM = { id: 'piece-1', Title: 'An example piece', contentStatus: 'approved' };
 
-describe('an unscheduled piece', () => {
-  it('opens from its title, and a drag that starts on the title still carries the row', () => {
+describe('a piece waiting for a date', () => {
+  it('opens from its title, and is scheduled from its button', () => {
+    const onSchedule = vi.fn();
     render(
       <MemoryRouter>
-        <UnscheduledPanel items={[ITEM]} loading={false} error={null} onSchedule={vi.fn()} />
+        <UnscheduledPanel items={[ITEM]} loading={false} error={null} onSchedule={onSchedule} />
       </MemoryRouter>
     );
-    const link = screen.getByRole('link', { name: 'An example piece' });
-    expect(link).toHaveAttribute('href', contentItemHref(ITEM));
-    // Not a drag source itself: the browser then drags the row, the nearest draggable ancestor.
-    expect(link).toHaveAttribute('draggable', 'false');
-    const setData = vi.fn();
-    fireEvent.dragStart(link, { dataTransfer: { setData } });
-    expect(setData).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(setData.mock.calls[0][1])).toMatchObject({
-      source: 'unscheduled',
-      contentId: 'piece-1',
-    });
+    expect(screen.getByRole('link', { name: 'An example piece' })).toHaveAttribute(
+      'href',
+      contentItemHref(ITEM)
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Schedule/ }));
+    expect(onSchedule).toHaveBeenCalledWith(ITEM);
   });
 });

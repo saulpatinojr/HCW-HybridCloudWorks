@@ -34,12 +34,14 @@ Everything is on the Calendar page,
 [`/admin/calendar`](https://hybridcloudworks.com/admin/calendar) (menu:
 **Calendar**, in the **Amplify** group). There is no second menu entry.
 
-- **On the calendar itself.** An alert is an orange chip with a bell and the
-  word **Alert**, on its due day, in the month, week and agenda views. Press it
-  to open it. The toolbar's **Kinds** buttons can show or hide alerts, and the
-  **Status** list can pick *open*, *snoozed* or *done*.
-- **In the Calendar alerts panel**, under the calendar. It lists every alert,
-  with filters, and is where you add, edit, finish, snooze and delete them.
+- **On the calendar itself.** An alert is a grey flag on its due day, in the
+  month, week and list views. Press it to open it. The **Reminders** button
+  shows or hides alerts, and **More filters** has a **Status** list that can
+  pick *open*, *snoozed* or *done*.
+- **On the Alerts tab**
+  ([`/admin/calendar#alerts`](https://hybridcloudworks.com/admin/calendar#alerts)).
+  It lists every alert, with filters, and is where you add, edit, finish,
+  snooze and delete them.
 
 ## What you see when you sign in
 
@@ -128,8 +130,8 @@ Reading the list a second time changes nothing.
    the top. If you opened the portal earlier today on this browser, the window
    stays closed (once per day), so go to step 3.
 3. Open [`/admin/calendar`](https://hybridcloudworks.com/admin/calendar),
-   go to October 2026 and look for the orange **Alert** chip on the 30th, and
-   find the alert in the **Open** list of the panel under the calendar. If it is
+   go to October 2026 and look for the grey flag on the 30th, then open
+   the **Alerts** tab and find the alert in the **Open** list. If it is
    missing, press **All**; if it is still missing, see "When something looks
    wrong" below.
 
@@ -207,7 +209,7 @@ For whoever maintains it:
 | Part | Where |
 |---|---|
 | Alert routes | `GET` and `POST` `cms/calendar-alerts`; `PATCH` and `DELETE` `cms/calendar-alerts/{alertId}`, all editor and above (`functions/src/functions/calendar-alerts-http.js`, `functions/src/lib/calendar-alerts/handlers.js`) |
-| On the Calendar | The kind `alert` in the `GET cms/calendar` read (`functions/src/lib/calendar-alerts/collector.js`, registered in `COLLECTORS`); the Alert chip, its colour and its statuses in `frontend/src/components/admin/calendar/calendarModel.js`; its actions in `frontend/src/components/admin/calendar-alerts/AlertPreviewBody.jsx` |
+| On the Calendar | The kind `alert` in the `GET cms/calendar` read (`functions/src/lib/calendar-alerts/collector.js`, registered in `COLLECTORS`); the alert's word and statuses in `frontend/src/components/admin/calendar/calendarModel.js`, its look in `frontend/src/lib/calendarLook.js`; its actions in `frontend/src/components/admin/calendar-alerts/AlertPreviewBody.jsx` |
 | Data | One document, `calendar_alerts`, in `admin_config` (partition `admin_config`), holding `alerts` and `seeded`. No new container. |
 | Writes | Read, change, write back under the document's ETag; a lost race reads again and re-applies, up to five times, then answers 409 |
 | Starting alerts | `SEED_ALERTS` in `functions/src/lib/calendar-alerts/model.js`; persisted by the first list read, create-only, by fixed id |

@@ -10,28 +10,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { budgetTone } from '@/lib/cost';
+import { lookOf } from '@/lib/calendarLook';
 import { toneClasses } from '@/lib/status';
-import CalendarItemChip, {
-  FAILED_CHIP,
-  OVER_CHIP,
-} from '@/components/admin/calendar/CalendarItemChip';
+import CalendarItemChip, { FAILED_CHIP } from '@/components/admin/calendar/CalendarItemChip';
 import CalendarToolbar, {
   KIND_CHOSEN,
   KIND_OFF,
+  KIND_PLAIN,
   kindFilterLook,
 } from '@/components/admin/calendar/CalendarToolbar';
-import { MonthGrid, WeekView } from '@/components/admin/calendar/CalendarViews';
-import {
-  KINDS,
-  KIND_CHIP,
-  KIND_META,
-  dayKeyOf,
-  kindMeta,
-} from '@/components/admin/calendar/calendarModel';
+import { ItemLine, MonthGrid, WeekView } from '@/components/admin/calendar/CalendarViews';
+import { KINDS, dayKeyOf, kindMeta } from '@/components/admin/calendar/calendarModel';
 import { SEVERITY_LOOK } from '@/components/admin/cost/AlertsTab';
 import { BAR_CLASS, TEXT_CLASS } from '@/components/admin/cost/costShared';
 import { STATE_PRESENTATION, StateDot } from '@/components/admin/integrations/StateDot';
@@ -66,37 +59,47 @@ const item = (over) => ({
   ...over,
 });
 
-describe('the calendar: a kind is a label, not a colour', () => {
-  it('draws every kind in the same grey, each with its own icon and word', () => {
-    expect(KINDS.length).toBeGreaterThanOrEqual(9);
-    for (const kind of KINDS) {
-      expect(KIND_META[kind], kind).not.toHaveProperty('chip');
-      expect(KIND_META[kind], kind).not.toHaveProperty('dot');
-    }
-    // No two kinds share an icon or a word: those are what tell them apart.
+/*
+ * The one place in the portal where a kind has a colour (the owner's calendar
+ * design, approved 2026-12-28): on a month of many things the colour says
+ * what sort each is and the shape whether it takes the owner's time. It is
+ * never the only sign: the word is in every item's name.
+ */
+describe('the calendar: a colour for the sort of thing, a shape for your time', () => {
+  it('names every kind by its own word, and gives each a look from the calendar’s own set', () => {
     expect(new Set(KINDS.map((kind) => kindMeta(kind).Icon)).size).toBe(KINDS.length);
     expect(new Set(KINDS.map((kind) => kindMeta(kind).label)).size).toBe(KINDS.length);
-    expect(KIND_CHIP).not.toMatch(STATUS_CLASS);
-
-    const looks = new Set();
     for (const kind of KINDS) {
       const { unmount } = render(<CalendarItemChip item={item({ kind })} />);
       const chip = screen.getByRole('button');
       expect(chip, kind).toHaveAccessibleName(
         new RegExp(`^${kindMeta(kind).label}: Example piece`)
       );
-      expect(chip.querySelector('svg'), kind).toBeInTheDocument();
-      // Content that can be moved also has a grab cursor; that is not a look.
-      looks.add(chip.className.replace('cursor-grab', '').trim());
+      expect(chip.className, kind).toMatch(/cal-k-(talk|exam|out|trip|note|site) cal-s-\w+/);
+      expect(chip.className, kind).not.toMatch(STATUS_CLASS);
       unmount();
     }
-    expect(looks.size).toBe(1);
   });
 
-  it('prints the kind’s word on the chip where the list view asks for it', () => {
-    const { rerender } = render(<CalendarItemChip item={item({ kind: 'newsletter' })} />);
-    expect(screen.queryByText('Newsletter')).not.toBeInTheDocument();
-    rerender(<CalendarItemChip item={item({ kind: 'newsletter' })} showKind />);
+  it.each([
+    ['speaking', 'approved', 'cal-k-talk cal-s-busy'],
+    ['speaking', 'pending', 'cal-k-talk cal-s-hold'],
+    ['speaking', 'declined', 'cal-k-site cal-s-quiet'],
+    ['opportunity', 'pending', 'cal-k-talk cal-s-hold'],
+    ['exam', 'booked', 'cal-k-exam cal-s-busy'],
+    ['voucher', 'deadline', 'cal-k-out cal-s-flag'],
+    ['certification', 'deadline', 'cal-k-out cal-s-flag'],
+    ['attend', 'interested', 'cal-k-trip cal-s-hold'],
+    ['attend', 'attending', 'cal-k-trip cal-s-busy'],
+    ['alert', 'open', 'cal-k-note cal-s-flag'],
+    ['content', 'scheduled', 'cal-k-site cal-s-quiet'],
+    ['a kind added later', 'scheduled', 'cal-k-site cal-s-quiet'],
+  ])('draws %s, %s as %s', (kind, status, look) => {
+    expect(lookOf({ kind, status })).toBe(look);
+  });
+
+  it('prints the kind’s word on a line of the list', () => {
+    render(<ItemLine item={item({ kind: 'newsletter' })} />);
     expect(screen.getByText('Newsletter')).toBeInTheDocument();
   });
 });
@@ -119,12 +122,12 @@ describe('the calendar: a failed item and a clash each have a mark of their own'
     const failedShape = failedMark.innerHTML;
 
     rerender(<CalendarItemChip item={item()} conflict />);
-    const chip = screen.getByRole('button', { name: /shares a slot with another item/ });
+    const chip = screen.getByRole('button', { name: /at the same time as another item/ });
     const clashMark = chip.querySelector('[data-mark="clash"]');
     expect(clashMark).toHaveClass(toneClasses('warn').text);
     expect(chip.querySelector('[data-mark="failed"]')).toBeNull();
-    // A clash leaves the chip grey.
-    expect(chip).toHaveClass(...KIND_CHIP.split(' '));
+    // A clash leaves the item's own look as it was.
+    expect(chip).toHaveClass('cal-k-site', 'cal-s-quiet');
     // Two different shapes, not one shape in two colours.
     expect(clashMark.innerHTML).not.toBe(failedShape);
   });
@@ -142,7 +145,7 @@ describe('the calendar: nothing with a status colour is faded', () => {
   // A failed item's text went from 5.8 to 1 down to 3.6 to 1 that way.
   it('fades no part of a chip, whatever its state', () => {
     const states = ['scheduled', 'failed', 'published', 'sent', 'done'];
-    const ways = [{}, { compact: true }, { conflict: true }, { showKind: true }];
+    const ways = [{}, { conflict: true }, { selected: true }, { named: false }];
     for (const status of states) {
       for (const props of ways) {
         const { unmount } = render(<CalendarItemChip item={item({ status })} {...props} />);
@@ -153,15 +156,9 @@ describe('the calendar: nothing with a status colour is faded', () => {
     }
   });
 
-  it('shows an item that is over in the secondary grey, not at part strength', () => {
-    render(<CalendarItemChip item={item({ status: 'published' })} />);
-    expect(screen.getByRole('button')).toHaveClass(...OVER_CHIP.split(' '));
-    expect(OVER_CHIP).toContain('text-muted-foreground');
-  });
-
   it('leaves the time on a failed chip in the chip’s own colour', () => {
     render(<CalendarItemChip item={item({ status: 'failed' })} />);
-    const time = screen.getByRole('button').querySelector('.tabular-nums');
+    const time = screen.getByRole('button').querySelector('.cal-item-time');
     expect(time.className).not.toMatch(/text-muted-foreground|opacity/);
   });
 
@@ -178,14 +175,13 @@ describe('the calendar: nothing with a status colour is faded', () => {
     const cell = cells.find((one) => within(one).queryByRole('button', { name: /, failed/ }));
     expect(cell, 'the failed item is on a day outside the month').toBeTruthy();
     expect(faded(cell)).toEqual([]);
-    // The day is still told apart: a muted cell and a grey day number.
-    expect(cell.className).toMatch(/bg-muted/);
-    expect(within(cell).getByText('2')).toHaveClass('text-muted-foreground');
-    // A day inside the month has neither.
+    // The day is still told apart: styles/calendar.css gives such a cell the quiet
+    // background and its number the grey ink. A day inside the month has neither.
+    expect(within(cell).getByText('2')).toHaveClass('cal-number');
     const inside = [...container.querySelectorAll('[role="cell"]')].find(
       (one) => !one.hasAttribute('data-outside-month')
     );
-    expect(inside.className).not.toMatch(/bg-muted/);
+    expect(inside).not.toHaveAttribute('data-outside-month');
   });
 
   it('does not fade a failed item in the week view either', () => {
@@ -205,7 +201,7 @@ describe('the calendar: the kind filter shows on and off by more than a shade', 
     expect(kindFilterLook('social', ['social'])).toBe(KIND_CHOSEN);
     expect(kindFilterLook('audio', ['social'])).toBe(KIND_OFF);
     // With nothing chosen every kind is showing, in the plain chip.
-    expect(kindFilterLook('audio', [])).toBe(KIND_CHIP);
+    expect(kindFilterLook('audio', [])).toBe(KIND_PLAIN);
 
     const borderOf = (look) => look.split(' ').filter((name) => name.startsWith('border-'));
     expect(borderOf(KIND_CHOSEN)).toEqual(['border-muted-foreground']);
@@ -223,7 +219,6 @@ describe('the calendar: the kind filter shows on and off by more than a shade', 
         cursor={new Date(2026, 10, 15)}
         filters={{ kinds: ['social', 'audio'], status: '', channel: '' }}
         channels={[]}
-        timeZone="UTC"
         pending={false}
         onView={nothing}
         onStep={nothing}
@@ -232,6 +227,7 @@ describe('the calendar: the kind filter shows on and off by more than a shade', 
         onRefresh={nothing}
       />
     );
+    fireEvent.click(screen.getByRole('button', { name: 'More filters, 1 in use' }));
     const group = screen.getByRole('group', { name: 'Kinds' });
     const chip = (name) => within(group).getByRole('button', { name });
     for (const name of ['Social', 'Audio']) {

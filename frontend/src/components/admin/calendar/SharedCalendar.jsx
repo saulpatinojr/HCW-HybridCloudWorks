@@ -13,12 +13,14 @@
 import React, { useMemo, useState } from 'react';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { AlertTriangle, Loader2 } from 'lucide-react';
-import CalendarToolbar from './CalendarToolbar';
-import { AgendaView, MonthGrid, WeekView } from './CalendarViews';
-import ItemPreviewDialog from './ItemPreviewDialog';
+import CalendarToolbar, { ShapeKey } from './CalendarToolbar';
+import { AgendaView, ItemLine, MonthGrid, WeekView } from './CalendarViews';
+import ItemPreviewDialog, { ItemPanel } from './ItemPreviewDialog';
 import ScheduleDialog from './ScheduleDialog';
 import useCalendarItems from './useCalendarItems';
 import useCalendarWrites from './useCalendarWrites';
+import { useNoSide } from './useNarrow';
+import { shapeOf } from '@/lib/calendarLook';
 import {
   KINDS,
   applyFilters,
@@ -27,11 +29,12 @@ import {
   findConflicts,
   groupByDay,
   stepCursor,
+  whenWords,
 } from './calendarModel';
 
 export { planDrop } from './useCalendarWrites';
 
-const EMPTY_FILTERS = Object.freeze({ kinds: [], status: '', channel: '' });
+const EMPTY_FILTERS = Object.freeze({ hidden: [], kinds: [], status: '', channel: '' });
 
 /** The grid for the view, or the empty states the agenda needs. */
 function CalendarBody({ view, read, visible, viewProps, onMore }) {
@@ -46,7 +49,7 @@ function CalendarBody({ view, read, visible, viewProps, onMore }) {
       description={
         filtered
           ? 'Clear a filter to see the rest.'
-          : 'Schedule content from the Unscheduled panel, or approve an issue in the Newsletter hub.'
+          : 'Add a date, or schedule content that is waiting for one.'
       }
     />
   );
@@ -92,7 +95,7 @@ function CalendarContent({ read, view, visible, viewProps, onMore }) {
 
 /**
  * The schedule dialog to show, if any: the write hook's own request first,
- * else a Schedule… press on the Unscheduled panel arriving as a prop.
+ * else a Schedule… press on the Waiting for a date tab arriving as a prop.
  */
 function activeDialog(scheduling, scheduleRequest, now) {
   if (scheduling) return scheduling;
@@ -147,18 +150,88 @@ function CalendarScheduleDialog({ dialog, unscheduled, items, busy, onSubmit, on
   );
 }
 
+/** The next things that need the owner, beside the calendar while nothing is open. */
+const COMING_UP = 5;
+function ComingUp({ enabled, now, refreshToken, onSelect }) {
+  const read = useCalendarItems({ view: 'soon', cursor: now, enabled, refreshToken });
+  const next = read.items
+    .filter((item) => shapeOf(item) !== 'quiet' && item.status !== 'done')
+    .sort((a, b) => String(a.start).localeCompare(String(b.start)))
+    .slice(0, COMING_UP);
+  if (read.error || read.loading) return null;
+  return (
+    <section aria-label="Coming up" className="rounded-xl border bg-card p-6">
+      <h2 className="type-card-title m-0">Coming up</h2>
+      {next.length === 0 ? (
+        <p className="m-0 mt-3 text-muted-foreground">Nothing in the next sixty days.</p>
+      ) : (
+        <div className="-mx-2 mt-3">
+          {next.map((item) => (
+            <ItemLine key={item.id} item={item} day={whenWords(item).day} onSelect={onSelect} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** What stands beside the calendar: the opened item, else what is coming up. */
+function Beside({ opened, ...rest }) {
+  return (
+    <div className="min-w-0">{opened ? <ItemPanel {...opened} /> : <ComingUp {...rest} />}</div>
+  );
+}
+
+/** The items as the grid needs them: what the filters keep, by day, and what collides. */
+function useArranged(items, filters) {
+  const visible = useMemo(() => applyFilters(items, filters), [items, filters]);
+  const days = useMemo(() => groupByDay(visible), [visible]);
+  const conflicts = useMemo(() => findConflicts(items), [items]);
+  const channels = useMemo(() => channelsOf(items), [items]);
+  return { visible, days, conflicts, channels };
+}
+
+/**
+ * The opened item: which one, whether it stands beside the calendar or in a
+ * dialog, and what both are given. `onSelectItem` replaces all of it.
+ */
+function useOpenedItem({ beside, items, onDone, onReschedule, onSelectItem }) {
+  const [item, setItem] = useState(null);
+  const roomBeside = !useNoSide() && beside;
+  const close = () => setItem(null);
+  return {
+    select: onSelectItem || setItem,
+    inPanel: roomBeside && Boolean(item),
+    selectedId: roomBeside ? (item?.id ?? null) : undefined,
+    opened: {
+      item,
+      items,
+      onClose: close,
+      onDone: () => {
+        close();
+        onDone();
+      },
+      onReschedule: (moving) => {
+        close();
+        onReschedule(moving);
+      },
+    },
+  };
+}
+
 /**
  * @param {object} props
  * @param {string[]|null} [props.kinds] server-side narrowing; null is every kind
  * @param {'month'|'week'|'agenda'} [props.initialView]
  * @param {Date} [props.initialCursor]
  * @param {(item: object) => void} [props.onSelectItem] replaces the preview dialog
- * @param {object[]} [props.unscheduled] content the Unscheduled panel offers, for the dialog's picker
+ * @param {object[]} [props.unscheduled] content waiting for a date, for the dialog's picker
  * @param {() => void} [props.onChanged] told after every write, so a sibling panel can refetch too
  * @param {boolean} [props.enabled]
  * @param {number} [props.refreshToken] changes when something outside the grid changed what it shows
  * @param {object|null} [props.scheduleRequest] `{ content, day? }` from outside (the panel's Schedule…); cleared via onScheduleHandled
  * @param {() => void} [props.onScheduleHandled]
+ * @param {boolean} [props.beside] keep Coming up, and the opened item where there is room, beside the calendar
  * @param {Date} [props.today] injected for tests
  */
 export default function SharedCalendar({
@@ -172,25 +245,26 @@ export default function SharedCalendar({
   refreshToken = 0,
   scheduleRequest = null,
   onScheduleHandled,
+  beside = false,
   today,
 }) {
-  const now = today || new Date();
+  // One clock for as long as the calendar is open: a new Date on every draw would read again on every draw.
+  const [openedAt] = useState(() => new Date());
+  const now = today || openedAt;
   const [view, setView] = useState(initialView);
   const [cursor, setCursor] = useState(initialCursor || now);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const [selected, setSelected] = useState(null);
 
   const read = useCalendarItems({ view, cursor, kinds, enabled, refreshToken });
   // Every write ends here: the refetch, and the word to a sibling panel.
+  const [writeCount, setWriteCount] = useState(0);
   const changed = () => {
     read.refresh();
+    setWriteCount((count) => count + 1);
     onChanged?.();
   };
-  const writes = useCalendarWrites({ unscheduled, onChanged: changed });
-  const visible = useMemo(() => applyFilters(read.items, filters), [read.items, filters]);
-  const days = useMemo(() => groupByDay(visible), [visible]);
-  const conflicts = useMemo(() => findConflicts(read.items), [read.items]);
-  const channels = useMemo(() => channelsOf(read.items), [read.items]);
+  const writes = useCalendarWrites({ onChanged: changed });
+  const { visible, days, conflicts, channels } = useArranged(read.items, filters);
 
   const dialog = activeDialog(writes.scheduling, scheduleRequest, now);
   const closeDialog = () => {
@@ -198,7 +272,13 @@ export default function SharedCalendar({
     onScheduleHandled?.();
   };
 
-  const select = (item) => (onSelectItem ? onSelectItem(item) : setSelected(item));
+  const { opened, inPanel, selectedId, select } = useOpenedItem({
+    beside,
+    items: read.items,
+    onDone: changed,
+    onReschedule: writes.reschedule,
+    onSelectItem,
+  });
   const showWeekOf = (day) => {
     setCursor(day);
     setView('week');
@@ -212,10 +292,11 @@ export default function SharedCalendar({
     onSelect: select,
     onAdd: writes.quickCreate,
     onDrop: writes.onDrop,
+    selectedId,
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <CalendarToolbar
         view={view}
         cursor={cursor}
@@ -223,7 +304,6 @@ export default function SharedCalendar({
         channels={channels}
         kinds={kinds || KINDS}
         showKindFilter={!kinds || kinds.length > 1}
-        timeZone={browserTimeZone()}
         pending={read.pending}
         onView={setView}
         onStep={(delta) => setCursor((current) => stepCursor(view, current, delta))}
@@ -235,28 +315,29 @@ export default function SharedCalendar({
       <SourceWarning warnings={read.warnings} />
       <OlderServerNote items={read.items} />
 
-      <CalendarContent
-        read={read}
-        view={view}
-        visible={visible}
-        viewProps={viewProps}
-        onMore={showWeekOf}
-      />
+      <div className={beside ? 'cal-with-side' : undefined}>
+        <div className="min-w-0 space-y-4">
+          <CalendarContent
+            read={read}
+            view={view}
+            visible={visible}
+            viewProps={viewProps}
+            onMore={showWeekOf}
+          />
+          <ShapeKey timeZone={browserTimeZone()} />
+        </div>
+        {beside && (
+          <Beside
+            opened={inPanel ? opened : null}
+            enabled={enabled}
+            now={now}
+            refreshToken={`${refreshToken}:${writeCount}`}
+            onSelect={select}
+          />
+        )}
+      </div>
 
-      {!onSelectItem && (
-        <ItemPreviewDialog
-          item={selected}
-          onClose={() => setSelected(null)}
-          onDone={() => {
-            setSelected(null);
-            changed();
-          }}
-          onReschedule={(item) => {
-            setSelected(null);
-            writes.reschedule(item);
-          }}
-        />
-      )}
+      {!onSelectItem && !inPanel && <ItemPreviewDialog {...opened} />}
 
       {dialog && (
         <CalendarScheduleDialog

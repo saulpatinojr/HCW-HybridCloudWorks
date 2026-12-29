@@ -1133,6 +1133,52 @@ describe("the Events (attend) routes", () => {
 });
 
 /**
+ * Exam dates and vouchers, the Dates tab of /admin/certifications. A voucher
+ * holds a code worth the price of an exam, so every route, reads included,
+ * sits behind requireRole at super_admin and none is public.
+ */
+describe("the exam date and voucher routes", () => {
+  const VERBS = {
+    "cms/cert-plans": ["GET"],
+    "cms/cert-plans/{type}": ["POST"],
+    "cms/cert-plans/{type}/{id}": ["PUT", "DELETE"],
+  };
+
+  it("registers exactly these, and none is public", () => {
+    const found = [...httpRegistrations.values()].filter((o) =>
+      o.route.startsWith("cms/cert-plans"),
+    );
+    expect(Object.fromEntries(found.map((o) => [o.route, o.methods]))).toEqual(
+      Object.fromEntries(
+        Object.entries(VERBS).map(([route, verbs]) => [
+          route,
+          [...verbs, "OPTIONS"],
+        ]),
+      ),
+    );
+    expect(found.some((o) => PUBLIC_ROUTES.has(o.route))).toBe(false);
+  });
+
+  it.each(
+    Object.entries(VERBS).flatMap(([route, verbs]) =>
+      verbs.map((verb) => [route, verb]),
+    ),
+  )(
+    "%s answers %s through requireRole at super_admin, and nothing runs behind a refusal",
+    async (route, method) => {
+      const options = [...httpRegistrations.values()].find(
+        (o) => o.route === route,
+      );
+      clearGuards();
+      const res = await invoke(options, makeRequest({ method }));
+      expect(requireRole).toHaveBeenCalledTimes(1);
+      expect(requireRole.mock.calls[0][1]).toBe("super_admin");
+      expect(res?.status).toBe(403);
+    },
+  );
+});
+
+/**
  * The Developer API (ADR 0042). Property 1 proves each keyed verb reaches a
  * guard; this pins WHICH one. The v1 routes take the organizer key and never
  * the admin guard or Koda's key; the key routes take the admin guard and

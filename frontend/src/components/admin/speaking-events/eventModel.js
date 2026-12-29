@@ -27,6 +27,7 @@ import {
   technologiesChange,
   toggleTechnology,
 } from '@/lib/technologies';
+import { DEFAULT_TIME_ZONE } from '@/lib/wallTime';
 import { sessionStatusPart } from './sessionStatus';
 
 export {
@@ -65,6 +66,9 @@ export const EMPTY_FORM = Object.freeze({
   eventImageUrl: '',
   display: true,
   status: 'idea',
+  startTime: '',
+  endTime: '',
+  timeZone: DEFAULT_TIME_ZONE,
   cfpDeadline: '',
   audience: '',
   topic: '',
@@ -332,6 +336,25 @@ function cleanEvidence(evidence) {
     .map((e) => ({ label: e.label || e.url, url: e.url }));
 }
 
+/**
+ * A talk's hours, sent together and only when they changed: a server from
+ * before they existed refuses a field it does not know, so every other save
+ * keeps working while the server waits for its update.
+ */
+function hoursChange(form, opened) {
+  const read = (from) => {
+    const startTime = from?.startTime || null;
+    return {
+      startTime,
+      endTime: (startTime && from.endTime) || null,
+      timeZone: startTime ? from.timeZone || DEFAULT_TIME_ZONE : null,
+    };
+  };
+  const now = read(form);
+  const then = read(opened);
+  return Object.keys(now).some((key) => now[key] !== then[key]) ? now : {};
+}
+
 function buildBaseSpeakingPayload(form, opened) {
   const attendance = Number(form.attendance);
   return {
@@ -342,6 +365,7 @@ function buildBaseSpeakingPayload(form, opened) {
     eventImageUrl: trimmedOrNull(form.eventImageUrl),
     display: form.display,
     status: SPEAKING_STATUSES.includes(form.status) ? form.status : 'idea',
+    ...hoursChange(form, opened),
     cfpDeadline: form.cfpDeadline || null,
     audience: trimmedOrNull(form.audience),
     topic: trimmedOrNull(form.topic),
@@ -393,10 +417,17 @@ export function buildSpeakingEventPayload(editingEvent, form, openedForm) {
   return Object.assign(payload, identity);
 }
 
+const storedHours = (fd) => ({
+  startTime: fd?.startTime || '',
+  endTime: fd?.endTime || '',
+  timeZone: fd?.timeZone || DEFAULT_TIME_ZONE,
+});
+
 /** The structured fields of a stored row, as the form holds them. */
 function formDetails(fd, fallbackStatus) {
   return {
     status: SPEAKING_STATUSES.includes(fd?.status) ? fd.status : fallbackStatus,
+    ...storedHours(fd),
     cfpDeadline: toInputDate(fd?.cfpDeadline),
     audience: fd?.audience || '',
     topic: fd?.topic || '',

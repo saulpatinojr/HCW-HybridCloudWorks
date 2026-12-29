@@ -15,22 +15,25 @@ import {
   CalendarClock,
   CalendarDays,
   FileText,
+  GraduationCap,
+  Handshake,
   Headphones,
   Mail,
   Mic2,
   Plane,
   Share2,
   Ticket,
+  TicketPercent,
   Wallet,
 } from 'lucide-react';
 
 export const VIEWS = Object.freeze(['month', 'week', 'agenda']);
 
 /**
- * Each kind: its word and its icon. Every kind is drawn in the same grey
- * (KIND_CHIP below): a kind is a label, not a state, so it has no colour of
- * its own. The icon is on every chip, and the word is in the chip's name,
- * in the list view and in the filter row above the calendar.
+ * Each kind: its word and its icon. The word is in an item's name, in the
+ * list and in the opened item; both are in the list of kinds under More
+ * filters. What a kind looks like on the calendar is its group's colour and
+ * its shape (lib/calendarLook.js).
  */
 export const KIND_META = Object.freeze({
   content: {
@@ -54,6 +57,21 @@ export const KIND_META = Object.freeze({
   'cfp-deadline': {
     label: 'CFP deadline',
     Icon: CalendarClock,
+  },
+  // A community event the owner marked as applied to or accepted.
+  opportunity: {
+    label: 'Speaking opportunity',
+    Icon: Handshake,
+  },
+  // The owner's exam dates, and the days their vouchers run out, both kept on
+  // the Dates tab of Certifications and shown to the owner only.
+  exam: {
+    label: 'Exam',
+    Icon: GraduationCap,
+  },
+  voucher: {
+    label: 'Voucher',
+    Icon: TicketPercent,
   },
   certification: {
     label: 'Certification',
@@ -119,6 +137,7 @@ const KIND_STATUSES = Object.freeze({
   alert: ['open', 'snoozed', 'done'],
   // Events to attend (#2228); `declined` is already in the shared list.
   attend: ['interested', 'submitted', 'accepted', 'registered', 'attending', 'attended'],
+  exam: ['booked', 'passed', 'missed'],
 });
 
 /** The status filter's choices for a calendar that can show `kinds`. */
@@ -129,9 +148,6 @@ export function statusOptions(kinds = KINDS) {
   // A status both lists hold (`accepted`) is offered once.
   return [...new Set([...STATUSES, ...extra])];
 }
-
-/** How every kind's chip is drawn: grey, whatever the kind. */
-export const KIND_CHIP = 'border-border bg-muted text-foreground';
 
 /** A calendar item's status as the shared StatusBadge reads it. */
 export function itemStatus(item) {
@@ -215,6 +231,15 @@ export function itemStatus(item) {
     attended: { id: 'attended', label: 'Went', tone: 'ok', help: 'You went to this event.' },
     registered: { id: 'registered', label: 'Registered', tone: 'warn', help: 'You have a place.' },
     attending: { id: 'attending', label: 'Going', tone: 'ok', help: 'You are going.' },
+    // An exam date (kind `exam`).
+    booked: { id: 'booked', label: 'Booked', tone: 'warn', help: 'You have a day for this exam.' },
+    passed: { id: 'passed', label: 'Passed', tone: 'ok', help: 'You passed this exam.' },
+    missed: {
+      id: 'missed',
+      label: 'Not passed',
+      tone: 'bad',
+      help: 'You did not pass, or did not take it.',
+    },
     // The owner's alerts (kind `alert`).
     open: { id: 'open', label: 'Open', tone: 'warn', help: 'An alert still to be dealt with.' },
     snoozed: {
@@ -280,12 +305,26 @@ export function rangeFor(view, cursor) {
     const days = weekDays(cursor);
     return { from: days[0], to: addDays(days[6], 1) };
   }
-  if (view === 'agenda') {
+  if (view === 'agenda' || view === 'soon') {
     const from = startOfDay(cursor);
-    return { from, to: addDays(from, 30) };
+    return { from, to: addDays(from, view === 'soon' ? 60 : 30) };
   }
   const days = monthGridDays(cursor);
   return { from: days[0], to: addDays(days[days.length - 1], 1) };
+}
+
+/**
+ * The window the server is asked for. An all-day item is stored at midnight
+ * UTC of its day, which west of Greenwich is before the reader's own midnight,
+ * so a window that began at local midnight left out the all-day items of its
+ * first day. This one starts and ends at whichever midnight is wider.
+ */
+export function readWindow({ from, to }) {
+  const utcMidnight = (day) => Date.UTC(day.getFullYear(), day.getMonth(), day.getDate());
+  return {
+    from: new Date(Math.min(from.getTime(), utcMidnight(from))),
+    to: new Date(Math.max(to.getTime(), utcMidnight(to))),
+  };
 }
 
 /** Where the cursor goes for the previous or next page of a view. */
@@ -300,7 +339,7 @@ export function rangeLabel(view, cursor) {
   if (view === 'month') return long.format(cursor);
   const { from, to } = rangeFor(view, cursor);
   const short = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
-  return `${short.format(from)} – ${short.format(addDays(to, -1))}, ${to.getFullYear()}`;
+  return `${short.format(from)} to ${short.format(addDays(to, -1))}, ${addDays(to, -1).getFullYear()}`;
 }
 
 /** A talk status from a server deployed before #2162, as the Calendar now names it. */
@@ -376,7 +415,7 @@ function byStart(a, b) {
 // The toolbar's narrowing and the grid's collision rule live in sibling modules
 // (PR #841); re-exported here so the public API of calendarModel is unchanged.
 export { applyFilters, channelsOf } from './calendarFilters';
-export { SLOT_MS, findConflicts } from './calendarConflicts';
+export { SLOT_MS, findConflicts, overlapsOf } from './calendarConflicts';
 
 /** True when `day` (local midnight) is before today. */
 export const isPastDay = (day, now = new Date()) =>
@@ -422,9 +461,23 @@ export function formatWhen(iso, allDay = false) {
   }).format(date);
 }
 
+/** An item's day or days, and its hours when it has them, in whole words. */
+export function whenWords(item) {
+  const day = (key) =>
+    new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(
+      dateOfKey(key)
+    );
+  const keys = itemDayKeys(item);
+  if (keys.length === 0) return { day: '', hours: '' };
+  const days = keys.length > 1 ? `${day(keys[0])} to ${day(keys.at(-1))}` : day(keys[0]);
+  if (item.allDay) return { day: days, hours: 'All day' };
+  const start = formatTime(item.start);
+  return { day: days, hours: item.end ? `${start} to ${formatTime(item.end)}` : start };
+}
+
 export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
-/** A content record the Unscheduled panel offers: approved or forge-ready, not live, no schedule. */
+/** A content record waiting for a date: approved or forge-ready, not live, no schedule. */
 export function isUnscheduled(item) {
   const status = String(item?.contentStatus || '');
   if (item?.Live === true || item?.scheduledPublishDate) return false;
@@ -435,7 +488,7 @@ export function isUnscheduled(item) {
 export const isReschedulable = (item) =>
   item?.kind === 'content' && ['scheduled', 'failed'].includes(item.status);
 
-/** The drag payload type both the panel and the grid agree on. */
+/** The type of what is dragged from one day to another. */
 export const DRAG_TYPE = 'application/x-contentforge-calendar';
 
 /** The query string Share and Schedule Social carry so the composer preselects the content. */

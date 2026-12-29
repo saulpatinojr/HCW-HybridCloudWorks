@@ -192,7 +192,7 @@ only: it points at no real sign-in or server, so do not deploy it, and run
 | Pipeline | Review queue | The filters, the Forge form and the forged-today count, and four item cards carrying every chip (each source, a publish target, a forge grade, a "sent from" chip) |
 | Enhanced | Labs | The catalogue table: every lab, its chips, links and buttons, under a header that says the lab agent is healthy |
 | Creative | AI engine | The Priority list, the on/off switches, and a provider card in each state (connected, error, untested, switched off) |
-| Amplify | Calendar | The month with an item of every kind, one that failed and two that clash, the Unscheduled list and one alert card |
+| Amplify | Calendar | The month with an item of every kind, one that failed and two that clash |
 | Spotlight | Certifications | The figures, the search and issuer filter, and a card of each kind (featured, expiring, expired, hidden) |
 | Platform | Health | The pulse line with its last beat, every Overview card with numbers (a failed job, a refused agent key, a missing backup container), and the archive card with its switch off |
 
@@ -306,13 +306,28 @@ Four habits follow from "a colour means a state":
   Published, Skipped and Failed figures and Search insights' Indexed, Error
   and Unknown totals work this way. A good count follows the rule too:
   "Indexed 0" is plain ink, not green.
-- **A kind or a type is a label, not a state.** The calendar's nine kinds
-  (Content, Newsletter, Social and the rest), a content type (blog,
+- **A kind or a type is a label, not a state.** A content type (blog,
   framework), a difficulty and the issuer of a certification are all the
-  same grey. Each is told apart by its icon and its word. On the calendar
-  two things are coloured, each with
-  a mark of its own: a failed item is `bad`, with a dashed edge and a
-  crossed circle, and two items in the same slot each get a `warn` triangle.
+  same grey. Each is told apart by its icon and its word.
+- **The calendar is the one place where the sort of thing has a colour**
+  (the owner's calendar design, approved 2026-12-28). A month holds many
+  things at once, so a **shape** says whether your time is taken and a
+  **colour** says what sort of thing it is:
+
+  | Shape | Means | | Colour | Means |
+  |---|---|---|---|---|
+  | Solid | Your time is taken | | Midnight blue | Talks |
+  | Dashed | Held until you hear back | | Plum | Exams |
+  | Flag | A date to remember, the day stays open | | Teal | Runs out or closes |
+  | Quiet grey | The site does it by itself | | Green | Events you attend |
+
+  Reminders are a grey flag. The colours are the `--cal-*` tokens in
+  `styles/calendar.css`, used through the classes `lib/calendarLook.js`
+  gives, and never on another Page. `calendar-colours.test.js` works out
+  their contrast in both themes. A colour is never the only sign: the kind's
+  word is in every item's name. Two states keep their status colours, each
+  with a mark of its own: a failed item is `bad`, with a dashed edge and a
+  crossed circle, and two items at the same time each get a `warn` triangle.
 - **An event's own colour is the one colour a person picks.** The owner gives
   an event on the Events page a colour so its entries on the Calendar (the
   event, its trip and its reminders) can be told apart at a glance (#2228).

@@ -53,7 +53,7 @@ import ApplyTab from '@/components/admin/speaking-events/ApplyTab';
 import { FUTURE_EVENTS_DEFAULTS } from '@/lib/futureEventsSettings';
 import CatalogTab from '@/components/admin/certifications/CatalogTab';
 import FeaturedTab from '@/components/admin/certifications/FeaturedTab';
-import RenewalsTab from '@/components/admin/certifications/RenewalsTab';
+import DatesTab from '@/components/admin/certifications/DatesTab';
 import CertPublishingTab from '@/components/admin/certifications/PublishingTab';
 import CertSettingsTab from '@/components/admin/certifications/SettingsTab';
 import CertificationsPage from './CertificationsPage';
@@ -226,12 +226,12 @@ describe('Certifications: each tab opens on its heading', () => {
     movedBehind('Featured', /Certifications featured in Spotlight/);
   });
 
-  it('Renewals, with what the Sunday timer changes on its own left on the page', () => {
-    render(<RenewalsTab certs={certs} nowMs={Date.now()} actions={actions} />);
+  it('Dates, with what the Sunday timer changes on its own left on the page', () => {
+    render(<DatesTab certs={certs} nowMs={Date.now()} actions={actions} />);
     expect(screen.getByTestId('reverify-line')).toHaveTextContent(
       /a check marks a certification as inactive.*updates the public page/
     );
-    movedBehind('Renewals', /Expired certifications and those expiring/);
+    movedBehind('Dates', /What runs out, which exams are booked/);
   });
 
   it('Publishing, with when edits reach visitors and what the header button also publishes left on the page', async () => {

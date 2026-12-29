@@ -72,6 +72,10 @@ export function sanitizeSpeakerEvent(doc) {
     id: doc.id,
     name: getFirst(doc, ['name', 'Name', 'title', 'Title']),
     date: getFirst(doc, ['date', 'Date']),
+    // When on that day it is given, so a visitor's own calendar gets the hour.
+    startTime: getFirst(doc, ['startTime']),
+    endTime: getFirst(doc, ['endTime']),
+    timeZone: getFirst(doc, ['timeZone']),
     location: getFirst(doc, ['location', 'Location']),
     location_coords: serializeValue(getFirst(doc, ['location_coords', 'locationCoords'])),
     description: getFirst(doc, ['description', 'Description']),

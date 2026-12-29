@@ -220,7 +220,7 @@ describe('Recording hub: what each section is, one press away', () => {
 });
 
 describe('Calendar', () => {
-  it('Unscheduled: how to schedule is one press away', () => {
+  it('Waiting for a date: how to schedule is one press away', () => {
     draw(
       <UnscheduledPanel
         items={[]}
@@ -230,8 +230,8 @@ describe('Calendar', () => {
         onSchedule={vi.fn()}
       />
     );
-    expect(screen.getByRole('heading', { name: /Unscheduled \(0\)/ })).toBeInTheDocument();
-    movedBehind('Unscheduled', /Approved content with no publish time/);
+    expect(screen.getByRole('heading', { name: /Waiting for a date \(0\)/ })).toBeInTheDocument();
+    movedBehind('Waiting for a date', /Approved content with no publish time/);
   });
 });
 
