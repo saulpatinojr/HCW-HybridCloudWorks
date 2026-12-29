@@ -1,7 +1,7 @@
 /**
  * bee-http.js — the Bee view's routes and the voice note timer (ADR 0058).
- * Registration only: what each route does is in lib/bee/review.js, the run in
- * lib/bee/collector.js. Every route asks for the Second Brain's owner.
+ * Registration only: what each route does is in lib/bee/waiting.js and
+ * review.js, the run in lib/bee/collector.js. Every route asks for the Second Brain's owner.
  */
 import { app } from '@azure/functions';
 import { httpRouteByMethod } from '../lib/auth/http-route.js';

@@ -18,17 +18,18 @@
  * the ids that were already decided are skipped, so nothing comes in twice.
  *
  * Conversations are never touched here: they are read live, only when the
- * owner opens the Bee view (review.js).
+ * owner opens the Bee view (waiting.js).
  */
-import { BrainError, RECORDS, digest } from '../brain/model.js';
+import { BrainError, RECORDS } from '../brain/model.js';
 import { isLostWriteRace } from '../cosmos-precondition.js';
 import { authoredMessage } from '../http/error-response.js';
 import { BeeError } from './client.js';
 import { heldBy } from './hold-words.js';
-import { VOICE, markIdOf, noteIdOf, textHash, voiceNoteRecord } from './notes.js';
+import { STATE_ID, holdWordsOf, mark, ownerDecided } from './marks.js';
+import { VOICE, markIdOf } from './notes.js';
+import { tellOfRefusal } from './refusal.js';
+import { saveVoiceNote } from './save-note.js';
 
-export const STATE_ID = 'bee-state';
-export const SETTINGS_ID = 'bee-settings';
 /** A run that died is taken over after this long. */
 export const LEASE_MS = 5 * 60 * 1000;
 /** Pages of 50 read when the list of changes cannot be used. */
@@ -37,34 +38,6 @@ export const MAX_LIST_PAGES = 4;
 export const MAX_PENDING = 1000;
 /** A voice note Bee has not finished writing down after this long is given up. */
 export const UNREADY_MS = 48 * 60 * 60 * 1000;
-
-export const holdWordsOf = async (repo) => (await repo.read(SETTINGS_ID))?.holdWords ?? [];
-
-/**
- * Remember what was decided about a Bee item: its id, never its words. The
- * mark is written over `old`, the one the decision was made from, and answers
- * false when another decision got there first.
- */
-export async function mark(repo, kind, sourceId, decision, { old = null, ...fields } = {}) {
-  const next = {
-    id: markIdOf(kind, sourceId),
-    ownerId: repo.ownerId,
-    type: 'bee-mark',
-    kind,
-    sourceId,
-    decision,
-    at: new Date().toISOString(),
-    ...fields,
-  };
-  try {
-    if (old) await repo.store.replaceDocIfMatch(RECORDS, { ...next, _etag: old._etag }, { partitionKey: repo.ownerId });
-    else await repo.store.createDoc(RECORDS, next);
-    return true;
-  } catch (error) {
-    if (isLostWriteRace(error)) return false;
-    throw error;
-  }
-}
 
 /** Take the run, or answer null when another one has it. */
 async function claim({ repo, now }) {
@@ -107,80 +80,34 @@ async function whatChanged(client, cursor) {
   return { voiceNoteIds: ids, cursor: start.cursor };
 }
 
-/**
- * Save a voice note as an Inbox note, or update the one it made before.
- * Answers 'saved', 'updated' or 'unchanged'. `allowed` is set when the owner
- * pressed Keep on a held one, so a later edit in Bee is not held again.
- */
-export async function saveVoiceNote({ repo, sources }, note, { allowed = false } = {}) {
-  const noteId = noteIdOf(VOICE, note.id);
-  const [current, old] = await Promise.all([repo.read(noteId), repo.read(markIdOf(VOICE, note.id))]);
-  // Decided by the owner while Bee was being asked.
-  if (OWNER_DECIDED.includes(old?.decision)) return 'unchanged';
-  const hash = textHash(note.text);
-  // Without a mark, version 1 is this collector's own save, cut off before the mark was written.
-  const ownVersion = old?.savedVersion ?? 1;
-  const touched = current && current.version !== ownVersion;
-  if (current && (touched || textHash(current.body) === hash)) {
-    if (!old || old.decision !== 'saved')
-      await mark(repo, VOICE, note.id, 'saved', { old, noteId, savedVersion: touched ? 0 : current.version, allowed });
-    return 'unchanged';
-  }
-  // Same text over the same version gives the same mutation, so a repeat saves once.
-  const saved = await repo.commit(voiceNoteRecord(note), {
-    version: current?.version ?? 0,
-    mutationId: `bee_${digest(`${noteId}/${current?.version ?? 0}/${hash}`).slice(0, 48)}`,
-  });
+/** The voice note, or null when Bee no longer has it. */
+async function readVoiceNote(client, id) {
   try {
-    await sources.indexItem(saved);
-  } catch {
-    // The daily rebuild of the search index repairs it.
+    return await client.voiceNote(id);
+  } catch (error) {
+    if (error.code === 'BEE_HTTP_404') return null;
+    throw error;
   }
-  const marked = await mark(repo, VOICE, note.id, 'saved', {
-    old,
-    noteId,
-    savedVersion: saved.version,
-    allowed: allowed || old?.allowed === true,
-  });
-  if (!marked) await yieldToOwner(repo, note.id, noteId);
-  return current ? 'updated' : 'saved';
 }
 
-const OWNER_DECIDED = ['dismissed', 'erased'];
-
-/**
- * The owner dismissed or deleted this item between the save and its mark: the
- * owner's word stands, so what was just saved is removed again.
- */
-async function yieldToOwner(repo, beeId, noteId) {
-  const now = await repo.read(markIdOf(VOICE, beeId));
-  if (OWNER_DECIDED.includes(now?.decision)) await repo.erase(noteId);
+/** Why there is nothing to save from it: 'gone', 'waiting' while Bee is still writing it down, or null. */
+function nothingToSave(note, now) {
+  if (note && !note.ready) return now - Date.parse(note.recordedAt ?? '') < UNREADY_MS ? 'waiting' : 'gone';
+  return note?.text ? null : 'gone';
 }
 
 /** One waiting id. Answers what happened, or 'waiting' to look again next time. */
 async function handle(ctx, id, holdWords) {
   const { repo, client, now } = ctx;
   const old = await repo.read(markIdOf(VOICE, id));
-  if (OWNER_DECIDED.includes(old?.decision)) return 'unchanged';
-  let note;
-  try {
-    note = await client.voiceNote(id);
-  } catch (error) {
-    if (error.code === 'BEE_HTTP_404') return 'gone';
-    throw error;
-  }
-  if (!note.ready) {
-    const age = now() - Date.parse(note.recordedAt ?? '');
-    return age < UNREADY_MS ? 'waiting' : 'gone';
-  }
-  if (!note.text) return 'gone';
-  if (!old?.allowed && heldBy(holdWords, note.text).length) {
-    // An edit in Bee that adds a hold word to a saved note is not copied.
-    if (old?.decision === 'saved') return 'unchanged';
-    if (old?.decision === 'held') return 'unchanged';
-    return (await mark(repo, VOICE, id, 'held', { old })) ? 'held' : 'waiting';
-  }
-  return saveVoiceNote(ctx, note);
+  if (ownerDecided(old)) return 'unchanged';
+  const note = await readVoiceNote(client, id);
+  const nothing = nothingToSave(note, now());
+  if (nothing) return nothing;
+  if (old?.allowed || !heldBy(holdWords, note.text).length) return saveVoiceNote(ctx, note);
+  // Held already, or an edit in Bee that adds a hold word to a saved note: that edit is not copied.
+  if (['saved', 'held'].includes(old?.decision)) return 'unchanged';
+  return (await mark(repo, VOICE, id, 'held', { old })) ? 'held' : 'waiting';
 }
 
 /**
@@ -196,30 +123,6 @@ async function handleOrWait(ctx, id, holdWords) {
     throw error;
   }
 }
-
-const REFUSED = ['BEE_HTTP_401', 'BEE_HTTP_403'];
-
-/**
- * Tell the owner once, on Telegram, that Bee stopped accepting the token:
- * nothing else would show it until the Bee view is opened. Answers whether
- * the owner has been told of a refusal that still stands.
- */
-async function tellOfRefusal(notify, state, failure) {
-  if (!REFUSED.includes(failure?.code)) return failure ? state.refusalTold === true : false;
-  if (state.refusalTold || !notify) return state.refusalTold === true;
-  try {
-    const result = await notify({
-      title: 'Bee stopped accepting the site’s token',
-      severity: 'warning',
-      source: 'bee-token',
-      message: `New voice notes are not coming in. Make a new token with Bee’s own tool and paste it on Integrations → Keys: ${KEYS_PAGE}. Nothing more is said until Bee answers again.`,
-    });
-    return result?.sent === true;
-  } catch {
-    return false; // The next run tries again.
-  }
-}
-export const KEYS_PAGE = 'https://hybridcloudworks.com/admin/integrations?tab=keys';
 
 /**
  * One run. Answers `{ ran, reason?, counts?, pending? }` and never throws for

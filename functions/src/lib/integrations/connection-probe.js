@@ -92,7 +92,7 @@ export {
 } from './probe-answer.js';
 export { TAILSCALE_PROBE, summarizeTailscaleDevices } from './tailscale-probe.js';
 import { API_KEY_SETTING as COMMUNITY_DAYS_KEY_SETTING, PROBE_URL as COMMUNITY_DAYS_PROBE_URL, sentenceForStatus as communityDaysSentence } from '../community-days/api.js';
-import { PROBE_URL as BEE_PROBE_URL, TOKEN_SETTING as BEE_TOKEN_SETTING, sentenceForStatus as beeSentence } from '../bee/api.js';
+import { PROBE_URL as BEE_PROBE_URL, TOKEN_SETTING as BEE_TOKEN_SETTING, isProfile as isBeeProfile, probeSentence as beeSentence } from '../bee/api.js';
 
 /**
  * The Cloudflare probe's address and settings (#1905). Written here rather
@@ -709,9 +709,8 @@ export const PROBES = Object.freeze({
       headers: { Authorization: `Bearer ${values[BEE_TOKEN_SETTING]}`, Accept: 'application/json' },
     }),
     notConfigured: 'No token yet: BEE-API-TOKEN has not been pasted on the Keys tab',
-    failureSentence: (status) => ([401, 403, 429].includes(status) ? beeSentence(status) : null),
-    // An answer that is not JSON arrives as `{ raw }` (probe-answer.js).
-    accepts: (data) => data !== null && typeof data === 'object' && !Array.isArray(data) && Object.keys(data).some((name) => name !== 'raw'),
+    failureSentence: beeSentence,
+    accepts: isBeeProfile,
     redirect: 'manual',
     summarize: () => ({}),
   }),

@@ -53,6 +53,27 @@ function useFollowLinks(enabled, { open, openCapture }) {
   }, [enabled, location.key, params, open, openCapture]);
 }
 
+/** The views that list notes waiting to be filed or grouped: 'Bee', 'Inbox' and 'Topics & Projects'. */
+function NotesView({ view, page }) {
+  const { notes, collections, open, newItem, busy } = page;
+  if (view === 'Bee') {
+    return <BeePanel onOpen={open} onSaved={() => notes.loadNotes().catch(page.reportError)} />;
+  }
+  return (
+    <CollectionsView
+      view={view}
+      archived={notes.archived}
+      onArchived={notes.setArchived}
+      items={view === 'Inbox' ? notes.notes.filter(inInbox) : collections}
+      onSelect={open}
+      onNew={newItem}
+      after={notes.after}
+      busy={busy}
+      onLoadMore={() => notes.loadNotes(notes.after).catch(page.reportError)}
+    />
+  );
+}
+
 /** The view picked with the buttons along the top: one of VIEWS. */
 function ActiveView({ view, page }) {
   const { notes, library, graph, collections, open, newItem, busy } = page;
@@ -69,9 +90,6 @@ function ActiveView({ view, page }) {
         <ItemList items={[...notes.notes].sort(newestFirst).slice(0, 8)} onSelect={open} />
       </WorkspaceHome>
     );
-  }
-  if (view === 'Bee') {
-    return <BeePanel onOpen={open} onSaved={() => notes.loadNotes().catch(page.reportError)} />;
   }
   if (view === 'Library') {
     return (
@@ -111,20 +129,7 @@ function ActiveView({ view, page }) {
       />
     );
   }
-  // 'Inbox' and 'Topics & Projects'
-  return (
-    <CollectionsView
-      view={view}
-      archived={notes.archived}
-      onArchived={notes.setArchived}
-      items={view === 'Inbox' ? notes.notes.filter(inInbox) : collections}
-      onSelect={open}
-      onNew={newItem}
-      after={notes.after}
-      busy={busy}
-      onLoadMore={() => notes.loadNotes(notes.after).catch(page.reportError)}
-    />
-  );
+  return <NotesView view={view} page={page} />;
 }
 
 export default function SecondBrainPage() {

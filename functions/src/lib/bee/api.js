@@ -46,3 +46,10 @@ export function sentenceForStatus(status) {
   if (!Number.isInteger(status)) return 'Bee could not be reached';
   return status >= 500 ? 'The Bee service failed on its side' : 'Bee refused the request';
 }
+
+/** The same for the Test button, or null for a status it has its own words for. */
+export const probeSentence = (status) => ([401, 403, 429].includes(status) ? sentenceForStatus(status) : null);
+
+/** Whether an answer to PROBE_URL is Bee's. One that is not JSON arrives as `{ raw }` (integrations/probe-answer.js). */
+export const isProfile = (data) =>
+  data !== null && typeof data === 'object' && !Array.isArray(data) && Object.keys(data).some((name) => name !== 'raw');

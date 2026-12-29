@@ -111,8 +111,8 @@ The owner's Bee, a wearable recorder, is a source of notes
 - `collector.js` runs every 30 minutes (`collectBeeNotes`, off until armed) and
   on **Collect now**. It saves new voice notes as Inbox notes and holds back any
   with a word from the owner's private list.
-- `review.js` shows undecided conversations live from Bee and saves one only on
-  **Keep**.
+- `waiting.js` shows undecided conversations live from Bee, and `review.js` saves
+  one only on **Keep**.
 - Note ids are made from Bee's ids (`bee-voice-…`, `bee-talk-…`), so nothing
   comes in twice. What was decided about each item is a `bee-mark` record in
   `brain_records` that holds no words. The hold words are `bee-settings` and the
