@@ -33,6 +33,12 @@ const linesOf = (text) =>
 
 const count = (number, one, many) => `${number} ${number === 1 ? one : many}`;
 
+/** Whether what is typed differs from what is saved, and whether what is saved can be used. */
+function standOf({ mailbox, names }, typed) {
+  const changed = typed.mailbox !== mailbox || typed.names.join('\n') !== names.join('\n');
+  return { changed, ready: Boolean(mailbox) && names.length > 0 && !changed };
+}
+
 /** What a check found, in words. */
 export function foundWords({ days, meetings, booked }) {
   const seen = `The site can read this calendar. In the next ${days} days it has `;
@@ -66,9 +72,11 @@ function useSteps(first) {
     busy,
     said,
     problem,
-    save: (settings, words = 'Saved.') =>
+    save: (settings, words, onSaved) =>
       run(async () => {
-        setBookings((await sendJSON(ROUTE, 'PUT', settings)).bookings);
+        const { bookings: saved } = await sendJSON(ROUTE, 'PUT', settings);
+        setBookings(saved);
+        onSaved?.(saved);
         return words;
       }),
     check: () => run(async () => foundWords(await postJSON(`${ROUTE}/check`, {}))),
@@ -80,9 +88,12 @@ function BookingSettings({ first }) {
   const [mailbox, setMailbox] = useState(first.mailbox);
   const [names, setNames] = useState(first.names.join('\n'));
   const typed = { mailbox: mailbox.trim(), names: linesOf(names) };
-  const changed =
-    typed.mailbox !== bookings.mailbox || typed.names.join('\n') !== bookings.names.join('\n');
-  const ready = Boolean(bookings.mailbox) && bookings.names.length > 0 && !changed;
+  const { changed, ready } = standOf(bookings, typed);
+  // The boxes then show what was saved: the server drops a name typed twice.
+  const show = (saved) => {
+    setMailbox(saved.mailbox);
+    setNames(saved.names.join('\n'));
+  };
   return (
     <>
       <div className="flex items-start justify-between gap-6">
@@ -109,7 +120,7 @@ function BookingSettings({ first }) {
         className="mt-6 space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          save(typed);
+          save(typed, 'Saved.', show);
         }}
       >
         <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">

@@ -54,6 +54,18 @@ describe('Bookings', () => {
     );
   });
 
+  it('shows what was saved, so a name typed twice does not look unsaved', async () => {
+    await open(SAVED);
+    sendJSON.mockResolvedValue({ bookings: { ...SAVED, names: ['Coffee chat'] } });
+    fireEvent.change(screen.getByLabelText('Your meeting types'), {
+      target: { value: 'coffee chat\nCoffee chat' },
+    });
+    press('Save');
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Your meeting types')).toHaveValue('Coffee chat');
+    expect(screen.getByRole('button', { name: 'Check now' })).toBeEnabled();
+  });
+
   it('says what a check found, and why one stopped', async () => {
     await open(SAVED);
     postJSON.mockResolvedValueOnce({ ok: true, days: 60, meetings: 9, booked: 2 });
