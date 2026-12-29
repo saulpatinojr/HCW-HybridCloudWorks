@@ -191,11 +191,10 @@ export default function ProbeGrid({ probes, resolve, running, runningAll, onRun,
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <SectionHeading as="h2" className="text-lg" title="Every dependency">
-            Every dependency, one word each: {probes.length} probes across {groups.length} hubs.
-            Test all runs the {safeCount} that spend nothing and write nothing, in parallel; the
-            rest run from their own button and say why. Every result is kept on the server with its
-            time, so it survives a reload or a new sign-in; one older than its window shows as
-            Unknown with its last value.
+            Every service the site depends on: {probes.length} checks in {groups.length} groups.
+            Test all runs the {safeCount} that cost nothing and change nothing. The rest have their
+            own button and say why. Results are saved with their time, and one that is too old shows
+            as Unknown with its last value.
           </SectionHeading>
           <p className="flex flex-wrap gap-2 text-sm" aria-label="Probe status counts">
             {COUNT_ORDER.filter((status) => counts[status] > 0).map((status) => (

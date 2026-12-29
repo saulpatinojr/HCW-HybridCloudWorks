@@ -93,9 +93,11 @@ describe('the registry', () => {
   it('says on the Content agent check what Healthy needs, and what no key or a revoked key means (#2053)', () => {
     const probe = byId('content-agent');
     // Refusals are not the only signal: a key that cannot be used is never Healthy.
-    expect(probe.covers).toMatch(/Healthy is kept for a key that can be used/);
-    expect(probe.covers).toMatch(/no key yet.*revoked.*Unknown/);
-    expect(probe.impact).toMatch(/No key, or a revoked key that nothing calls/);
+    expect(probe.covers).toMatch(
+      /With no key, or a revoked one that nothing uses, this reads Unknown/
+    );
+    expect(probe.covers).toMatch(/there is nothing to check/);
+    expect(probe.impact).toMatch(/Having no key is not a fault/);
     expect(probe.action).toMatch(/generate a key/);
   });
 

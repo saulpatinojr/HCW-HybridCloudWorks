@@ -159,19 +159,20 @@ describe('the header and tabs', () => {
   // tab or a group is for is behind the question mark beside its heading.
   // One row per explanation, so one that goes missing fails here.
   it.each([
-    ['overview', 'About Every service', /broken and not-configured first\. Test all asks each/],
+    ['overview', 'About Every service', /in trouble or not set up first\. Test all asks each/],
     ['services', 'About Communication', groupBlurb('communication')],
-    ['keys', 'About Key Vault keys', /cannot be read back out here or anywhere else/],
-    ['keys', 'About Key Vault keys', /never written to Terraform/],
+    ['keys', 'About Key Vault keys', /nobody can read it back here/],
+    ['keys', 'About Key Vault keys', /goes straight to Key Vault/],
+
     ['keys', 'About Key Vault keys', /add its reference there in the same change/],
-    ['keys', 'About Key Vault keys', /cannot tell the two apart, so they share a light/],
+    ['keys', 'About Key Vault keys', /can.t tell which, so both look the same/],
     ['keys', 'About Gen AI', groupBlurb('gen-ai')],
-    ['credentials', 'About Credential register', /whether anything renews it/],
-    ['credentials', 'About Credential register', /Names and dates only: no value is read/],
-    ['credentials', 'About Credential register', /Record sets the date it was last rotated/],
+    ['credentials', 'About Credential register', /whether it renews itself/],
+    ['credentials', 'About Credential register', /names and dates here, never the key itself/],
+    ['credentials', 'About Credential register', /press Record to set the date/],
     ['credentials', 'About Credential register', /gets a reminder on Telegram/],
-    ['identity', 'About Microsoft Entra ID', /Identifiers, not credentials/],
-    ['directory', 'About Directory', /Every external service this site connects to/],
+    ['identity', 'About Microsoft Entra ID', /none of them is a key/],
+    ['directory', 'About Directory', /Look up a service by name or by what it does/],
   ])('?tab=%s keeps the explanation behind "%s"', async (tab, name, says) => {
     searchParams = `tab=${tab}`;
     render(<IntegrationsPage />);
@@ -189,7 +190,7 @@ describe('the header and tabs', () => {
     render(<IntegrationsPage />);
     expect(
       await screen.findByText(
-        'Earlier results could not be read this time; what you see is this session alone.'
+        'Earlier results could not be read this time. You see only the tests from this visit.'
       )
     ).toBeTruthy();
   });

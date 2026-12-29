@@ -69,7 +69,7 @@ describe('CodeQualityTab', () => {
 
   it('warns when the read was truncated', () => {
     renderTab(state({ data: { ...CODE_QUALITY, truncated: 'time' } }));
-    expect(screen.getByRole('note').textContent).toMatch(/time budget/);
+    expect(screen.getByRole('note').textContent).toMatch(/not everything was read/);
   });
 
   it('says Qlty is not configured, with the Keys tab and the project link', () => {

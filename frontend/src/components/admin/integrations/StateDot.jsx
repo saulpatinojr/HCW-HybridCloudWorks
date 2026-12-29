@@ -39,18 +39,18 @@ export const STATE_PRESENTATION = Object.freeze({
   },
   pending: {
     tone: 'warn',
-    label: 'Stored — going live',
-    hint: 'In the vault. This worker still holds the previous value until it recycles.',
+    label: 'Saved, going live',
+    hint: 'Saved. The server uses the old key until it next restarts.',
   },
   failing: {
     tone: 'bad',
     label: 'Rejected',
-    hint: 'A real value is configured and the upstream service refused it.',
+    hint: 'A key is saved, but the service refused it.',
   },
   never: {
     tone: 'neutral',
     label: 'Not set',
-    hint: 'Never seeded, or the Key Vault reference is not resolving.',
+    hint: 'No key is saved, or the server can’t read it from Key Vault.',
   },
 });
 
@@ -65,7 +65,7 @@ export function StateDot({ state }) {
       data-tone={presentation.tone}
       role="img"
       aria-label={presentation.label}
-      title={`${presentation.label} — ${presentation.hint}`}
+      title={`${presentation.label}: ${presentation.hint}`}
     />
   );
 }

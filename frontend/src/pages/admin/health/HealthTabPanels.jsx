@@ -58,7 +58,7 @@ export function PulseStrip({ pulse, hub, now, error, causes = [] }) {
         <StatusBadge system={beat} size="xs" />
         <span className="min-w-0 text-sm text-muted-foreground">
           {line}
-          {error ? ` The stored results could not be re-read: ${error}` : ''}
+          {error ? ` The saved results could not be read again: ${error}` : ''}
         </span>
       </span>
       <span className="flex items-center gap-2" data-testid="hub-status">
@@ -278,9 +278,8 @@ export function AlertsTab({ ops, derived, alerts }) {
   return (
     <div className="space-y-4">
       <TabHeading title="Alerts">
-        Alerts the workflows raised. Acknowledging, resolving or reopening one writes to the alert
-        and re-reads the snapshot. Below them, every alert sent to your phone, which you can send
-        again.
+        Problems the site’s own checks raised. You can acknowledge one, resolve it or open it again.
+        Below them is every alert sent to your phone, which you can send again.
       </TabHeading>
       <AlertsPanel ops={ops} derived={derived} alerts={alerts} />
       {/* Its own read, so a snapshot that could not load still shows what reached the phone. */}
@@ -309,8 +308,7 @@ export function ChecksTab({
           </ProbeButton>
         }
       >
-        Checks that run in this signed-in session and do real work. Nothing here is true until you
-        press the button that makes it true.
+        These run when you press their button, with your own sign-in, and they do real work.
       </TabHeading>
 
       <ProbeGrid
@@ -366,18 +364,16 @@ export function ReportTab({ report, settling, copyReport }) {
             </Button>
             {settling ? (
               <p className="flex items-center gap-1 text-sm text-muted-foreground" role="status">
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Checks still running
-                — the report is not final
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Checks are still
+                running, so this report is not final yet
               </p>
             ) : null}
           </div>
         }
       >
-        What Copy report puts on the clipboard: the checks on the Checks tab as they stand, every
-        probe&apos;s last status, and the Code and security and Security findings summaries if those
-        tabs were read: claim names, booleans, statuses, job ids, Qlty and Aikido counts, and the
-        names of Aikido&apos;s top rules. Keep it private: it is not for a public issue or pull
-        request. Print this page for a paper copy.
+        This is the text that Copy report copies: every check’s last status, and the Code and
+        security and Security findings summaries if you opened those tabs. Keep it private, and
+        don’t paste it in a public issue or pull request. Print this page for a paper copy.
       </CardHeading>
       <CardContent className="pt-0">
         <pre

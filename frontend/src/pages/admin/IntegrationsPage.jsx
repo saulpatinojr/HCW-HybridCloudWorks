@@ -57,13 +57,13 @@ import HubTabs from '@/components/admin/HubTabs';
 import { navItemById } from '@/config/adminNav';
 
 const HELP = [
-  'Keys are held in Azure Key Vault. They can be written here, and nothing here can read one back.',
-  'Overview lists every service worst first. A red word is the one to look at; press Test all to ask every safe service at once, one at a time.',
-  'Services groups the cards. Each says what the service does for the site, where it is used, which way data flows and what its key can reach, with a beaker to test it.',
-  'Keys is the only place a credential is written. Paste a new value to rotate; nothing here can read one back. Disconnecting a key-based service means replacing or revoking its key.',
-  'Credentials lists every credential in every store with its age and expiry; overdue is red. Record the date you rotated one the site cannot read, and its Telegram reminder moves with it.',
-  'Identity shows the Entra app registrations the browser and the API run on. The Health page tests the token this session actually holds.',
-  'Every test result is recorded, so "last worked" and "last failed" are still here tomorrow and on the Health page.',
+  'Keys are kept in Azure Key Vault. You can save one here, and nobody can read it back.',
+  'Overview lists every service, with the ones in trouble first. Press Test all to test every service that is safe to test, one after another.',
+  'Services has a card for each one: what it does for the site, where it is used, what data goes in or out, and what its key can reach. Press the beaker to test it.',
+  'Keys is where you save them. Paste a new key to replace the old one. To disconnect a service, replace its key or revoke it at the service.',
+  'Credentials lists every key and password, with its age and when it runs out. Overdue is red. When you replace one the site can’t read, record the date here and its Telegram reminder moves too.',
+  'Identity shows the Microsoft Entra settings that sign-in uses. Health tests your own sign-in against them.',
+  'Every test result is saved, so you can still see when a service last worked or failed, here and on Health.',
 ];
 
 export default function IntegrationsPage() {

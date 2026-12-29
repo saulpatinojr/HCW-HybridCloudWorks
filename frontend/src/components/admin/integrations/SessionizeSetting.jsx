@@ -98,9 +98,8 @@ export default function SessionizeSetting({ speakerId, setSpeakerId, loading }) 
         </Button>
       </div>
       <p id="sessionize-speaker-id-hint" className="mt-1 text-sm text-muted-foreground">
-        Stored in Cosmos DB (admin_settings/integrations) and used by the test button above and by
-        the Speaking Events page. Falls back to <code>{DEFAULT_SESSIONIZE_SPEAKER_ID}</code> when
-        unset.
+        Used by the test above and by the Speaking page. If this is empty, the site uses{' '}
+        <code>{DEFAULT_SESSIONIZE_SPEAKER_ID}</code> when unset.
       </p>
     </div>
   );

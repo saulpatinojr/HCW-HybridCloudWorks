@@ -152,7 +152,7 @@ describe('writing a key', () => {
   it('generates without a value, through the same route', async () => {
     getJSON.mockResolvedValue(payload([item({ generatable: true })]));
     render(<IntegrationsKeys />);
-    fireEvent.click(await screen.findByTitle(/Generate a random value/));
+    fireEvent.click(await screen.findByTitle(/Make a random value/));
     await waitFor(() =>
       expect(sendJSON).toHaveBeenCalledWith('cms/secrets', 'PUT', {
         secret: 'GEMINI-API-KEY',

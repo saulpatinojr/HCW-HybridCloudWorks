@@ -174,10 +174,8 @@ function TokenClaimsBody({ identity }) {
       </div>
       {token.clientIsSeparateFromApi === false ? (
         <Note>
-          One app registration is serving both the SPA and the API, which is what DECISION 3 in
-          verify-token.js warns about and issue #522 exists to end. The delegated-scope check above
-          is what makes it safe meanwhile: an ID token carries this <code>aud</code> and these{' '}
-          <code>roles</code>, but never <code>scp</code>.
+          The browser and the server share one app registration, and they should each have their own
+          (issue #522). Until then, the <code>scp</code> check above keeps this safe.
         </Note>
       ) : null}
     </>
@@ -192,18 +190,18 @@ export function TokenClaimsCard({ identity, resolveBox = null }) {
         iconClassName="h-4 w-4 text-muted-foreground"
         title="Token claims"
       >
-        Decoded from the access token this app sends to the API, compared against what the API says
-        it enforces. Values shown are configuration, not identity: <code>aud</code>,{' '}
-        <code>azp</code>, <code>roles</code>, <code>scp</code>, <code>ver</code>, <code>exp</code>.
-        Never <code>oid</code>, <code>email</code> or the token itself.
+        What your sign-in carries, next to what the server asks for. You see settings here, not who
+        you are: <code>aud</code>, <code>azp</code>, <code>roles</code>, <code>scp</code>,{' '}
+        <code>ver</code>, <code>exp</code>. It never shows your <code>oid</code>, your{' '}
+        <code>email</code> or the token itself.
       </CardHeading>
       <CardContent className="space-y-3 pt-0">
         <TokenClaimsBody identity={identity} />
         {identity?.expectationsError ? (
           <Note>
-            getAuthExpectations refused the token: {identity.expectationsError}. The comparisons
-            above are unknown, and the refusal itself is the audience-drift signal this check exists
-            to catch.
+            The server refused your sign-in: {identity.expectationsError}. The comparisons above are
+            unknown. The refusal most likely means that the browser and the server use different app
+            registrations.
           </Note>
         ) : null}
         {resolveBox}
@@ -224,15 +222,15 @@ function AdminRegistryBody({ identity }) {
       <Row label="active">{String(admin.active)}</Row>
       <Row label="permissions">{list(admin.permissions)}</Row>
       <div className="space-y-1 pt-2">
-        <Verdict pass={admin.isAdmin}>Caller is an admin per the registry</Verdict>
+        <Verdict pass={admin.isAdmin}>You are on the site’s admin list</Verdict>
         <Verdict pass={admin.uidMatchesToken}>
           Registry <code>uid</code> equals the token&apos;s <code>oid</code>
         </Verdict>
       </div>
       {token?.hasAdminRole && !admin.isAdmin ? (
         <Note>
-          The token carries the role and the registry says no — that is a registry problem, not a
-          token problem.
+          Your sign-in has the admin role, but you are not on the site’s admin list. The list needs
+          a change, not your sign-in.
         </Note>
       ) : null}
     </>
@@ -351,9 +349,9 @@ export function LabsProbeCard({
         iconClassName="h-4 w-4 text-muted-foreground"
         title="Labs no-op probe"
       >
-        Submits one <code>{LABS_PROBE_JOB.type}</code> job exactly as the Labs console does, reads
-        the document back, then cancels it so nothing is left queued. The expected response is HTTP
-        200 with <code>{'{ jobId, type, status: "queued" }'}</code>.
+        Sends one small <code>{LABS_PROBE_JOB.type}</code> job as the Labs console does, reads it
+        back, then cancels it so nothing is left waiting. A working lab answers HTTP 200 with{' '}
+        <code>{'{ jobId, type, status: "queued" }'}</code>.
       </CardHeading>
       <CardContent className="space-y-3 pt-0">
         {/* What pressing a button does stays on the card; the detail is one press away. */}
@@ -367,7 +365,7 @@ export function LabsProbeCard({
             onClick={onLabs}
             describedBy={whatHintId}
           >
-            Run authenticated probe
+            Test signed in
           </ProbeButton>
           <ProbeButton
             busy={unauthBusy}
@@ -375,7 +373,7 @@ export function LabsProbeCard({
             onClick={onUnauth}
             describedBy={whatHintId}
           >
-            Run unauthenticated probe
+            Test signed out
           </ProbeButton>
         </div>
         <LabsProbeResult labs={labs} />

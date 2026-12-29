@@ -20,7 +20,7 @@ describe('the Labs probe card', () => {
         onUnauth={() => {}}
       />
     );
-    for (const name of ['Run authenticated probe', 'Run unauthenticated probe']) {
+    for (const name of ['Test signed in', 'Test signed out']) {
       expect(screen.getByRole('button', { name })).toHaveAccessibleDescription(
         'Each button submits one test job. The signed-in one reads it back, then cancels it.'
       );

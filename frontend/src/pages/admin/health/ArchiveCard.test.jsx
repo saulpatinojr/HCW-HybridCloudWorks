@@ -857,7 +857,7 @@ describe('words', () => {
       expect(accepted).toHaveTextContent(
         'email in 242 record(s); values seen: short text (under 64 characters) ×242'
       );
-      expect(accepted).toHaveTextContent('not for each name one by one');
+      expect(accepted).toHaveTextContent('not name by name');
       expect(within(accepted).getByTestId('archive-remaining-flagged')).not.toHaveClass(
         'text-destructive'
       );

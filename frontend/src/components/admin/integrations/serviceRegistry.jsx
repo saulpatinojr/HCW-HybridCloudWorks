@@ -83,7 +83,7 @@ const Youtube = ({ className }) => (
 // for every outcome, so `authedFetch` does not throw and a refused credential
 // arrives as a resolved envelope. `testPubler` used to read
 // `Array.isArray(accounts)` on that envelope — an object, never an array — so
-// it computed zero and said "Connected — 0 social account(s)" for a 403.
+// it computed zero and said "Connected:  0 social account(s)" for a 403.
 // The button reported Connected while the timer beside it had been failing for
 // hours. `unwrapProxy` throws instead, with the upstream's own sentence.
 
@@ -93,7 +93,7 @@ async function testPubler() {
     'Publer'
   );
   const count = countList(body, 'accounts');
-  return count === null ? 'Connected to Publer.' : `Connected — ${count} social account(s).`;
+  return count === null ? 'Connected to Publer.' : `Connected:  ${count} social account(s).`;
 }
 
 async function testPlaud() {
@@ -108,7 +108,7 @@ async function testPlaud() {
     }),
     'Plaud'
   );
-  return 'Connected — Plaud MCP responded.';
+  return 'Connected:  Plaud MCP responded.';
 }
 
 async function testSessionize(speakerId) {
@@ -116,7 +116,7 @@ async function testSessionize(speakerId) {
   const res = await fetch(`https://sessionize.com/api/speaker/json/${id}`);
   if (!res.ok) throw new Error(`Sessionize HTTP ${res.status}`);
   const data = await res.json();
-  return `Connected — ${(data.events || []).length} event(s) for speaker ${id}.`;
+  return `Connected:  ${(data.events || []).length} event(s) for speaker ${id}.`;
 }
 
 async function testLinkie() {
@@ -126,7 +126,7 @@ async function testLinkie() {
   // that - counting it again here would be the second copy that drifts.
   unwrapProxy(res, 'Linkie');
   const pages = extractProfiles(res);
-  return `Connected — ${pages.length} page(s).`;
+  return `Connected:  ${pages.length} page(s).`;
 }
 
 // The services whose credentials never reach a browser (#483). Each posts a NAME
@@ -141,14 +141,14 @@ async function testTelegram() {
   // useful half: it says WHICH bot the token belongs to, which is the question
   // an operator holding two tokens actually has.
   const username = body?.result?.username;
-  return username ? `Connected — @${username}.` : 'Connected to Telegram.';
+  return username ? `Connected:  @${username}.` : 'Connected to Telegram.';
 }
 
 /**
  * The Podbean card's Test: the `podbean` connection probe, which exchanges the
  * stored client ID and secret for a token on the server and reads the show.
  *
- * @returns {Promise<string>} "Connected — <show title>." on success; throws
+ * @returns {Promise<string>} "Connected:  <show title>." on success; throws
  *   with the probe's error otherwise, as every service test here does.
  */
 async function testPodbean() {
@@ -159,7 +159,7 @@ async function testPodbean() {
   const body = unwrapProxy(await postJSON('connectionProbe', { probe: 'podbean' }), 'Podbean');
   const title = body?.podcast?.title;
   return typeof title === 'string' && title.trim()
-    ? `Connected — ${title.trim()}.`
+    ? `Connected:  ${title.trim()}.`
     : 'Connected to Podbean.';
 }
 
@@ -174,7 +174,7 @@ async function testStreamYard() {
     res.newsletterConfigured ? 'newsletter sync ready' : 'newsletter key missing',
     res.telegramConfigured ? 'Telegram alerts ready' : 'Telegram not configured',
   ].join(', ');
-  return `Connected — ${registrants} registrant(s), ${attended} attended (${channels}).`;
+  return `Connected:  ${registrants} registrant(s), ${attended} attended (${channels}).`;
 }
 
 async function testYouTube() {
@@ -183,7 +183,7 @@ async function testYouTube() {
   // here would describe the probe rather than the account. The quota cost is
   // said out loud because pressing this button spends it — about 100 of the
   // 10,000 units a day that Listen & Learn draws on for real episodes.
-  return 'Connected — the Data API answered. This check costs ~100 of 10,000 daily quota units.';
+  return 'Connected:  the Data API answered. This check costs ~100 of 10,000 daily quota units.';
 }
 
 async function testResend() {
@@ -197,7 +197,7 @@ async function testResend() {
   // until a domain is added and verified.
   return count === 0
     ? 'Connected, but no sending domain has been added to Resend yet.'
-    : `Connected — ${count} sending domain(s).`;
+    : `Connected:  ${count} sending domain(s).`;
 }
 
 async function testQlty() {
@@ -220,7 +220,7 @@ async function testAikido() {
   const body = unwrapProxy(await postJSON('connectionProbe', { probe: 'aikido' }), 'Aikido');
   const name = body?.name;
   return typeof name === 'string' && name.trim()
-    ? `Connected — ${name.trim()}.`
+    ? `Connected:  ${name.trim()}.`
     : 'Connected to Aikido.';
 }
 
@@ -247,7 +247,7 @@ async function testFirecrawl() {
   // does not guess: it says the key works and that no usable count came
   // back. It read "-1 credits remaining" before (#2064).
   if (credits < 0) return 'Connected to Firecrawl, but no usable credit count came back.';
-  return `Connected — ${credits} credits remaining.`;
+  return `Connected:  ${credits} credits remaining.`;
 }
 
 /**
@@ -256,7 +256,7 @@ async function testFirecrawl() {
  * It changes nothing and costs nothing, and the zone's name and status say
  * the token reaches the right zone.
  *
- * @returns {Promise<string>} "Connected — the zone <name> is <status>." on
+ * @returns {Promise<string>} "Connected:  the zone <name> is <status>." on
  *   success; throws with the probe's sentence otherwise, as every service
  *   test here does.
  */
@@ -270,8 +270,8 @@ async function testCloudflare() {
   const zone = body?.result ?? body;
   const name = typeof zone?.name === 'string' ? zone.name.trim() : '';
   const status = typeof zone?.status === 'string' ? zone.status.trim() : '';
-  if (name && status) return `Connected — the zone ${name} is ${status}.`;
-  return name ? `Connected — the zone ${name}.` : 'Connected to Cloudflare.';
+  if (name && status) return `Connected:  the zone ${name} is ${status}.`;
+  return name ? `Connected:  the zone ${name}.` : 'Connected to Cloudflare.';
 }
 
 /**
@@ -281,7 +281,7 @@ async function testCloudflare() {
  * key has not been pasted, and one each for a key that was not accepted, API
  * access that is not approved yet, and too many requests.
  *
- * @returns {Promise<string>} "Connected — …" on success; throws with the
+ * @returns {Promise<string>} "Connected:  …" on success; throws with the
  *   probe's sentence otherwise, as every service test here does.
  */
 async function testCommunityDays() {
@@ -291,8 +291,8 @@ async function testCommunityDays() {
   );
   const total = body?.total;
   return Number.isInteger(total)
-    ? `Connected — the key works and API access is approved (${total} event(s) published there).`
-    : 'Connected — the key works and API access is approved.';
+    ? `Connected:  the key works and API access is approved (${total} event(s) published there).`
+    : 'Connected:  the key works and API access is approved.';
 }
 
 /**
@@ -307,7 +307,7 @@ const testAiProvider = (providerId, label) => async () => {
     throw new Error(outcome?.error || `${label} did not answer the test prompt.`);
   }
   return Number.isFinite(outcome.latencyMs)
-    ? `Connected — answered in ${outcome.latencyMs} ms.`
+    ? `Connected:  answered in ${outcome.latencyMs} ms.`
     : `Connected to ${label}.`;
 };
 
@@ -324,7 +324,7 @@ async function testElevenLabs() {
   const tier = typeof sub.tier === 'string' && sub.tier ? ` on the ${sub.tier} plan` : '';
   const credits =
     Number.isFinite(sub.creditsLeft) && Number.isFinite(sub.creditLimit)
-      ? ` — ${sub.creditsLeft} of ${sub.creditLimit} credits left`
+      ? `, with ${sub.creditsLeft} of ${sub.creditLimit} credits left`
       : '';
   return `Connected${tier}${credits}.`;
 }
@@ -347,18 +347,18 @@ export function describeTokenExpiry(read) {
     const left = `${token.daysLeft} day${token.daysLeft === 1 ? '' : 's'}`;
     if (token.renewSoon) {
       throw new Error(
-        `Status token expires on ${day} (${left}): renew it — lab-host/README.md, "The status token for the site".`
+        `Status token expires on ${day} (${left}). Renew it: the steps are in lab-host/README.md, under "The status token for the site".`
       );
     }
     return ` Status token expires on ${day} (${left}).`;
   }
   if (token.reason === 'refused') {
     throw new Error(
-      'Coder refused the status token: it has expired or been revoked. Renew it — lab-host/README.md, "The status token for the site".'
+      'Coder refused the status token: it has expired or been revoked. Renew it: the steps are in lab-host/README.md, under "The status token for the site".'
     );
   }
   if (token.reason === 'scope') {
-    return ` Status token expiry unknown: Coder will not show the token its own record without the ${token.scope} scope. Re-issue the token with ${token.scope} added — lab-host/README.md, "The status token for the site" — and the card will show its expiry.`;
+    return ` Status token expiry unknown: Coder will not show the token its own record without the ${token.scope} scope. Make the token again with ${token.scope} added, and the card will show its expiry. The steps are in lab-host/README.md, under "The status token for the site".`;
   }
   if (token.reason === 'unset') return ' No status token is set.';
   return '';
@@ -373,7 +373,7 @@ async function testHybridLab() {
   const templates = Array.isArray(res.templates) ? res.templates.length : 0;
   const running = res.capacity?.running ?? 'unknown';
   const max = res.capacity?.max ?? 'unknown';
-  const base = `Connected — ${templates} template(s), ${running} of ${max} workspaces running.`;
+  const base = `Connected:  ${templates} template(s), ${running} of ${max} workspaces running.`;
   // The token's own expiry (cms/labs/coder-token, editor); a failed read
   // leaves the sentence as it was rather than hiding a working Coder.
   const expiry = await getJSON('cms/labs/coder-token').catch(() => null);
@@ -438,7 +438,7 @@ export const SERVICE_GROUPS = Object.freeze([
   {
     id: 'communication',
     title: 'Communication',
-    blurb: 'Anything that speaks to an audience — posts, newsletters, links and alerts.',
+    blurb: 'Anything that speaks to an audience: posts, newsletters, links and alerts.',
   },
   {
     id: 'content',
@@ -460,7 +460,7 @@ export const SERVICE_GROUPS = Object.freeze([
     id: 'ai-services',
     title: 'AI services',
     blurb:
-      'Called for one job each — narration, cover images, and reading a web page well enough to summarise it.',
+      'Each does one job: narration, cover images, or reading a web page well enough to sum it up.',
   },
   {
     id: 'cloud',
@@ -759,7 +759,7 @@ export const SERVICES = Object.freeze([
     test: testPlaud,
     secrets: ['PLAUD-EMBEDDED-CLIENT-ID', 'PLAUD-EMBEDDED-API-KEY'],
     credentialNote:
-      'Reading recordings from the recorder uses a separate sign-in that renews itself every 12 hours — reconnect from Recording hub → Settings → Connect. The two values above are for turning uploaded audio and interviews into text.',
+      'Reading recordings from the recorder uses a separate sign-in that renews itself every 12 hours. To reconnect, open Recording hub, then Settings, and press Connect. The two values above are for turning uploaded audio and interviews into text.',
     // The one service with its own sign-in flow: Reconnect goes there.
     reconnectHref: '/admin/recording-hub?tab=settings',
     capabilities: [

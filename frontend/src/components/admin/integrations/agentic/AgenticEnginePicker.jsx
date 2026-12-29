@@ -10,7 +10,7 @@ import RoleGate from '@/components/admin/RoleGate';
 import { setAgenticEngine } from '@/lib/agenticApi';
 import { ENGINE_CHOICES, engineOf } from '@/lib/agenticView';
 
-const REASON = 'Changing which engine a task runs on needs the super_admin role.';
+const REASON = 'You need the super admin role to change where a task runs.';
 
 // The line under the list says what choosing Agentic AI means for a task.
 // Each group of engine buttons names it, so it is read with the group.

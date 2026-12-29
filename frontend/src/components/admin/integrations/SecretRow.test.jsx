@@ -232,7 +232,7 @@ describe('generate', () => {
   // was the ONLY button in the row. Every row now carries a Save button, so
   // they identify the generate control by its title instead - the assertion
   // they were always making.
-  const generateButton = () => screen.queryByTitle(/Generate a random value/);
+  const generateButton = () => screen.queryByTitle(/Make a random value/);
 
   it('is offered only for values this estate invents', () => {
     const { rerender } = render(

@@ -173,10 +173,10 @@ export function registryGuides(judge) {
 export function labsGuides(judge) {
   return [
     fromCheck('labs-noop', judge, {
-      fix: 'Unknown means it has not run yet: press Run authenticated probe above. If it fails, check on Labs that the lab agent is connected; a job left queued is named with its id.',
+      fix: 'Unknown means it has not run yet: press Test signed in above. If it fails, check on Labs that the lab agent is connected; a job left queued is named with its id.',
     }),
     fromCheck('labs-unauth', judge, {
-      fix: 'Unknown means it has not run yet: press Run unauthenticated probe above. If the request is accepted, stop and check the route guard before anything else.',
+      fix: 'Unknown means it has not run yet: press Test signed out above. If the request is accepted, stop and check the route guard before anything else.',
     }),
   ];
 }

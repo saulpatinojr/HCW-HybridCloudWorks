@@ -71,7 +71,10 @@ import useGuardedRouteRead from './useGuardedRouteRead';
 export function useCredentialRegister() {
   // Every cms/credentials route is super_admin: a read before the token
   // exists is a guaranteed 401, so the shared read waits for sign-in.
-  return useGuardedRouteRead(CREDENTIALS_ROUTE, 'Could not load the credential register.');
+  return useGuardedRouteRead(
+    CREDENTIALS_ROUTE,
+    'The list of keys and passwords could not be read.'
+  );
 }
 
 /** The tab's two writes, one at a time. */
@@ -349,8 +352,8 @@ function Unavailable({ sources }) {
       role="status"
       className="rounded-xl border border-warn-border bg-warn-soft p-4 md:p-6 text-sm text-warn"
     >
-      Some dates could not be read: {sources.map((source) => source.label).join('; ')}. The
-      credentials that depend on them show Unknown until a refresh reads them.
+      Some dates could not be read: {sources.map((source) => source.label).join('; ')}. The ones
+      that depend on them show Unknown until you refresh.
     </div>
   );
 }
@@ -392,17 +395,16 @@ export default function IntegrationsCredentials() {
               inside itself. Where a date came from and which reminder a
               credential has are on its own row, so they are not said twice. */}
           <p className="mb-2">
-            Every credential the site, its workflows and the lab host use: where it lives, what uses
-            it, who issues it, how old it is, when it expires and whether anything renews it.
+            Every key and password the site and the lab host use: where it is kept, what uses it,
+            who gives it out, how old it is, when it runs out and whether it renews itself.
           </p>
           <p className="mb-2">
-            Names and dates only: no value is read, stored or shown here. For a credential the site
-            cannot read, Record sets the date it was last rotated, and its reminder then becomes a
-            rotation reminder.
+            You see names and dates here, never the key itself. For one the site can’t read, press
+            Record to set the date you last replaced it, and its reminder follows that date.
           </p>
           <p className="mb-0">
-            One that only you can renew on a schedule gets a reminder on Telegram, through Platform
-            Settings → Reminders.
+            One that only you can renew gets a reminder on Telegram, from Platform settings →
+            Reminders.
           </p>
         </SectionHeading>
         {/* `min-w-0` lets the pull-down shrink on a phone: its longest store

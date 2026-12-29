@@ -129,14 +129,14 @@ export default function StreamYardOnAirPanel({ onTested }) {
       toast({
         title: 'Test registration recorded',
         description: res.event?.telegramSent
-          ? 'Recorded test registrant and sent Telegram alert.'
+          ? 'The test sign-up was recorded, and the Telegram alert was sent.'
           : 'Recorded test registrant.',
       });
       onTested?.();
     } catch (err) {
       toast({
         title: 'StreamYard test failed',
-        description: err?.message || 'Could not send test webinar event.',
+        description: err?.message || 'The test sign-up could not be sent.',
         variant: 'destructive',
       });
     } finally {
@@ -170,7 +170,7 @@ export default function StreamYardOnAirPanel({ onTested }) {
             {sending ? 'Sending test…' : 'Send test registration'}
           </Button>
           <p className="text-sm text-muted-foreground">
-            Simulates an On-Air webinar registration and sends a Telegram alert.
+            Adds a made-up webinar sign-up and sends a Telegram alert, to check that both work.
           </p>
         </div>
         {state ? (

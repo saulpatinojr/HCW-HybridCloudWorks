@@ -94,16 +94,15 @@ function KeysExplanation() {
   return (
     <>
       <p className="mb-2">
-        Paste a key and save — it goes straight to Key Vault, is never stored in this site, never
-        written to Terraform, and cannot be read back out here or anywhere else.
+        Paste a key and save it. It goes straight to Key Vault, and nobody can read it back here.
       </p>
       <p className="mb-2">
-        Names come from the Function App settings in <code>infra/functionapp.tf</code>. To add one,
+        The names come from the server’s settings in <code>infra/functionapp.tf</code>. To add one,
         add its reference there in the same change that teaches the code to read it.
       </p>
       <p className="mb-0">
-        <strong>Not set</strong> means nobody has saved a value, or its Key Vault reference is not
-        resolving. The site cannot tell the two apart, so they share a light.
+        <strong>Not set</strong> means nobody has saved a key, or the server can’t read it from Key
+        Vault. The site can’t tell which, so both look the same.
       </p>
     </>
   );

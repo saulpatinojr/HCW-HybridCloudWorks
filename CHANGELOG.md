@@ -590,6 +590,11 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin: the help on Health and Integrations is in plain words.** Each check says what it looks at, what stops working
+  when it fails, and what to do about it, in short sentences and without the names of routes, tables or tokens. The two
+  sign-in tests are now called **Test signed in** and **Test signed out**. The report you copy from Health keeps its
+  technical record, because it is made for someone who fixes a fault. No check, key, limit or result changed.
+
 - **Admin looks and reads like the public site, in its own midnight blue frame.** Every Admin page now uses the public
   pages' font, headings, spacing, corners, buttons, fields and cards, in light and dark. What sets the portal apart is
   its frame: the side bar on a computer, and the top bar and tabs on a phone, are midnight blue and say **Admin** under

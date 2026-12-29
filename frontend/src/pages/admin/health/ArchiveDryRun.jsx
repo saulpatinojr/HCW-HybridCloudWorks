@@ -69,9 +69,8 @@ function DecisionBlocks({ flagged, accepted, unclassified, ownerAccepted }) {
             or contact details
           </p>
           <p className="text-sm text-muted-foreground">
-            That decision was for each container as the dry run showed it, not for each name one by
-            one. The names and the kinds of value are listed every time, so one that appears later
-            is seen.
+            You decided this for each group of records as a whole, not name by name. The names are
+            listed every time, so you can see a new one.
           </p>
           <ul aria-label="Kept by the owner’s decision, with a field named like a secret">
             {accepted.map((part) => (
@@ -89,9 +88,9 @@ function DecisionBlocks({ flagged, accepted, unclassified, ownerAccepted }) {
             Waiting for you: {unclassified.length} container(s) to classify
           </p>
           <p className="text-sm text-muted-foreground">
-            Nothing in the code says what these hold, so they stay out of the archive until you say.
-            Counts and field names only; no record is shown. A field name is listed only when it is
-            common and plain, so a name that is really an id is not shown.
+            Nobody has said what these hold, so they stay out of the archive until you do. You see
+            counts and field names here, and never a record. Only common, plain field names are
+            listed.
           </p>
           <ul aria-label="Containers to classify">
             {unclassified.map((part) => (

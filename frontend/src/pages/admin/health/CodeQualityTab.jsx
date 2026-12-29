@@ -69,8 +69,8 @@ function Header({ code }) {
     <div className="flex flex-wrap items-center justify-between gap-4">
       {/* What the tab reads is one press away, not a paragraph above the figures (#1951). */}
       <SectionHeading as="h2" className="text-lg" title="Code and security">
-        Qlty’s grades and open issues for this repository, read server-side and cached for ten
-        minutes. Counts, rules and paths only; the findings themselves live on Qlty.
+        Qlty’s grades and open issues for the site’s code, up to ten minutes old. You see counts,
+        rules and file names here, and the full findings on Qlty.
       </SectionHeading>
       <Button variant="outline" size="sm" onClick={code.refresh} disabled={busy}>
         <RefreshCw className={`mr-2 h-4 w-4 ${busy ? 'animate-spin' : ''}`} /> Refresh

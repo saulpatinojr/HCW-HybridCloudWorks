@@ -100,13 +100,13 @@ import useStoredResults from './health/useStoredResults';
 import { PulseStrip, OverviewTab, AlertsTab, ChecksTab, ReportTab } from './health/HealthTabPanels';
 
 const HELP = [
-  'The sign-in token behind the checks is read here only for the names of what it holds. It is never shown, and only the summary on the Report tab is copied.',
-  'Overview is what the platform wrote down while nobody watched: counts and ages from timers, with the time each block was read. Press an item in the strip to see only its cards, and Reset to see them all. Each card ends with how to resolve what it shows.',
-  'Alerts are the workflow alerts those timers raised. Acknowledge, resolve with a note, or reopen; each writes to the alert and re-reads the snapshot.',
-  'Checks is where you ask. One card per dependency, every hub, each with the same five facts: what it covers, how it is doing, when that was checked, what breaks, what to do. Test all runs everything that spends and writes nothing.',
-  'Code and security reads Qlty once, when you open it, and Security findings reads Aikido the same way. Report is the Markdown record of all of the above, ready to copy.',
-  'Every status is one of five words: Healthy, Degraded, Critical (it answered, but said no), Offline (it could not be reached, or went silent), and Unknown (not checked yet, checked too long ago to trust, could not be read, or nothing to judge, such as a key that was revoked on purpose). The filters at the top of Overview use only the first three. They mean the same thing on the Integrations page.',
-  'Results are kept on the server, so they survive a reload and a new sign-in. The pulse re-checks what the server can check on its own every five minutes; the line above the tabs says when it last did.',
+  'Your sign-in is read only for the names of what it holds. It is never shown, and only the summary on the Report tab is copied.',
+  'Overview shows what the site’s own scheduled checks found, and when. Press an item in the row at the top to see only its cards, and Reset to see them all. Each card ends with how to fix what it shows.',
+  'Alerts are the problems those checks raised. You can acknowledge one, resolve it with a note, or open it again.',
+  'Checks is where you test things yourself. Every service has a card that says what it covers, how it is doing, when that was checked, what stops working without it, and what to do. Test all runs only the checks that cost nothing and change nothing.',
+  'Code and security comes from Qlty, and Security findings from Aikido. Report puts all of it in one text that you can copy.',
+  'A status is one of five words. Healthy works. Degraded works in part. Critical answered, but said no. Offline could not be reached. Unknown has not been checked yet, was checked too long ago, or has nothing to check, such as a key you revoked on purpose. Integrations uses the same words.',
+  'Results are saved, so they are still here when you come back. The site checks what it can by itself every five minutes, and the line above the tabs says when it last did.',
 ];
 
 const EMPTY_READINESS = {

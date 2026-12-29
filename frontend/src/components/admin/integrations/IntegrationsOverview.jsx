@@ -109,9 +109,9 @@ export default function IntegrationsOverview({ tests, onOpenService }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* What the list is and what Test all does is one press away (#1951). */}
         <SectionHeading as="h2" className="text-lg" title="Every service">
-          Every service, broken and not-configured first. Test all asks each of the{' '}
-          {testable.length} testable services in turn, one at a time. Each result is recorded, so
-          the last verdict is still here after a reload.
+          Every service, with the ones in trouble or not set up first. Test all asks each of the{' '}
+          {testable.length} services that can be tested, one after another. Each result is saved, so
+          it is still here when you come back.
         </SectionHeading>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={reload}>
@@ -135,7 +135,7 @@ export default function IntegrationsOverview({ tests, onOpenService }) {
       {/* A state, not an explanation: it stays on the page while it is true. */}
       {tests.persistedState === 'failed' ? (
         <p role="status" className="text-sm text-muted-foreground">
-          Earlier results could not be read this time; what you see is this session alone.
+          Earlier results could not be read this time. You see only the tests from this visit.
         </p>
       ) : null}
 
