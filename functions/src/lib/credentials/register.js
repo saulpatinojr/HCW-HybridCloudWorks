@@ -76,6 +76,7 @@ export const CREDENTIAL_STORES = Object.freeze(
       id: "site-agentic-worker",
       label: "Cosmos admin_config (Agentic AI worker token, hash only)",
     },
+    { id: "site-outlook", label: "Cosmos admin_config (Outlook sign-in)" },
     { id: "github-actions", label: "GitHub Actions secret" },
     { id: "github-agents", label: "GitHub Agents secret" },
     {
@@ -520,6 +521,22 @@ const OTHER_ENTRIES = [
     lifetimeDays: 180,
     rotate:
       "Press Replace for the worker on the Agentic AI card (a super admin; the new token is shown once, and the old one stops at once). On the worker's computer run node \"$env:LOCALAPPDATA\\HCW\\agentic-worker\\app\\index.js\" store-token, which keeps it in Windows Credential Manager (never in a settings file), then record the date here.",
+  },
+
+  // ── Cosmos admin_config: the owner's Outlook sign-in ────────────────────
+  {
+    // A refresh token from the owner's own sign-in (outlook-calendar/store.js).
+    // Each use, at least every 15 minutes while it is connected, answers a new
+    // one with 90 more days, so nothing here is due by a date.
+    id: "outlook-calendar",
+    name: "admin_config/outlook_calendar (sign-in to your Outlook calendar)",
+    store: "site-outlook",
+    consumer: "The Calendar's 15-minute check, which keeps the HCW calendar in your Outlook up to date",
+    issuer: "Microsoft (your own sign-in, for the app HCW Calendar)",
+    renewal: "automation",
+    lifetimeDays: null,
+    rotate:
+      "Renewed by itself while it is connected. If Outlook signs it out, open Calendar, Your other calendars, and press Connect Outlook.",
   },
 
   // ── GitHub ──────────────────────────────────────────────────────────────

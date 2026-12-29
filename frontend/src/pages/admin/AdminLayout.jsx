@@ -18,6 +18,7 @@ import { Toaster } from '@/components/ui/toaster';
 // pop-up lazily, only for an editor or above, and a failure to load it renders
 // nothing, so it can never cost an admin the portal (components/admin/calendar-alerts).
 import CalendarAlertsGate from '@/components/admin/calendar-alerts/CalendarAlertsGate';
+import useOutlookNudge from '@/components/admin/calendar/useOutlookNudge';
 
 // The menu is the navigation registry (config/adminNav.js, ADR 0033 §3):
 // groups, items, routes and the one-line description each item shows on
@@ -50,6 +51,7 @@ export default function AdminLayout() {
   // The menu is the registry cut to the role the guard verified (AP-F4,
   // #928): a viewer sees what a viewer can open.
   const role = useAdminRole();
+  useOutlookNudge(role);
   const { enabled: brainEnabled } = useBrainAccess();
   const groups = useMemo(() => visibleNavFor(role, { brain: brainEnabled }), [role, brainEnabled]);
 

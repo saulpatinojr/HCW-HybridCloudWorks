@@ -260,6 +260,7 @@ nav:
           - Origin secret rotation: runbooks/origin-secret-rotation.md
           - "Doc Vault: what goes here, what does not": runbooks/doc-vault.md
           - "Calendar: talks, exams, vouchers and what goes live": runbooks/calendar.md
+          - "Your other calendars: Outlook, and work through a feed": runbooks/outlook-calendar.md
           - Calendar Alerts: runbooks/calendar-alerts.md
           - AI Engine models and costs: runbooks/ai-engine-model-review.md
           - "Agentic AI worker: install, run, rotate and remove": runbooks/agentic-ai-worker.md

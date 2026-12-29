@@ -189,3 +189,26 @@ describe('the Networking page’s timeouts (#1905)', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a write the server accepted', () => {
+  it('is announced with its route, and a refused one or a read is not', async () => {
+    const { getJSON, postJSON, sendJSON } = await import('@/lib/api');
+    const { onWrite } = await import('@/lib/writeEvents');
+    const heard = [];
+    const stop = onWrite((route) => heard.push(route));
+    await postJSON('upsertSpeakerEvent', {});
+    await sendJSON('cms/cert-plans/abc', 'PUT', {});
+    await getJSON('cms/cert-plans');
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      headers: new Headers(),
+      text: async () => '',
+      json: async () => ({}),
+    });
+    await expect(postJSON('deleteSpeakerEvent', {})).rejects.toThrow();
+    stop();
+    await postJSON('upsertSpeakerEvent', {});
+    expect(heard).toEqual(['upsertSpeakerEvent', 'cms/cert-plans/abc']);
+  });
+});

@@ -760,6 +760,18 @@ make the token.
 It is hand-rotated on the same 180-day rule, with a reminder from the
 credential register row `agentic-worker-token`.
 
+## 4.11b2 Outlook calendar sign-in: made on the site
+
+The Calendar can block time in the owner's own Outlook
+([runbook](../runbooks/outlook-calendar.md)). Nothing here is needed for the
+site to start, and nothing goes out until the owner connects it.
+
+| Input | Where it is made | State | Purpose |
+| --- | --- | --- | --- |
+| Application id of the app registration `HCW Calendar` | [Azure Cloud Shell](https://shell.azure.com), with the one line in the runbook; pasted on [Calendar, Your other calendars](https://hybridcloudworks.com/admin/calendar?tab=outside) | **NOT SET** until the owner makes it | Names the app on Microsoft's permission page. An identifier, not a secret: the app has none |
+| Outlook sign-in (in `admin_config/outlook_calendar`; register row `outlook-calendar`) | The owner signs in at Microsoft from the same page | **NOT SET** until the owner connects it | Lets the site write to the calendar named HCW. Renews itself on each use, for 90 days at a time |
+| Work email address (in the same document) | Typed on the same page | Empty, and the switch is off | Gets an invitation for each talk and exam, only while that switch is on |
+
 ## 4.11c Claude cloud environment network secrets: held outside the estate
 
 A Claude Code cloud environment (claude.ai/code, the environment's settings)

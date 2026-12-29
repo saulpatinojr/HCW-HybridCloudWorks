@@ -54,6 +54,14 @@ export const DIRECTORY = Object.freeze([
     docsUrl: 'https://core.telegram.org/bots/api',
   },
   {
+    id: 'outlook-calendar',
+    category: 'communication',
+    summary: 'Your own calendar, at Microsoft.',
+    powers:
+      'The blocks for your talks, exams and dates on your own calendar, and the feed your work calendar can read.',
+    docsUrl: 'https://learn.microsoft.com/graph/outlook-calendar-concept-overview',
+  },
+  {
     id: 'publer',
     category: 'communication',
     summary: 'Social media scheduling across networks.',

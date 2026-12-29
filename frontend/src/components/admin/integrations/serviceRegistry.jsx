@@ -24,6 +24,7 @@ import {
   BookOpen,
   Bot,
   CalendarSearch,
+  CalendarSync,
   Cloud,
   CloudCog,
   Coins,
@@ -639,6 +640,32 @@ export const SERVICES = Object.freeze([
     dataDirection: 'Two-way: notices go out; approve / reject commands come back on the webhook.',
     securityNote:
       'The token sits in the request path, so no probe ever quotes its URL; the chat id is never tested, only used.',
+  },
+
+  {
+    id: 'outlook-calendar',
+    group: 'communication',
+    icon: CalendarSync,
+    name: 'Outlook calendar',
+    description:
+      'Blocks time in your own Outlook for your talks, exams and dates, in a calendar named HCW.',
+    // The page that connects it, chooses what goes out and disconnects it.
+    url: 'https://hybridcloudworks.com/admin/calendar?tab=outside',
+    test: null,
+    untestedReason:
+      'It is checked every 15 minutes while it is connected, and you get a message if Outlook signs it out. The Calendar page, under Your other calendars, says when it was last checked, and can check it now.',
+    secrets: [],
+    credentialNote:
+      'There is no key to paste. You sign in at Microsoft yourself, and the sign-in renews itself.',
+    capabilities: [
+      'Make, move and remove its own blocks in the calendar named HCW',
+      'Invite your work address to talks and exams, only if you switch that on',
+    ],
+    usedIn: ['Calendar (Your other calendars)'],
+    cost: 'Nothing: writing to your own calendar is free.',
+    dataDirection: 'Outbound: a short title and the time. Nothing on your other calendars is read.',
+    securityNote:
+      'The permission you give covers all your calendars; the site uses only the one named HCW. The sign-in is kept in the private database and never sent to a browser.',
   },
 
   // #2163: the shared secret an inbound mail service sends when it forwards a

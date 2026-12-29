@@ -3,7 +3,8 @@
 **Scope:** what the admin [Calendar](https://hybridcloudworks.com/admin/calendar)
 shows, where each thing on it is kept, and how to add an exam date or a
 voucher. The owner's own alerts have a page of their own:
-[Calendar Alerts](calendar-alerts.md).
+[Calendar Alerts](calendar-alerts.md). Sending your time to Outlook and to
+work is in [Your other calendars](outlook-calendar.md).
 
 ## How to read it
 

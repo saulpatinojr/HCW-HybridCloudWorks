@@ -38,6 +38,12 @@ This project has not cut a tagged release; entries are grouped under
   with its exam date and the voucher that pays for it. A voucher says where its code is kept, never the code. Exams and vouchers work after the next server deploy; the certifications show today.
 - **Talks have a start and an end.** The talk form takes the hours and the organizer's time zone, and they show on the
   Calendar and, after you publish, on the Speaking page. Works after the next server deploy.
+- **Your other calendars: the Calendar can block time in your Outlook.** A new tab on the
+  [Calendar](https://hybridcloudworks.com/admin/calendar?tab=outside) connects your own Outlook account. Your talks,
+  exams, last days and events then go to a calendar named HCW there, as short blocks with no detail, and move when you
+  change them. Outlook can publish that calendar as a feed for work. An invitation to your work address for each talk
+  and exam is there too, off until you switch it on. Off until you connect, and it works after the next server deploy.
+  Set it up with [the runbook](docs/runbooks/outlook-calendar.md).
 - **The Calendar shows the events you marked.** An event marked Applied or Accepted on
   [Events to apply to](https://hybridcloudworks.com/admin/speaking?tab=apply) holds its days, and one marked Interested
   shows when its call closes. Works after the next server deploy.
