@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Second Brain: your Bee.** Voice notes from your Bee come into the Second Brain Inbox by themselves, every 30 minutes
+  once you turn the timer on. Conversations wait on a new Bee view, read live, and nothing of theirs is stored until you
+  press **Keep**; the transcript is added only if you tick it, and speakers are never named. A private list of hold words
+  keeps the employers and clients you name out, and nothing is collected until you have saved one. The site only ever reads
+  from Bee. A note from Bee stays hidden from Obsidian and the agents while it is in the Inbox, and can be deleted for good
+  (ADR 0058).
 - **Agent Vault: the server half of an admin page for the agents' notes.** The site's server can now read the notes Muse Koda
   and Claude Duet share on the lab host, write in the `From Owner` folder, and pause an agent or stop its writing. Only the
   owner's role may use it, every agent key is refused, and no note is kept on the site. It stays closed until the owner has

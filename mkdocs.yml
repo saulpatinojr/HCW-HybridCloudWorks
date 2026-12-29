@@ -222,6 +222,7 @@ nav:
           - 0055 Claude first and AI costs: decisions/0055-claude-first-and-ai-costs.md
           - 0056 Article audio and intro music: decisions/0056-article-audio-and-intro-music.md
           - 0057 Agent Vault page: decisions/0057-agent-vault-page.md
+          - 0058 Bee in the Second Brain: decisions/0058-bee-in-the-second-brain.md
       - Runbooks:
           - Deployment: runbooks/deployment-runbook.md
           - Admin sign-in rollback: runbooks/admin-signin-rollback.md
@@ -244,6 +245,7 @@ nav:
           - Add an interview: runbooks/add-an-interview.md
           - Idea notes in Obsidian: runbooks/obsidian-idea-notes.md
           - Private Second Brain: runbooks/second-brain.md
+          - Bee in the Second Brain: runbooks/bee.md
           - Agent Content API (Koda): runbooks/agent-content-api.md
           - Cloudflare admin and Claude Network Guy: runbooks/cloudflare-admin.md
           - Developer API (organizer keys and calls for speakers): runbooks/developer-api.md

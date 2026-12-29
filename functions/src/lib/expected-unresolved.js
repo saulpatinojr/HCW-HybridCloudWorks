@@ -84,6 +84,12 @@ export const EXPECTED_UNRESOLVED = new Map([
     "AGENT_NOTES_SITE_KEY",
     "Agent Vault site key, unseeded until the owner makes one, sets it on the lab host and seeds AGENT-NOTES-SITE-KEY on Integrations -> Keys",
   ],
+  // The Second Brain's Bee view (ADR 0058), for the same reason. Take it off
+  // when it is seeded.
+  [
+    "BEE_API_TOKEN",
+    "Bee token, unseeded until the owner makes one with Bee's own tool and seeds BEE-API-TOKEN on Integrations -> Keys",
+  ],
   // COMMUNITY_DAYS_API_KEY was here from its Terraform run until the owner
   // pasted COMMUNITY-DAYS-API-KEY on Integrations -> Keys (reported by the
   // owner on 2026-11-24, #1823; the vault was not read from the session). From

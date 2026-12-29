@@ -122,6 +122,14 @@ export const DIRECTORY = Object.freeze([
     docsUrl: null,
   },
   {
+    id: 'bee',
+    category: 'productivity',
+    summary: 'A small wearable that writes down what you say and what it hears.',
+    powers:
+      'The Bee view of Second Brain: your voice notes arrive in the Inbox, and conversations wait for you to keep or dismiss.',
+    docsUrl: 'https://docs.bee.computer/docs/api',
+  },
+  {
     id: 'sessionize',
     category: 'productivity',
     summary: 'Speaker profiles and conference sessions.',

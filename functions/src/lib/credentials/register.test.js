@@ -201,6 +201,8 @@ describe('the issue’s list', () => {
         'kv-tailscale-client-secret',
         // The Agent Vault page's key (ADR 0057), made by the owner: the 180-day rule.
         'kv-agent-notes-site-key',
+        // The Bee token (ADR 0058). Bee publishes no lifetime: the 180-day rule.
+        'kv-bee-api-token',
         'gh-manifest-app-private-key',
         'gh-claude-code-oauth-token',
         'gh-copilot-review-app-private-key',

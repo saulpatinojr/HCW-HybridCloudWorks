@@ -16,6 +16,12 @@ that arbitrary prose has been scrubbed of sensitive text: the material is the
 owner's input. Enabling it is controlled separately by `BRAIN_AI_ENABLED`.
 See [Second Brain](../architecture/second-brain.md).
 
+**Bee notes (2026-12-29):** Voice notes and kept conversations from the owner's
+Bee are ordinary Second Brain notes, so the paragraph above covers them: Foundry
+only, and only when the owner asks a question or picks a note. Collecting,
+listing, keeping and deleting them calls no model
+([ADR 0058](../decisions/0058-bee-in-the-second-brain.md)).
+
 **Doc Vault exception (2026-12-24):** When the owner asks for one stored
 document to be read to fill a form, the `documentScan` task sends that
 document through the configured Foundry provider only: at most 60,000

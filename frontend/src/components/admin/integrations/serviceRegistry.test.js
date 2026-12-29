@@ -47,6 +47,8 @@ describe('the service registry', () => {
       'StreamYard On-Air',
       'YouTube',
       'Plaud',
+      // ADR 0058: the wearable whose voice notes reach the Second Brain.
+      'Bee',
       'Sessionize',
       // #1823: the directory behind Speaking → Events to apply to.
       'Community Days',
@@ -204,6 +206,8 @@ describe('the service registry', () => {
       'podbean',
       'streamyard',
       'plaud',
+      // ADR 0058: nothing here needs Bee Pro, but it is a subscription when the owner has it.
+      'bee',
       'anthropic',
       // The first ledger row the site adds for it asks for its plan and price.
       'elevenlabs',
@@ -557,6 +561,7 @@ describe('the service registry', () => {
         ['aikido', 'aikido'],
         ['tailscale', 'tailscale'],
         ['agent-notes', 'agentNotes'],
+        ['bee', 'bee'],
         ['community-days', 'communityDays'],
       ]) {
         postJSON.mockResolvedValueOnce({ ok: true, status: 200, data: {} });
@@ -598,6 +603,13 @@ describe('the service registry', () => {
       await expect(runnerFor('agent-notes')()).rejects.toThrow(/after the next server deploy/);
     });
 
+    it('says that Bee accepts the token, and that an older server cannot ask yet (ADR 0058)', async () => {
+      postJSON.mockResolvedValueOnce({ ok: true, status: 200, data: {} });
+      await expect(runnerFor('bee')()).resolves.toBe('Connected to Bee.');
+      postJSON.mockRejectedValueOnce(new Error('probe must be one of telegram, podbean'));
+      await expect(runnerFor('bee')()).rejects.toThrow(/after the next server deploy/);
+    });
+
     it('throws on a refusal instead of reporting Connected', async () => {
       // #463 item 1 and #479: the proxies answer HTTP 200 for every outcome,
       // so a runner that does not read `ok` says Connected for a 401. That
@@ -611,6 +623,7 @@ describe('the service registry', () => {
         'aikido',
         'tailscale',
         'agent-notes',
+        'bee',
         'replicate',
         'firecrawl',
       ]) {

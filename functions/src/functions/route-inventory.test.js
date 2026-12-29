@@ -834,8 +834,11 @@ describe("non-HTTP triggers", () => {
     // checkCloudflareRateLimit (schedulers.js, #1918), behind
     // FEATURE_FLAG_CHECK_CLOUDFLARE_RATE_LIMIT; the thirty-second is
     // cleanupUnusedMirrorImages (schedulers.js, #1977), behind
-    // FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES.
-    expect(timerRegistrations.size).toBe(32);
+    // FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES; the thirty-third is
+    // collectBeeNotes (bee-http.js, ADR 0058), behind
+    // FEATURE_FLAG_COLLECT_BEE_NOTES as well as BRAIN_ENABLED.
+    expect(timerRegistrations.size).toBe(33);
+    expect(timerRegistrations.has("collectBeeNotes")).toBe(true);
     expect(timerRegistrations.has("cleanupUnusedMirrorImages")).toBe(true);
     expect(timerRegistrations.has("checkCloudflareRateLimit")).toBe(true);
     expect(timerRegistrations.has("syncSearchConsole")).toBe(true);
