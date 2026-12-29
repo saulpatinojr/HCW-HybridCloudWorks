@@ -64,6 +64,7 @@ const TIMER_FILES = [
   'ambassador-audience.js',
   'visitor-session-sweep.js',
   'brain-http.js',
+  'bee-http.js',
 ];
 
 const listed = (group) =>

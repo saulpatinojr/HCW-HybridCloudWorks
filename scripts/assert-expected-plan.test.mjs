@@ -1497,6 +1497,23 @@ describe('DECLARED', () => {
     expect(planned('a-value-in-the-open')).toHaveLength(1);
   });
 
+  it('expects the Bee token’s reference and its timer off, then on, and never on from nothing (ADR 0058)', () => {
+    expect(infraSource).toContain('"BEE_API_TOKEN" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/BEE-API-TOKEN)"');
+    expect(infraSource).toMatch(/^\s*COLLECT_BEE_NOTES\s*=\s*"collectBeeNotes — /m);
+    const planned = (after, before = {}) => {
+      const { plan, app } = fixture();
+      Object.assign(app.before.app_settings, before);
+      Object.assign(app.after.app_settings, after);
+      return checkPlan(plan).unexpected.filter((line) => /BEE/.test(line));
+    };
+    const reference = '@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/BEE-API-TOKEN)';
+    const flag = 'FEATURE_FLAG_COLLECT_BEE_NOTES';
+    expect(planned({ BEE_API_TOKEN: reference, [flag]: 'false' })).toEqual([]);
+    expect(planned({ [flag]: 'true' }, { [flag]: 'false' })).toEqual([]);
+    expect(planned({ BEE_API_TOKEN: 'a-value-in-the-open' })).toHaveLength(1);
+    expect(planned({ [flag]: 'true' })).toHaveLength(1);
+  });
+
   it('no longer declares the Community Days key’s app setting: its run has applied, so a plan that adds it again is unexpected (#1823)', () => {
     expect(DECLARED.find((candidate) => candidate.path === 'app_settings.COMMUNITY_DAYS_API_KEY')).toBeUndefined();
     const added = fixture();
@@ -1563,7 +1580,8 @@ describe('DECLARED', () => {
     // (syncSearchConsole, applied and folded in by #1918) and #1918's
     // (checkCloudflareRateLimit, applied and folded in on 2026-11-27), and is
     // back. It left it again for #1977's one row (cleanupUnusedMirrorImages,
-    // applied and folded in on 2026-12-15), and is back.
+    // applied and folded in on 2026-12-15), was back, and has left it for
+    // ADR 0058's one row (collectBeeNotes) until that has applied.
     const addresses = DECLARED.map((entry) => entry.address);
     for (const name of [
       'lab_hybrid_backup_missing_coder',
@@ -1571,7 +1589,6 @@ describe('DECLARED', () => {
       'lab_hybrid_disk_used',
       'logs_daily_cap',
       'export_window_latency',
-      'timer_overdue',
     ]) {
       expect(addresses, name).not.toContain(`azurerm_monitor_scheduled_query_rules_alert_v2.${name}`);
     }
@@ -2149,6 +2166,11 @@ describe('DECLARED', () => {
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES: false -> true`,
       // ADR 0057: the Agent Vault page's key reference, until the owner's run has applied it.
       `${FUNCTION_APP} app_settings.AGENT_NOTES_SITE_KEY: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AGENT-NOTES-SITE-KEY)`,
+      // ADR 0058: the Bee token's reference, its timer off and watched, and the arming plan.
+      `${FUNCTION_APP} app_settings.BEE_API_TOKEN: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/BEE-API-TOKEN)`,
+      `${FUNCTION_APP} app_settings.FEATURE_FLAG_COLLECT_BEE_NOTES: undefined -> false`,
+      `azurerm_monitor_scheduled_query_rules_alert_v2.timer_overdue criteria[0].query: ${overdueQuery(TIMER_SCHEDULES_APPLIED)} -> ${overdueQuery(treeTimerRows())}`,
+      `${FUNCTION_APP} app_settings.FEATURE_FLAG_COLLECT_BEE_NOTES: false -> true`,
     ]);
     // The two pruned role assignments are still in infra/, counted on their workspace variable, so the prune
     // hides no destroy. The default in the tree stays false (a fresh workspace plans nothing until the owner

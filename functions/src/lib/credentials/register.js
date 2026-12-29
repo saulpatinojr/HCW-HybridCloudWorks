@@ -424,6 +424,17 @@ const KEY_VAULT_METADATA = Object.freeze({
     rotate:
       "Make a new OAuth client with the Devices Core read scope (Tailscale admin console → Settings → Trust credentials), paste its client ID and secret on Integrations → Keys, press Test on the Tailscale card, then revoke the old client there.",
   },
+  // The owner's Bee (ADR 0058). Bee publishes no lifetime for a token, so the
+  // owner's rule for a hand-renewed credential; the collector says on Telegram
+  // when Bee refuses it sooner.
+  "BEE-API-TOKEN": {
+    issuer: "Bee (made by signing in with Bee's own command-line tool)",
+    consumer:
+      "The Second Brain's Bee view and its timer, and the Bee card on Integrations → Services: read voice notes and conversations",
+    lifetimeDays: HAND_ROTATION_DAYS,
+    rotate:
+      "Sign in again with Bee's command-line tool (docs/runbooks/bee.md has the lines), paste the new token on Integrations → Keys, press Test on the Bee card, then remove the old sign-in in the Bee app.",
+  },
   // The agents' shared notes (ADR 0057). The owner makes it, so nothing
   // expires it: the owner's rule for a hand-renewed credential. The lab host's
   // copy is its own row (lab-agent-notes-site-key), and both change together.

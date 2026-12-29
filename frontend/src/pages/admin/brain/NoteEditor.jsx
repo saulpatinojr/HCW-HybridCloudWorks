@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { brainApi } from '@/lib/brainApi';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import DraftFromNote from './DraftFromNote';
+import EraseBeeNote, { isBeeNote } from './EraseBeeNote';
 import ErrorNote from './ErrorNote';
 import { useUnsavedGuard } from '../drafts/useUnsavedGuard';
 import { nodeHeading } from './mapPreferences';
@@ -48,6 +49,7 @@ export default function NoteEditor({
   candidates,
   backlinks,
   onSaved,
+  onErased,
   onSelect,
   onClose,
   onDirty,
@@ -121,7 +123,8 @@ export default function NoteEditor({
           ...form,
           id: crypto.randomUUID(),
           type: 'conflict',
-          conflictOf: item.id,
+          // A copy of a Bee note's copy still belongs to the note, so it stays as private.
+          conflictOf: isBeeNote(item.conflictOf) ? item.conflictOf : item.id,
           title: `Recovery: ${form.title}`,
           archived: false,
         },
@@ -208,6 +211,12 @@ export default function NoteEditor({
         />
         Keep in Inbox
       </label>
+      {isBeeNote(item.id) && (
+        <p className="text-sm text-muted-foreground">
+          From your Bee. While it is in the Inbox only you can see it. Once you move it out and
+          save, Obsidian gets it and your agents can read it as it is then, not what it said before.
+        </p>
+      )}
       <EditorActions
         busy={busy}
         invalidHeading={invalidHeading}
@@ -230,6 +239,7 @@ export default function NoteEditor({
       {form.type !== 'topic' && form.type !== 'project' && !form.archived && (
         <DraftFromNote item={item} form={form} version={version} dirty={dirty} />
       )}
+      {isBeeNote(item.id) && version > 0 && <EraseBeeNote id={item.id} onErased={onErased} />}
     </section>
   );
 }

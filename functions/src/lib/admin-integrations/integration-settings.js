@@ -11,6 +11,7 @@ import { recordMutationAudit, AUDIT_TTL_SECONDS } from '../audit.js';
 import { errorFacts } from '../http/error-response.js';
 import { isLostWriteRace } from '../cosmos-precondition.js';
 import { cleanFutureEvents, isListChoice } from './future-events-settings.js';
+import { cleanBookingUrl, cleanSpeakerProfile } from './public-profile-settings.js';
 
 const SETTINGS_CONTAINER = 'admin_settings';
 const SETTINGS_DOC_ID = 'integrations';
@@ -23,7 +24,7 @@ const SETTINGS_DOC_ID = 'integrations';
 export const INTEGRATIONS_SETTING_AUDIT_ACTION = 'platform_setting_updated';
 export const INTEGRATIONS_SETTING_NAME = 'integrations';
 
-export const INTEGRATIONS_SETTINGS_FIELDS = ['sessionizeSpeakerId', 'speakerProfile', 'futureEvents'];
+export const INTEGRATIONS_SETTINGS_FIELDS = ['sessionizeSpeakerId', 'speakerProfile', 'futureEvents', 'bookingUrl'];
 
 /** GET /api/cms/settings — the integrations doc, {} when missing. */
 async function getSettings(ctx, request, context) {
@@ -74,50 +75,6 @@ async function auditSpeakerIdChange(ctx, { user, existing, updates, nowIso }, co
   }
 }
 
-const HTTP_URL = /^https?:\/\//i;
-
-/** Plain text, trimmed; a missing value becomes the empty string. */
-const profileText = (raw) => ({ value: String(raw || '').trim() });
-
-function cleanHeadshotUrl(raw) {
-  const u = String(raw || '').trim();
-  if (u && !HTTP_URL.test(u)) return { error: 'headshotUrl must be http(s) URL' };
-  return { value: u || null };
-}
-
-/** Links without an http(s) url are dropped, not refused. */
-function cleanProfileLinks(raw) {
-  if (!Array.isArray(raw)) return { error: 'speakerProfile.links must be an array' };
-  return {
-    value: raw
-      .filter((l) => l && typeof l === 'object' && HTTP_URL.test(String(l.url || '')))
-      .map((l) => ({ label: String(l.label || l.url).trim(), url: String(l.url).trim() })),
-  };
-}
-
-/** The speaker profile fields, in the order they are checked and written. */
-const PROFILE_CLEANERS = [
-  ['name', profileText],
-  ['bio', profileText],
-  ['headshotUrl', cleanHeadshotUrl],
-  ['links', cleanProfileLinks],
-];
-
-/** The speaker profile as `{ value }`, or `{ error }` naming the first bad field. */
-function cleanSpeakerProfile(raw) {
-  if (typeof raw !== 'object' || Array.isArray(raw) || raw === null) {
-    return { error: 'speakerProfile must be an object' };
-  }
-  const profile = {};
-  for (const [key, clean] of PROFILE_CLEANERS) {
-    if (raw[key] === undefined) continue;
-    const cleaned = clean(raw[key]);
-    if (cleaned.error) return cleaned;
-    profile[key] = cleaned.value;
-  }
-  return { value: profile };
-}
-
 function validateIntegrationsSettings(body) {
   const { id: _ignored, ...updates } = body;
   const unknown = Object.keys(updates).filter((key) => !INTEGRATIONS_SETTINGS_FIELDS.includes(key));
@@ -137,6 +94,11 @@ function validateIntegrationsSettings(body) {
     const futureEvents = cleanFutureEvents(updates.futureEvents);
     if (futureEvents.error) return { error: futureEvents.error };
     clean.futureEvents = futureEvents.value;
+  }
+  if (updates.bookingUrl !== undefined) {
+    const bookingUrl = cleanBookingUrl(updates.bookingUrl);
+    if (bookingUrl.error) return { error: bookingUrl.error };
+    clean.bookingUrl = bookingUrl.value;
   }
   return { updates: clean };
 }

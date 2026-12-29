@@ -159,6 +159,13 @@ locals {
     # documents. Stays off until the owner adds CHECK_CLOUDFLARE_RATE_LIMIT to
     # enabled_timers (docs/runbooks/cloudflare-admin.md, part 4).
     CHECK_CLOUDFLARE_RATE_LIMIT = "checkCloudflareRateLimit — daily 12:40 UTC, reads whether the Cloudflare API rate limit rule is on, records it on the Health page and tells Telegram when that changes (#1918)"
+    # ADR 0058: the owner's Bee. Asks Bee which voice notes changed and saves
+    # the new ones in the owner's Second Brain Inbox, except one that holds a
+    # word from the owner's private list. Reads Bee only. Does nothing until
+    # BRAIN_ENABLED is true, BEE_API_TOKEN resolves and the list has a word in
+    # it. Stays off until the owner adds COLLECT_BEE_NOTES to enabled_timers
+    # (docs/runbooks/bee.md).
+    COLLECT_BEE_NOTES = "collectBeeNotes — every 30 minutes, saves new Bee voice notes in the owner's Second Brain Inbox (ADR 0058); does nothing without the token and at least one hold word"
   }
 
   timer_flags = {
@@ -764,6 +771,14 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     # in the lab host's vault. Unseeded, the page says there is no key; the
     # name is in lib/expected-unresolved.js until the owner seeds it.
     "AGENT_NOTES_SITE_KEY" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AGENT-NOTES-SITE-KEY)"
+
+    # The owner's Bee wearable (ADR 0058): the token the Second Brain's Bee
+    # view and the collectBeeNotes timer read voice notes and conversations
+    # with (lib/bee/client.js), at one address written in lib/bee/api.js. It
+    # opens the owner's whole Bee account, so the code only reads and a test
+    # holds it to that. Unseeded, the view says Bee is not connected; the name
+    # is in lib/expected-unresolved.js until the owner seeds it.
+    "BEE_API_TOKEN" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/BEE-API-TOKEN)"
 
     # Plaud Embedded Transcription API (#442): the direction the Plaud MCP
     # lacks — transcribing audio the owner uploads. A DIFFERENT credential from

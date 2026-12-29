@@ -40,6 +40,7 @@ import {
   speakingLists,
   talkCountLabel,
 } from '@/lib/speakingPage';
+import BookTimeButton from './BookTimeButton';
 import { OWNER_NAME, OWNER_ROLE } from './about/aboutProfile';
 import UpcomingTalks from './UpcomingTalks';
 
@@ -214,9 +215,12 @@ export default function SpeakingPage() {
           <p className="type-lead text-ink-2">
             Talks I have given, what is coming up, and how to invite me to speak.
           </p>
-          <Link to={INVITE_PATH} className={buttonVariants({ size: 'lg' })}>
-            Invite me to speak
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link to={INVITE_PATH} className={buttonVariants({ size: 'lg' })}>
+              Invite me to speak
+            </Link>
+            <BookTimeButton variant="outline" className="text-ink" />
+          </div>
         </header>
 
         {line && (

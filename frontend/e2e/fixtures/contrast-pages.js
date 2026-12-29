@@ -439,6 +439,7 @@ const CALENDAR_ROWS = [
   ['newsletter', 'scheduled', 'Example issue 2', 16, 8],
   ['speaking', 'approved', 'Example talk', 18, 14],
   ['opportunity', 'pending', 'Example talk applied for', 20],
+  ['booking', 'booked', '30 minutes meeting: Example Guest', 20, 11],
   ['exam', 'booked', 'Example exam', 21, 9],
   ['voucher', 'deadline', 'Example voucher runs out', 22],
   ['attend', 'attending', 'Example event', 25],
@@ -467,6 +468,14 @@ const CALENDAR_PAGE = {
     'cms/calendar': calendar,
     'cms/cert-plans': { exams: [], vouchers: [] },
     'cms/outlook-calendar': { ok: true, connection: null },
+    'cms/work-bookings': {
+      ok: true,
+      bookings: {
+        enabled: true,
+        mailbox: 'owner@example.com',
+        names: ['30 minutes meeting', '15 minutes meeting'],
+      },
+    },
   },
 };
 

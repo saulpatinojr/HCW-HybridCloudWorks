@@ -15,6 +15,8 @@
 :root {
   --cal-talk: #3d497b;
   --cal-on-talk: #ffffff;
+  --cal-meet: #87402a;
+  --cal-on-meet: #ffffff;
   --cal-exam: #6b3d7d;
   --cal-on-exam: #ffffff;
   --cal-out: #0b6266;
@@ -26,6 +28,8 @@
 .dark {
   --cal-talk: #b8c6f2;
   --cal-on-talk: #1e243f;
+  --cal-meet: #f0bda8;
+  --cal-on-meet: #4a1d0e;
   --cal-exam: #dcb8e8;
   --cal-on-exam: #3f1e49;
   --cal-out: #8fd0d3;
@@ -37,6 +41,11 @@
 .cal-k-talk {
   --c: var(--cal-talk);
   --c-on: var(--cal-on-talk);
+}
+
+.cal-k-meet {
+  --c: var(--cal-meet);
+  --c-on: var(--cal-on-meet);
 }
 
 .cal-k-exam {

@@ -72,6 +72,7 @@ const EXPECTED_SHIM_FILES = [
   "article-audio-http.js",
   "article-audio-jobs.js",
   "attend-events-http.js",
+  "bee-http.js",
   "blog-sources-http.js",
   "brain-http.js",
   "calendar-alerts-http.js",
@@ -152,6 +153,7 @@ const EXPECTED_SHIM_FILES = [
   "style-packs-http.js",
   "telegram-http.js",
   "visitor-session-sweep.js",
+  "work-bookings-http.js",
   "write-draft-jobs.js",
 ];
 

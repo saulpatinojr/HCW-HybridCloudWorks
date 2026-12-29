@@ -23,6 +23,24 @@ This project has not cut a tagged release; entries are grouped under
   and Claude Duet are working on), Activity (every note, and what was changed or refused), Direction (the owner's own notes to
   both) and Controls (pause an agent, or stop its writing). AI engine and Agents moved into the same section and keep their
   addresses (ADR 0057).
+- **Book time with me: a button that opens your booking page.** The [Speaking](https://hybridcloudworks.com/speaking)
+  page and the Contact section of the [About](https://hybridcloudworks.com/about#contact) page can now send a visitor to
+  a page where they pick a time with you, such as your personal page in Microsoft Bookings. Paste its link in
+  **Admin, Speaking, Settings, Booking link**, save it, then press **Publish**. Until you do, no button is shown, and
+  emptying the box and publishing takes it off again. The link is a setting and is not in the code. Saving it works
+  after the next server deploy.
+- **Meetings people book with you, on the admin Calendar.** The site can read the calendar that Microsoft Bookings writes
+  to and show each booked meeting on the Calendar, with the guest's name and the time, in a color of its own. It is off
+  until you set it up under **Calendar, Your other calendars, Bookings**, and the
+  [runbook](docs/runbooks/work-bookings.md) has the steps. The site signs in as itself, may read only that one calendar,
+  shows only meetings that have the name of one of your meeting types, and saves none of them. Only the super admin sees
+  them. It needs the next server deploy.
+- **Second Brain: your Bee.** Voice notes from your Bee come into the Second Brain Inbox by themselves, every 30 minutes
+  once you turn the timer on. Conversations wait on a new Bee view, read live, and nothing of theirs is stored until you
+  press **Keep**; the transcript is added only if you tick it, and speakers are never named. A private list of hold words
+  keeps the employers and clients you name out, and nothing is collected until you have saved one. The site only ever reads
+  from Bee. A note from Bee stays hidden from Obsidian and the agents while it is in the Inbox, and can be deleted for good
+  (ADR 0058).
 - **Agent Vault: the server half of an admin page for the agents' notes.** The site's server can now read the notes Muse Koda
   and Claude Duet share on the lab host, write in the `From Owner` folder, and pause an agent or stop its writing. Only the
   owner's role may use it, every agent key is refused, and no note is kept on the site. It stays closed until the owner has

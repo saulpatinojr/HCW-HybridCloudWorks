@@ -16,7 +16,8 @@ HCW (keeps everything) -> your Outlook, a calendar named HCW -> your work calend
 ```
 
 - It goes one way. HCW writes to the calendar named HCW and reads none of your
-  other calendars.
+  other calendars. The one exception is the work calendar that your booking page
+  uses, and only if you set that up: [Bookings](work-bookings.md).
 - A block says only that you are taken: `Speaking: Cloud Summit`,
   `Hold: speaking`, `Exam: AZ-305`. No place, link, note, voucher or cost.
 - A certification that its provider retires goes out a week before its last

@@ -39,9 +39,9 @@ export {
 
 export const REMINDERS_CONFIG_ID = 'reminders';
 /**
- * 229 since 2026-12-29: 180 rows for the owner (unchanged since #1886), 28
- * for the credential register (one more on 2026-12-29 for the Agent Vault
- * site key, ADR 0057; one more on 2026-12-21 for the Agentic AI
+ * 230 since 2026-12-29: 180 rows for the owner (unchanged since #1886), 29
+ * for the credential register (two more on 2026-12-29 for the Agent Vault
+ * site key, ADR 0057, and the Bee token, ADR 0058; one more on 2026-12-21 for the Agentic AI
  * worker token, ADR 0052; one more on 2026-12-20 for NetworkEyes'
  * Docker Hub token; two more on 2026-12-15: TFC_TOKEN once its
  * real one-year expiry was recorded, and the owner's laptop terraform login
@@ -50,7 +50,7 @@ export const REMINDERS_CONFIG_ID = 'reminders';
  * Tailscale OAuth client secret in #2140), 20 for Ambassador, and 1 for the
  * server deploy check (PROVIDED_ROWS below).
  */
-export const MAX_REMINDERS = 229;
+export const MAX_REMINDERS = 230;
 /**
  * Rows kept for the credential register's own reminders, which an editor's
  * save of the sheet cannot use (review of #1039): without the reserve, a
@@ -58,7 +58,7 @@ export const MAX_REMINDERS = 229;
  * would refuse every sync, and the renewal warnings would never appear.
  * credentials/reminders.test.js holds the register's rows under it.
  */
-export const REGISTER_RESERVED_ROWS = 28;
+export const REGISTER_RESERVED_ROWS = 29;
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_NOTES_LENGTH = 2000;
 export const MAX_LEAD_DAYS = 365;

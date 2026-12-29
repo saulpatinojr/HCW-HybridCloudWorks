@@ -33,6 +33,11 @@ import { noteWrite } from '@/lib/writeEvents';
 const DEFAULT_TIMEOUT_MS = 20000;
 const FUNCTION_TIMEOUT_MS = {
   'cms/brain/ask': 95000,
+  // The Bee view (ADR 0058) reads Bee live. The waiting list may read five pages of
+  // conversations and then the held voice notes, each call at most 10 s (lib/bee/client.js);
+  // Collect now starts nothing new after 25 s. Neither is retried.
+  'cms/brain/bee/waiting': 65000,
+  'cms/brain/bee/collect': 65000,
   generateReviewerDigestManual: 30000,
   deleteRejectedContent: 90000,
   // One apply removes a label from up to 200 pieces, one write and one audit row each.
@@ -158,6 +163,8 @@ const SAFE_RETRY_FUNCTIONS = new Set([
  * Function host's 230 s cap. Not retried: a second completion answers 409.
  */
 const PATTERN_TIMEOUT_MS = [
+  // One conversation read live from Bee, and saved on Keep.
+  [/^cms\/brain\/bee\/(conversations|voice-notes)\/[^/]+$/, 30000],
   [/^cms\/interviews\/uploads\/[^/]+\/complete$/, 200000],
   // A Cloudflare change makes three calls of up to 15 s each, one after the
   // other: the zone check, the read of the current value (or, for a phase,

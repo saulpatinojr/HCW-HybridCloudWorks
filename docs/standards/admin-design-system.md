@@ -322,6 +322,7 @@ Four habits follow from "a colour means a state":
   | Dashed | Held until you hear back | | Plum | Exams |
   | Flag | A date to remember, the day stays open | | Teal | Runs out or closes |
   | Quiet grey | The site does it by itself | | Green | Events you attend |
+  | | | | Terracotta | Meetings booked with you |
 
   Reminders are a grey flag. The colours are the `--cal-*` tokens in
   `styles/calendar.css`, used through the classes `lib/calendarLook.js`
