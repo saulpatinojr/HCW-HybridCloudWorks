@@ -19,6 +19,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Agent vault: the admin page for the agents' notes, in a new AI section of the menu.** Four tabs: Now (what Muse Koda
+  and Claude Duet are working on), Activity (every note, and what was changed or refused), Direction (the owner's own notes to
+  both) and Controls (pause an agent, or stop its writing). AI engine and Agents moved into the same section and keep their
+  addresses (ADR 0057).
 - **Agent Vault: the server half of an admin page for the agents' notes.** The site's server can now read the notes Muse Koda
   and Claude Duet share on the lab host, write in the `From Owner` folder, and pause an agent or stop its writing. Only the
   owner's role may use it, every agent key is refused, and no note is kept on the site. It stays closed until the owner has

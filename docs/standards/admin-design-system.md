@@ -191,9 +191,11 @@ only: it points at no real sign-in or server, so do not deploy it, and run
 | Home | Home | "Waiting for you" with a row of each priority, every place with its count, the kinds, and the site today |
 | Pipeline | Review queue | The filters, the Forge form and the forged-today count, and four item cards carrying every chip (each source, a publish target, a forge grade, a "sent from" chip) |
 | Enhanced | Labs | The catalogue table: every lab, its chips, links and buttons, under a header that says the lab agent is healthy |
-| Creative | AI engine | The Priority list, the on/off switches, and a provider card in each state (connected, error, untested, switched off) |
+| Creative | Image gallery | Two pictures with their tags, and the filters |
 | Amplify | Calendar | The month with an item of every kind, one that failed and two that clash |
 | Spotlight | Certifications | The figures, the search and issuer filter, and a card of each kind (featured, expiring, expired, hidden) |
+| AI | Agent vault | Both agents’ cards, one working and one paused |
+| AI | AI engine | The Priority list, the on/off switches, and a provider card in each state (connected, error, untested, switched off) |
 | Platform | Health | The pulse line with its last beat, every Overview card with numbers (a failed job, a refused agent key, a missing backup container), and the archive card with its switch off |
 
 The list is in

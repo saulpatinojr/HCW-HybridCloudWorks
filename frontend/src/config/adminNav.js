@@ -14,6 +14,7 @@
  *   Creative   where new content and images are made
  *   Amplify    where finished content reaches an audience
  *   Spotlight  the author's own visibility: talks, credentials, programs
+ *   AI         the agents that work for the owner, and the AI models behind the site
  *   Platform   how the system itself is configured and watched
  *
  * Item order inside Pipeline is the order the work happens. No text tags
@@ -40,6 +41,7 @@
 import { ADMIN_ROLES } from '@/config/admin-v2';
 import {
   Brain,
+  BrainCircuit,
   Activity,
   Award,
   BadgeCheck,
@@ -66,6 +68,7 @@ import {
   MessageSquareQuote,
   Mic,
   Newspaper,
+  NotebookPen,
   Palette,
   PenLine,
   Plug,
@@ -103,12 +106,7 @@ const GROUPS = [
     'Tools that turn published content into something more: audio, labs, structured guides.',
     Sparkles,
   ],
-  [
-    'creative',
-    'Creative',
-    'Where new content and images are made, and how the AI behind them is set up.',
-    Palette,
-  ],
+  ['creative', 'Creative', 'Where new content and images are made.', Palette],
   [
     'amplify',
     'Amplify',
@@ -121,6 +119,7 @@ const GROUPS = [
     'Your own visibility: the talks you give, the credentials you hold, the programs you pursue.',
     Star,
   ],
+  ['ai', 'AI', 'The agents that work for you, and the AI models behind the site.', BrainCircuit],
   ['platform', 'Platform', 'How the system itself is configured, connected and watched.', Server],
 ];
 
@@ -212,6 +211,7 @@ export function roleLabel(role) {
  *                                 the Agents page (#1905); the Developer API tab reads cms/developer-api/keys at editor and its
  *                                 writes (make, rotate, re-scope, revoke) are super_admin
  *                                 (developer-api/admin-handlers.js, ADR 0042)
+ *   Agent vault        super_admin cms/agent-notes and its note and switches routes (agent-notes/handlers.js, ADR 0057)
  *   Prompt library     editor     reads only: cms/image-prompts (cms/image-prompts/handlers.js), cms/style-packs
  *                                 (style-packs/handlers.js), getForgeConfig (content/forge-studio/config.js), cms/ai-routing
  *                                 (admin-integrations/ai-routing.js)
@@ -384,14 +384,6 @@ const ITEMS = [
   ],
   [
     'creative',
-    '/admin/ai-engine',
-    Bot,
-    'AI engine',
-    'Which AI provider and model handles each kind of task, what steps in when one fails, and what they use.',
-    { minRole: 'editor' },
-  ],
-  [
-    'creative',
     '/admin/prompt-library',
     LibraryBig,
     'Prompt library',
@@ -500,6 +492,32 @@ const ITEMS = [
     { minRole: 'editor' },
   ],
 
+  // AI (ADR 0057). Agent vault first: it is what the owner looks at every day.
+  [
+    'ai',
+    '/admin/agent-vault',
+    NotebookPen,
+    'Agent vault',
+    'The notes Muse Koda and Claude Duet share: read them, write to both, and pause either one. Private: not shown on the site.',
+    { minRole: 'super_admin' },
+  ],
+  [
+    'ai',
+    '/admin/ai-engine',
+    Bot,
+    'AI engine',
+    'Which AI provider and model handles each kind of task, what steps in when one fails, and what they use.',
+    { minRole: 'editor' },
+  ],
+  [
+    'ai',
+    '/admin/agents',
+    BotMessageSquare,
+    'Agents',
+    'The outside agents that can use the site: what each one does, what it may do, and its key.',
+    { minRole: 'editor' },
+  ],
+
   // Platform
   [
     'platform',
@@ -523,14 +541,6 @@ const ITEMS = [
     Plug,
     'Integrations',
     'Every outside service the site uses, with its keys, a connection test and what it is for.',
-    { minRole: 'editor' },
-  ],
-  [
-    'platform',
-    '/admin/agents',
-    BotMessageSquare,
-    'Agents',
-    'The outside agents that can use the site: what each one does, what it may do, and its key.',
     { minRole: 'editor' },
   ],
   [

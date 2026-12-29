@@ -41,6 +41,8 @@
  * whenever the scan runs.
  */
 
+import { VAULT } from '../../src/components/admin/agent-vault/fixture.js';
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** `YYYY-MM-DD` for the day `days` from now (UTC), negative for the past. */
@@ -675,13 +677,44 @@ const HEALTH_PAGE = {
  * (the Dashboard, the Review queue and Health since #2041), so its tables
  * and chips are drawn and checked, not only its "nothing here yet" lines.
  */
+// ── Creative: Image gallery ──────────────────────────────────────────────────
+
+const IMAGE_GALLERY_PAGE = {
+  route: '/admin/image-gallery',
+  ready: ['input[aria-label="Select Example cover"]'],
+  api: {
+    'cms/images': {
+      items: ['Example cover', 'Example diagram'].map((title, index) => ({
+        id: `example-${index}`,
+        galleryCollection: 'curated_article_images',
+        title,
+        imageUrl: '',
+        customTags: ['example'],
+      })),
+      total: 2,
+      hasMore: false,
+      facets: {},
+    },
+  },
+};
+
+// ── AI: Agent vault ──────────────────────────────────────────────────────────
+
+const AGENT_VAULT_PAGE = {
+  route: '/admin/agent-vault',
+  ready: ['strong:has-text("Working on:")'],
+  api: { 'cms/agent-notes': VAULT },
+};
+
 export const SCANNED_ADMIN_PAGES = Object.freeze([
   DASHBOARD_PAGE,
   REVIEW_QUEUE_PAGE,
   LABS_PAGE,
-  AI_ENGINE_PAGE,
+  IMAGE_GALLERY_PAGE,
   CALENDAR_PAGE,
   CERTIFICATIONS_PAGE,
+  AGENT_VAULT_PAGE,
+  AI_ENGINE_PAGE,
   HEALTH_PAGE,
 ]);
 

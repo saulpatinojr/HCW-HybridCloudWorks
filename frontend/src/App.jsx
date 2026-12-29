@@ -200,6 +200,7 @@ const AdminLinkiePage = lazyPage(() => import('@/pages/admin/LinkiePage'));
 const AdminMailingListPage = lazyPage(() => import('@/pages/admin/MailingListPage'));
 const AdminIntegrationsPage = lazyPage(() => import('@/pages/admin/IntegrationsPage'));
 const AdminAgentsPage = lazyPage(() => import('@/pages/admin/AgentsPage'));
+const AdminAgentVaultPage = lazyPage(() => import('@/pages/admin/AgentVaultPage'));
 const AdminCloudflarePage = lazyPage(() => import('@/pages/admin/CloudflarePage'));
 const AdminCostPage = lazyPage(() => import('@/pages/admin/CostPage'));
 const AdminSearchConsolePage = lazyPage(() => import('@/pages/admin/SearchConsolePage'));
@@ -585,6 +586,7 @@ function App() {
                 <Route path="health" element={<AdminHealthPage />} />
                 <Route path="integrations" element={<AdminIntegrationsPage />} />
                 <Route path="agents" element={<AdminAgentsPage />} />
+                <Route path="agent-vault" element={<AdminAgentVaultPage />} />
                 <Route path="networking" element={<AdminCloudflarePage />} />
                 <Route path="cost" element={<AdminCostPage />} />
                 <Route path="search-insights" element={<AdminSearchConsolePage />} />
