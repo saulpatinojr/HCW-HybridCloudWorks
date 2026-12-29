@@ -6,6 +6,7 @@
  * shows; the pack itself stays in its zip.
  */
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
+import { contains } from '../cover-style/brief.js';
 import { StylePackRefused } from './refusal.js';
 
 export const STYLE_PACKS_CONFIG_ID = 'style_packs';
@@ -121,5 +122,24 @@ export const setPromptOf = ({ name }) => ({ id: `${name}-pack`, name: 'Style pac
 
 export const isStylePackSet = (set) => set?.layout === STYLE_PACK_LAYOUT;
 
+/** The packs that are on. */
+const packsOn = (index) => Object.values(index.packs).filter(({ on }) => on);
+
 /** The sets of every pack that is on. */
-export const setsOf = (index) => Object.values(index.packs).filter(({ on }) => on).map(setOf);
+export const setsOf = (index) => packsOn(index).map(setOf);
+
+/** The topics of the version in use; a pack added before packs had topics has none. */
+export const topicsOf = (pack) => versionIn(pack).topics ?? [];
+
+/**
+ * The pack made for what `title` is about: one of its topics stands in the
+ * title as whole words, in any letter case. When several do, the longest topic
+ * wins, because it says the most; then the pack whose name comes first.
+ *
+ * @returns {object|null} an installed pack
+ */
+export function packForTitle(index, title) {
+  const found = packsOn(index).flatMap((pack) => topicsOf(pack).filter((topic) => contains(title, topic)).map((topic) => ({ pack, topic })));
+  found.sort((a, b) => b.topic.length - a.topic.length || a.pack.name.localeCompare(b.pack.name));
+  return found[0]?.pack ?? null;
+}

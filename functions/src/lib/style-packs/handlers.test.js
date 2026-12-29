@@ -8,7 +8,7 @@ import { packZip } from '../../../test/style-pack-fixture.js';
 import { memoryStore } from '../../../test/memory-store.js';
 import { createStylePackHandlers } from './handlers.js';
 import { STYLE_PACKS_CONFIG_ID, isStylePackSet } from './index-doc.js';
-import { readDefaultPackSet, readPackSet } from './library.js';
+import { readDefaultPackSet, readPackSet, readTopicPackSet } from './library.js';
 
 const NOW = new Date('2026-12-28T10:00:00.000Z');
 const context = { warn: vi.fn(), error: vi.fn(), log: vi.fn() };
@@ -126,6 +126,29 @@ describe('which pack is used', () => {
     expect(set).toMatchObject({ name: 'Plain', stylePack: 'plain', packVersion: '1.0.0' });
     await change('clearDefault');
     expect(await readDefaultPackSet(store)).toBeNull();
+  });
+
+  it('one made for a topic is used for titles with that topic in them, while it is on', async () => {
+    const setFor = async (title) => (await readTopicPackSet(store, title))?.name ?? null;
+    await upload();
+    expect((await upload({ pack: { id: 'pond', name: 'Pond', topics: ['Azure', 'Event Hubs'] } })).packs[1]).toMatchObject({ id: 'pond', topics: ['Azure', 'Event Hubs'] });
+    expect(await setFor('What event hubs cost')).toBe('Pond');
+    // Whole words only, and never the pack that names no topic.
+    expect(await setFor('Azurelike tools')).toBeNull();
+    // The longest topic says the most about the article.
+    await upload({ pack: { id: 'wall', name: 'Wall', topics: ['Azure Firewall'] } });
+    expect(await setFor('Azure Firewall rules')).toBe('Wall');
+    expect(await setFor('Azure rules')).toBe('Pond');
+    await change('turnOff', undefined, 'pond');
+    expect(await setFor('Azure rules')).toBeNull();
+  });
+
+  it('takes its topics from the version in use', async () => {
+    await upload();
+    await upload({ pack: { version: '1.1.0', topics: ['Azure'] } });
+    expect(await readTopicPackSet(store, 'Azure rules')).toBeNull();
+    await change('use', '1.1.0');
+    expect(await readTopicPackSet(store, 'Azure rules')).toMatchObject({ name: 'Plain', packVersion: '1.1.0' });
   });
 
   it('the default can be neither turned off nor removed', async () => {

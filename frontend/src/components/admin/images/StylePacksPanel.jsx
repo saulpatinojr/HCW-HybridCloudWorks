@@ -26,6 +26,10 @@ function contentsLine({ versions, active, pages }) {
     .join(' · ');
 }
 
+/** Which articles take the pack by themselves; the server says nothing of topics until its next deploy. */
+const topicsLine = ({ topics = [], on }) =>
+  on && topics.length > 0 ? `Used by itself when a title has: ${topics.join(', ')}.` : '';
+
 /** The versions kept, with the one in use picked. Another is used only after Use is pressed. */
 function VersionPicker({ pack, busy, onUse, onPreview }) {
   const [picked, setPicked] = useState(pack.versions[0].version);
@@ -65,6 +69,7 @@ function VersionPicker({ pack, busy, onUse, onPreview }) {
 
 function StylePackRow({ pack, busy, onAct, onPreview, onRemove }) {
   const { id, name, isDefault, on } = pack;
+  const topics = topicsLine(pack);
   return (
     <li className="space-y-3 rounded-lg border border-border p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -73,6 +78,7 @@ function StylePackRow({ pack, busy, onAct, onPreview, onRemove }) {
         {!on && <Badge variant="secondary">Off</Badge>}
       </div>
       {pack.use && <p className="mb-0 text-sm text-muted-foreground">{pack.use}</p>}
+      {topics && <p className="mb-0 text-sm text-muted-foreground">{topics}</p>}
       <p className="mb-0 text-sm text-muted-foreground">{contentsLine(pack)}</p>
       <VersionPicker
         pack={pack}

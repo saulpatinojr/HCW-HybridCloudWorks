@@ -16,7 +16,7 @@ import { clearAssignmentsForSet } from '../cms/image-prompts/store.js';
 import { readJsonBodyWithin } from '../http/bounded-body.js';
 import { authoredMessage, errorResponse, isAuthoredError } from '../http/error-response.js';
 import { renderPictures as defaultRenderPictures } from './draw/render.js';
-import { CHANGES } from './index-doc.js';
+import { CHANGES, topicsOf } from './index-doc.js';
 import { createStylePackLibrary } from './library.js';
 import { StylePackRefused } from './refusal.js';
 import { MAX_ZIP_BYTES } from './unzip.js';
@@ -43,9 +43,10 @@ const pagesOf = (assignments, name) => assignments.filter(({ setName }) => setNa
 
 /** The list the page shows. */
 function listView({ defaultPack, packs }, assignments) {
-  const shown = Object.values(packs).map(({ id, name, active, on, versions }) => {
+  const shown = Object.values(packs).map((pack) => {
+    const { id, name, active, on, versions } = pack;
     const { use, layouts } = versions.find(({ version }) => version === active);
-    return { id, name, active, on, isDefault: id === defaultPack, use, layouts, versions: versions.map(versionView), pages: pagesOf(assignments, name) };
+    return { id, name, active, on, isDefault: id === defaultPack, use, topics: topicsOf(pack), layouts, versions: versions.map(versionView), pages: pagesOf(assignments, name) };
   });
   return { success: true, defaultPack, packs: shown.sort((a, b) => a.name.localeCompare(b.name)), maxBytes: MAX_ZIP_BYTES };
 }

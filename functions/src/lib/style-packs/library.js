@@ -14,7 +14,7 @@ import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { isAlreadyExists, isLostWriteRace } from '../cosmos-precondition.js';
 import { HCW_COVER_SET } from '../cover-style/style.js';
 import { provePack, readPack } from './check.js';
-import { CHANGES, STYLE_PACKS_CONFIG_ID, asIndex, packIn, setOf, setsOf, versionIn, withVersion, withoutPack } from './index-doc.js';
+import { CHANGES, STYLE_PACKS_CONFIG_ID, asIndex, packForTitle, packIn, setOf, setsOf, versionIn, withVersion, withoutPack } from './index-doc.js';
 import { StylePackRefused } from './refusal.js';
 import { unzipPack } from './unzip.js';
 
@@ -39,6 +39,12 @@ export async function readIndex(store) {
 /** The set of an installed pack by the set's name, or null. */
 export async function readPackSet(store, name) {
   return setsOf(await readIndex(store)).find((set) => set.name === name) ?? null;
+}
+
+/** The set of the pack made for what an article's title is about, or null. */
+export async function readTopicPackSet(store, title) {
+  const pack = packForTitle(await readIndex(store), title);
+  return pack && setOf(pack);
 }
 
 /** The set new pictures are made in when no other applies, or null for the site's own cover. */
@@ -71,7 +77,7 @@ async function checkSetName(store, { id, name }) {
   }
 }
 
-const describe = (pack) => ({ use: pack.use, set: pack.set, layouts: pack.layouts, objects: Object.keys(pack.library).length, mascot: pack.mascot?.name ?? '', samples: pack.samples.length });
+const describe = (pack) => ({ use: pack.use, topics: pack.topics, set: pack.set, layouts: pack.layouts, objects: Object.keys(pack.library).length, mascot: pack.mascot?.name ?? '', samples: pack.samples.length });
 
 /**
  * @param {{ store: object, blobs: { uploadBlob: Function, readBlobForDelivery: Function, deleteBlob?: Function }, now?: () => Date }} deps

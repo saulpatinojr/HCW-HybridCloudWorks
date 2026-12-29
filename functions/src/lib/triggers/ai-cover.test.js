@@ -537,12 +537,12 @@ describe('a cover from a style pack', () => {
   const FORM = { title: ['Scaling AKS', 'with KEDA'], object: 'cube', summary: 'A cube.', altText: 'A cube beside the title.', minis: [{ after: 'The queue grew to 900 messages', object: 'wall', align: 'left', caption: 'A long queue.' }] };
 
   /** A site with the made-up pack installed, and drawings that say what they were made from. */
-  async function site({ doc = DOC, makeDefault = true, sets = [], pages = [] } = {}) {
+  async function site({ doc = DOC, makeDefault = true, sets = [], pages = [], pack = {} } = {}) {
     const store = memStore({ content: [doc], image_prompt_sets: sets, image_prompt_pages: pages });
     store.createDoc = store.upsertDoc;
     const zips = new Map();
     const packs = createStylePackLibrary({ store, now, blobs: { uploadBlob: async (_c, path, body) => zips.set(path, { body }), readBlobForDelivery: async (_c, path) => zips.get(path) } });
-    await packs.install(packZip());
+    await packs.install(packZip({ pack }));
     if (makeDefault) await packs.change('makeDefault', { id: 'plain' });
     const storage = { uploadBlob: vi.fn(async () => {}) };
     const replicate = { configured: true, model: 'm', generate: vi.fn() };
@@ -589,6 +589,16 @@ describe('a cover from a style pack', () => {
     expect(await resolveCoverPrompt(deps, doc)).toMatchObject({ source: 'builtin' });
     // One the article names itself still wins.
     expect((await resolveCoverPrompt(deps, { ...DOC, imagePromptSet: 'Plain' })).lineage.promptSet).toBe('Plain');
+  });
+
+  it('made for a topic in the title comes before the page’s set, and after the one the article names', async () => {
+    const pages = [{ id: 'azure_blog', pagePath: '/azure/blog', setName: SET.name }];
+    const deps = await site({ makeDefault: false, sets: [SET], pages, pack: { topics: ['KEDA'] } });
+    expect((await resolveCoverPrompt(deps, DOC)).lineage).toMatchObject({ promptSet: 'Plain', promptSource: 'topic' });
+    expect((await resolveCoverPrompt(deps, { ...DOC, imagePromptSet: SET.name })).lineage.promptSet).toBe(SET.name);
+    // The topic is asked again each time, so a title that changed gets the style it should have.
+    const moved = { ...DOC, Title: 'Scaling AKS', title: 'Scaling AKS', imagePromptSet: 'Plain', imagePromptSetFrom: 'topic' };
+    expect((await resolveCoverPrompt(deps, moved)).lineage.promptSet).toBe(SET.name);
   });
 
   it('can be put on one page alone', async () => {

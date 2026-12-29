@@ -311,11 +311,17 @@ export function describeCoverQueued(promptOverride, plan) {
   return `AI cover queued using ${using}. The Images panel updates when the new file lands; the previous cover stays in the gallery.`;
 }
 
+/** Why a set applies, by the `source` the server gives; without one here, the content itself names it. */
+const PLAN_ORIGINS = Object.freeze({
+  page: ({ pagePath }) => `, assigned to ${pagePath}`,
+  topic: () => ', made for a topic in this title',
+  default: () => ', the default style',
+});
+
 /** The parenthetical and origin after an assigned image set's name. */
 export function describeCoverPlanSource(plan) {
   const promptName = plan.promptName ? ` (${plan.promptName})` : '';
-  const origin =
-    plan.source === 'page' ? `, assigned to ${plan.pagePath}` : ', recorded on this content';
+  const origin = PLAN_ORIGINS[plan.source]?.(plan) ?? ', recorded on this content';
   return `${promptName}${origin}`;
 }
 

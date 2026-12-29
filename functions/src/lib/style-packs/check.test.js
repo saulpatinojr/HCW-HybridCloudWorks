@@ -43,6 +43,11 @@ describe('a style pack that is whole', () => {
     expect(pack.samples).toHaveLength(2);
   });
 
+  it('may say which topics it is for, and is for none when it does not', () => {
+    expect(read().topics).toEqual([]);
+    expect(read({ pack: { topics: ['Azure Firewall', 'C#', 'gh-aw'] } }).topics).toEqual(['Azure Firewall', 'C#', 'gh-aw']);
+  });
+
   it('may have a mascot, with faces and shirts', () => {
     expect(Object.keys(read(withMascot()).mascot.faces)).toEqual(['calm', 'glad']);
   });
@@ -125,6 +130,7 @@ describe('a pack that is refused', () => {
     ['a brush stroke that does not exist', objects({ cube: { ...OBJECTS_JSON.objects.cube, draw: [{ op: 'constructor', d: 'M0 0' }] } }), 'cube'],
     ['an object with no size', objects({ cube: { ...OBJECTS_JSON.objects.cube, box: [0, 0, 0, 0] } }), 'cube'],
     ['a font that is not in the pack', look({ stamp: { ...PACK_JSON.look.stamp, font: 'other/bold' } }), 'other/bold'],
+    ['a topic that is not a word or a name', { pack: { topics: ['<b>'] } }, 'topics[0]'],
     ['a measure that is not a number', { pack: { tilt: null } }, 'tilt'],
     ['a prompt that never asks for the form', { files: { 'prompt.md': 'Draw something.' } }, '{{form}}'],
     ['a file it names and does not hold', { files: { 'samples.json': null } }, 'samples.json'],
