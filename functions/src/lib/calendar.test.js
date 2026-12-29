@@ -311,6 +311,17 @@ describe('collectors', () => {
     expect(items.every((i) => i.status === 'deadline')).toBe(true);
   });
 
+  it.each(['2026-10-15', '2026-10-15T00:00:00.000Z', '2026-10-15T05:00:00.000Z'])(
+    'certifications: an end date stored as %s is that whole day',
+    async (expDate) => {
+      const store = storeOf({ certifications: [{ id: 'c1', name: 'AZ-104', expDate }] });
+      const items = await collectCertifications({ store, from: FROM, to: TO });
+      expect(items.map(({ start, allDay }) => ({ start, allDay }))).toEqual([
+        { start: '2026-10-15T00:00:00.000Z', allDay: true },
+      ]);
+    }
+  );
+
   it('ambassador: an unprovisioned container is an empty answer, other failures throw', async () => {
     const missing = Object.assign(new Error('Resource Not Found'), {
       code: 404,
