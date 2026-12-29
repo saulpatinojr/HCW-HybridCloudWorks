@@ -289,6 +289,7 @@ export function useEditorState(blogId, navigate) {
 
         // Read latest fields snapshot via closure — fields is stable object ref per render
         const { response, normalizedDraft } = await saveDraft({
+          blog,
           blogId,
           fields,
           expectedEditedAtMs: lastSeenEditedAtMsRef.current || 0,
@@ -325,7 +326,7 @@ export function useEditorState(blogId, navigate) {
       }
       return success;
     },
-    [blogId, externallyModified, fields, setField, orderedImageUrlsRef]
+    [blog, blogId, externallyModified, fields, setField, orderedImageUrlsRef]
   );
 
   // ── Publish ────────────────────────────────────────────────────────────────
