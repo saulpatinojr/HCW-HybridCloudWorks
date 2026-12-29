@@ -11,7 +11,8 @@ import { createPublicReadHandlers } from '../public-reads.js';
 import { formatTelegramText } from '../notify.js';
 import { certLabel, collectCertRetirements } from './collector.js';
 import { CERT_PAGES, MICROSOFT_LIST_URL, PROVIDERS } from './pages.js';
-import { CERT_RETIREMENTS_DOC_ID, noticeDay, withReading } from './record.js';
+import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
+import { CERT_RETIREMENTS_DOC_ID, PARTITION, noticeDay, withReading } from './record.js';
 import { readProvider } from './reader.js';
 import { CHECK_EVERY_MS, createCertRetirementsWatch, dueProvider } from './watch.js';
 
@@ -128,6 +129,11 @@ describe('the record', () => {
   const reading = (over = {}) => ({ found: [{ ...AZ400, evidence: 'x', ...over }], unread: [] });
   const at = (days) => new Date(NOW + days * DAY_MS).toISOString();
   const gone = { found: [], unread: [] };
+
+  it('is in the partition every admin_config document is in', () => {
+    expect(PARTITION).toBe(ADMIN_CONFIG_PARTITION);
+    expect(withReading(null, 'azure', gone, at(0)).configScope).toBe(ADMIN_CONFIG_PARTITION);
+  });
 
   it('announces a week before, or on the day it was found when that is later', () => {
     expect(noticeDay({ retiresOn: '2027-02-01', dateSeenOn: TODAY })).toBe('2027-01-25');

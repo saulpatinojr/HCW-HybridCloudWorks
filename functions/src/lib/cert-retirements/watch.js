@@ -23,8 +23,7 @@ import { SITE_ORIGIN } from '../cms/piece-address.js';
 import { errorCode } from '../http/error-response.js';
 import { PROVIDERS } from './pages.js';
 import { readProvider } from './reader.js';
-import { CERT_RETIREMENTS_CONTAINER, readRetirements, withReading } from './record.js';
-import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
+import { CERT_RETIREMENTS_CONTAINER, PARTITION, readRetirements, withReading } from './record.js';
 
 export const CHECK_EVERY_MS = 23 * 60 * 60 * 1000;
 export const TELL_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
@@ -56,7 +55,7 @@ async function write(store, current, next) {
     return await store.replaceDocIfMatch(
       CERT_RETIREMENTS_CONTAINER,
       { ...next, _etag: current._etag },
-      { partitionKey: ADMIN_CONFIG_PARTITION }
+      { partitionKey: PARTITION }
     );
   } catch (error) {
     if (isLostWriteRace(error)) return null;

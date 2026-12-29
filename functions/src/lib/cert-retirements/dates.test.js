@@ -3,7 +3,8 @@
  * 2026-12-29, word for word, with the page around them cut away.
  */
 import { describe, expect, it } from 'vitest';
-import { isoDay, learnUrl, mentions, microsoftExamCode, microsoftRetirements, readableText, retirementsOnPage } from './dates.js';
+import { isoDay, mentions, readableText, retirementsOnPage } from './dates.js';
+import { learnUrl, microsoftExamCode, microsoftRetirements } from './microsoft.js';
 
 const TODAY = '2026-12-29';
 const said = (html) => retirementsOnPage(readableText(html), TODAY);

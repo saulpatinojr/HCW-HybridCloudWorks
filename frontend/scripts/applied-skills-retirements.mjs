@@ -6,12 +6,15 @@
  * MB-330 still read "active" weeks after Microsoft had dated their
  * retirement. Microsoft keeps every date it has announced on one page, and
  * this reads that page with the same code the site's daily check uses
- * (functions/src/lib/cert-retirements/dates.js).
+ * (functions/src/lib/cert-retirements/microsoft.js).
  *
  * That page is the vendor's own statement, so its date wins over the file's,
  * unlike a poster's (rule 3).
  */
-import { learnUrl, microsoftRetirements } from '../../functions/src/lib/cert-retirements/dates.js';
+import {
+  learnUrl,
+  microsoftRetirements,
+} from '../../functions/src/lib/cert-retirements/microsoft.js';
 import { MICROSOFT_LIST_URL } from '../../functions/src/lib/cert-retirements/pages.js';
 
 export { MICROSOFT_LIST_URL };

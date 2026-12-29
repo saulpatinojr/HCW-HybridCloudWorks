@@ -8,7 +8,8 @@
  * retiring".
  */
 import { guardedFetch } from '../http/guarded-fetch.js';
-import { mentions, microsoftExamCode, microsoftRetirements, readableText, retirementsOnPage } from './dates.js';
+import { mentions, readableText, retirementsOnPage } from './dates.js';
+import { microsoftExamCode, microsoftRetirements } from './microsoft.js';
 import { CERT_PAGES, MICROSOFT_LIST_URL } from './pages.js';
 
 const PAGES_AT_ONCE = 3;

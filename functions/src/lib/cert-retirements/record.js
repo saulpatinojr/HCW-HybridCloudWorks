@@ -12,7 +12,13 @@
  * `dateSeenOn` is the day this date was first read, so that a retirement
  * found late (or moved closer) is still announced, on the day it was found.
  */
-import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
+/**
+ * The partition every admin_config document is in: cosmos-client.js's
+ * ADMIN_CONFIG_PARTITION, written out because the content manifest's script
+ * loads this file (through public-reads.js) without the database library.
+ * cert-retirements.test.js holds the two together.
+ */
+export const PARTITION = 'admin_config';
 
 export const CERT_RETIREMENTS_DOC_ID = 'cert_retirements';
 export const CERT_RETIREMENTS_CONTAINER = 'admin_config';
@@ -30,7 +36,7 @@ const dayBefore = (day, days) => new Date(Date.parse(`${day}T00:00:00.000Z`) - d
 
 /** The stored document, or null before the first read. */
 export const readRetirements = (store) =>
-  store.readDoc(CERT_RETIREMENTS_CONTAINER, CERT_RETIREMENTS_DOC_ID, ADMIN_CONFIG_PARTITION);
+  store.readDoc(CERT_RETIREMENTS_CONTAINER, CERT_RETIREMENTS_DOC_ID, PARTITION);
 
 const itemsOf = (record) => (Array.isArray(record?.items) ? record.items : []);
 
@@ -102,7 +108,7 @@ export function withReading(record, provider, { found, unread }, atIso) {
   return {
     ...record,
     id: CERT_RETIREMENTS_DOC_ID,
-    configScope: ADMIN_CONFIG_PARTITION,
+    configScope: PARTITION,
     providers: { ...record?.providers, [provider]: { checkedAt: atIso, ...state } },
     items: [...others, ...seen, ...kept],
   };

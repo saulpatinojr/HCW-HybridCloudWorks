@@ -76,7 +76,7 @@ fails and names it when you forget.
 
 | Part | Where |
 |---|---|
-| The pages, and reading them | `functions/src/lib/cert-retirements/` (`pages.js`, `reader.js`, `dates.js`) |
+| The pages, and reading them | `functions/src/lib/cert-retirements/` (`pages.js`, `reader.js`, `dates.js`, `microsoft.js`) |
 | What was found | one document, `admin_config/cert_retirements` (`record.js`) |
 | The daily run | `watch.js`, from `checkAgentHealth` in `functions/src/functions/schedulers.js` |
 | The Calendar's flag, and how early it stands | `collector.js`; `NOTICE_DAYS` in `record.js` |
