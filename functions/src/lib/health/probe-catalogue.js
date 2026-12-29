@@ -81,6 +81,9 @@ export const HEALTH_PROBES = Object.freeze({
   // ADR 0057: the site's key reads the switches on the lab host
   // (connection-probe.js `agentNotes`); changes nothing.
   "agent-notes": probe("live", "editor"),
+  // ADR 0058: reads the owner's Bee profile and passes on only that it
+  // answered (connection-probe.js `bee`).
+  bee: probe("live", "editor"),
   "migration-addon": probe("live", "viewer"),
   // Spotlight
   sessionize: probe("live", "viewer"),

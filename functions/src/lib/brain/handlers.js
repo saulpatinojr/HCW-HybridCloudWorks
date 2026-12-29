@@ -10,6 +10,7 @@ import { requireBrainOwner } from './guard.js';
 import { createSourceService } from './sources.js';
 import { createBrainIndexer } from './indexing.js';
 import * as actions from './handler-actions.js';
+import { forAgent, forPlugin } from './held.js';
 
 const response = (status, body) => ({
   status,
@@ -19,8 +20,8 @@ const response = (status, body) => ({
 
 // One route: the owner check, then the work, then the answer. A failure is
 // answered with its authored sentence, or with a fixed one and logged by
-// its code (errorResponse).
-function route({ guard, syncGuard, env, log }, work, sync = false) {
+// its code (errorResponse). The Bee routes (lib/bee/handlers.js) use it too.
+export function route({ guard, syncGuard, env, log }, work, sync = false) {
   return async (request, context = log) => {
     try {
       const auth = await requireBrainOwner(
@@ -72,18 +73,27 @@ export function createBrainHandlers({
   enqueue = async () => {},
   log = console,
 }) {
-  const ctx = {
-    repo,
+  const contextOver = (workspace) => ({
+    repo: workspace,
     ai,
     env,
     enqueue,
-    sources: createSourceService(repo),
-    indexer: createBrainIndexer(repo),
+    sources: createSourceService(workspace),
+    indexer: createBrainIndexer(workspace),
+  });
+  const owner = contextOver(repo);
+  // The plugin and an agent key work in a Second Brain without the Bee notes
+  // that still wait in the Inbox (held.js).
+  const plugin = contextOver(forPlugin(repo));
+  const agent = contextOver(forAgent(repo));
+  const contextFor = (auth, sync) => {
+    if (sync) return plugin;
+    return auth.user.actingFor ? agent : owner;
   };
   const routeOf = (action, sync = false) =>
     route(
       { guard, syncGuard, env, log },
-      (request, auth) => action(ctx, request, auth),
+      (request, auth) => action(contextFor(auth, sync), request, auth),
       sync,
     );
   return {

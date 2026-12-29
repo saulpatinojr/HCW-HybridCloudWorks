@@ -102,6 +102,27 @@ Reference removal is reconciled only after a complete index/reference scan.
 Credentials remain outside the vault, but local notes and sync state are plain
 files governed by computer and OneDrive access permissions.
 
+## Bee
+
+The owner's Bee, a wearable recorder, is a source of notes
+([ADR 0058](../decisions/0058-bee-in-the-second-brain.md),
+[runbook](../runbooks/bee.md)). `functions/src/lib/bee/` holds it:
+
+- `collector.js` runs every 30 minutes (`collectBeeNotes`, off until armed) and
+  on **Collect now**. It saves new voice notes as Inbox notes and holds back any
+  with a word from the owner's private list.
+- `review.js` shows undecided conversations live from Bee and saves one only on
+  **Keep**.
+- Note ids are made from Bee's ids (`bee-voice-…`, `bee-talk-…`), so nothing
+  comes in twice. What was decided about each item is a `bee-mark` record in
+  `brain_records` that holds no words. The hold words are `bee-settings` and the
+  place in Bee's list of changes is `bee-state`, in the same partition.
+- `brain/held.js` hides a Bee note that is still in the Inbox from the Obsidian
+  plugin and from every agent key.
+- `repo.erase` removes a Bee note with its revisions, events, saved receipts and
+  search entry, and leaves one event that says only that the id is gone. No
+  other note can be erased, apart from recovery copies of that note.
+
 ## On-demand AI
 
 `brainAssistant` is registered in the existing AI Engine with a Foundry-only

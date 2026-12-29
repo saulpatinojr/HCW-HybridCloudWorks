@@ -280,6 +280,11 @@ export const SCHEDULED_TASKS = Object.freeze([
     'Carries on an unfinished rebuild of the Second Brain search index, and starts a full rebuild once a day.'
   ),
   timer(
+    ['collectBeeNotes', 'Bee voice notes', '0 */30 * * * *', 'bee-http.js'],
+    'Reads the new voice notes from your Bee and saves them in the Second Brain Inbox. One that holds a word from your hold list is not saved; it waits on the Bee view for you. It changes nothing in Bee.',
+    'New notes in the Inbox, how the last run went on the Bee view, and one Telegram message if Bee stops accepting the token.'
+  ),
+  timer(
     ['labCanary', 'Lab canary', '0 20 */1 * * *', 'schedulers.js'],
     'Sends one small real job to the lab host, waits for it to finish, records the result and deletes the job.',
     'The lab canary result on the Health page.'

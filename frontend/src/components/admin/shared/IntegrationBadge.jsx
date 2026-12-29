@@ -168,6 +168,7 @@ export const COMPOSITE_SERVICES = Object.freeze([
   'speaking-email-intake',
   'agentic',
   'agent-notes',
+  'bee',
 ]);
 
 /** Brightness as WCAG defines it (relative luminance) for a `#RRGGBB` colour. */

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
 import AskPanel from './brain/AskPanel';
+import BeePanel from './brain/BeePanel';
 import WorkspaceHome from './brain/WorkspaceHome';
 import { useLeaveGuard } from './brain/useLeaveGuard';
 import {
@@ -26,7 +27,7 @@ import {
   WorkspaceUnavailable,
 } from './brain/WorkspaceViews';
 
-const VIEWS = ['Home', 'Inbox', 'Library', 'Topics & Projects', 'Map', 'Ask'];
+const VIEWS = ['Home', 'Inbox', 'Bee', 'Library', 'Topics & Projects', 'Map', 'Ask'];
 
 const workspaceClass = (selection, view) =>
   selection && view !== 'Map'
@@ -68,6 +69,9 @@ function ActiveView({ view, page }) {
         <ItemList items={[...notes.notes].sort(newestFirst).slice(0, 8)} onSelect={open} />
       </WorkspaceHome>
     );
+  }
+  if (view === 'Bee') {
+    return <BeePanel onOpen={open} onSaved={() => notes.loadNotes().catch(page.reportError)} />;
   }
   if (view === 'Library') {
     return (
@@ -151,6 +155,12 @@ export default function SecondBrainPage() {
     picked.saved(item);
     notes.loadNotes().catch(reportError);
   };
+  // A note deleted for good: nothing is left to save, so nothing is asked.
+  const erased = () => {
+    picked.select(null, []);
+    setParams({}, { replace: true });
+    notes.loadNotes().catch(reportError);
+  };
   const close = async () => {
     if (await guard.canLeave()) {
       picked.select(null, []);
@@ -218,6 +228,7 @@ export default function SecondBrainPage() {
               collections,
               candidates: merge(notes.notes, library.results),
               onSaved: saved,
+              onErased: erased,
               onDirty: guard.reportDirty,
               snapshot: picked.editorSnapshot,
               onSnapshot: picked.setEditorSnapshot,
