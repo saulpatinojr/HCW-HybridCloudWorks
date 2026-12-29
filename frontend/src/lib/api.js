@@ -139,6 +139,13 @@ const FUNCTION_TIMEOUT_MS = {
   // 30 s to read the open issues and 30 s for the workspace's name (75 s at
   // worst, lib/security-findings/); the client waits a little longer.
   'cms/security-findings': 80000,
+  // The Agent vault page (ADR 0057). Each call the server makes to the lab host may take 15 s
+  // (functions/src/lib/agent-notes/client.js), one after another: about 60 s at worst for the page
+  // and 90 s for a save with its read back. The browser waits a little longer, so the server's own
+  // answer arrives. Not retried: a save sent twice would be refused the second time.
+  'cms/agent-notes': 65000,
+  'cms/agent-notes/note': 95000,
+  'cms/agent-notes/switches': 35000,
 };
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 const SAFE_RETRY_FUNCTIONS = new Set([

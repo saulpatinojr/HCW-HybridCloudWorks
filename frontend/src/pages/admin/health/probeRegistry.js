@@ -66,6 +66,7 @@ import { CREATIVE_PROBES } from './probeGroups/creative';
 import { AMPLIFY_PROBES } from './probeGroups/amplify';
 import { ENHANCED_PROBES } from './probeGroups/enhanced';
 import { SPOTLIGHT_PROBES } from './probeGroups/spotlight';
+import { AI_PROBES } from './probeGroups/ai';
 import { PLATFORM_PROBES } from './probeGroups/platform';
 
 export { HUBS, classifyFailure, result } from './probeKit';
@@ -80,6 +81,7 @@ export const PROBES = Object.freeze([
   ...AMPLIFY_PROBES,
   ...ENHANCED_PROBES,
   ...SPOTLIGHT_PROBES,
+  ...AI_PROBES,
   ...PLATFORM_PROBES,
 ]);
 

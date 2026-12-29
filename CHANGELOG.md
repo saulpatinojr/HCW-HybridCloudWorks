@@ -19,6 +19,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Agent vault: the admin page for the agents' notes, in a new AI section of the menu.** Four tabs: Now (what Muse Koda
+  and Claude Duet are working on), Activity (every note, and what was changed or refused), Direction (the owner's own notes to
+  both) and Controls (pause an agent, or stop its writing). AI engine and Agents moved into the same section and keep their
+  addresses (ADR 0057).
 - **Book time with me: a button that opens your booking page.** The [Speaking](https://hybridcloudworks.com/speaking)
   page and the Contact section of the [About](https://hybridcloudworks.com/about#contact) page can now send a visitor to
   a page where they pick a time with you, such as your personal page in Microsoft Bookings. Paste its link in

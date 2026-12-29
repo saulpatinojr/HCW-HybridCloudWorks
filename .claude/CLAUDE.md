@@ -537,7 +537,7 @@ set of separate tools. A feature is not finished until it is joined up the
 way this section describes.
 
 **Words used here, the owner's own.** A **Blade** is a group in the sidebar
-(Pipeline, Enhanced, Creative, Amplify, Spotlight, Platform). A **Page** is
+(Pipeline, Enhanced, Creative, Amplify, Spotlight, AI, Platform). A **Page** is
 an entry under a Blade (Drafts, Speaking, Ambassador, Health). A **Tab** is a
 section inside a Page (Ambassador's Programs, Evidence, Settings). Every Page
 is one row of the nav registry,
