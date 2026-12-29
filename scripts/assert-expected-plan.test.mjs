@@ -1484,6 +1484,19 @@ describe('DECLARED', () => {
     expect(infraSource).toContain('"AIKIDO_CLIENT_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-SECRET)"');
   });
 
+  it('expects the Agent Vault key’s reference, and only a reference to its own secret (ADR 0057)', () => {
+    expect(infraSource).toContain('"AGENT_NOTES_SITE_KEY" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AGENT-NOTES-SITE-KEY)"');
+    const planned = (value) => {
+      const added = fixture();
+      added.app.after.app_settings.AGENT_NOTES_SITE_KEY = value;
+      return checkPlan(added.plan).unexpected.filter((line) => line.includes('AGENT_NOTES_SITE_KEY'));
+    };
+    const vault = 'https://kv-site-prod-cus-01.vault.azure.net/secrets/';
+    expect(planned(`@Microsoft.KeyVault(SecretUri=${vault}AGENT-NOTES-SITE-KEY)`)).toEqual([]);
+    expect(planned(`@Microsoft.KeyVault(SecretUri=${vault}OTHER-KEY)`)).toHaveLength(1);
+    expect(planned('a-value-in-the-open')).toHaveLength(1);
+  });
+
   it('no longer declares the Community Days key’s app setting: its run has applied, so a plan that adds it again is unexpected (#1823)', () => {
     expect(DECLARED.find((candidate) => candidate.path === 'app_settings.COMMUNITY_DAYS_API_KEY')).toBeUndefined();
     const added = fixture();
@@ -2134,6 +2147,8 @@ describe('DECLARED', () => {
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_SYNC_SEARCH_CONSOLE: false -> true`,
       // #1977's arming plan; its catalogue entries applied and were folded in on 2026-12-15.
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES: false -> true`,
+      // ADR 0057: the Agent Vault page's key reference, until the owner's run has applied it.
+      `${FUNCTION_APP} app_settings.AGENT_NOTES_SITE_KEY: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AGENT-NOTES-SITE-KEY)`,
     ]);
     // The two pruned role assignments are still in infra/, counted on their workspace variable, so the prune
     // hides no destroy. The default in the tree stays false (a fresh workspace plans nothing until the owner

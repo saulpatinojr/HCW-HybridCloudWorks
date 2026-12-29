@@ -210,6 +210,8 @@ describe('Test all', () => {
         'cloudflare',
         // #2140: a read of the private network's device list.
         'tailscale',
+        // ADR 0057: a read of the agents' switches on the lab host.
+        'agentNotes',
       ]);
       expect(probes).not.toContain('youtube');
       expect(fetchMock).toHaveBeenCalledTimes(1);

@@ -86,6 +86,7 @@ import "./doc-vault-http.js";
 import "./session-catalog-http.js";
 import "./calendar-alerts-http.js";
 import "./attend-events-http.js";
+import "./agent-notes-http.js";
 import "./cert-plans-http.js";
 import "./outlook-calendar-http.js";
 import "./speaking-intake-http.js";

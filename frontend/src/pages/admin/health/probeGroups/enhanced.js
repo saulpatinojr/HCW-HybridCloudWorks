@@ -120,6 +120,15 @@ export const ENHANCED_PROBES = [
     impact: 'The Tailscale card cannot say whether the lab host is on the private network.',
     action: 'Replace the Tailscale client ID and client secret on Keys.',
   }),
+  // ADR 0057: the site's key reads the agents' switches on the lab host.
+  fromService('agent-notes', {
+    hub: 'enhanced',
+    covers: 'Whether the site can reach the notes your two agents share on the lab host.',
+    impact:
+      'You cannot read the agents’ notes or pause an agent from the admin portal. The agents carry on.',
+    action:
+      'Check that the key on Keys and the one on the lab host are the same, then the lab host itself.',
+  }),
   fromService('migration-addon', {
     hub: 'enhanced',
     covers: 'Whether the migration add-on answers.',

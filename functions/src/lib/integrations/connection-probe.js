@@ -108,6 +108,20 @@ const CLOUDFLARE_API_BASE = CLOUDFLARE_PROBE.apiBase;
 const CLOUDFLARE_TOKEN_SETTING = CLOUDFLARE_PROBE.tokenSetting;
 const CLOUDFLARE_ZONE_SETTING = CLOUDFLARE_PROBE.zoneSetting;
 
+/**
+ * The Agent Vault probe's address and setting (ADR 0057). A copy for the same
+ * reason as Cloudflare's above; connection-probe.test.js holds it equal to
+ * agent-notes/client.js.
+ */
+export const AGENT_NOTES_PROBE = Object.freeze({
+  origin: 'https://agent-notes.lab.hybridcloudworks.com',
+  setting: 'AGENT_NOTES_SITE_KEY',
+});
+const AGENT_NOTES_REFUSALS = Object.freeze({
+  401: 'The lab host did not accept the key: the one on Keys and the one on the lab host are not the same',
+  404: 'The lab host has no key for this site yet',
+});
+
 /** Each Cloudflare setting when it is missing: its short name, and what it is and where it comes from. */
 const CLOUDFLARE_UNSET = Object.freeze({
   [CLOUDFLARE_TOKEN_SETTING]: [
@@ -647,6 +661,28 @@ export const PROBES = Object.freeze({
     buildRequest: tailscaleDevicesRequest,
     failureSentence: tailscaleFailureSentence,
     summarize: summarizeTailscaleDevices,
+  }),
+
+  /**
+   * `GET /control` on the lab host's notes guard — does it know the site's
+   * key (ADR 0057)? It reads the switches and changes nothing. A success
+   * relays whether writing is on and how many agents are paused, never the
+   * activity list the same answer holds.
+   */
+  agentNotes: createProbe({
+    name: 'agentNotes',
+    service: 'Agent Vault',
+    settings: [AGENT_NOTES_PROBE.setting],
+    buildRequest: ({ values }) => ({
+      url: `${AGENT_NOTES_PROBE.origin}/control`,
+      headers: { Authorization: `Bearer ${values[AGENT_NOTES_PROBE.setting]}`, Accept: 'application/json' },
+    }),
+    notConfigured: 'No key yet: AGENT-NOTES-SITE-KEY has not been pasted on the Keys tab',
+    failureSentence: (status) => AGENT_NOTES_REFUSALS[status] ?? null,
+    summarize: (data) => ({
+      writesOn: data?.writes === true,
+      paused: Object.values(data?.agents ?? {}).filter((agent) => agent?.paused === true).length,
+    }),
   }),
 });
 

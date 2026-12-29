@@ -35,6 +35,7 @@ import {
   Mail,
   Mic,
   Network,
+  NotebookPen,
   Podcast,
   Radio,
   ScanText,
@@ -52,6 +53,7 @@ import { extractProfiles } from '@/lib/linkie';
 import { DEFAULT_SESSIONIZE_SPEAKER_ID } from '@/lib/adminSettings';
 import { AGENT_KEY_TABS, agentKeyTab } from '@/components/admin/ai-engine/agentKeys';
 import { navItemById } from '@/config/adminNav';
+import { testAgentNotes } from './agentNotesTest';
 import { testTailscale } from './tailscaleTest';
 
 /**
@@ -1491,6 +1493,30 @@ export const SERVICES = Object.freeze([
       'Inbound: the device list comes from Tailscale; only the count and the lab host’s state are kept, and nothing goes out.',
     securityNote:
       'The OAuth client has one read-only scope, devices:core:read: it can list devices and read one device, and cannot add, remove or change anything. It is held in Key Vault and used only by the server. The lab host’s join key never leaves the lab host.',
+  },
+  {
+    // ADR 0057. Its Page is Agent Vault.
+    id: 'agent-notes',
+    group: 'labs',
+    icon: NotebookPen,
+    name: 'Agent Vault',
+    description:
+      'The Obsidian vault your two agents, Muse Koda and Claude Duet, share. It is served from the lab host, where a guard decides who may write where.',
+    url: 'https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/ansible/roles/agent_notes/README.md',
+    // Server-side: reads the switches on the lab host and changes nothing.
+    test: testAgentNotes,
+    secrets: ['AGENT-NOTES-SITE-KEY'],
+    capabilities: [
+      'Read the notes both agents share',
+      'Write your own notes in From Owner',
+      'Pause an agent, or stop its writing',
+    ],
+    usedIn: ['Agent Vault page', 'Integrations (this card’s Test)', 'Health (Enhanced)'],
+    cost: 'Nothing extra: it runs on the rented lab host, and the notes sync through your own Obsidian plan.',
+    dataDirection:
+      'Both ways: notes are read live and never stored on the site; what you write goes into From Owner in the vault.',
+    securityNote:
+      'You make this key, and the lab host holds the same value. It cannot delete a note, change an agent’s own notes, or turn writing on while the lab host’s own setting is off. It is held in Key Vault and used only by the server. It does not expire; the reminder asks you to replace it every 180 days.',
   },
   {
     // Listed, not held (2026-11-22): the AI engine keeps this connection.
