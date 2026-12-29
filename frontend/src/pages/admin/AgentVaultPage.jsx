@@ -15,10 +15,10 @@
  * Every call is the owner's alone (super_admin) on the server too, and no
  * agent key reaches it. Nothing of a note is kept on the site.
  *
- * While it is open the page reads the vault once. "Read again" and a save
- * read it again; the tab in use stays as it is while that happens.
+ * The vault is read when the page opens, on "Read again" and after a save. A
+ * read that fails later leaves the page as it was, with a line that says so.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Loader2, RefreshCw, Settings2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -92,27 +92,57 @@ const NoNotes = ({ reason, onRetry }) => (
   />
 );
 
-function ActiveTab({ tab, vault, onControl, onRefresh }) {
-  if (tab === 'controls') {
-    return <VaultControls vault={vault} onControl={onControl} onRefresh={onRefresh} />;
-  }
-  if (vault.notesError) return <NoNotes reason={vault.notesError} onRetry={onRefresh} />;
-  if (tab === 'activity') return <VaultActivity vault={vault} />;
-  if (tab === 'direction') return <VaultDirection vault={vault} onSaved={onRefresh} />;
-  return <VaultNow vault={vault} />;
+/**
+ * The open tab. Direction stays mounted behind the others, so a note half
+ * written there is still there when the owner comes back to it.
+ */
+function Tabs({ tab, vault, onControl, onRefresh }) {
+  const notesTab = tab !== 'controls';
+  return (
+    <>
+      {notesTab && vault.notesError && <NoNotes reason={vault.notesError} onRetry={onRefresh} />}
+      {tab === 'controls' && (
+        <VaultControls vault={vault} onControl={onControl} onRefresh={onRefresh} />
+      )}
+      {tab === 'now' && !vault.notesError && <VaultNow vault={vault} />}
+      {tab === 'activity' && !vault.notesError && <VaultActivity vault={vault} />}
+      <div hidden={tab !== 'direction'}>
+        <VaultDirection vault={vault} onSaved={onRefresh} />
+      </div>
+    </>
+  );
+}
+
+/** Above the page when a later read failed: what is below is from the one before. */
+const OldAnswer = ({ reason, onRetry }) => (
+  <EmptyState
+    compact
+    variant="error"
+    title="This is what was read before"
+    description={reason}
+    onRetry={onRetry}
+  />
+);
+
+/**
+ * The vault as last read, kept when a later read fails, with the switches as
+ * last answered on top until the next read.
+ */
+function useVault() {
+  const { authReady } = useAuthReady();
+  const read = useGuardedLoad(readVault, { enabled: authReady, empty: null, describeError });
+  const [kept, setKept] = useState({ from: null, vault: null });
+  // Adjusted during render, as React documents for state that follows another value.
+  if (read.data && read.data !== kept.from) setKept({ from: read.data, vault: read.data });
+  const setControl = (control) =>
+    setKept(({ from, vault }) => ({ from, vault: { ...vault, control } }));
+  return { read, vault: kept.vault, setControl };
 }
 
 export default function AgentVaultPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = resolveTab(searchParams.get('tab'));
-  const { authReady } = useAuthReady();
-  const read = useGuardedLoad(readVault, { enabled: authReady, empty: null, describeError });
-  // The switches as last answered, until the next read of the whole vault.
-  const [switched, setSwitched] = useState({ from: null, control: null });
-  const vault = useMemo(() => {
-    if (!read.data) return null;
-    return switched.from === read.data ? { ...read.data, control: switched.control } : read.data;
-  }, [read.data, switched]);
+  const { read, vault, setControl } = useVault();
 
   const setTab = (id) => {
     const next = new URLSearchParams(searchParams);
@@ -145,12 +175,10 @@ export default function AgentVaultPage() {
           </div>
         )}
         {vault && (
-          <ActiveTab
-            tab={activeTab}
-            vault={vault}
-            onControl={(control) => setSwitched({ from: read.data, control })}
-            onRefresh={read.refresh}
-          />
+          <div className="space-y-6">
+            {read.error && <OldAnswer reason={read.error} onRetry={read.refresh} />}
+            <Tabs tab={activeTab} vault={vault} onControl={setControl} onRefresh={read.refresh} />
+          </div>
         )}
       </HubTabs>
     </div>

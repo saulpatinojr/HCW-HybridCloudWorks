@@ -147,6 +147,8 @@ export default function VaultDirection({ vault, onSaved }) {
       <EditNote key={editing} path={editing} paths={vault.paths} onDone={done} onCancel={close} />
     );
   }
+  // The page says why above; an empty list here would say there are no notes.
+  if (vault.notesError) return null;
   return (
     <section className="space-y-4" aria-labelledby="vault-direction">
       <div className="flex flex-wrap items-center justify-between gap-4">

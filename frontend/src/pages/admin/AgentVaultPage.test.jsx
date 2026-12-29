@@ -145,6 +145,18 @@ describe('Direction', () => {
     expect(await body()).toHaveValue('My words');
   });
 
+  it('keeps what is typed through a change of tab and a read that fails', async () => {
+    open('direction');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Priorities' }));
+    fireEvent.change(await body(), { target: { value: 'Half a thought' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Now' }));
+    api.readVault.mockRejectedValueOnce(refusal('The lab host did not answer.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Read again' }));
+    expect(await screen.findByText('This is what was read before')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Direction' }));
+    expect(await body()).toHaveValue('Half a thought');
+  });
+
   it('counts a save that could not be read back as saved', async () => {
     api.saveVaultNote.mockResolvedValue({ ok: true, note: null });
     open('direction');
