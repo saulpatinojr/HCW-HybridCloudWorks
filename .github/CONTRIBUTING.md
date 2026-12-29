@@ -36,7 +36,12 @@ not to extend the allowlist.
    (`git log --grep T-nnn`).
 3. Open a PR using the template; fill the verification section with what you
    actually ran.
-4. CI must be green: the `gate` check (build/test), repository policy, dependency review, and — for
+4. The owner is the only author of this repository. A commit or a pull request
+   that names a co-author, or says that a tool wrote it, fails the repository
+   policy check, and so does one from another account. If you want to suggest a
+   change, open an issue first. To check a branch before you push it, run
+   `node scripts/check-sole-author.mjs`.
+5. CI must be green: the `gate` check (build/test), repository policy, dependency review, and — for
    `infra/**` — IaC validation (fmt, validate, tflint, Trivy).
 
 ## Infrastructure changes (`infra/`)

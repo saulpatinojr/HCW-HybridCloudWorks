@@ -69,6 +69,7 @@ run and why. Distinguish static, local, CI, staging, and production evidence. --
 
 ## Author checklist
 
+- [ ] Nothing here names a co-author or credits a tool. The commits are under the owner's name, or the site app's in its own pull requests.
 - [ ] The pull request is focused and unrelated edits were removed.
 - [ ] Tests cover changed behavior and important failure, boundary, and denial paths.
 - [ ] The final diff contains no local configuration, generated artifacts, or secrets that do not belong.

@@ -16,6 +16,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
+  MERGE_MESSAGE,
   autoMergeOutcome,
   openManifestPullRequest,
   parseCreatedPullRequest,
@@ -97,6 +98,12 @@ describe('openManifestPullRequest', () => {
       head: 'chore/manifest-1',
       base: 'main',
     });
+    // The merge is given its own message, so GitHub writes none and adds no
+    // "Co-authored-by" line for the name the job commits under.
+    const armed = JSON.parse(fetchImpl.calls[1].init.body);
+    expect(armed.query).toContain('commitBody:$message');
+    expect(armed.variables.message).toBe(MERGE_MESSAGE);
+    expect(MERGE_MESSAGE).not.toMatch(/co-authored/i);
   });
 
   it('reports auto-merge unarmed without throwing when GraphQL refuses', async () => {

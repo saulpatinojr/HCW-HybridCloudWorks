@@ -25,7 +25,7 @@ jobs of workflows that are still separate.
 | Check | Workflow | What it covers |
 |---|---|---|
 | `gate` | `ci.yml` | Every CI job: the verify matrix (frontend, functions, scripts, vps-agent, edge; only the rows whose files changed exist, see "The verify matrix is built from the path filter" below), the frontend unit suite's two shards (`frontend-unit`) and their merge (`frontend-unit-merge`), the browser suites' two shards (`e2e`), the lab-host lint, the lab-host role tests, the Coder template checks, the Python harness, the complexity delta and (after a merge) the coverage upload. `gate` waits for all of them and fails if any failed or was cancelled; a job skipped because the change did not touch its files is fine (a shard of a skipped suite, and the merge after skipped shards, count as skipped too). See "The two slow suites run as shards" below. |
-| `Validate root and documentation policy` | `repository-policy.yml` | Repository layout, the redaction gate, PowerShell syntax and the Pester tests. |
+| `Validate root and documentation policy` | `repository-policy.yml` | Repository layout, the redaction gate, PowerShell syntax, the Pester tests, and that nothing credits anyone but the owner. |
 | `dependency-review` | `dependency-review.yml` | New dependencies with known vulnerabilities or disallowed licences. |
 | `fmt, validate, tflint` | `iac-validate.yml` | Terraform formatting, validation and TFLint for `infra/` and `infra-lab/`. |
 | `Trivy IaC misconfiguration scan` | `iac-validate.yml` | Trivy's misconfiguration scan of the same two roots. |
