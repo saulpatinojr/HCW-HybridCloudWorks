@@ -36,8 +36,13 @@ blog or training company is read.
 | AWS | Each exam's own page, which prints "The last day to take the exam is …" | Good. There is no list |
 | GitHub | Each certification's page on Microsoft Learn, which carries a dated note | Good. There is no list |
 | Google Cloud, HashiCorp, Red Hat, FinOps Foundation | Each certification's own page | Weaker: they publish no list, and none was announcing a retirement when this was built (2026-12-29), so their wording is not known yet |
-| VMware (Broadcom) | Each certification's own page | Weaker: Broadcom lists exams only once they have retired |
+| VMware (Broadcom) | Each certification's own page, through the site's own data (see below) | Weaker: Broadcom lists exams only once they have retired |
 | Docker | Mirantis' page for the Docker Certified Associate | Weaker, for the same reason |
+
+Broadcom's pages arrive empty: the browser asks broadcom.com for the content
+and writes it in. The server doesn't run a browser, so it asks for that same
+content (`data` in `pages.js`, read by `json-text.js`). The site still links to
+the page a person opens.
 
 A sentence about an exam in another language than English ("the exam in Korean
 will be retired"), a course, a voucher or a beta exam is left out. When only
@@ -69,11 +74,15 @@ one holds, correct the row in `frontend/src/data/aws/certifications.js`
 ## When a page can't be read
 
 What was found before stays. The Learn page says how many pages could not be
-read the last time. After a week of that, you get one Telegram message with the
+read the last time, and no longer says that nothing is announced. After a week of that, you get one Telegram message with the
 addresses. Open one of them:
 
-- **It opens and shows the certification.** The provider is turning the server
-  away. Nothing is broken on the site; look at that page yourself now and then.
+- **It opens and shows the certification, and all of that provider's pages are
+  named.** The page may have started to fill itself in inside the browser, as
+  Broadcom's do. To see that, open the page's source (Ctrl+U): when the name of
+  the certification isn't in it, the page needs a `data` address in `pages.js`.
+- **It opens and shows the certification, and the source has its name.** The
+  provider is turning the server away. Nothing is broken on the site; look at that page yourself now and then.
 - **It opens another page, or none.** The provider moved it. Put the new
   address in `functions/src/lib/cert-retirements/pages.js` and deploy the
   server.
@@ -88,7 +97,7 @@ fails and names it when you forget.
 
 | Part | Where |
 |---|---|
-| The pages, and reading them | `functions/src/lib/cert-retirements/` (`pages.js`, `reader.js`, `dates.js`, `microsoft.js`) |
+| The pages, and reading them | `functions/src/lib/cert-retirements/` (`pages.js`, `reader.js`, `json-text.js`, `dates.js`, `microsoft.js`) |
 | What was found | one document, `admin_config/cert_retirements` (`record.js`) |
 | The daily run | `watch.js`, from `checkAgentHealth` in `functions/src/functions/schedulers.js` |
 | The Calendar's flag, and how early it stands | `collector.js`; `NOTICE_DAYS` in `record.js` |

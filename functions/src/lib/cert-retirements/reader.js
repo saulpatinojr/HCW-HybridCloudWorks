@@ -8,6 +8,7 @@
  */
 import { guardedFetch } from '../http/guarded-fetch.js';
 import { mentions, readableText, retirementsOnPage } from './dates.js';
+import { textOfJson } from './json-text.js';
 import { microsoftExamCode, microsoftRetirements } from './microsoft.js';
 import { CERT_PAGES, MICROSOFT_LIST_URL } from './pages.js';
 
@@ -16,11 +17,11 @@ const PAGE_TIMEOUT_MS = 15_000;
 const PAGE_MAX_BYTES = 6 * 1024 * 1024;
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (compatible; HCW-Bot/1.0)',
-  Accept: 'text/html,application/xhtml+xml',
+  Accept: 'text/html,application/xhtml+xml,application/json;q=0.9',
   'Accept-Language': 'en-US,en;q=0.9',
 };
 
-/** A page's HTML, or null when it does not answer with a page. */
+/** What an address answers, or null when it does not answer with a page. */
 async function readPage(fetchPage, url) {
   try {
     const answer = await fetchPage(url, {
@@ -50,10 +51,16 @@ const slugOf = (url) => new URL(url).pathname.split('/').filter(Boolean).pop();
 const codeOf = (version, page) =>
   version && /^\d{3}$/.test(version) ? page.code.replace(/\d{3}$/, version) : version || page.code;
 
+/** The words on a certification's page, from its data when the page arrives empty; none when it does not answer. */
+async function wordsOf(fetchPage, { url, data }) {
+  const body = await readPage(fetchPage, data ?? url);
+  if (body === null) return '';
+  return data ? textOfJson(body) : readableText(body);
+}
+
 /** One certification's own page. */
 async function readCertPage(fetchPage, page, provider, today) {
-  const html = await readPage(fetchPage, page.url);
-  const text = html === null ? '' : readableText(html);
+  const text = await wordsOf(fetchPage, page);
   if (!mentions(text, page.says)) return { found: [], unread: [page.url] };
   return {
     unread: [],

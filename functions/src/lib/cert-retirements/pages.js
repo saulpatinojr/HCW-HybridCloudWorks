@@ -15,6 +15,9 @@
  * A page that does not say the name is not the page we meant to read (a sign
  * in page, an error page), and counts as unread instead of as "nothing is
  * retiring".
+ *
+ * `data` is where a page's text is read when the page itself arrives empty
+ * (json-text.js). `url` stays the address a person opens.
  */
 const page = (code, name, url, says = name) => Object.freeze({ code, name, url, says });
 
@@ -23,8 +26,17 @@ const GOOGLE = 'https://cloud.google.com/learn/certification/';
 const GITHUB = 'https://learn.microsoft.com/en-us/credentials/certifications/';
 const HASHICORP = 'https://developer.hashicorp.com/certifications/';
 const RED_HAT = 'https://www.redhat.com/en/services/training/';
-const BROADCOM = 'https://www.broadcom.com/support/education/vmware/certification/';
 const FINOPS = 'https://learn.finops.org/';
+
+const BROADCOM = 'https://www.broadcom.com/';
+/** A Broadcom page fills itself in from its site's own data, so the data is what is read. */
+const broadcomPage = (code, name, slug) => {
+  const path = `support/education/vmware/certification/${slug}`;
+  return Object.freeze({
+    ...page(code, name, `${BROADCOM}${path}`),
+    data: `${BROADCOM}api/getjson?url=${path}&locale=en-us`,
+  });
+};
 
 /** Microsoft's list of announced retirements, for the next twelve months. */
 export const MICROSOFT_LIST_URL =
@@ -84,12 +96,12 @@ export const CERT_PAGES = Object.freeze({
     page('TV-ADV', 'HashiCorp Certified: Vault Operations Advanced', `${HASHICORP}vault-advanced`, 'Vault Operations'),
   ]),
   vmware: Object.freeze([
-    page('VCP-VVF', 'VMware Certified Professional – VMware vSphere Foundation Administrator', `${BROADCOM}vcp-vvf-administrator`),
-    page('VCP-VCF', 'VMware Certified Professional – VMware Cloud Foundation Administrator', `${BROADCOM}vcp-vcf-administrator`),
-    page('VCP-VCF-ARCH', 'VMware Certified Professional – VMware Cloud Foundation Architect', `${BROADCOM}vcp-vcf-architect`),
-    page('VCAP-VCF-ADMIN', 'VMware Certified Advanced Professional – VMware Cloud Foundation Administrator', `${BROADCOM}vcap-vcf-administrator9`),
-    page('VCAP-VCF-ARCH', 'VMware Certified Advanced Professional – VMware Cloud Foundation Architect', `${BROADCOM}vcap-vcf-architect9`),
-    page('VCAP-VCF-SUPPORT', 'VMware Certified Advanced Professional – VMware Cloud Foundation Support', `${BROADCOM}vcap-vcf-support9`),
+    broadcomPage('VCP-VVF', 'VMware Certified Professional – VMware vSphere Foundation Administrator', 'vcp-vvf-administrator'),
+    broadcomPage('VCP-VCF', 'VMware Certified Professional – VMware Cloud Foundation Administrator', 'vcp-vcf-administrator'),
+    broadcomPage('VCP-VCF-ARCH', 'VMware Certified Professional – VMware Cloud Foundation Architect', 'vcp-vcf-architect'),
+    broadcomPage('VCAP-VCF-ADMIN', 'VMware Certified Advanced Professional – VMware Cloud Foundation Administrator', 'vcap-vcf-administrator9'),
+    broadcomPage('VCAP-VCF-ARCH', 'VMware Certified Advanced Professional – VMware Cloud Foundation Architect', 'vcap-vcf-architect9'),
+    broadcomPage('VCAP-VCF-SUPPORT', 'VMware Certified Advanced Professional – VMware Cloud Foundation Support', 'vcap-vcf-support9'),
   ]),
   ansible: Object.freeze([
     page('RHCSA (EX200)', 'Red Hat Certified System Administrator', `${RED_HAT}ex200-red-hat-certified-system-administrator-rhcsa-exam`, 'EX200'),

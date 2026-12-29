@@ -248,6 +248,13 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Retiring certifications: VMware's pages can be read.** Broadcom's certification pages arrive empty and fill
+  themselves in inside the browser, so on the first day the server found nothing on all six and said so. It now asks
+  broadcom.com for the same content the browser does. When a provider's pages can't all be read, its Learn page says
+  **No retirement was found on the pages that could be read**, and no longer that none is announced. The server part
+  works after the next server deploy; VMware's pages are read again within a day of it. More:
+  [Retiring certifications](docs/runbooks/retiring-certifications.md).
+
 - **Admin: the Editor keeps an article's publish date, and says how to change it.** The **Published date** box on the
   Metadata tab showed today for every article, and a save put that day over the real one. It now shows the date the
   article has, and only a change in the box moves it. With no date, the box is empty and the article gets the day it
