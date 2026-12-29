@@ -71,9 +71,20 @@ describe('RetiringCertifications', () => {
   });
 
   it('says that nothing is announced, and how this provider announces', () => {
-    show({ provider: 'gcp', certifications: [], live: { items: [], checkedOn: TODAY, unread: 2 } });
+    show({ provider: 'gcp', certifications: [], live: { items: [], checkedOn: TODAY, unread: 0 } });
     expect(
       screen.getByText('No retirement is announced for these certifications.')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Google Cloud keeps no list of coming retirements/)
+    ).toBeInTheDocument();
+  });
+
+  it('does not say that nothing is announced when a page could not be read', () => {
+    show({ provider: 'gcp', certifications: [], live: { items: [], checkedOn: TODAY, unread: 2 } });
+    expect(screen.queryByText(/No retirement is announced/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText('No retirement was found on the pages that could be read.')
     ).toBeInTheDocument();
     expect(screen.getByText(/Google Cloud keeps no list of coming retirements/)).toHaveTextContent(
       '2 pages could not be read the last time.'

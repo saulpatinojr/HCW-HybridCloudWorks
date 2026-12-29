@@ -29,9 +29,11 @@ const LIST = `<h2 id="certifications-scheduled-to-retire">x</h2><table><tr><td><
 
 /** Pages by address; a page not named says only its own name, and `null` does not answer. */
 function web(pages = {}) {
-  const names = Object.fromEntries(Object.values(CERT_PAGES).flatMap((list) => list.map((page) => [page.url, page.says])));
+  const names = Object.fromEntries(Object.values(CERT_PAGES).flatMap((list) => list.map((page) => [page.data ?? page.url, page])));
   return vi.fn(async (url) => {
-    const html = Object.hasOwn(pages, url) ? pages[url] : `<h1>${names[url] ?? 'Page'}</h1>`;
+    const says = names[url]?.says ?? 'Page';
+    const own = names[url]?.data ? JSON.stringify({ title: says }) : `<h1>${says}</h1>`;
+    const html = Object.hasOwn(pages, url) ? pages[url] : own;
     if (html === null) throw new Error('timeout');
     if (typeof html === 'number') return { response: { ok: false, status: html }, text: () => 'Forbidden' };
     return { response: { ok: true, status: 200 }, text: () => html };
@@ -135,6 +137,48 @@ describe('readProvider', () => {
     const html = '<h1>Terraform Associate</h1><p>The Terraform Associate (003) exam will be retired on March 1, 2027.</p>';
     const { found } = await readProvider('terraform', TODAY, web({ [associate.url]: html }));
     expect(found.map(({ code }) => code)).toEqual(['TA-003']);
+  });
+});
+
+/** Broadcom's pages arrive empty; their text is in the site's own data. */
+describe('a page that is read from its data', () => {
+  const [admin, ...others] = CERT_PAGES.vmware;
+  const data = (over = {}) =>
+    JSON.stringify({
+      title: 'VMware Certified Professional - VMware vSphere Foundation Administrator (2V0-16.25)',
+      overview: { section_title: 'Overview', body: '<div class="rte"><p>Validates the skills &amp; more.</p></div>', image: null },
+      display: true,
+      links: [{ title: 'Exam Study Guide', publish_date: '2025-08-05T05:16:37.000000Z' }],
+      ...over,
+    });
+  const read = (body) => readProvider('vmware', TODAY, web({ [admin.data]: body }));
+
+  it('asks for the data, and gives the reader the page itself', async () => {
+    const fetchPage = web({ [admin.data]: data() });
+    expect(await readProvider('vmware', TODAY, fetchPage)).toEqual({ found: [], unread: [] });
+    const asked = fetchPage.mock.calls.map(([url]) => url);
+    expect(asked).toHaveLength(CERT_PAGES.vmware.length);
+    expect(asked[0]).toBe(
+      'https://www.broadcom.com/api/getjson?url=support/education/vmware/certification/vcp-vvf-administrator&locale=en-us'
+    );
+    expect(admin.url).toBe('https://www.broadcom.com/support/education/vmware/certification/vcp-vvf-administrator');
+    expect(others.every(({ url, data: from }) => from.includes(new URL(url).pathname.slice(1)))).toBe(true);
+  });
+
+  it('finds a last day in it', async () => {
+    const body = '<div><p>This certification and its exam will be retired on <b>March 31, 2027</b>.</p></div>';
+    const { found, unread } = await read(data({ overview: { body } }));
+    expect(unread).toEqual([]);
+    expect(found).toMatchObject([{ code: 'VCP-VVF', retiresOn: '2027-03-31', url: admin.url }]);
+  });
+
+  it.each([
+    ['its answer for a page that is gone', JSON.stringify({ title: 'Page Not Found', status_code: '404' })],
+    ['a page in place of data', '<h1>VMware vSphere Foundation Administrator</h1>'],
+    ['nothing in it', 'null'],
+    ['a refusal', 403],
+  ])('counts it as unread, by the address a person opens: %s', async (_what, body) => {
+    expect(await read(body)).toEqual({ found: [], unread: [admin.url] });
   });
 });
 

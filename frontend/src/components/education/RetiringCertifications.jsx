@@ -100,6 +100,7 @@ export default function RetiringCertifications({
   className = '',
 }) {
   const retiring = retiringCertifications(certifications, live, today);
+  const unread = live?.unread ?? 0;
   // The pre-rendered page takes the catalogue's day for today, and may stand
   // for weeks: a count of days from it would be wrong, so it has none.
   const daysLeft = (cert) => (today === asOf ? null : daysUntil(cert.retiresOn, today));
@@ -113,13 +114,15 @@ export default function RetiringCertifications({
         </ul>
       ) : (
         <p className="m-0 rounded-xl bg-low px-6 py-6 text-ink-2">
-          No retirement is announced for these certifications.
+          {unread > 0
+            ? 'No retirement was found on the pages that could be read.'
+            : 'No retirement is announced for these certifications.'}
         </p>
       )}
       <SourceNote
         source={RETIREMENT_SOURCES[provider]}
         checkedOn={live?.checkedOn ?? asOf}
-        unread={live?.unread ?? 0}
+        unread={unread}
       />
     </PageSection>
   );
