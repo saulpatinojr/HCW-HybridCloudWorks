@@ -468,6 +468,7 @@ export function renderPullRequestBody({ summary, moved = [], behind, runUrl }) {
     '',
     '## Author checklist',
     '',
+    "- [x] Nothing here names a co-author or credits a tool. The commits are under the owner's name, or the site app's in its own pull requests. *(The App wrote and opened it.)*",
     '- [x] The pull request is focused and unrelated edits were removed. *(The floors file and the moved ranges; the workflow refuses anything else.)*',
     "- [x] Tests cover changed behavior and important failure, boundary, and denial paths. *(This pull request's required checks hold the repository to the new floors.)*",
     '- [x] The final diff contains no local configuration, generated artifacts, or secrets that do not belong.',

@@ -44,6 +44,11 @@
       "Bash(gh pr *)"
     ]
   },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "extraKnownMarketplaces": {
     "cloudflare": {
       "source": {

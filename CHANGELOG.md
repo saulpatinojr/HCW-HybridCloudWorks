@@ -599,6 +599,18 @@ This project has not cut a tagged release; entries are grouped under
   talk form keeps every field, grouped under short headings. Labels and help are in plain words. No address, setting,
   permission or stored record changed. The rules: [Admin design system](docs/standards/admin-design-system.md).
 
+- **A pull request that credits anyone but the owner can no longer be merged.** Owner direction 2026-12-28, after
+  [#2457](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2457) reached `main` with a "Co-authored-by" line
+  for Claude. The required check "Validate root and documentation policy" has a new last step
+  (`scripts/check-sole-author.mjs`). It reads who opened the pull request, the title, the description, and the author
+  and message of every commit, and it says in plain words what it found and how to fix it. The author matters as much as
+  the words, because GitHub writes such a line by itself for anyone who wrote a commit and did not open the pull request.
+  Dependabot and the site's own app may still use their names. The same step reports a line typed into the merge box,
+  after the merge. The credits are also switched off where they come from: in the repository's Claude settings, in the
+  `@claude` workflow, which now commits under the owner's name, and in the nightly pull request that refreshes the list
+  of published pages. The rule is in `.claude/CLAUDE.md`, "One author, and no shared credit". Older commits keep their
+  lines, by the owner's decision.
+
 - **Nothing on the site credits anyone but its author.** Owner direction 2026-12-28: he is the sole author, creator and
   owner of the site, and nothing on it is co-authored or co-engineered. Five designs said "Co-engineered and validated
   with" a vendor or a tool, and the other twenty said "Validated against multi-cloud production baselines". Nobody had

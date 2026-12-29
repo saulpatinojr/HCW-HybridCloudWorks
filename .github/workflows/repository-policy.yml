@@ -2,6 +2,11 @@ name: Repository Policy
 
 on:
   pull_request:
+    # GitHub's three defaults, and `edited`: the last step below reads the
+    # title and the description, so it has to run again when one is changed.
+    # Without it, correcting a description would leave the check red, because
+    # a re-run is given the old text.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   # A merge queue entry (a pull request waiting its turn to merge, tested
@@ -17,17 +22,24 @@ concurrency:
   # Cancel superseded pull request runs, but never a push to main: the main run
   # is the record that what landed satisfies the policy. A merge queue run is
   # not cancelled either; each queue entry has its own ref, so its own group.
-  group: repository-policy-${{ github.ref }}
+  # A pull request's group is its number, not its ref: once it is merged,
+  # GitHub gives an edit of it the ref of main, and that run would then
+  # cancel the one on main.
+  group: repository-policy-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate-structure:
     name: Validate root and documentation policy
+    # Editing a merged or closed pull request starts this too (`edited`), and
+    # there is nothing left to check on it.
+    if: github.event_name != 'pull_request' || github.event.pull_request.state == 'open'
     runs-on: ubuntu-26.04
     timeout-minutes: 10 # slowest 1.9 min, Oct 2026 (#1441)
     steps:
-      # fetch-depth: 0 for the TODO/CHANGELOG movement gate below, which reads
-      # TODO.md at the pull request's base commit.
+      # fetch-depth: 0 for two gates below: the TODO/CHANGELOG one reads
+      # TODO.md at the pull request's base commit, and the sole-author one
+      # reads every commit of the pull request.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -64,7 +76,6 @@ jobs:
       # ship. (The redaction gate above stays on the runner's python3 on
       # purpose; its comment says why.)
       - name: Set up Node.js
-        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
@@ -152,3 +163,18 @@ jobs:
       # in the same shape — it refuses a payload it cannot recognise instead of
       # reporting a clean bill of health — and its tests need no credential, so
       # they run in the `scripts (operations)` job of ci.yml.
+
+      # The owner is the only author of this site (his rule of 2026-12-28), so
+      # no commit and no pull request credits a co-author or a tool. This
+      # reads who wrote each commit as well as the words, because GitHub's
+      # squash merge writes a "Co-authored-by" line for every commit author
+      # who did not open the pull request: that is how #2457 got one.
+      #
+      # On a pull request it blocks the merge. On a push to main it is too
+      # late to block; it reports a line that was typed into the merge box,
+      # which no earlier check can see. It is the last step so that a red one
+      # on main never keeps the tests above from running. It needs no token:
+      # it reads git and the event file that GitHub puts on the runner.
+      # scripts/check-sole-author.test.mjs holds this step and its trigger.
+      - name: Nothing credits anyone but the owner
+        run: node scripts/check-sole-author.mjs
