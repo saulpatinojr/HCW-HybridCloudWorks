@@ -787,7 +787,7 @@ addons:
 # first, because an update can add a tool or change a sign-in.
 agent_notes_enabled: true
 agent_notes_writes_enabled: false
-agent_notes_vault_name: Agent Sync
+agent_notes_vault_name: Agent Vault
 agent_notes_server_image: ghcr.io/aliasunder/vault-cortex
 agent_notes_server_image_tag: v1.11.1-remote
 agent_notes_server_image_digest: sha256:a3137ee6aa256ffd44894ccd1fa0b9f2502a3034dbb8fb059266764cc7f20b72
