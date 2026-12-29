@@ -293,6 +293,7 @@ nav:
           - Published pages audit 2026-09-06: architecture/published-pages-audit-2026-09-06.md
           - Labs host: architecture/labs-host.md
           - Interviews from the admin, the four slices: architecture/interviews-slices.md
+          - Session Profiles (proposal): architecture/session-profiles.md
           - Azure Architecture MCP Appliance (proposal): architecture/azure-architecture-mcp-appliance.md
           - Second Brain: architecture/second-brain.md
           - Second Brain validation: architecture/second-brain-validation.md
