@@ -854,6 +854,16 @@ export const DECLARED = [
     reason: "#1977: CLEANUP_UNUSED_MIRROR_IMAGES added to enabled_timers, arming the daily dry run",
   },
 
+  // The Agent Vault page's key (ADR 0057): a Key Vault reference, never a
+  // value. Delete this entry once the owner's run has applied it.
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.AGENT_NOTES_SITE_KEY",
+    before: undefined,
+    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AGENT-NOTES-SITE-KEY)",
+    reason: "ADR 0057: the Agent Vault page's key reference is new",
+  },
+
   // Aikido's three settings, Tailscale's two references (#2140) and the
   // Speaking email intake reference (#2163) applied in the owner's run of
   // 2026-12-15 (run-ssKC9exdhQEc6XbW; the next speculative plan, on #2200,

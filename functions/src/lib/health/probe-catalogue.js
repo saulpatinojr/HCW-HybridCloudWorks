@@ -78,6 +78,9 @@ export const HEALTH_PROBES = Object.freeze({
   // #2140: the Tailscale OAuth client reads the device list
   // (connection-probe.js `tailscale`); editor, as connectionProbe is.
   tailscale: probe("live", "editor"),
+  // ADR 0057: the site's key reads the switches on the lab host
+  // (connection-probe.js `agentNotes`); changes nothing.
+  "agent-notes": probe("live", "editor"),
   "migration-addon": probe("live", "viewer"),
   // Spotlight
   sessionize: probe("live", "viewer"),

@@ -758,6 +758,13 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     "TAILSCALE_CLIENT_ID"     = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/TAILSCALE-CLIENT-ID)"
     "TAILSCALE_CLIENT_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/TAILSCALE-CLIENT-SECRET)"
 
+    # The agents' shared notes on the lab host (ADR 0057): the key the Agent
+    # Vault page's routes sign in with (lib/agent-notes/client.js), at one
+    # address written in that file. The owner makes it and puts the same value
+    # in the lab host's vault. Unseeded, the page says there is no key; the
+    # name is in lib/expected-unresolved.js until the owner seeds it.
+    "AGENT_NOTES_SITE_KEY" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AGENT-NOTES-SITE-KEY)"
+
     # Plaud Embedded Transcription API (#442): the direction the Plaud MCP
     # lacks — transcribing audio the owner uploads. A DIFFERENT credential from
     # the MCP OAuth token pair, which lives on the mcp_servers/plaud document

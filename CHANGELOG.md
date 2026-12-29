@@ -19,6 +19,11 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Agent Vault: the server half of an admin page for the agents' notes.** The site's server can now read the notes Muse Koda
+  and Claude Duet share on the lab host, write in the `From Owner` folder, and pause an agent or stop its writing. Only the
+  owner's role may use it, every agent key is refused, and no note is kept on the site. It stays closed until the owner has
+  put one new key in two places; Integrations has its card, with a Test. The page itself follows once this is deployed
+  (ADR 0057).
 - **Lab host: a shared notebook for the owner's two agents.** Muse Koda and Claude Duet can now use one Obsidian vault, at
   `agent-notes.lab.hybridcloudworks.com`, so each sees what the other is doing. A guard keeps each agent in its own
   folder and refuses deletes, and every change is saved as a version on the host. Both started read-only; writing is on

@@ -81,6 +81,8 @@ describe('the service registry', () => {
       'Hybrid Lab (Coder)',
       // #2140: the private network the lab host joins.
       'Tailscale',
+      // ADR 0057: the notes the owner's two agents share.
+      'Agent Vault',
       'Hostinger',
       // ADR 0035: the first tool add-on, read through the status proxy.
       'Migration add-on',
@@ -554,6 +556,7 @@ describe('the service registry', () => {
         ['qlty', 'qlty'],
         ['aikido', 'aikido'],
         ['tailscale', 'tailscale'],
+        ['agent-notes', 'agentNotes'],
         ['community-days', 'communityDays'],
       ]) {
         postJSON.mockResolvedValueOnce({ ok: true, status: 200, data: {} });
@@ -581,6 +584,20 @@ describe('the service registry', () => {
       await expect(runnerFor('tailscale')()).resolves.toBe('Connected to Tailscale.');
     });
 
+    it('says what the Agent Vault probe found, and that an older server cannot run it yet (ADR 0057)', async () => {
+      const answer = (data) => postJSON.mockResolvedValueOnce({ ok: true, status: 200, data });
+      answer({ writesOn: true, paused: 0 });
+      await expect(runnerFor('agent-notes')()).resolves.toBe(
+        'Connected:  writing is on; no agent is paused.'
+      );
+      answer({ writesOn: false, paused: 1 });
+      await expect(runnerFor('agent-notes')()).resolves.toMatch(
+        /off for the whole vault; 1 of 2 agents paused/
+      );
+      postJSON.mockRejectedValueOnce(new Error('probe must be one of telegram, podbean'));
+      await expect(runnerFor('agent-notes')()).rejects.toThrow(/after the next server deploy/);
+    });
+
     it('throws on a refusal instead of reporting Connected', async () => {
       // #463 item 1 and #479: the proxies answer HTTP 200 for every outcome,
       // so a runner that does not read `ok` says Connected for a 401. That
@@ -593,6 +610,7 @@ describe('the service registry', () => {
         'qlty',
         'aikido',
         'tailscale',
+        'agent-notes',
         'replicate',
         'firecrawl',
       ]) {

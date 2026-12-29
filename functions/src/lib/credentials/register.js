@@ -424,6 +424,17 @@ const KEY_VAULT_METADATA = Object.freeze({
     rotate:
       "Make a new OAuth client with the Devices Core read scope (Tailscale admin console → Settings → Trust credentials), paste its client ID and secret on Integrations → Keys, press Test on the Tailscale card, then revoke the old client there.",
   },
+  // The agents' shared notes (ADR 0057). The owner makes it, so nothing
+  // expires it: the owner's rule for a hand-renewed credential. The lab host's
+  // copy is its own row (lab-agent-notes-site-key), and both change together.
+  "AGENT-NOTES-SITE-KEY": {
+    issuer: "The owner (made in the password manager)",
+    consumer:
+      "The Agent Vault page and its card on Integrations → Services: read the agents' notes, write in From Owner/, pause an agent",
+    lifetimeDays: HAND_ROTATION_DAYS,
+    rotate:
+      "Make 48 new letters and digits in the password manager. Set them on the lab host first (the lab-agent-notes-site-key row has the line), then paste the same value on Integrations → Keys and press Test on the Agent Vault card.",
+  },
 });
 
 /** The Key Vault metadata's names, for register.test.js. */
@@ -1005,18 +1016,19 @@ const OTHER_ENTRIES = [
     rotate:
       'Obsidian sets it when a remote vault is created, so a new password means a new remote vault. Then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_obsidian_password" and re-run bootstrap.sh.',
   },
-  // Optional, and unset until the admin portal has its page for the notes.
+  // Optional. The site's own copy is kv-agent-notes-site-key, which carries the
+  // reminder for both; while this one is unset the site has no way in.
   {
     id: "lab-agent-notes-site-key",
     name: "vault_agent_notes_site_key",
     store: "lab-vault",
     consumer:
-      "The agents’ notes on the lab host: will let the admin portal read the notes, write in From Owner/ and pause an agent. Not set until that page is built",
+      "The agents’ notes on the lab host: lets the Agent Vault page read the notes, write in From Owner/ and pause an agent. The same value as AGENT-NOTES-SITE-KEY in Key Vault",
     issuer: "The owner (made in the password manager)",
     renewal: "hand",
     lifetimeDays: null,
     rotate:
-      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_site_key" and re-run bootstrap.sh.',
+      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_site_key" and re-run bootstrap.sh. Paste the same value on Integrations → Keys.',
   },
 
   // ── Lab host: files ─────────────────────────────────────────────────────
