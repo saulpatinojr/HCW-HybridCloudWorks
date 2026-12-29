@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Book time with me: a button that opens your booking page.** The [Speaking](https://hybridcloudworks.com/speaking)
+  page and the Contact section of the [About](https://hybridcloudworks.com/about#contact) page can now send a visitor to
+  a page where they pick a time with you, such as your personal page in Microsoft Bookings. Paste its link in
+  **Admin, Speaking, Settings, Booking link**, save it, then press **Publish**. Until you do, no button is shown, and
+  emptying the box and publishing takes it off again. The link is a setting and is not in the code. Saving it works
+  after the next server deploy.
 - **Lab host: a shared notebook for the owner's two agents.** Muse Koda and Claude Duet can now use one Obsidian vault, at
   `agent-notes.lab.hybridcloudworks.com`, so each sees what the other is doing. A guard keeps each agent in its own
   folder and refuses deletes, and every change is saved as a version on the host. Both started read-only; writing is on
