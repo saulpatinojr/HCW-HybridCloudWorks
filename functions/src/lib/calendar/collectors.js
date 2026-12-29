@@ -6,6 +6,7 @@
  * The `ambassador` container may not be provisioned yet (ADR 0033 §6 item
  * 4); its collector treats "container not found" as "nothing there".
  */
+import { toCalendarDate } from '../admin-crud/cert-values.js';
 import { collectAttendEvents } from '../attend-events/collector.js';
 import { collectAlerts } from '../calendar-alerts/collector.js';
 import { collectCertPlans } from '../cert-plans/collector.js';
@@ -344,6 +345,15 @@ function certificationItem(row, when, field) {
   });
 }
 
+/**
+ * A certification's dates are days (ADR 0033), whatever hour an import left on
+ * them: read with one, midnight UTC is the evening before in the Americas.
+ */
+const certificationDays = (row) => ({
+  ...row,
+  ...Object.fromEntries(Object.keys(CERT_DEADLINES).map((field) => [field, toCalendarDate(row[field])])),
+});
+
 /** Certification expirations and renewal dates. */
 export async function collectCertifications({ store, from, to }) {
   const rows = await store.queryDocs(
@@ -351,7 +361,7 @@ export async function collectCertifications({ store, from, to }) {
     `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.name, c.issuer, c.expDate, c.renewalDate FROM c WHERE (IS_STRING(c.expDate) AND c.expDate >= @fromDay AND c.expDate < @toDay) OR (IS_STRING(c.renewalDate) AND c.renewalDate >= @fromDay AND c.renewalDate < @toDay)`,
     dayParams(from, to)
   );
-  return itemsPerDate(rows, { from, to }, Object.keys(CERT_DEADLINES), certificationItem);
+  return itemsPerDate((rows || []).map(certificationDays), { from, to }, Object.keys(CERT_DEADLINES), certificationItem);
 }
 
 // ── ambassador ───────────────────────────────────────────────────────────────
