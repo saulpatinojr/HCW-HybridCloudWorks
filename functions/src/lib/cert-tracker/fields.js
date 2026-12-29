@@ -12,10 +12,12 @@
  * and folder, and a study spark, are refused when they hold text shaped like
  * a code.
  *
- * SERVER-KEPT FIELDS. `attempts`, `transition`, `previousId`, the study
- * sparks and each voucher's `portalCheckedAt` are written only by their own
- * routes. A save may send them back as they are stored; a save that would
- * change them is refused, with a sentence naming the action that does.
+ * SERVER-KEPT FIELDS. `attempts`, `transition`, `previousId` and the study
+ * sparks are written only by their own routes. A save may send them back as
+ * they are stored (or leave them out); a save that would change them is
+ * refused, with a sentence naming the action that does. Each voucher's
+ * `portalCheckedAt` is written only by **Checked today**: whatever a save
+ * sends for it is replaced by the stored value.
  *
  * A refusal names the field and the rule, never the value sent.
  */
@@ -51,18 +53,33 @@ const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const CODE_MESSAGE = (label) =>
   `${label} looks like a voucher code. Codes stay in the email or portal; write where to find it instead.`;
 
+/** Twelve or more letters, digits and dashes in a row, with a digit among them. */
+const codeRun = (text) =>
+  (text.match(/[A-Za-z0-9-]+/g) || []).some((run) => run.replaceAll('-', '').length >= 12 && /\d/.test(run));
+
 /**
- * Twelve or more letters, digits and dashes in a row with a digit among them
- * is what a voucher code looks like (the same rule the exam-voucher stopgap
- * on the Certifications page uses). A web address is let through: a portal's
- * page is a good place to name.
+ * Whether text holds something shaped like a voucher code: twelve or more
+ * letters, digits and dashes in a row with a digit among them (the same rule
+ * the exam-voucher stopgap on the Certifications page uses). The digit is
+ * required so that an ordinary long word ("Certifications") passes; so a code
+ * of letters alone, or one split by dots or underscores, is not caught, and
+ * the field list stays the real guard.
+ *
+ * A web address is let through, because a portal's page is a good place to
+ * name, but only its host and path: an address with anything after `?` or
+ * `#` (where a redemption link carries its code) counts as code-shaped, and
+ * so does a code-shaped run in its host or path.
  */
 export function looksLikeVoucherCode(text) {
   return String(text ?? '')
     .split(/\s+/)
-    .filter((word) => !/^https?:\/\//i.test(word))
-    .flatMap((word) => word.match(/[A-Za-z0-9-]+/g) || [])
-    .some((run) => run.replaceAll('-', '').length >= 12 && /\d/.test(run));
+    .some((word) => {
+      if (!/^https?:\/\//i.test(word)) return codeRun(word);
+      if (/[?#]/.test(word)) return true;
+      const rest = word.replace(/^https?:\/\//i, '');
+      // Only whole path segments and host labels are read, so a long page name with no digit passes.
+      return rest.split(/[/.]/).some((part) => codeRun(part) && !/[a-z]{4,}-[a-z]/i.test(part));
+    });
 }
 
 function onlyKnown(value, allowed, label) {

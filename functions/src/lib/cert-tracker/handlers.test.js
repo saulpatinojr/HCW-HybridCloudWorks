@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUDIT_ACTIONS, createCertTrackerHandlers } from './handlers.js';
 import { LIMITS, TRACKER_ROLE } from './lists.js';
 import { memoryStore } from './memory-store.test-helper.js';
+import { matchPolicy } from '../agent-content/admin-access.js';
 
 const USER = { oid: 'owner-oid-1', sub: 'owner-sub-1' };
 // 15:00 UTC on 29 December 2026 is the 29th in the owner's time zone.
@@ -101,6 +102,16 @@ describe('every route', () => {
     expect(store.queryDocsPage).not.toHaveBeenCalled();
     expect(store.createDoc).not.toHaveBeenCalled();
     expect(store.replaceDocIfMatch).not.toHaveBeenCalled();
+  });
+
+  it('gives no agent key a way in: no agent policy row matches any tracker route', () => {
+    for (const [name, shape] of routes) {
+      const path = ['cms/cert-tracker', shape.params?.id, shape.params?.sparkId ? `sparks/${shape.params.sparkId}` : null,
+        shape.params?.voucherId ? `vouchers/${shape.params.voucherId}/checked` : null, name === 'deadlines' ? 'deadlines' : null]
+        .filter(Boolean)
+        .join('/');
+      for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) expect(matchPolicy(method, path), `${method} ${path}`).toBeNull();
+    }
   });
 
   it('asks for the owner role, the one the design names', () => {
@@ -223,6 +234,16 @@ describe('the list', () => {
     expect(res.body).not.toContain(SENTINELS.spark);
   });
 
+  it('raises no deadline on a closed record, so it never sorts among the open ones', async () => {
+    const open = await created({ ...FIELDS, vouchers: [{ ...VOUCHER, bookingDeadline: null, expires: '2027-05-01' }] });
+    const closed = await created({ ...FIELDS, name: 'Example Closed' });
+    const doc = store.docs.get(closed.id);
+    doc.status = 'expired-unused';
+    const items = parse(await h.list(req(), context())).items;
+    expect(items.map((r) => r.id)).toEqual([open.id, closed.id]);
+    expect(items[1]).toMatchObject({ nearestDeadline: null, hasPortalCheck: false });
+  });
+
   it('filters by status and kind from the fixed lists, and refuses any other value', async () => {
     await created();
     expect(parse(await h.list(req({ query: { status: 'holding' } }), context())).items).toHaveLength(1);
@@ -290,6 +311,17 @@ describe('Checked today on a portal check', () => {
     expect(res.status).toBe(200);
     expect(parse(res).item.vouchers[0]).toMatchObject({ portalCheckedAt: TODAY, portalCheckDate: '2027-01-12' });
     expect(parse(res).portalChecksDue).toBe(0);
+  });
+
+  it('writes and audits nothing when pressed again the same day', async () => {
+    const item = await created({ ...FIELDS, vouchers: [PORTAL_VOUCHER] });
+    const voucherId = item.vouchers[0].id;
+    await h.portalChecked(req({ params: { id: item.id, voucherId }, body: {} }), context());
+    const audits = store.audits.length;
+    const writes = store.replaceDocIfMatch.mock.calls.length;
+    expect((await h.portalChecked(req({ params: { id: item.id, voucherId }, body: {} }), context())).status).toBe(200);
+    expect(store.audits.length).toBe(audits);
+    expect(store.replaceDocIfMatch.mock.calls.length).toBe(writes);
   });
 
   it('takes another day after today, and refuses today or earlier', async () => {

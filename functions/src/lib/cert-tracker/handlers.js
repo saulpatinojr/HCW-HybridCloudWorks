@@ -31,7 +31,7 @@ import { readJsonBodyWithin } from '../http/bounded-body.js';
 import { authoredMessage, errorResponse, isAuthoredError } from '../http/error-response.js';
 import { compareRows, deadlinesAnswer, nearestDeadline, portalChecksDue, todayIn } from './deadlines.js';
 import { TrackerValidationError, VOUCHER_ID, addDays, isDay, validateFields, validateSpark } from './fields.js';
-import { KINDS, LIMITS, PORTAL_CHECK_STEP_DAYS, STATUSES, TRACKER_ROLE } from './lists.js';
+import { KINDS, LIMITS, OPEN_STATUSES, PORTAL_CHECK_STEP_DAYS, STATUSES, TRACKER_ROLE } from './lists.js';
 import { readLiveCertification, readRenewalDates } from './live-certification.js';
 import { CONTAINER, isRecordId, newRecord, nextRecord, recordId, toSummary, toView } from './model.js';
 import {
@@ -45,7 +45,11 @@ import {
   replaceRecord,
 } from './store.js';
 
-/** The largest request: a record with every list full and every text at its limit fits inside. */
+/**
+ * The largest request. A record with every list full fits, as long as the
+ * save leaves the sparks out, which it may (fields.js): 500 sparks sent back
+ * would pass this, so the Page (T3) does not send them.
+ */
 export const MAX_REQUEST_BYTES = 256 * 1024;
 
 export const AUDIT_ACTIONS = Object.freeze({
@@ -193,9 +197,12 @@ async function list(ctx, request) {
   // Sorted within the page: the owner's records are few, and a page holds up to 200.
   const items = page.docs
     .map((doc) => {
+      // Only an open record raises deadlines; a passed or closed one sorts after them, quietly.
+      const open = OPEN_STATUSES.includes(doc.status);
       const renewalDate = doc.certificationId ? renewalDates.get(doc.certificationId) ?? null : null;
-      const row = toSummary(doc, { deadline: nearestDeadline(doc, { today: day, renewalDate }) });
-      return { ...row, hasPortalCheck: row.vouchers.some((v) => v.status === 'live' && v.portalCheckDate) };
+      const deadline = open ? nearestDeadline(doc, { today: day, renewalDate }) : null;
+      const row = toSummary(doc, { deadline });
+      return { ...row, hasPortalCheck: open && row.vouchers.some((v) => v.status === 'live' && v.portalCheckDate) };
     })
     .sort(compareRows);
   return reply(200, { ok: true, today: day, items, total: items.length, continuationToken: page.continuationToken });
@@ -308,7 +315,7 @@ async function portalChecked(ctx, request, context, user) {
     if (body.nextCheck <= day) throw new Refusal(400, 'INVALID', 'The next check must be after today.');
     nextCheck = body.nextCheck;
   }
-  const { doc } = await changeRecord(ctx.store, id, (current) => {
+  const { doc, changed } = await changeRecord(ctx.store, id, (current) => {
     const vouchers = Array.isArray(current.vouchers) ? current.vouchers : [];
     const voucher = vouchers.find((v) => v.id === voucherId);
     if (!voucher) throw new Refusal(404, 'NOT_FOUND', 'That voucher is not on this record. Reload it.');
@@ -318,7 +325,8 @@ async function portalChecked(ctx, request, context, user) {
     const next = vouchers.map((v) => (v.id === voucherId ? { ...v, portalCheckedAt: day, portalCheckDate: nextCheck } : v));
     return { doc: nextRecord({ current, fields: { vouchers: next }, user, nowIso: nowIso(ctx) }), result: null };
   });
-  await audit(ctx, AUDIT_ACTIONS.portalChecked, { user, context, doc, fields: ['vouchers'] });
+  // A second press the same day changes nothing: nothing written, nothing audited.
+  if (changed) await audit(ctx, AUDIT_ACTIONS.portalChecked, { user, context, doc, fields: ['vouchers'] });
   return reply(200, {
     ok: true,
     portalChecksDue: portalChecksDue(doc, { today: day }).length,

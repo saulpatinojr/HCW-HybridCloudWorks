@@ -75,9 +75,18 @@ describe('the fields of a new record', () => {
   });
 
   it('lets a web address and ordinary words through the code guard', () => {
-    expect(looksLikeVoucherCode('https://portal.example.com/sign-in/abcdefghijk123456')).toBe(false);
+    expect(looksLikeVoucherCode('https://portal.example.com/sign-in')).toBe(false);
+    expect(looksLikeVoucherCode('https://learn.example.com/path/example-cloud-associate-2027')).toBe(false);
     expect(looksLikeVoucherCode('search the subject line for EX-100')).toBe(false);
     expect(looksLikeVoucherCode('ABCD1234EFGH')).toBe(true);
+  });
+
+  it('refuses a web address that carries a code after ? or #, or as a whole path part', () => {
+    expect(looksLikeVoucherCode('https://portal.example.com/redeem?code=ABCD1234EFGH5678')).toBe(true);
+    expect(looksLikeVoucherCode('https://portal.example.com/#ABCD')).toBe(true);
+    expect(looksLikeVoucherCode('https://portal.example.com/redeem/ABCD1234EFGH5678')).toBe(true);
+    const voucher = { ...VOUCHER, source: { ...VOUCHER.source, hint: 'open https://portal.example.com/redeem?code=ABCD1234EFGH5678' } };
+    expect(() => check({ vouchers: [voucher] })).toThrow(/looks like a voucher code/);
   });
 
   it('takes dates only as real calendar days', () => {
