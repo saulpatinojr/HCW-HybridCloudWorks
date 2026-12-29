@@ -67,7 +67,7 @@ export const ADMIN_CONFIG_KEEP = Object.freeze({
     'community_days_event_',
     // One event the owner means to attend, with its trip, costs and who pays (attend-events/store.js).
     'attend_event_',
-    // One exam date, and one exam voucher with its code (cert-plans/store.js).
+    // One exam date, and one exam voucher (cert-plans/store.js).
     'cert_exam_',
     'cert_voucher_',
   ]),

@@ -313,20 +313,6 @@ export function rangeFor(view, cursor) {
   return { from: days[0], to: addDays(days[days.length - 1], 1) };
 }
 
-/**
- * The window the server is asked for. An all-day item is stored at midnight
- * UTC of its day, which west of Greenwich is before the reader's own midnight,
- * so a window that began at local midnight left out the all-day items of its
- * first day. This one starts and ends at whichever midnight is wider.
- */
-export function readWindow({ from, to }) {
-  const utcMidnight = (day) => Date.UTC(day.getFullYear(), day.getMonth(), day.getDate());
-  return {
-    from: new Date(Math.min(from.getTime(), utcMidnight(from))),
-    to: new Date(Math.max(to.getTime(), utcMidnight(to))),
-  };
-}
-
 /** Where the cursor goes for the previous or next page of a view. */
 export function stepCursor(view, cursor, delta) {
   if (view === 'month') return new Date(cursor.getFullYear(), cursor.getMonth() + delta, 1);
@@ -412,8 +398,10 @@ function byStart(a, b) {
   return String(a.start).localeCompare(String(b.start));
 }
 
-// The toolbar's narrowing and the grid's collision rule live in sibling modules
+// The window a read asks for, an item's day in words,
+// the toolbar's narrowing and the grid's collision rule live in sibling modules
 // (PR #841); re-exported here so the public API of calendarModel is unchanged.
+export { readWindow, whenWords } from './calendarWhen';
 export { applyFilters, channelsOf } from './calendarFilters';
 export { SLOT_MS, findConflicts, overlapsOf } from './calendarConflicts';
 
@@ -459,20 +447,6 @@ export function formatWhen(iso, allDay = false) {
     day: 'numeric',
     ...(allDay ? {} : { hour: 'numeric', minute: '2-digit' }),
   }).format(date);
-}
-
-/** An item's day or days, and its hours when it has them, in whole words. */
-export function whenWords(item) {
-  const day = (key) =>
-    new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(
-      dateOfKey(key)
-    );
-  const keys = itemDayKeys(item);
-  if (keys.length === 0) return { day: '', hours: '' };
-  const days = keys.length > 1 ? `${day(keys[0])} to ${day(keys.at(-1))}` : day(keys[0]);
-  if (item.allDay) return { day: days, hours: 'All day' };
-  const start = formatTime(item.start);
-  return { day: days, hours: item.end ? `${start} to ${formatTime(item.end)}` : start };
 }
 
 export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';

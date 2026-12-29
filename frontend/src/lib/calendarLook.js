@@ -5,14 +5,16 @@
  */
 
 /** The groups, in the order their filters stand. `label` is a filter's word, `one` a single item's. */
-export const LOOK_GROUPS = Object.freeze([
-  { id: 'talk', label: 'Talks', one: 'Talk' },
-  { id: 'exam', label: 'Exams', one: 'Exam' },
-  { id: 'out', label: 'Runs out or closes', one: 'Runs out or closes' },
-  { id: 'trip', label: 'Events you attend', one: 'Event you attend' },
-  { id: 'note', label: 'Reminders', one: 'Reminder' },
-  { id: 'site', label: 'Goes live', one: 'Goes live on your site' },
-]);
+export const LOOK_GROUPS = Object.freeze(
+  [
+    ['talk', 'Talks', 'Talk'],
+    ['exam', 'Exams', 'Exam'],
+    ['out', 'Runs out or closes', 'Runs out or closes'],
+    ['trip', 'Events you attend', 'Event you attend'],
+    ['note', 'Reminders', 'Reminder'],
+    ['site', 'Goes live', 'Goes live on your site'],
+  ].map(([id, label, one]) => ({ id, label, one }))
+);
 
 /** Which group each Calendar kind is in. One not named here is something the site does. */
 const GROUP_OF = Object.freeze({

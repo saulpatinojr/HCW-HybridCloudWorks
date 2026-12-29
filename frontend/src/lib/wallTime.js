@@ -29,24 +29,12 @@ export function isTimeZone(value) {
   }
 }
 
-/** What the clock on the wall in `timeZone` shows at `ms`, as if it were UTC. */
-function wallClock(ms, timeZone) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-    })
-      .formatToParts(new Date(ms))
-      .map(({ type, value }) => [type, Number(value)])
-  );
-  return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
-}
+/**
+ * What the clock on the wall in `timeZone` shows at `ms`, as if it were UTC.
+ * Swedish writes a date and a time as `2027-03-04 10:30:00`, which reads back.
+ */
+const wallClock = (ms, timeZone) =>
+  Date.parse(`${new Date(ms).toLocaleString('sv-SE', { timeZone }).replace(' ', 'T')}Z`);
 
 /**
  * The instant at which the clock in `timeZone` shows `time` on `day`, as an
@@ -78,19 +66,21 @@ export function timedSpan({ day, startTime, endTime, timeZone }) {
   return { start, end: end && Date.parse(end) > Date.parse(start) ? end : hourLater };
 }
 
+const given = (value) => value !== undefined && value !== null && value !== '';
+
 /**
  * What is wrong with a start, an end and a zone taken together, as a sentence,
  * or null. Each may be empty (null or ''); an end needs a start.
  */
 export function timesProblem({ startTime, endTime, timeZone }) {
-  const given = (value) => value !== undefined && value !== null && value !== '';
-  if (given(startTime) && !isTime(startTime))
-    return 'The start must be a time written HH:MM (24-hour).';
-  if (given(endTime) && !isTime(endTime)) return 'The end must be a time written HH:MM (24-hour).';
-  if (given(endTime) && !given(startTime)) return 'An end time needs a start time.';
-  if (given(endTime) && endTime <= startTime) return 'The end must be after the start.';
-  if (given(timeZone) && !isTimeZone(timeZone)) return 'That time zone is not one this site knows.';
-  return null;
+  const wrong = [
+    given(startTime) && !isTime(startTime) && 'The start must be a time written HH:MM (24-hour).',
+    given(endTime) && !isTime(endTime) && 'The end must be a time written HH:MM (24-hour).',
+    given(endTime) && !given(startTime) && 'An end time needs a start time.',
+    given(endTime) && endTime <= startTime && 'The end must be after the start.',
+    given(timeZone) && !isTimeZone(timeZone) && 'That time zone is not one this site knows.',
+  ];
+  return wrong.find(Boolean) ?? null;
 }
 
 /** The zones offered in a form, the owner's own first. */

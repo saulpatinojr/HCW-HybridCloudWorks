@@ -79,16 +79,19 @@ export function timedSpan({ day, startTime, endTime, timeZone }) {
   return { start, end: end && Date.parse(end) > Date.parse(start) ? end : hourLater };
 }
 
+const given = (value) => value !== undefined && value !== null && value !== '';
+
+/** What can be wrong with a start, an end and a zone, first things first. */
+const PROBLEMS = Object.freeze([
+  [({ startTime }) => given(startTime) && !isTime(startTime), 'The start must be a time written HH:MM (24-hour).'],
+  [({ endTime }) => given(endTime) && !isTime(endTime), 'The end must be a time written HH:MM (24-hour).'],
+  [({ startTime, endTime }) => given(endTime) && !given(startTime), 'An end time needs a start time.'],
+  [({ startTime, endTime }) => given(endTime) && endTime <= startTime, 'The end must be after the start.'],
+  [({ timeZone }) => given(timeZone) && !isTimeZone(timeZone), 'That time zone is not one this site knows.'],
+]);
+
 /**
  * What is wrong with a start, an end and a zone taken together, as a sentence,
  * or null. Each may be empty (null or ''); an end needs a start.
  */
-export function timesProblem({ startTime, endTime, timeZone }) {
-  const given = (value) => value !== undefined && value !== null && value !== '';
-  if (given(startTime) && !isTime(startTime)) return 'The start must be a time written HH:MM (24-hour).';
-  if (given(endTime) && !isTime(endTime)) return 'The end must be a time written HH:MM (24-hour).';
-  if (given(endTime) && !given(startTime)) return 'An end time needs a start time.';
-  if (given(endTime) && endTime <= startTime) return 'The end must be after the start.';
-  if (given(timeZone) && !isTimeZone(timeZone)) return 'That time zone is not one this site knows.';
-  return null;
-}
+export const timesProblem = (times) => PROBLEMS.find(([wrong]) => wrong(times))?.[1] ?? null;

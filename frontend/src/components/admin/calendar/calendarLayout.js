@@ -5,6 +5,40 @@
  */
 import { dayKeyOf, itemDayKeys } from './calendarModel';
 
+/** The week's things over several days, once each, with the days they are on. */
+function barsOf(keys, days) {
+  const bars = new Map();
+  for (const item of keys.flatMap((key) => days.get(key) || [])) {
+    const all = itemDayKeys(item);
+    if (all.length < 2 || bars.has(item.id)) continue;
+    const on = keys.map((key) => all.includes(key));
+    bars.set(item.id, { item, first: all[0], last: all.at(-1), on });
+  }
+  return bars;
+}
+
+/** Each bar in the first row that is free on all its days: rows of seven, `null` where free. */
+function rowsOf(bars, width) {
+  const rows = [];
+  for (const bar of bars) {
+    let row = rows.find((used) => used.every((taken, i) => !(taken && bar.on[i])));
+    if (!row) rows.push((row = new Array(width).fill(null)));
+    bar.on.forEach((on, i) => {
+      if (on) row[i] = bar;
+    });
+  }
+  return rows;
+}
+
+/** A bar as one day draws it. Its name is on its first day, and again where a week starts. */
+const laneOn = (bar, key, i) =>
+  bar && {
+    item: bar.item,
+    before: bar.first < key,
+    after: bar.last > key,
+    named: bar.first === key || i === 0,
+  };
+
 /**
  * One week's days, each with its `lanes` (the bars that cross it, `null`
  * where the row is free on this day) and its `single` items. A bar keeps one
@@ -15,39 +49,13 @@ import { dayKeyOf, itemDayKeys } from './calendarModel';
  */
 export function weekLanes(week, days) {
   const keys = week.map(dayKeyOf);
-  const long = [];
-  const seen = new Set();
-  for (const key of keys) {
-    for (const item of days.get(key) || []) {
-      if (seen.has(item.id)) continue;
-      const all = itemDayKeys(item);
-      if (all.length < 2) continue;
-      seen.add(item.id);
-      long.push({ item, first: all[0], last: all.at(-1), on: keys.map((k) => all.includes(k)) });
-    }
-  }
-  const rows = [];
-  for (const bar of long) {
-    let row = rows.find((used) => used.every((taken, i) => !(taken && bar.on[i])));
-    if (!row) rows.push((row = keys.map(() => null)));
-    bar.on.forEach((on, i) => {
-      if (on) row[i] = bar;
-    });
-  }
+  const bars = barsOf(keys, days);
+  const rows = rowsOf(bars.values(), keys.length);
   return keys.map((key, i) => ({
     key,
     day: week[i],
-    lanes: rows.map((row) => {
-      const bar = row[i];
-      if (!bar) return null;
-      return {
-        item: bar.item,
-        before: bar.first < key,
-        after: bar.last > key,
-        named: bar.first === key || i === 0,
-      };
-    }),
-    single: (days.get(key) || []).filter((item) => !seen.has(item.id)),
+    lanes: rows.map((row) => laneOn(row[i], key, i)),
+    single: (days.get(key) || []).filter((item) => !bars.has(item.id)),
   }));
 }
 

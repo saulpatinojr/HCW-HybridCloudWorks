@@ -146,26 +146,31 @@ export const longDay = (day) => (day ? LONG.format(new Date(`${day}T00:00:00.000
 /** True for an exam that is booked and still to come. */
 const booked = (exam, today) => exam?.status === 'booked' && exam.date >= today;
 
+/** A booked exam, and whether it comes too late for the certification it renews. */
+function examWords(exam, ends) {
+  const late = Boolean(ends) && exam.date > ends;
+  const after = late ? `, after it runs out on ${longDay(ends)}` : '';
+  return { words: `Exam on ${longDay(exam.date)}${after}`, warn: late };
+}
+
+/** The day a certification runs out, or ran out. */
+function endWords(ends, today) {
+  if (ends < today) return { words: `Ran out ${longDay(ends)}`, warn: true };
+  const soon = Date.parse(ends) - Date.parse(today) < 90 * DAY_MS;
+  return { words: `Runs out ${longDay(ends)}${soon ? ', no exam booked' : ''}`, warn: soon };
+}
+
 /** What to know about a row in a few words, and whether it needs a look. */
 export function rowWords({ cert, exam, voucher }, today) {
   const ends = cert?.endsOn;
-  if (booked(exam, today)) {
-    const late = ends && exam.date > ends;
-    return {
-      words: `Exam on ${longDay(exam.date)}${late ? `, after it runs out on ${longDay(ends)}` : ''}`,
-      warn: Boolean(late),
-    };
-  }
-  if (ends && ends < today) return { words: `Ran out ${longDay(ends)}`, warn: true };
-  if (voucher && !voucher.used && (!ends || voucher.expiresOn < ends)) {
+  if (booked(exam, today)) return examWords(exam, ends);
+  const unused = voucher && !voucher.used;
+  // A certification that ran out comes first, then whichever ends sooner.
+  if (unused && (!ends || (ends >= today && voucher.expiresOn < ends))) {
     return { words: `Voucher runs out ${longDay(voucher.expiresOn)}`, warn: false };
   }
-  if (ends) {
-    const soon = Date.parse(ends) - Date.parse(today) < 90 * DAY_MS;
-    return { words: `Runs out ${longDay(ends)}${soon ? ', no exam booked' : ''}`, warn: soon };
-  }
-  if (exam) return { words: `Exam on ${longDay(exam.date)}`, warn: false };
-  return { words: 'Voucher used', warn: false };
+  if (ends) return endWords(ends, today);
+  return { words: exam ? `Exam on ${longDay(exam.date)}` : 'Voucher used', warn: false };
 }
 
 /** The twelve months the track shows, from the month `today` is in. */

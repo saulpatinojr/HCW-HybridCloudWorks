@@ -51,6 +51,6 @@ export function useCertNames(enabled) {
       .filter((cert) => cert.name)
       .sort((a, b) => a.name.localeCompare(b.name));
   }, []);
-  return useGuardedLoad(read, { enabled, empty: NO_CERTS, describeError }).data;
+  return useGuardedLoad(read, { enabled, empty: NOTHING_YET, describeError }).data;
 }
-const NO_CERTS = Object.freeze([]);
+const NOTHING_YET = Object.freeze([]);
