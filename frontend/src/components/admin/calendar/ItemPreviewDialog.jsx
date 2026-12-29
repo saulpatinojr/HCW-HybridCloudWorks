@@ -11,6 +11,7 @@
  *   alert       The owner's own alert: Done or Reopen · Snooze · Open link ·
  *               Edit · Delete (calendar-alerts/AlertPreviewBody.jsx). Not
  *               content: it is never rescheduled, published or posted.
+ *   booking     Open it in Outlook, where it is moved or cancelled
  *   everything else  Open its hub
  *
  * Beside the calendar it is a card (ItemPanel); where there is no room, a
@@ -274,6 +275,25 @@ function RetirementActions({ item, label }) {
   );
 }
 
+/** A meeting booked with the owner: Outlook has it, and only its settings are here. */
+function BookingActions({ item }) {
+  const { link } = item.meta || {};
+  return (
+    <>
+      {link ? (
+        <Button asChild size="sm" className="gap-2">
+          <a href={link} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="h-4 w-4" /> Open in Outlook
+          </a>
+        </Button>
+      ) : null}
+      <LinkAction to={item.href} icon={CalendarClock}>
+        Bookings settings
+      </LinkAction>
+    </>
+  );
+}
+
 /** What the one link of a kind with a page of its own says. */
 const OPEN_WORDS = Object.freeze({
   newsletter: 'Open the issue',
@@ -308,6 +328,7 @@ function Actions({ item, busy, onReschedule, onEdit, onConfirm }) {
       />
     );
   }
+  if (item.kind === 'booking') return <BookingActions item={item} />;
   const label = OPEN_WORDS[item.kind] || `Open ${kindMeta(item.kind).label}`;
   if (item.kind === 'cert-retirement') return <RetirementActions item={item} label={label} />;
   return (
@@ -322,6 +343,7 @@ function ItemFacts({ item }) {
   const { meta = {} } = item;
   const also = [meta.provider, meta.platforms?.join(', '), meta.contentStatus?.replace(/_/g, ' ')];
   const facts = [
+    ['With', meta.guest],
     ['What', meta.topic],
     ['Where', meta.location || meta.city],
     ['Pays for', meta.covers],

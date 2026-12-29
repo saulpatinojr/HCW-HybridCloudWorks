@@ -55,6 +55,8 @@ export const ADMIN_CONFIG_KEEP = Object.freeze({
     'forge_stats',
     // The owner's calendar alerts (calendar-alerts/model.js).
     'calendar_alerts',
+    // Which calendar the bookings are read from, and the meeting names to show (work-bookings/settings.js). Never a booking.
+    'work_bookings',
     // Who may create speaking records by email (speaking-intake/senders.js). The owner's own list.
     'speaking_email_whitelist',
     // The subscriptions ledger: what the owner pays (cost/ledger-store.js). The owner's own.

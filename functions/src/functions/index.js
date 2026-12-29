@@ -88,6 +88,7 @@ import "./calendar-alerts-http.js";
 import "./attend-events-http.js";
 import "./cert-plans-http.js";
 import "./outlook-calendar-http.js";
+import "./work-bookings-http.js";
 import "./speaking-intake-http.js";
 import "./cost-http.js";
 import "./community-days-http.js";

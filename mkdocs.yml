@@ -261,6 +261,7 @@ nav:
           - "Doc Vault: what goes here, what does not": runbooks/doc-vault.md
           - "Calendar: talks, exams, vouchers and what goes live": runbooks/calendar.md
           - "Your other calendars: Outlook, and work through a feed": runbooks/outlook-calendar.md
+          - "Bookings: Microsoft Bookings on your site and Calendar": runbooks/work-bookings.md
           - "Retiring certifications: where the dates come from": runbooks/retiring-certifications.md
           - Calendar Alerts: runbooks/calendar-alerts.md
           - AI Engine models and costs: runbooks/ai-engine-model-review.md

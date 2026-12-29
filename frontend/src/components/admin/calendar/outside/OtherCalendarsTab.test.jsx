@@ -9,6 +9,8 @@ import OtherCalendarsTab from './OtherCalendarsTab';
 import OutsideLine from './OutsideLine';
 import useOutlook, { OutsideContext } from './useOutlook';
 
+// Reads settings of its own (BookedMeetings.test.jsx).
+vi.mock('./BookedMeetings', () => ({ default: () => null }));
 vi.mock('@/lib/api', () => ({ getJSON: vi.fn(), postJSON: vi.fn(), sendJSON: vi.fn() }));
 
 const APP_ID = '00000000-0000-0000-0000-000000000001';

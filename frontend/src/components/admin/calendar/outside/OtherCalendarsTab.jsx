@@ -1,7 +1,8 @@
 /**
  * Your other calendars, a tab of the Calendar (the owner's calendar design,
  * 2026-12-28): what goes from HCW to the owner's Outlook, the connection,
- * and the feed that carries it on to work. The owner's alone.
+ * the feed that carries it on to work, and the bookings that come in from
+ * there (BookedMeetings.jsx). The owner's alone.
  *
  * HCW keeps the detail. What leaves is a short title and the time
  * (functions/src/lib/outlook-calendar/blocks.js).
@@ -13,6 +14,7 @@ import { useToast } from '@/components/ui/use-toast';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { TabLoading } from '@/components/admin/integrations/TabNotice';
+import BookedMeetings from './BookedMeetings';
 import ConnectOutlook from './ConnectOutlook';
 import WorkInvite from './WorkInvite';
 import { SENDS } from './outsideWords';
@@ -193,7 +195,7 @@ function useSteps(outlook) {
   };
 }
 
-export default function OtherCalendarsTab({ outlook }) {
+function OutlookPart({ outlook }) {
   const steps = useSteps(outlook);
   const [leaving, setLeaving] = useState(false);
   const { connection } = outlook;
@@ -272,6 +274,16 @@ export default function OtherCalendarsTab({ outlook }) {
           steps.disconnect();
         }}
       />
+    </div>
+  );
+}
+
+/** The two parts stand on their own: one that cannot be read never hides the other. */
+export default function OtherCalendarsTab({ outlook }) {
+  return (
+    <div className="space-y-8">
+      <OutlookPart outlook={outlook} />
+      <BookedMeetings />
     </div>
   );
 }

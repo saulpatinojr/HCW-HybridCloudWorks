@@ -774,6 +774,17 @@ site to start, and nothing goes out until the owner connects it.
 | Outlook sign-in (in `admin_config/outlook_calendar`; register row `outlook-calendar`) | The owner signs in at Microsoft from the same page | **NOT SET** until the owner connects it | Lets the site write to the calendar named HCW. Renews itself on each use, for 90 days at a time |
 | Work email address (in the same document) | Typed on the same page | Empty, and the switch is off | Gets an invitation for each talk and exam, only while that switch is on |
 
+## 4.11b3 Microsoft Bookings on the Calendar: a permission in Exchange, no secret
+
+The Calendar can show the meetings people book with the owner
+([runbook](../runbooks/work-bookings.md)). Nothing here is needed for the site
+to start, and nothing is read until the owner switches it on.
+
+| Input | Where it is made | State | Purpose |
+| --- | --- | --- | --- |
+| Role assignment `HCW site reads bookings` (`Application Calendars.Read`, limited to one mailbox) | Exchange Online of the owner's directory, with the commands in the runbook | **NOT SET** until the owner gives it | Lets the Function App's managed identity read that one calendar. Not a credential: there is nothing to store or renew |
+| The calendar's address and the names of the meeting types (in `admin_config/work_bookings`) | Typed on [Calendar, Your other calendars](https://hybridcloudworks.com/admin/calendar?tab=outside#bookings) | Empty, and the switch is off | Says which calendar to read, and which of its meetings are bookings |
+
 ## 4.11c Claude cloud environment network secrets: held outside the estate
 
 A Claude Code cloud environment (claude.ai/code, the environment's settings)

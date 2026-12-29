@@ -25,6 +25,12 @@ This project has not cut a tagged release; entries are grouped under
   **Admin, Speaking, Settings, Booking link**, save it, then press **Publish**. Until you do, no button is shown, and
   emptying the box and publishing takes it off again. The link is a setting and is not in the code. Saving it works
   after the next server deploy.
+- **Meetings people book with you, on the admin Calendar.** The site can read the calendar that Microsoft Bookings writes
+  to and show each booked meeting on the Calendar, with the guest's name and the time, in a color of its own. It is off
+  until you set it up under **Calendar, Your other calendars, Bookings**, and the
+  [runbook](docs/runbooks/work-bookings.md) has the steps. The site signs in as itself, may read only that one calendar,
+  shows only meetings that have the name of one of your meeting types, and saves none of them. Only the super admin sees
+  them. It needs the next server deploy.
 - **Lab host: a shared notebook for the owner's two agents.** Muse Koda and Claude Duet can now use one Obsidian vault, at
   `agent-notes.lab.hybridcloudworks.com`, so each sees what the other is doing. A guard keeps each agent in its own
   folder and refuses deletes, and every change is saved as a version on the host. Both started read-only; writing is on

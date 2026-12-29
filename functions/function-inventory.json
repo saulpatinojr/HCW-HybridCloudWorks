@@ -219,6 +219,8 @@
     "cmsStylePacks",
     "cmsTransformGalleryImage",
     "cmsUploadFile",
+    "cmsWorkBookings",
+    "cmsWorkBookingsCheck",
     "codeQualitySummary",
     "completeLabJob",
     "connectionProbe",
