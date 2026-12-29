@@ -16,6 +16,7 @@ export const HUBS = Object.freeze({
   amplify: 'Amplify',
   enhanced: 'Enhanced',
   spotlight: 'Spotlight',
+  ai: 'AI',
   platform: 'Platform',
 });
 

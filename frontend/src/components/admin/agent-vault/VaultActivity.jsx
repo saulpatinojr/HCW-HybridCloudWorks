@@ -107,7 +107,8 @@ export default function VaultActivity({ vault }) {
   const [open, setOpen] = useState(null);
   return (
     <div className="space-y-10">
-      <NoteList vault={vault} onOpen={setOpen} />
+      {/* The page says why above; what was changed or refused came with the switches. */}
+      {!vault.notesError && <NoteList vault={vault} onOpen={setOpen} />}
       <EventList events={vault.control.recent} />
       <NoteDialog path={open} onClose={() => setOpen(null)} />
     </div>

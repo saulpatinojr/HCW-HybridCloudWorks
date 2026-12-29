@@ -1511,7 +1511,7 @@ export const SERVICES = Object.freeze([
       'Write your own notes in From Owner',
       'Pause an agent, or stop its writing',
     ],
-    usedIn: ['Agent vault page', 'Integrations (this card’s Test)', 'Health (Enhanced)'],
+    usedIn: ['Agent vault page', 'Integrations (this card’s Test)', 'Health (AI)'],
     cost: 'Nothing extra: it runs on the rented lab host, and the notes sync through your own Obsidian plan.',
     dataDirection:
       'Both ways: notes are read live and never stored on the site; what you write goes into From Owner in the vault.',

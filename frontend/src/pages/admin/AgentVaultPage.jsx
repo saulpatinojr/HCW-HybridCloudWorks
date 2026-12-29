@@ -18,7 +18,7 @@
  * The vault is read when the page opens, on "Read again" and after a save. A
  * read that fails later leaves the page as it was, with a line that says so.
  */
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Loader2, RefreshCw, Settings2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,7 @@ import AdminLink from '@/components/admin/shared/AdminLink';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import useGuardedLoad from '@/components/admin/shared/useGuardedLoad';
 import { tabHref as integrationsTabHref } from '@/components/admin/integrations/tabs';
+import { useVaultWrite } from '@/components/admin/agent-vault/VaultParts';
 import { TABS, resolveTab } from '@/components/admin/agent-vault/tabs';
 import VaultNow from '@/components/admin/agent-vault/VaultNow';
 import VaultActivity from '@/components/admin/agent-vault/VaultActivity';
@@ -35,7 +36,7 @@ import VaultDirection from '@/components/admin/agent-vault/VaultDirection';
 import VaultControls from '@/components/admin/agent-vault/VaultControls';
 import { navItemById } from '@/config/adminNav';
 import { useAuthReady } from '@/hooks/useAuthReady';
-import { NOT_CONFIGURED, NOT_DEPLOYED, readVault } from '@/lib/agentVault';
+import { NOT_CONFIGURED, NOT_DEPLOYED, readVault, setVaultSwitches } from '@/lib/agentVault';
 
 const HELP = [
   'Now shows what each agent says it is working on.',
@@ -96,16 +97,14 @@ const NoNotes = ({ reason, onRetry }) => (
  * The open tab. Direction stays mounted behind the others, so a note half
  * written there is still there when the owner comes back to it.
  */
-function Tabs({ tab, vault, onControl, onRefresh }) {
+function Tabs({ tab, vault, switches, onRefresh }) {
   const notesTab = tab !== 'controls';
   return (
     <>
       {notesTab && vault.notesError && <NoNotes reason={vault.notesError} onRetry={onRefresh} />}
-      {tab === 'controls' && (
-        <VaultControls vault={vault} onControl={onControl} onRefresh={onRefresh} />
-      )}
+      {tab === 'controls' && <VaultControls control={vault.control} switches={switches} />}
       {tab === 'now' && !vault.notesError && <VaultNow vault={vault} />}
-      {tab === 'activity' && !vault.notesError && <VaultActivity vault={vault} />}
+      {tab === 'activity' && <VaultActivity vault={vault} />}
       <div hidden={tab !== 'direction'}>
         <VaultDirection vault={vault} onSaved={onRefresh} />
       </div>
@@ -125,24 +124,46 @@ const OldAnswer = ({ reason, onRetry }) => (
 );
 
 /**
- * The vault as last read, kept when a later read fails, with the switches as
- * last answered on top until the next read.
+ * The vault as last read, kept when a later read fails, and its switches.
+ *
+ * The switches are changed here and not on their tab, so a change still counts
+ * as under way when the owner looks at another tab. A read that began before a
+ * switch was answered may carry the switches from before it, so it takes the
+ * answered ones instead: a pause never shows as undone.
  */
 function useVault() {
   const { authReady } = useAuthReady();
-  const read = useGuardedLoad(readVault, { enabled: authReady, empty: null, describeError });
+  const answered = useRef({ count: 0, control: null });
+  const load = useCallback(async () => {
+    const before = answered.current.count;
+    const vault = await readVault();
+    const { count, control } = answered.current;
+    return count === before ? vault : { ...vault, control };
+  }, []);
+  const read = useGuardedLoad(load, { enabled: authReady, empty: null, describeError });
   const [kept, setKept] = useState({ from: null, vault: null });
   // Adjusted during render, as React documents for state that follows another value.
   if (read.data && read.data !== kept.from) setKept({ from: read.data, vault: read.data });
-  const setControl = (control) =>
+
+  const { busyIds, run } = useVaultWrite();
+  const change = async (wanted, success) => {
+    const control = await run('switch', () => setVaultSwitches(wanted), success);
+    // A refused save may still have paused the agent, so read what holds now.
+    if (!control) {
+      read.refresh();
+      return;
+    }
+    answered.current = { count: answered.current.count + 1, control };
     setKept(({ from, vault }) => ({ from, vault: { ...vault, control } }));
-  return { read, vault: kept.vault, setControl };
+  };
+  // One change at a time: each answer holds both agents' switches.
+  return { read, vault: kept.vault, switches: { busy: busyIds.size > 0, change } };
 }
 
 export default function AgentVaultPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = resolveTab(searchParams.get('tab'));
-  const { read, vault, setControl } = useVault();
+  const { read, vault, switches } = useVault();
 
   const setTab = (id) => {
     const next = new URLSearchParams(searchParams);
@@ -177,7 +198,7 @@ export default function AgentVaultPage() {
         {vault && (
           <div className="space-y-6">
             {read.error && <OldAnswer reason={read.error} onRetry={read.refresh} />}
-            <Tabs tab={activeTab} vault={vault} onControl={setControl} onRefresh={read.refresh} />
+            <Tabs tab={activeTab} vault={vault} switches={switches} onRefresh={read.refresh} />
           </div>
         )}
       </HubTabs>

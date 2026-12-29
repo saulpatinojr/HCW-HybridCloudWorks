@@ -290,7 +290,7 @@ const LABS_PAGE = {
   api: { getLabsSnapshot: labsSnapshot },
 };
 
-// ── Creative: AI engine ──────────────────────────────────────────────────────
+// ── AI: AI engine ────────────────────────────────────────────────────────────
 
 /** One provider card. `id` is one the vendor badge knows, so its mark is drawn. */
 const provider = (id, name, order, extra = {}) => ({
@@ -668,15 +668,6 @@ const HEALTH_PAGE = {
   },
 };
 
-// ── The list ─────────────────────────────────────────────────────────────────
-
-/**
- * `{ route, ready?, notices?, api? }`, in the sidebar's order: Home,
- * Pipeline, Enhanced, Creative, Amplify, Spotlight, Platform. `route` is the
- * Page's own address in the nav registry. Every Page is given records
- * (the Dashboard, the Review queue and Health since #2041), so its tables
- * and chips are drawn and checked, not only its "nothing here yet" lines.
- */
 // ── Creative: Image gallery ──────────────────────────────────────────────────
 
 const IMAGE_GALLERY_PAGE = {
@@ -706,6 +697,15 @@ const AGENT_VAULT_PAGE = {
   api: { 'cms/agent-notes': VAULT },
 };
 
+// ── The list ─────────────────────────────────────────────────────────────────
+
+/**
+ * `{ route, ready?, notices?, api? }`, in the sidebar's order: Home,
+ * Pipeline, Enhanced, Creative, Amplify, Spotlight, AI, Platform. `route` is the
+ * Page's own address in the nav registry. Every Page is given records
+ * (the Dashboard, the Review queue and Health since #2041), so its tables
+ * and chips are drawn and checked, not only its "nothing here yet" lines.
+ */
 export const SCANNED_ADMIN_PAGES = Object.freeze([
   DASHBOARD_PAGE,
   REVIEW_QUEUE_PAGE,

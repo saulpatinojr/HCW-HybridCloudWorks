@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { CONTROL, NOTE, VAULT } from '@/components/admin/agent-vault/fixture';
 
@@ -17,6 +17,7 @@ const api = {
 vi.mock('@/lib/agentVault', () => ({
   NOT_CONFIGURED: 'AGENT_NOTES_NOT_CONFIGURED',
   NOT_DEPLOYED: 'AGENT_NOTES_NOT_DEPLOYED',
+  isUnconfirmed: (error) => error.code === 'SAVE_NOT_CONFIRMED',
   ...Object.fromEntries(
     ['readVault', 'readVaultNote', 'saveVaultNote', 'setVaultSwitches'].map((name) => [
       name,
@@ -77,6 +78,8 @@ describe('before there is anything to show', () => {
     api.readVault.mockResolvedValue({ ...VAULT, now: [], paths: [], notesError: 'Notes down.' });
     open();
     expect(await screen.findByText('Notes down.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Activity' }));
+    expect(screen.getByText('Claude Duet was refused')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Controls' }));
     expect(screen.getAllByRole('switch')).toHaveLength(4);
   });
@@ -103,6 +106,20 @@ describe('Now and Activity', () => {
     expect(await within(dialog).findByText(/Before/)).toBeInTheDocument();
     expect(dialog.querySelector('img, b')).toBeNull();
     expect(api.readVaultNote).toHaveBeenCalledWith('Decisions/One.md');
+  });
+
+  it('shows where a link in a note really goes, and draws no link into the site', async () => {
+    api.readVaultNote.mockResolvedValue({
+      ...NOTE,
+      body: '[https://hybridcloudworks.com](https://evil.example/x) and [settings](/admin/settings)',
+    });
+    open('activity');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open One' }));
+    const link = await screen.findByRole('link', { name: 'https://hybridcloudworks.com' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText('(https://evil.example/x)')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'settings' })).not.toBeInTheDocument();
   });
 
   it('finds any note by its name, and lists what was refused and why', async () => {
@@ -143,6 +160,39 @@ describe('Direction', () => {
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast.mock.calls[0][0].description).toBe('This note changed after you opened it.');
     expect(await body()).toHaveValue('My words');
+  });
+
+  it('says a save is not confirmed, keeps the text and reads the list again', async () => {
+    api.saveVaultNote.mockRejectedValue(refusal('No answer came.', 'SAVE_NOT_CONFIRMED'));
+    open('direction');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Priorities' }));
+    fireEvent.change(await body(), { target: { value: 'My words' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    await waitFor(() => expect(api.readVault).toHaveBeenCalledTimes(2));
+    expect(toast.mock.calls[0][0].title).toBe('The save is not confirmed');
+    expect(await body()).toHaveValue('My words');
+  });
+
+  it('moves the focus into the form and back to the list', async () => {
+    open('direction');
+    fireEvent.click(await screen.findByRole('button', { name: 'New note' }));
+    expect(screen.getByLabelText('Name')).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('button', { name: 'New note' })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Priorities' }));
+    expect(await body()).toHaveFocus();
+  });
+
+  it('does not ask about leaving when a link only changes the tab', async () => {
+    window.history.replaceState(null, '', '/admin/agent-vault?tab=direction');
+    open('direction');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Priorities' }));
+    fireEvent.change(await body(), { target: { value: 'Half a thought' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Now' }));
+    fireEvent.click(screen.getAllByRole('link', { name: /Change/ })[0]);
+    expect(screen.queryByText('Leave this page?')).not.toBeInTheDocument();
+    expect(await screen.findAllByRole('switch')).toHaveLength(4);
+    window.history.replaceState(null, '', '/');
   });
 
   it('keeps what is typed through a change of tab and a read that fails', async () => {
@@ -201,6 +251,32 @@ describe('Controls', () => {
     await waitFor(() => expect(screen.getAllByText('Paused')).toHaveLength(2));
     expect(api.setVaultSwitches).toHaveBeenCalledWith({ agent: 'Koda', paused: true });
     expect(screen.getByRole('switch', { name: 'Muse Koda: Use the vault' })).not.toBeChecked();
+  });
+
+  it('does not show a pause as undone when an older read arrives after it', async () => {
+    open('controls');
+    const koda = await screen.findByRole('switch', { name: 'Muse Koda: Use the vault' });
+    let arrive;
+    api.readVault.mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)));
+    fireEvent.click(screen.getByRole('button', { name: 'Read again' }));
+    api.setVaultSwitches.mockResolvedValue({
+      ...CONTROL,
+      agents: [{ agent: 'Koda', paused: true, writes: true }, CONTROL.agents[1]],
+    });
+    fireEvent.click(koda);
+    await waitFor(() => expect(koda).not.toBeChecked());
+    await act(async () => arrive({ ...VAULT }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Read again' })).toBeEnabled());
+    expect(screen.getByRole('switch', { name: 'Muse Koda: Use the vault' })).not.toBeChecked();
+  });
+
+  it('allows one change at a time, also after a look at another tab', async () => {
+    api.setVaultSwitches.mockReturnValue(new Promise(() => {}));
+    open('controls');
+    fireEvent.click(await screen.findByRole('switch', { name: 'Muse Koda: Use the vault' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Now' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Controls' }));
+    for (const each of screen.getAllByRole('switch')) expect(each).toBeDisabled();
   });
 
   it('reads what holds now when a switch could not be saved', async () => {

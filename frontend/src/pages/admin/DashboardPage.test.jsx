@@ -229,7 +229,15 @@ describe('Home', () => {
     expect(screen.queryByText('Amplify')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'What each page is for' }));
     const explore = within(await screen.findByRole('dialog', { name: 'What each page is for' }));
-    for (const label of ['Pipeline', 'Enhanced', 'Creative', 'Amplify', 'Spotlight', 'Platform']) {
+    for (const label of [
+      'Pipeline',
+      'Enhanced',
+      'Creative',
+      'Amplify',
+      'Spotlight',
+      'AI',
+      'Platform',
+    ]) {
       expect(explore.getByText(label)).toBeInTheDocument();
     }
     expect(explore.getByRole('link', { name: /Ambassador/ })).toHaveAttribute(

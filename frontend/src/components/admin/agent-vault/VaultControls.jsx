@@ -10,8 +10,6 @@ import { Switch } from '@/components/ui/switch';
 import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
-import { setVaultSwitches } from '@/lib/agentVault';
-import { useVaultWrite } from './VaultParts';
 import { agentName, agentStatus } from './vaultView';
 
 function SwitchLine({ id, label, hint, name, checked, disabled, onChange }) {
@@ -75,17 +73,8 @@ function AgentSwitches({ control, state, busy, onChange }) {
   );
 }
 
-export default function VaultControls({ vault, onControl, onRefresh }) {
-  const { control } = vault;
-  const { busyIds, run } = useVaultWrite();
-  // One change at a time: each answer holds both agents' switches.
-  const busy = busyIds.size > 0;
-  const change = async (wanted, success) => {
-    const next = await run('switch', () => setVaultSwitches(wanted), success);
-    // A refused save may still have paused the agent, so read what holds now.
-    if (next) onControl(next);
-    else onRefresh();
-  };
+/** `switches` is the page's: whether a change is under way, and how to ask for one. */
+export default function VaultControls({ control, switches }) {
   return (
     <div className="space-y-6">
       {!control.writesOn && (
@@ -106,8 +95,8 @@ export default function VaultControls({ vault, onControl, onRefresh }) {
             key={state.agent}
             control={control}
             state={state}
-            busy={busy}
-            onChange={change}
+            busy={switches.busy}
+            onChange={switches.change}
           />
         ))}
       </div>

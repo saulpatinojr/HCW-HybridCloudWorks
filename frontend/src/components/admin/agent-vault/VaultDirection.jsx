@@ -4,7 +4,7 @@
  * A save sends the version the note was opened with, so it is refused when
  * the note changed in between. A refused save keeps the typed text.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -21,14 +21,18 @@ import { NoteGate, useVaultNote, useVaultWrite } from './VaultParts';
 import { nameProblem, noteParts, ownerNotes, pathForName } from './vaultView';
 
 /** The form for one note. `note` is null for a new one. */
-function NoteForm({ note, paths, onDone, onCancel }) {
+function NoteForm({ note, paths, onDone, onCancel, onUnsure }) {
   const [name, setName] = useState('');
   const [body, setBody] = useState(note?.body ?? '');
   const [discarding, setDiscarding] = useState(false);
   const { busyIds, run } = useVaultWrite();
   const busy = busyIds.has('note');
   const changed = name.trim() !== '' || body !== (note?.body ?? '');
-  const leave = useUnsavedGuard(changed);
+  // The page keeps the form behind its other tabs, so only leaving the page is asked about.
+  const leave = useUnsavedGuard(changed, { keptOnPath: true });
+  // The list this form replaced had the focus; a keyboard carries on in the first field.
+  const firstField = useRef(null);
+  useEffect(() => firstField.current?.focus(), []);
   const problem = note ? '' : nameProblem(name, paths);
   const ready = changed && body.trim() !== '' && !problem && (note || name.trim() !== '');
 
@@ -37,7 +41,8 @@ function NoteForm({ note, paths, onDone, onCancel }) {
     const saved = await run(
       'note',
       () => saveVaultNote({ path, body, version: note?.version ?? null }),
-      'Both agents can read it now.'
+      'Both agents can read it now.',
+      onUnsure
     );
     if (saved) onDone();
   };
@@ -55,6 +60,7 @@ function NoteForm({ note, paths, onDone, onCancel }) {
           >
             <Input
               id="vault-note-name"
+              ref={firstField}
               value={name}
               disabled={busy}
               onChange={(event) => setName(event.target.value)}
@@ -68,6 +74,7 @@ function NoteForm({ note, paths, onDone, onCancel }) {
         >
           <Textarea
             id="vault-note-body"
+            ref={note ? firstField : undefined}
             rows={12}
             value={body}
             disabled={busy}
@@ -134,19 +141,22 @@ function OwnerNoteRow({ path, onEdit }) {
 export default function VaultDirection({ vault, onSaved }) {
   const [editing, setEditing] = useState(null);
   const notes = ownerNotes(vault.paths);
+  const newNote = useRef(null);
+  const wasEditing = useRef(false);
+  // Back on the list, the focus goes to its first button and not to the top of the page.
+  useEffect(() => {
+    if (wasEditing.current && !editing) newNote.current?.focus();
+    wasEditing.current = Boolean(editing);
+  }, [editing]);
   const close = () => setEditing(null);
   const done = () => {
     close();
     onSaved();
   };
 
-  if (editing === 'new')
-    return <NoteForm note={null} paths={vault.paths} onDone={done} onCancel={close} />;
-  if (editing) {
-    return (
-      <EditNote key={editing} path={editing} paths={vault.paths} onDone={done} onCancel={close} />
-    );
-  }
+  const form = { paths: vault.paths, onDone: done, onCancel: close, onUnsure: onSaved };
+  if (editing === 'new') return <NoteForm note={null} {...form} />;
+  if (editing) return <EditNote key={editing} path={editing} {...form} />;
   // The page says why above; an empty list here would say there are no notes.
   if (vault.notesError) return null;
   return (
@@ -156,7 +166,7 @@ export default function VaultDirection({ vault, onSaved }) {
           These are in the From Owner folder. Both agents can read them, and neither can change
           them. An agent reads a note as information; it never counts as your approval.
         </SectionHeading>
-        <Button size="sm" onClick={() => setEditing('new')}>
+        <Button ref={newNote} size="sm" onClick={() => setEditing('new')}>
           <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
           New note
         </Button>
