@@ -2,10 +2,9 @@
  * cert-retirements/reader.js: opens one provider's own pages and answers the
  * retirements they state, with the pages that could not be read.
  *
- * A page counts as unread when it does not answer, when it is not the page it
- * should be (it never says the certification's name), or when it gives two
- * different last days for one exam. "Unread" is never taken for "nothing is
- * retiring".
+ * A page counts as unread when it does not answer, or when it is not the page
+ * it should be (it never says the certification's name). "Unread" is never
+ * taken for "nothing is retiring".
  */
 import { guardedFetch } from '../http/guarded-fetch.js';
 import { mentions, readableText, retirementsOnPage } from './dates.js';
@@ -56,13 +55,11 @@ async function readCertPage(fetchPage, page, provider, today) {
   const html = await readPage(fetchPage, page.url);
   const text = html === null ? '' : readableText(html);
   if (!mentions(text, page.says)) return { found: [], unread: [page.url] };
-  const { found, unclear } = retirementsOnPage(text, today);
-  if (unclear) return { found: [], unread: [page.url] };
   return {
     unread: [],
-    found: found.map(({ retiresOn, version, evidence }) => {
+    found: retirementsOnPage(text, today).map(({ version, ...said }) => {
       const code = codeOf(version, page);
-      return { id: `${provider}:${slugOf(page.url)}:${code}`, code, name: page.name, url: page.url, source: page.url, retiresOn, evidence };
+      return { ...said, id: `${provider}:${slugOf(page.url)}:${code}`, code, name: page.name, url: page.url, source: page.url };
     }),
   };
 }

@@ -39,10 +39,22 @@ blog or training company is read.
 | VMware (Broadcom) | Each certification's own page | Weaker: Broadcom lists exams only once they have retired |
 | Docker | Mirantis' page for the Docker Certified Associate | Weaker, for the same reason |
 
-A sentence about one language of an exam ("the exam in Korean will be
-retired"), a course, a voucher or a beta exam is left out. So is a page that
-gives two different last days for the same exam: it counts as a page that
-could not be read.
+A sentence about an exam in another language than English ("the exam in Korean
+will be retired"), a course, a voucher or a beta exam is left out. When only
+the exam in English ends, the site says "in English" beside the date.
+
+## When a page gives two last days
+
+The site takes the earliest one still to come, and says the other one beside
+it: "The provider's page gives another last day too: Sep 28, 2026, in English.
+Check with the provider before you book." The Calendar's flag shows both as
+well. Nothing is chosen in silence.
+
+AWS did this with MLA-C01. On 2026-12-29 its page said January 13, 2027 "in
+all languages" at the top, and September 28, 2026 "in English" in its key
+dates. AWS's September announcement says September 28 too. When you know which
+one holds, correct the row in `frontend/src/data/aws/certifications.js`
+(`expiryDate`, `otherLastDay`); the daily read follows the page by itself.
 
 ## When it runs
 

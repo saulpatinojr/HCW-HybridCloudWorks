@@ -14,13 +14,19 @@
 import React from 'react';
 import PageSection from '@/components/shared/PageSection';
 import { daysUntil, formatIsoDate } from '@/lib/certStatus';
-import { RETIREMENT_SOURCES, daysLeftWords, retiringCertifications } from '@/lib/certRetirements';
+import {
+  RETIREMENT_SOURCES,
+  daysLeftWords,
+  otherDayWords,
+  retiringCertifications,
+} from '@/lib/certRetirements';
 
 const LINK_CLASS = 'underline underline-offset-4 hover:text-foreground';
 
 /** One certification that is retiring. */
 function RetiringRow({ cert, daysLeft }) {
-  const { code, name, retiresOn, url, replacement } = cert;
+  const { code, name, retiresOn, inEnglish, url, replacement } = cert;
+  const otherDay = otherDayWords(cert.otherDay);
   return (
     <li className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 py-4">
       <div className="min-w-0 grow basis-80">
@@ -35,9 +41,16 @@ function RetiringRow({ cert, daysLeft }) {
             <span className="sr-only">for {code || name} (opens in a new tab)</span>
           </a>
         </p>
+        {otherDay ? (
+          <p className="mt-1 mb-0 text-sm text-ink-2">
+            The provider’s page gives another last day too: {otherDay}. Check with the provider
+            before you book.
+          </p>
+        ) : null}
       </div>
       <p className="m-0 text-ink">
-        Last day to take it: <time dateTime={retiresOn}>{formatIsoDate(retiresOn)}</time>
+        Last day to take it{inEnglish ? ' in English' : ''}:{' '}
+        <time dateTime={retiresOn}>{formatIsoDate(retiresOn)}</time>
         {daysLeft === null ? null : `, ${daysLeftWords(daysLeft)}`}
       </p>
     </li>

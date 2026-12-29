@@ -5,11 +5,15 @@
  * It would rather find nothing than find something wrong. A date counts only
  * when one sentence says that the exam or certification itself ends on it.
  * Left out on purpose:
- *   - one language of an exam ending ("the exam in Korean will be retired"),
- *     which AWS prints often while the exam goes on in English;
- *   - courses, vouchers, practice tests and beta exams ending;
- *   - a page that gives two different days for the same exam. Nobody should
- *     plan around a guess, so that page counts as unclear.
+ *   - another language of an exam ending ("the exam in Korean will be
+ *     retired"), which AWS prints often while the exam goes on in English;
+ *   - courses, vouchers, practice tests and beta exams ending.
+ *
+ * WHEN A PAGE GIVES ONE EXAM TWO LAST DAYS, the earliest one still to come is
+ * taken, because booking too early costs nothing, and the other one goes with
+ * it (`otherDay`) so that whoever shows the date also shows the doubt. AWS did
+ * this in December 2026: its MLA-C01 page said January 13, 2027 "in all
+ * languages", and September 28, 2026 "in English" further down.
  */
 import { loadHtml } from '../html.js';
 
@@ -91,18 +95,23 @@ const ENDS = '(?:will retire|will be retiring|will be retired|retires|is retirin
 const STATEMENTS = [
   // "The last day to take the current exam (SAP-C02) is November 16, 2026"
   new RegExp(`\\blast (?:day|date) to (?:take|sit)\\b[^.]{0,120}?\\b(?:is|will be) ${WEEKDAY}(${DATE})`, 'i'),
+  // "September 28, 2026: Last day to take MLA-C01 in English", a line of a list of key dates
+  new RegExp(`^${WEEKDAY}(${DATE})\\s*[:–—-]\\s*last (?:day|date) to (?:take|sit)\\b`, 'i'),
   // "This certification, related exam, and renewal assessments will be retired on February 1, 2027"
   new RegExp(`${EXAM}[^.]{0,160}?\\b${ENDS}\\b[^.]{0,40}?\\b(?:on|after) ${WEEKDAY}(${DATE})`, 'i'),
   // "AWS Certified Advanced Networking - Specialty (retires December 31, 2026)"
   new RegExp(`\\(retires (?:on )?(${DATE})\\)`, 'i'),
 ];
 
-const LANGUAGE = /\b(?:arabic|bahasa|chinese|english|french|german|hindi|indonesian|italian|japanese|korean|portuguese|russian|spanish|turkish|languages?|locali[sz]ed)\b/i;
+const OTHER_LANGUAGE = /\b(?:arabic|bahasa|chinese|french|german|hindi|indonesian|italian|japanese|korean|portuguese|russian|spanish|turkish|languages?|locali[sz]ed)\b/i;
 const OTHER_THING = /\b(?:beta|courses?|training|vouchers?|discounts?|offers?|promotions?|practice (?:exams?|tests?|assessments?)|learning paths?|labs?)\b/i;
 
-/** A sentence about one language of the exam, or about something that is not the exam. */
-const isAboutSomethingElse = (sentence) =>
-  LANGUAGE.test(sentence.replace(/\bin all (?:available )?languages\b/i, '')) || OTHER_THING.test(sentence);
+/** Which exam a sentence is about: 'whole', 'english', or null for another language or another thing. */
+function aboutWhat(sentence) {
+  if (OTHER_THING.test(sentence)) return null;
+  if (/\benglish\b/i.test(sentence)) return 'english';
+  return OTHER_LANGUAGE.test(sentence.replace(/\bin all (?:available )?languages\b/i, '')) ? null : 'whole';
+}
 
 /** The exam version a sentence names: `SAP-C02`, or `003` for a page that numbers its versions. */
 const versionIn = (sentence) =>
@@ -114,31 +123,40 @@ export function isComing(day, today) {
   return ahead >= 0 && ahead <= FURTHEST_DAYS;
 }
 
+/** What one sentence says about an exam's last day, or null. */
 function statementIn(sentence) {
+  const about = aboutWhat(sentence);
+  if (!about) return null;
   for (const statement of STATEMENTS) {
     const day = isoDay(statement.exec(sentence)?.[1]);
-    if (day) return { retiresOn: day, version: versionIn(sentence), evidence: sentence.slice(0, 300) };
+    if (day) {
+      return { retiresOn: day, version: versionIn(sentence), inEnglish: about === 'english', evidence: sentence.slice(0, 300) };
+    }
   }
   return null;
 }
 
+/** One exam version's retirement from everything its page says about it, or null when none is still to come. */
+function settle(said, today) {
+  const [first] = said
+    .filter(({ retiresOn }) => isComing(retiresOn, today))
+    .sort((a, b) => a.retiresOn.localeCompare(b.retiresOn) || a.inEnglish - b.inEnglish);
+  if (!first) return null;
+  const other = said.find(({ retiresOn }) => retiresOn !== first.retiresOn);
+  return { ...first, otherDay: other ? { date: other.retiresOn, inEnglish: other.inEnglish } : null };
+}
+
 /**
- * What one certification's own page says is coming.
+ * What one certification's own page says is coming: one entry for each exam
+ * version that ends. `inEnglish` says that the day is for the English exam
+ * alone; `otherDay` is another last day the page gives for the same version.
  *
  * @param {string} text the page's words (readableText)
  * @param {string} today `YYYY-MM-DD`
- * @returns {{ found: { retiresOn: string, version: string|null, evidence: string }[], unclear: boolean }}
- *   one entry for each exam version that ends; `unclear` when the page gives one version two days
+ * @returns {{ retiresOn: string, version: string|null, inEnglish: boolean, evidence: string,
+ *   otherDay: { date: string, inEnglish: boolean }|null }[]}
  */
 export function retirementsOnPage(text, today) {
-  const byVersion = new Map();
-  let unclear = false;
-  for (const sentence of sentencesOf(text)) {
-    const said = isAboutSomethingElse(sentence) ? null : statementIn(sentence);
-    if (!said || !isComing(said.retiresOn, today)) continue;
-    const before = byVersion.get(said.version);
-    if (before && before.retiresOn !== said.retiresOn) unclear = true;
-    else if (!before) byVersion.set(said.version, said);
-  }
-  return { found: unclear ? [] : [...byVersion.values()], unclear };
+  const byVersion = Map.groupBy(sentencesOf(text).map(statementIn).filter(Boolean), ({ version }) => version);
+  return [...byVersion.values()].map((said) => settle(said, today)).filter(Boolean);
 }

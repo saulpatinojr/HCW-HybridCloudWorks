@@ -13,6 +13,7 @@ import { certLabel, collectCertRetirements } from './collector.js';
 import { CERT_PAGES, MICROSOFT_LIST_URL, PROVIDERS } from './pages.js';
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { CERT_RETIREMENTS_DOC_ID, PARTITION, noticeDay, withReading } from './record.js';
+import { listCertRetirements } from './public.js';
 import { readProvider } from './reader.js';
 import { CHECK_EVERY_MS, createCertRetirementsWatch, dueProvider } from './watch.js';
 
@@ -105,16 +106,28 @@ describe('readProvider', () => {
     ]);
   });
 
-  it('counts a page as unread when it fails, refuses, is another page, or gives two days', async () => {
-    const [first, second, third, fourth] = CERT_PAGES.aws;
-    const two = (day) => `<p>The last day to take the exam is January ${day}, 2027.</p>`;
+  it('carries a second last day from the page to the record, the Calendar and the Learn page', async () => {
+    const store = memoryStore();
+    const html = `<h1>${MACHINE_LEARNING.name}</h1><p>The last day to take the current exam (MLA-C01) in all languages is January 13, 2027.</p><p>September 28, 2026: Last day to take MLA-C01 in English</p>`;
+    await readAll(store, web({ ...MICROSOFT, [MACHINE_LEARNING.url]: html }));
+    const doubt = { inEnglish: false, otherDay: { date: '2026-09-28', inEnglish: true } };
+    expect(store.doc().items.find(({ code }) => code === 'MLA-C01')).toMatchObject({ retiresOn: '2027-01-13', ...doubt });
+    const [entry] = await collectCertRetirements({ store, from: new Date('2027-01-01'), to: new Date('2027-01-10') });
+    expect(entry.meta).toMatchObject(doubt);
+    const answer = await listCertRetirements(store, { query: new URLSearchParams('platform=aws') }, { error: vi.fn() }, () => new Date(NOW));
+    const items = answer.jsonBody?.items ?? JSON.parse(answer.body).items;
+    expect(items).toEqual([expect.objectContaining({ code: 'MLA-C01', ...doubt })]);
+  });
+
+  it('counts a page as unread when it fails, refuses, or is another page', async () => {
+    const [first, second, third] = CERT_PAGES.aws;
     const { found, unread } = await readProvider(
       'aws',
       TODAY,
-      web({ [first.url]: null, [second.url]: 403, [third.url]: '<h1>Sign in</h1>', [fourth.url]: `<h1>${fourth.name}</h1>${two(1)}${two(2)}` })
+      web({ [first.url]: null, [second.url]: 403, [third.url]: '<h1>Sign in</h1>' })
     );
     expect(found).toEqual([]);
-    expect(unread).toEqual([first.url, second.url, third.url, fourth.url]);
+    expect(unread).toEqual([first.url, second.url, third.url]);
   });
 
   it('writes HashiCorp’s version number as the site does', async () => {
@@ -248,7 +261,7 @@ describe('the Calendar', () => {
         href: '/azure/education#retiring',
         sourceId: 'azure:devops-engineer',
         sourceCollection: 'admin_config',
-        meta: { provider: 'azure', examCode: 'AZ-400', retiresOn: '2027-02-01', vendorUrl: DEVOPS_URL },
+        meta: { provider: 'azure', examCode: 'AZ-400', retiresOn: '2027-02-01', vendorUrl: DEVOPS_URL, inEnglish: false, otherDay: null },
       },
     ]);
   });
@@ -303,7 +316,7 @@ describe('GET public/cert-retirements', () => {
       status: 200,
       body: {
         success: true,
-        items: [{ code: 'AZ-400', name: 'DevOps Engineer Expert', retiresOn: future, url: DEVOPS_URL }],
+        items: [{ code: 'AZ-400', name: 'DevOps Engineer Expert', retiresOn: future, inEnglish: false, otherDay: null, url: DEVOPS_URL }],
         checkedOn: '2026-12-29',
         unread: 0,
       },

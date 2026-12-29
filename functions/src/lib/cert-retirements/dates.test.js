@@ -8,7 +8,7 @@ import { learnUrl, microsoftExamCode, microsoftRetirements } from './microsoft.j
 
 const TODAY = '2026-12-29';
 const said = (html) => retirementsOnPage(readableText(html), TODAY);
-const days = (html) => said(html).found.map(({ version, retiresOn }) => [version, retiresOn]);
+const days = (html) => said(html).map(({ version, retiresOn }) => [version, retiresOn]);
 
 describe('isoDay', () => {
   it.each([
@@ -49,7 +49,7 @@ describe('retirementsOnPage', () => {
   it('reads AWS retiring an exam for good', () => {
     const html = '<p><i>This exam is being retired. The last day to take the exam is December 31, 2026. More.</i></p>';
     expect(days(html)).toEqual([[null, '2026-12-31']]);
-    expect(said(html).found[0].evidence).toBe('The last day to take the exam is December 31, 2026.');
+    expect(said(html)[0].evidence).toBe('The last day to take the exam is December 31, 2026.');
   });
 
   it('reads AWS replacing one version of an exam, and names that version', () => {
@@ -65,14 +65,18 @@ describe('retirementsOnPage', () => {
     ]);
   });
 
-  it('leaves out one language of an exam ending', () => {
+  it('leaves out another language of an exam ending', () => {
     expect(
       days(
         '<p>The AWS Certified DevOps Engineer - Professional exam in Korean will be retired after December 31, 2026.</p>' +
-          '<li>February 28, 2027: Last day to take MLA-C01 in English</li>' +
           '<p>The last day to take the exam in Japanese is January 5, 2027.</p>'
       )
     ).toEqual([]);
+  });
+
+  it('says so when the day is for the exam in English alone', () => {
+    const html = '<ul><li>February 28, 2027: Last day to take MLA-C01 in English</li></ul>';
+    expect(said(html)).toEqual([expect.objectContaining({ version: 'MLA-C01', retiresOn: '2027-02-28', inEnglish: true, otherDay: null })]);
   });
 
   it('leaves out courses, vouchers and beta exams', () => {
@@ -92,10 +96,32 @@ describe('retirementsOnPage', () => {
     expect(days('<p>This exam will be retired on December 29, 2026.</p>')).toEqual([[null, '2026-12-29']]);
   });
 
-  it('says "unclear", and no date, when a page gives one exam two last days', () => {
+  it('takes AWS’s two days for MLA-C01 as they stood on its page: the one to come, with the other beside it', () => {
+    const html =
+      '<p>The last day to take the current exam (MLA-C01) in all languages is January 13, 2027.</p>' +
+      '<ul><li>September 1, 2026: Beta registration open (English only)</li><li>September 28, 2026: Last day to take MLA-C01 in English</li></ul>';
+    expect(said(html)).toEqual([
+      expect.objectContaining({
+        version: 'MLA-C01',
+        retiresOn: '2027-01-13',
+        inEnglish: false,
+        otherDay: { date: '2026-09-28', inEnglish: true },
+      }),
+    ]);
+  });
+
+  it('takes the earlier of two days to come, and says the other', () => {
     const html =
       '<p>The last day to take the current exam (SAP-C02) is January 17, 2027.</p><p>The last day to take the exam (SAP-C02) is January 16, 2027.</p>';
-    expect(said(html)).toEqual({ found: [], unclear: true });
+    expect(said(html)).toEqual([
+      expect.objectContaining({ retiresOn: '2027-01-16', otherDay: { date: '2027-01-17', inEnglish: false } }),
+    ]);
+  });
+
+  it('says one day once when a page repeats it', () => {
+    const html =
+      '<p>The last day to take the current exam (SAP-C02) is January 17, 2027.</p><ul><li>January 17, 2027 – Last day to take SAP-C02</li></ul>';
+    expect(said(html)).toEqual([expect.objectContaining({ retiresOn: '2027-01-17', otherDay: null })]);
   });
 });
 

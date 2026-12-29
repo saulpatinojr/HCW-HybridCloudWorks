@@ -1268,7 +1268,10 @@ jobs:
   #
   # The diagram of an architecture design (design-diagram.spec.js) runs here
   # too: where its numbers stand on the picture, and how far a phone moves in
-  # on a step, are things only a browser can measure.
+  # on a step, are things only a browser can measure. So does the list of
+  # retiring certifications (retiring-certifications.spec.js): that no date,
+  # name or warning is cut off or lies over another, on a phone and a wide
+  # screen.
   #
   # Two shards (#1545, the fourth pull request): on the frontend-only #1557
   # the suites took 195 s of this job's 247 s. Playwright splits the tests
@@ -1358,7 +1361,7 @@ jobs:
           TEST_BASE_URL: http://127.0.0.1:4173
           CI: 'true'
           SHARD: ${{ matrix.shard }}
-        run: npx playwright test --shard="${SHARD}/2" --project=chromium --project=mobile-chrome hydration.spec.js frame.spec.js contentforge.spec.js admin-authenticated.spec.js ai-engine.spec.js ambassador.spec.js blogs.spec.js second-brain.spec.js interviews.spec.js picker-forms.spec.js gallery-recover.spec.js design-diagram.spec.js
+        run: npx playwright test --shard="${SHARD}/2" --project=chromium --project=mobile-chrome hydration.spec.js frame.spec.js contentforge.spec.js admin-authenticated.spec.js ai-engine.spec.js ambassador.spec.js blogs.spec.js second-brain.spec.js interviews.spec.js picker-forms.spec.js gallery-recover.spec.js design-diagram.spec.js retiring-certifications.spec.js
 
       - name: Upload the report on failure
         if: failure()

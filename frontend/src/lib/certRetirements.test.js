@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   daysLeftWords,
+  otherDayWords,
   retirementEvents,
   retiringCertifications,
   withRetirementDates,
@@ -99,6 +100,35 @@ describe('retiringCertifications', () => {
       TODAY
     );
     expect(one.replacement).toBe('AZ-401');
+  });
+});
+
+describe('a page that gives two last days', () => {
+  const otherDay = { date: '2026-09-28', inEnglish: true };
+  const listed = (row, answer) => retiringCertifications([row], answer, TODAY)[0];
+
+  it('keeps the other day, from the server or from the catalogue', () => {
+    const row = cert({ expiryDate: '2027-02-01', otherLastDay: otherDay });
+    expect(listed(row, null)).toMatchObject({ inEnglish: false, otherDay });
+    expect(listed(cert({ expiryDate: '2027-02-01' }), live(item({ otherDay })))).toMatchObject({
+      otherDay,
+    });
+    expect(listed(cert({ code: 'AZ-1' }), live(item({ inEnglish: true })))).toMatchObject({
+      inEnglish: true,
+      otherDay: null,
+    });
+  });
+
+  it('drops the catalogue’s doubt once the server no longer reads it', () => {
+    const row = cert({ expiryDate: '2027-02-01', otherLastDay: otherDay });
+    expect(listed(row, live(item())).otherDay).toBeNull();
+  });
+
+  it('says it in words, and nothing when there is none', () => {
+    expect(otherDayWords(otherDay)).toBe('Sep 28, 2026, in English');
+    expect(otherDayWords({ date: '2027-01-17', inEnglish: false })).toBe('Jan 17, 2027');
+    expect(otherDayWords(null)).toBeNull();
+    expect(otherDayWords({ date: 'soon' })).toBeNull();
   });
 });
 

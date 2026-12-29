@@ -4,10 +4,11 @@
  * up to date. The watch writes it; the Calendar and the Learn pages read it.
  *
  *   providers: { azure: { checkedAt, readAt, unread, unreadSince, toldAt }, ... }
- *   items:     [{ id, provider, code, name, retiresOn, url, source, evidence,
- *                 dateSeenOn, lastSeenOn, misses }]
+ *   items:     [{ id, provider, code, name, retiresOn, inEnglish, otherDay, url,
+ *                 source, evidence, dateSeenOn, lastSeenOn, misses }]
  *
  * `checkedAt` is the last try and `readAt` the last time every page was read.
+ * `inEnglish` and `otherDay` are what dates.js says of a page with two days.
  * `source` is the page the date was read from; `url` is the certification's own.
  * `dateSeenOn` is the day this date was first read, so that a retirement
  * found late (or moved closer) is still announced, on the day it was found.
@@ -64,6 +65,8 @@ function seenItem(before, found, provider, today) {
     code: found.code ?? before?.code ?? null,
     name: found.name,
     retiresOn: found.retiresOn,
+    inEnglish: found.inEnglish === true,
+    otherDay: found.otherDay ?? null,
     url: found.url,
     source: found.source,
     evidence: found.evidence,

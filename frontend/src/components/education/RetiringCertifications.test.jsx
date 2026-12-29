@@ -52,6 +52,24 @@ describe('RetiringCertifications', () => {
     expect(screen.getByText('Dec 29, 2026')).toBeInTheDocument();
   });
 
+  it('warns when the provider’s page gives another last day', () => {
+    show({
+      certifications: [{ ...AZ400, otherLastDay: { date: '2026-09-28', inEnglish: true } }],
+    });
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'The provider’s page gives another last day too: Sep 28, 2026, in English. Check with the provider before you book.'
+    );
+  });
+
+  it('says when the day is for the exam in English alone', () => {
+    const { code, title: name, learnUrl: url } = AZ400;
+    const item = { code, name, url, retiresOn: '2027-02-01', inEnglish: true, otherDay: null };
+    show({ certifications: [], live: { items: [item], checkedOn: TODAY, unread: 0 } });
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'Last day to take it in English: Feb 1, 2027'
+    );
+  });
+
   it('says that nothing is announced, and how this provider announces', () => {
     show({ provider: 'gcp', certifications: [], live: { items: [], checkedOn: TODAY, unread: 2 } });
     expect(

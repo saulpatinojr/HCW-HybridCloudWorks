@@ -192,8 +192,9 @@ describe('the rows dated 2026-09-30 (#494)', () => {
     expect(deriveStatus(rowFor(azure, 'AZ-801'), AFTER)).toBe('retired');
     // Not 'active': Google closes the beta before GA, and the row says so (#770).
     expect(deriveStatus(rowFor(gcp, 'PAA'), AFTER)).toBe('upcoming');
-    // AWS moved this one: on 2026-12-29 its page gives January 13, 2027 as the
-    // last day in every language, so the exam was still open on this day.
+    // On 2026-12-29 AWS's page gave January 13, 2027 as the last day in every
+    // language, and September 28, 2026 for English further down. The row keeps
+    // both, and stays "Retiring" until the later one.
     expect(deriveStatus(rowFor(aws, 'MLA-C01'), AFTER)).toBe('expiring');
   });
 

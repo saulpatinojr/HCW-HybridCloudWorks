@@ -25,9 +25,10 @@ This project has not cut a tagged release; entries are grouped under
   those pages: Microsoft's own list, and each exam's page for the providers that keep no list. A week before a last day
   the [Calendar](https://hybridcloudworks.com/admin/calendar) shows, for example, **DevOps Engineer Expert (AZ-400) is
   retiring** on January 25, 2027, with a button to add your exam date; it goes to Outlook as a reminder once that is
-  connected. This is apart from your own certifications running out. The section shows today with the dates in the site's
-  own list; the daily read and the Calendar work after the next server deploy. No new timer and no new secret. More:
-  [Retiring certifications](docs/runbooks/retiring-certifications.md).
+  connected. When a provider's page gives two last days for one exam, as AWS does for MLA-C01, the site shows the one to
+  come and warns about the other. This is apart from your own certifications running out. The section shows today with
+  the dates in the site's own list; the daily read and the Calendar work after the next server deploy. No new timer and
+  no new secret. More: [Retiring certifications](docs/runbooks/retiring-certifications.md).
 
 - **The four assessment tools get the new look: the lab host's add-on pins move to the releases of 2026-12-28**
   (`lab-host/ansible/group_vars/all.yml`). MigrateOrchestrator goes to `v0.4.0`, NetworkEyes to `v0.2.0`, Cloud Assessor

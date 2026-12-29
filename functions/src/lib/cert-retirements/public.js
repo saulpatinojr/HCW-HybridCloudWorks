@@ -3,7 +3,7 @@
  * provider has announced it is retiring, soonest first, for its Learn page.
  *
  * Everything here is the provider's own public statement: the name, the exam
- * code, the last day and the provider's page. `checkedOn` is the last day
+ * code, the last day, another day the same page gives, and the page itself. `checkedOn` is the last day
  * every page was read, and `unread` how many could not be read last time, so
  * the page can say how far to trust an empty list.
  */
@@ -14,7 +14,7 @@ import { comingFor, readRetirements } from './record.js';
 
 const CACHE_SECONDS = 3600;
 
-const publicItem = ({ code, name, retiresOn, url }) => ({ code, name, retiresOn, url });
+const publicItem = ({ code, name, retiresOn, inEnglish, otherDay, url }) => ({ code, name, retiresOn, inEnglish, otherDay, url });
 
 export async function listCertRetirements(store, request, context, now = () => new Date()) {
   const platform = String(request.query.get('platform') || '')

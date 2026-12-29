@@ -9,7 +9,7 @@
  *
  * Every function is pure, and every day is a `YYYY-MM-DD` string.
  */
-import { deriveStatus, isIsoDate } from './certStatus';
+import { deriveStatus, formatIsoDate, isIsoDate } from './certStatus';
 
 /** How each provider announces a retirement, in one or two sentences, and the page that does. */
 export const RETIREMENT_SOURCES = Object.freeze({
@@ -76,8 +76,15 @@ export function withRetirementDates(certifications, live) {
   });
 }
 
+const doubtOf = ({ inEnglish, otherDay }) => ({
+  inEnglish: inEnglish === true,
+  otherDay: otherDay ?? null,
+});
+
 /**
- * What is retiring, soonest first: `{ code, name, retiresOn, url, replacement }`.
+ * What is retiring, soonest first: `{ code, name, retiresOn, inEnglish, otherDay, url, replacement }`.
+ * `inEnglish` says the day is for the English exam alone, and `otherDay` is
+ * another last day the provider's page gives, so the page can show the doubt.
  *
  * @param {object[]} certifications the catalogue, with today's dates on it (withRetirementDates)
  * @param {object|null} live the server's answer, for what is not in the catalogue
@@ -86,13 +93,17 @@ export function withRetirementDates(certifications, live) {
 export function retiringCertifications(certifications, live, today) {
   const rows = certifications
     .filter((cert) => deriveStatus(cert, today) === 'expiring' && isIsoDate(cert.expiryDate))
-    .map((cert) => ({
-      code: cert.code,
-      name: cert.title,
-      retiresOn: cert.expiryDate,
-      url: itemFor(cert, liveItems(live))?.url ?? cert.learnUrl,
-      replacement: cert.replacement?.code ?? cert.replacedBy?.toUpperCase() ?? null,
-    }));
+    .map((cert) => {
+      const item = itemFor(cert, liveItems(live));
+      return {
+        code: cert.code,
+        name: cert.title,
+        retiresOn: cert.expiryDate,
+        ...doubtOf(item ?? { otherDay: cert.otherLastDay }),
+        url: item?.url ?? cert.learnUrl,
+        replacement: cert.replacement?.code ?? cert.replacedBy?.toUpperCase() ?? null,
+      };
+    });
   const known = new Set(rows.flatMap(({ code, url, retiresOn }) => [code, `${url} ${retiresOn}`]));
   const others = liveItems(live)
     .filter(
@@ -101,10 +112,23 @@ export function retiringCertifications(certifications, live, today) {
         !known.has(item.code) &&
         (item.code || !known.has(`${item.url} ${item.retiresOn}`))
     )
-    .map(({ code, name, retiresOn, url }) => ({ code, name, retiresOn, url, replacement: null }));
+    .map(({ code, name, retiresOn, url, ...said }) => ({
+      code,
+      name,
+      retiresOn,
+      ...doubtOf(said),
+      url,
+      replacement: null,
+    }));
   return [...rows, ...others].sort(
     (a, b) => a.retiresOn.localeCompare(b.retiresOn) || a.name.localeCompare(b.name)
   );
+}
+
+/** Words for a second last day on the provider's page, or null when it gives one: `Sep 28, 2026, in English`. */
+export function otherDayWords(otherDay) {
+  if (!isIsoDate(otherDay?.date)) return null;
+  return `${formatIsoDate(otherDay.date)}${otherDay.inEnglish ? ', in English' : ''}`;
 }
 
 /** "today", "tomorrow" or "in 34 days". */

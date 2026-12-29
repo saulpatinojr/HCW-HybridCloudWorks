@@ -25,7 +25,7 @@ const retirementItem = (one, when) =>
     href: retiringHref(one.provider),
     sourceId: one.id,
     sourceCollection: CERT_RETIREMENTS_CONTAINER,
-    meta: { provider: one.provider, examCode: one.code, retiresOn: one.retiresOn, vendorUrl: one.url },
+    meta: { provider: one.provider, examCode: one.code, retiresOn: one.retiresOn, vendorUrl: one.url, inEnglish: one.inEnglish, otherDay: one.otherDay },
   });
 
 /** The retirements whose notice falls in the window. */

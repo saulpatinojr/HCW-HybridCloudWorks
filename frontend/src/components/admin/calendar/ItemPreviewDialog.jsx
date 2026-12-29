@@ -53,6 +53,7 @@ import AlertPreviewBody from '@/components/admin/calendar-alerts/AlertPreviewBod
 import { deleteSocialPost, patchSocialPost, unscheduleContent } from './calendarApi';
 import OutsideLine from './outside/OutsideLine';
 import { lookOf } from '@/lib/calendarLook';
+import { otherDayWords } from '@/lib/certRetirements';
 import { formatIsoDate } from '@/lib/certStatus';
 import {
   browserTimeZone,
@@ -324,7 +325,11 @@ function ItemFacts({ item }) {
     ['What', meta.topic],
     ['Where', meta.location || meta.city],
     ['Pays for', meta.covers],
-    ['Last day to take it', meta.retiresOn ? formatIsoDate(meta.retiresOn) : null],
+    [
+      `Last day to take it${meta.inEnglish ? ' in English' : ''}`,
+      meta.retiresOn ? formatIsoDate(meta.retiresOn) : null,
+    ],
+    ['Another last day on the provider’s page', otherDayWords(meta.otherDay)],
     // A talk the owner has switched off, or that is not accepted, is on no public page.
     [
       'Visitors',
