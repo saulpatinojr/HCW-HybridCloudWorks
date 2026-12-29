@@ -78,7 +78,7 @@ export default function GlanceStrip({ states, filter, onFilter }) {
         <InfoCard label="About these checks" align="end">
           These come from checks that run on a schedule. Choose an item to see only its cards; Reset
           shows them all. Degraded also covers anything that could not be read or has not been run.
-          Each card says when it was read and how to resolve what it shows.
+          Each card says when it was read and how to fix what it shows.
         </InfoCard>
       </span>
       <span className="sr-only" role="status">

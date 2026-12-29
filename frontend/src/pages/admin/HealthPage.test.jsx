@@ -285,7 +285,7 @@ const reportText = () => screen.getByLabelText('Diagnostics report').textContent
 // A verdict line on the Checks tab that appears exactly once there, so it is
 // waited on rather than a value the rows repeat.
 const identityLoaded = () =>
-  waitFor(() => expect(screen.getByText('Caller is an admin per the registry')).toBeTruthy());
+  waitFor(() => expect(screen.getByText('You are on the site’s admin list')).toBeTruthy());
 const seen = (pattern) => expect(screen.getAllByText(pattern).length).toBeGreaterThan(0);
 /** The identity run's own read, apart from the stored-results read the page also makes. */
 const expectationReads = () =>
@@ -369,16 +369,16 @@ describe('the hub', () => {
   // row per explanation, so one that goes missing fails here.
   it.each([
     [undefined, 'About these checks', /checks that run on a schedule/],
-    ['alerts', 'About Alerts', /Alerts the workflows raised/],
+    ['alerts', 'About Alerts', /Problems the site.s own checks raised/],
     ['alerts', 'About Sent to your phone', /The last 50 alerts sent to Telegram/],
-    ['checks', 'About Checks', /Nothing here is true until you press the button/],
-    ['checks', 'About Every dependency', /one word each: \d+ probes across \d+ hubs/],
-    ['checks', 'About Pipeline smoke tests', /They are checks, not simulations/],
+    ['checks', 'About Checks', /These run when you press their button/],
+    ['checks', 'About Every dependency', /\d+ checks in \d+ groups/],
+    ['checks', 'About Pipeline smoke tests', /Each of these does real work/],
     ['checks', 'About Token claims', /or the token itself/],
     ['checks', 'About Admin registry', /Identifiers are compared, not shown/],
-    ['checks', 'About Labs no-op probe', /cancels it so nothing is left queued/],
-    ['code', 'About Code and security', /cached for ten minutes/],
-    ['report', 'About Report', /What Copy report puts on the clipboard/],
+    ['checks', 'About Labs no-op probe', /cancels it so nothing is left waiting/],
+    ['code', 'About Code and security', /up to ten minutes old/],
+    ['report', 'About Report', /the text that Copy report copies/],
   ])('%s: keeps the explanation behind "%s"', async (tab, name, says) => {
     renderAt(tab);
     const button = await screen.findByRole('button', { name });
@@ -1168,7 +1168,7 @@ describe('the Checks tab', () => {
     await waitFor(() => seen(/status route answered 200 with no JSON body/));
     // Not an "isAdmin false" and not an empty paragraph — an explicit finding,
     // on the panel and in the report.
-    expect(screen.queryByText('Caller is an admin per the registry')).toBeNull();
+    expect(screen.queryByText('You are on the site’s admin list')).toBeNull();
     openTab('Report');
     expect(reportText()).toContain(
       '- getCurrentAdminStatus: status route answered 200 with no JSON body'
@@ -1195,7 +1195,7 @@ describe('the Checks tab', () => {
     renderAt('checks');
     await identityLoaded();
 
-    fireEvent.click(screen.getByText('Run authenticated probe'));
+    fireEvent.click(screen.getByText('Test signed in'));
     await waitFor(() => seen(/job-123/));
 
     expect(authedFetch).toHaveBeenCalledWith('enqueueLabJob', {
@@ -1225,7 +1225,7 @@ describe('the Checks tab', () => {
     renderAt('checks');
     await identityLoaded();
 
-    fireEvent.click(screen.getByText('Run authenticated probe'));
+    fireEvent.click(screen.getByText('Test signed in'));
     await waitFor(() => seen(/read failed \(getLabJob timed out after 20s\) — state unknown/));
     expect(verdictBadge(/Authenticated no-op path/).getByText('Critical')).toBeTruthy();
     expect(screen.queryByText(/still "queued"/)).toBeNull();
@@ -1239,7 +1239,7 @@ describe('the Checks tab', () => {
     renderAt('checks');
     await identityLoaded();
 
-    fireEvent.click(screen.getByText('Run authenticated probe'));
+    fireEvent.click(screen.getByText('Test signed in'));
     await waitFor(() => seen(/HTTP 500/));
     // The enqueue threw, so no lab route was reached. The snapshot read shares
     // this mock and is not part of the claim.
@@ -1256,7 +1256,7 @@ describe('the Checks tab', () => {
     await identityLoaded();
     acquireApiToken.mockClear();
 
-    fireEvent.click(screen.getByText('Run unauthenticated probe'));
+    fireEvent.click(screen.getByText('Test signed out'));
     await waitFor(() =>
       expect(screen.getByText(/HTTP 401 · Authentication required/)).toBeTruthy()
     );
@@ -1282,25 +1282,25 @@ describe('the Checks tab', () => {
     renderAt('checks');
     await identityLoaded();
 
-    fireEvent.click(screen.getByText('Run unauthenticated probe'));
+    fireEvent.click(screen.getByText('Test signed out'));
     await waitFor(() => seen(/VITE_AZURE_FUNCTIONS_URL is not set/));
 
     // Not stuck: the busy flag was cleared in finally, so the button comes back.
-    expect(screen.getByText('Run unauthenticated probe').closest('button').disabled).toBe(false);
+    expect(screen.getByText('Test signed out').closest('button').disabled).toBe(false);
     // Surfaced as a failed probe, and the report says the same.
     expect(verdictBadge(/Unauthenticated request refused/).getByText('Critical')).toBeTruthy();
 
     // …and so does Copy, on the tab it moved to.
     openTab('Report');
     expect(copyButton().disabled).toBe(false);
-    expect(screen.queryByText(/Checks still running/)).toBeNull();
+    expect(screen.queryByText(/Checks are still running/)).toBeNull();
     expect(reportText()).toContain(
       'no Authorization header: Critical (VITE_AZURE_FUNCTIONS_URL is not set'
     );
 
     // The button is usable again: the next run goes through.
     openTab('Checks');
-    fireEvent.click(screen.getByText('Run unauthenticated probe'));
+    fireEvent.click(screen.getByText('Test signed out'));
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
   });
 
@@ -1311,7 +1311,7 @@ describe('the Checks tab', () => {
     );
     renderAt('checks');
     await identityLoaded();
-    fireEvent.click(screen.getByText('Run unauthenticated probe'));
+    fireEvent.click(screen.getByText('Test signed out'));
     await waitFor(() =>
       expect(screen.getByText(/Unauthenticated request refused — HTTP 200/)).toBeTruthy()
     );
@@ -1560,7 +1560,7 @@ describe('the probe registry on Checks', () => {
 
     openTab('Report');
     expect(reportText()).toContain('### Probe registry');
-    expect(reportText()).toMatch(/- Publer: Healthy \(.+\) — Connected — 2 social account\(s\)\./);
+    expect(reportText()).toMatch(/- Publer: Healthy \(.+\) — Connected:  2 social account\(s\)\./);
     openTab('Checks');
     expect(badgeOf('publer')).toBe('healthy');
     // And it is recorded on the server, where a reload, a new tab or the next
@@ -1570,7 +1570,7 @@ describe('the probe registry on Checks', () => {
         expect.objectContaining({
           probeId: 'publer',
           status: 'healthy',
-          summary: 'Connected — 2 social account(s).',
+          summary: 'Connected:  2 social account(s).',
           durationMs: expect.any(Number),
         })
       )
@@ -1617,7 +1617,7 @@ describe('the probe registry on Checks', () => {
           publer: {
             probeId: 'publer',
             status: 'healthy',
-            summary: 'Connected — 3 social account(s).',
+            summary: 'Connected:  3 social account(s).',
             checkedAt: minutesAgo(12),
             checkedBy: 'admin',
           },
@@ -1643,7 +1643,7 @@ describe('the probe registry on Checks', () => {
     });
     renderAt('checks');
     await waitFor(() => expect(badgeOf('publer')).toBe('healthy'));
-    expect(summaryOf('publer')).toBe('Connected — 3 social account(s).');
+    expect(summaryOf('publer')).toBe('Connected:  3 social account(s).');
     expect(within(probeCard('publer')).getByTestId('probe-checked').textContent).toMatch(
       /^12 min ago · .+ · by an admin$/
     );
@@ -1728,7 +1728,7 @@ describe('the Report tab', () => {
     const copy = copyButton();
 
     expect(copy.disabled).toBe(true);
-    expect(screen.getByText(/Checks still running/)).toBeTruthy();
+    expect(screen.getByText(/Checks are still running/)).toBeTruthy();
     // The on-screen report says the same thing, so a manual select-and-copy
     // cannot produce a false "could not be read" either.
     expect(reportText()).toContain('STILL RUNNING');
@@ -1736,7 +1736,7 @@ describe('the Report tab', () => {
 
     releaseToken(TOKEN);
     await waitFor(() => expect(copy.disabled).toBe(false));
-    expect(screen.queryByText(/Checks still running/)).toBeNull();
+    expect(screen.queryByText(/Checks are still running/)).toBeNull();
   });
 
   it('disables Copy report again while a probe started on Checks is in flight', async () => {
@@ -1748,12 +1748,12 @@ describe('the Report tab', () => {
     renderAt('checks');
     await identityLoaded();
 
-    fireEvent.click(screen.getByText('Run authenticated probe'));
+    fireEvent.click(screen.getByText('Test signed in'));
     // The probe belongs to the page, not the Checks panel: leaving the tab
     // neither cancels it nor lets Copy through while it runs.
     openTab('Report');
     await waitFor(() => expect(copyButton().disabled).toBe(true));
-    expect(screen.getByText(/Checks still running/)).toBeTruthy();
+    expect(screen.getByText(/Checks are still running/)).toBeTruthy();
 
     releaseEnqueue(jsonResponse(200, { jobId: 'job-123', type: 'shell-echo', status: 'queued' }));
     await waitFor(() => expect(copyButton().disabled).toBe(false));
@@ -1767,7 +1767,7 @@ describe('the Report tab', () => {
     );
     renderAt('checks');
     await identityLoaded();
-    fireEvent.click(screen.getByText('Run unauthenticated probe'));
+    fireEvent.click(screen.getByText('Test signed out'));
     await waitFor(() => seen(/Unauthenticated request refused — HTTP 401/));
 
     openTab('Report');

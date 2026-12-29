@@ -101,7 +101,7 @@ describe('SecurityFindingsTab', () => {
 
   it('warns when the read was truncated', () => {
     renderTab(state({ data: { ...SECURITY_FINDINGS, truncated: 'rows' } }));
-    expect(screen.getByRole('note').textContent).toMatch(/floor/);
+    expect(screen.getByRole('note').textContent).toMatch(/may be higher/);
   });
 
   it('says Aikido is not configured, with the Keys tab and the dashboard link', () => {

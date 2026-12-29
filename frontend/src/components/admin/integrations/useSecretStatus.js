@@ -25,7 +25,7 @@ export const SECRETS_ROUTE = 'cms/secrets';
 export default function useSecretStatus() {
   const { data, loading, error, reload } = useGuardedRouteRead(
     SECRETS_ROUTE,
-    'Could not load credential status.'
+    'The state of the keys could not be read.'
   );
   return { data, loading, error, reload };
 }

@@ -110,9 +110,9 @@ function renderPublishingHint(publishingOps) {
   if (!publishingOps) {
     return (
       <p className="text-sm text-muted-foreground pb-1">
-        The scheduler records every run here, every 15 minutes, nothing due included. No values
-        means no run is recorded in the latest digest — the scheduler is off or has not run today.
-        The Watchdog rows below still report overdue items.
+        The scheduler runs every 15 minutes and notes each run here, even when nothing was due. If
+        this is empty, the scheduler is off or has not run today. The Watchdog rows below still show
+        anything overdue.
       </p>
     );
   }
@@ -334,7 +334,7 @@ export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestFor
           </Badge>
         </div>
         <div className="flex items-center justify-between">
-          <span title="Marked published but not live, with no schedule, for more than six hours (the watchdog's count)">
+          <span title="Marked published for more than six hours, but not live and with no date">
             Published, Not Live (6 h+)
           </span>
           <Badge
@@ -368,7 +368,7 @@ function JobsStrip({ jobs }) {
   if (jobs.unavailable) {
     return (
       <p className="text-sm text-warn" data-testid="jobs-unavailable">
-        The jobs container did not answer, so the jobs of the last day could not be counted.
+        The job list did not answer, so the last day’s jobs could not be counted.
       </p>
     );
   }
@@ -538,8 +538,8 @@ export function OperationalSignalsCard({ signals, backups = null, judge }) {
         <NightlyExportSection backups={backups} />
         {signals?.failedJobsUnavailable ? (
           <p className="text-sm text-warn" data-testid="failed-jobs-unavailable">
-            The failed-jobs read did not answer, so no failed job can be listed here. That is not
-            the same as none; check again, and the Cosmos DB probe on Checks.
+            The list of failed jobs did not answer, so there may be some that are not shown. Look
+            again in a moment, or test Cosmos DB on Checks.
           </p>
         ) : null}
         {(signals?.failedJobs || []).length > 0 && (

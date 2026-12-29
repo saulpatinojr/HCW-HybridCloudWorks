@@ -17,7 +17,7 @@ import ConfirmModal from '@/components/admin/ConfirmModal';
 import { makeWorkerToken, revokeWorkerToken } from '@/lib/agenticApi';
 import { isWorkerName, tokenRows } from '@/lib/agenticView';
 
-const REASON = 'Making, replacing or revoking a worker token needs the super_admin role.';
+const REASON = 'You need the super admin role to make, replace or revoke a worker token.';
 const DEFAULT_NAME = 'worker-1';
 
 const dateOf = (iso) => (iso ? String(iso).slice(0, 10) : 'unknown');

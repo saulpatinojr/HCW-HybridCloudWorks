@@ -41,7 +41,7 @@ dummy key. No real key was used and nothing was written to Publer.
 | --- | --- |
 | `PUBLER_API_KEY` present server-side | **Needs owner action:** open the Keys tab and confirm the `Publer — API key` light is green. The setting is a Key Vault reference in `infra/functionapp.tf` (`PUBLER-API-KEY`). The light is set by the REST proxy and the calendar timer: a 403 turns it red, any success clears it, and nothing turns it green until one of them has called Publer. The MCP path does not report to this light. |
 | `PUBLER_WORKSPACE_ID` | **Ready for MCP**, which does not use it. For the REST path it is the `Publer — workspace id` light on the same tab; a 401 turns it red. |
-| REST proxy probe | **Ready.** The Publer card's Test button on Integrations → Services posts `{ path: '/accounts', method: 'GET' }` to `publerProxy`, which calls `GET https://app.publer.com/api/v1/accounts`. Good: `Connected — N social account(s).` AP-B3 (no path allowlist on `publerProxy`) is still open and is not changed here. |
+| REST proxy probe | **Ready.** The Publer card's Test button on Integrations → Services posts `{ path: '/accounts', method: 'GET' }` to `publerProxy`, which calls `GET https://app.publer.com/api/v1/accounts`. Good: `Connected: N social account(s).` AP-B3 (no path allowlist on `publerProxy`) is still open and is not changed here. |
 | MCP server URL and auth | **Ready.** `https://mcp.publer.com`, Streamable HTTP: JSON-RPC over POST, replies framed as server-sent events, sessions by `mcp-session-id`, protocol `2024-11-05`, server `Publer Copilot MCP` 0.5.4. Key as `Authorization: Bearer` (accepted) or `Bearer-API` (documented). The `?api_key=` form Publer also accepts is refused here. |
 | `PUBLER_API_KEY` allowed as an MCP key | **Needs code: this change.** Before it, `validateMcpApiKeyEnvVar` refused `PUBLER_API_KEY` at save and at call time. It is now on the list and bound to `mcp.publer.com` as its only host; every other host, `app.publer.com` included, is refused. |
 | Write tools out of reach | **Needs code: this change (#995).** A server using `PUBLER_API_KEY` cannot be saved, and cannot be called, without a non-empty `allowedTools`. The API refuses a tool outside the list with 403 before any request leaves, for every role and for platform jobs alike. The seed's list is the 34 read and session tools. |
@@ -128,7 +128,7 @@ Everything here is read-only. Sign in to the admin as the owner (super_admin).
 1. Open <https://hybridcloudworks.com/admin/integrations?tab=keys>. The
    `Publer — API key` light should be green. If it is not, press Test on the
    Publer card at <https://hybridcloudworks.com/admin/integrations?tab=services>
-   first; `Connected — N social account(s).` is a pass.
+   first; `Connected: N social account(s).` is a pass.
 2. Open <https://hybridcloudworks.com/admin/ai-engine?tab=mcp>. The page
    writes the `Publer MCP` card: switched off, status untested, URL
    `https://mcp.publer.com`.

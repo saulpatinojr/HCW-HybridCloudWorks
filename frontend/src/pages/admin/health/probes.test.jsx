@@ -406,10 +406,10 @@ describe('buildReport', () => {
     expect(report).toContain('isAdmin false');
     expect(report).toContain('- Result: Critical');
     expect(report).toContain(
-      'Authenticated no-op path: Unknown (NOT RUN — press "Run authenticated probe")'
+      'Authenticated no-op path: Unknown (NOT RUN — press "Test signed in")'
     );
     expect(report).toContain(
-      'no Authorization header: Unknown (NOT RUN — press "Run unauthenticated probe")'
+      'no Authorization header: Unknown (NOT RUN — press "Test signed out")'
     );
     expectNoSecrets(report);
   });
@@ -421,8 +421,8 @@ describe('buildReport', () => {
     expect(report).toContain('Identity checks: STILL RUNNING — this report is not final');
     expect(report).not.toContain('could not be read');
     expect(report).not.toContain('Result:');
-    expect(report).toContain('NOT RUN — press "Run authenticated probe"');
-    expect(report).toContain('NOT RUN — press "Run unauthenticated probe"');
+    expect(report).toContain('NOT RUN — press "Test signed in"');
+    expect(report).toContain('NOT RUN — press "Test signed out"');
   });
 
   it('is honest about what could not be read', () => {

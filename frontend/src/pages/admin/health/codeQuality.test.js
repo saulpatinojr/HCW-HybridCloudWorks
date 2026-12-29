@@ -56,8 +56,8 @@ describe('the small readers', () => {
   });
 
   it('warns for either kind of truncation and not for a complete read', () => {
-    expect(truncatedNote('pages')).toMatch(/floor/);
-    expect(truncatedNote('time')).toMatch(/floor/);
+    expect(truncatedNote('pages')).toMatch(/may be higher/);
+    expect(truncatedNote('time')).toMatch(/may be higher/);
     expect(truncatedNote(false)).toBeNull();
   });
 });

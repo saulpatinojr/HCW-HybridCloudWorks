@@ -169,8 +169,8 @@ export default function IntegrationsDirectory({ tests }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <SectionHeading as="h2" className="text-lg" title="Directory">
-          Every external service this site connects to, what it brings, and whether it is connected
-          right now. Set up opens the service on the Services tab, where its keys and its test live.
+          Look up a service by name or by what it does, and see whether it is connected. Set up
+          opens its card on Services, with its keys and its test.
         </SectionHeading>
         {/* A figure, so it stays on the page. */}
         <span className="text-sm text-muted-foreground" data-testid="directory-connected">
@@ -206,7 +206,7 @@ export default function IntegrationsDirectory({ tests }) {
         data={data}
         error={error}
         onRetry={reload}
-        fallback="connection shows recorded tests and key-free services only; a keyed service with no recorded test reads as not yet tested"
+        fallback="a service that needs a key reads as not tested until you test it"
       />
 
       {shown.length === 0 ? (

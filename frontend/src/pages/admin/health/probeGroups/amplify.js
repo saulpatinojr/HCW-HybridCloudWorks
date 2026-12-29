@@ -14,7 +14,7 @@ export const AMPLIFY_PROBES = [
     hub: 'amplify',
     covers: 'The mailing list and newsletter sends.',
     impact: 'Issues cannot be sent and sign-ups cannot be confirmed.',
-    action: 'Mint a Full access key and paste it on Keys.',
+    action: 'Make a Full access key and paste it on Keys.',
   }),
   liveProbe({
     id: 'newsletter-build',
@@ -36,14 +36,14 @@ export const AMPLIFY_PROBES = [
     hub: 'amplify',
     covers: 'Approve-or-reject notices and alert messages.',
     impact: 'Nobody is told when content is ready or when something fails.',
-    action: 'Re-mint the bot token with BotFather and re-register the webhook.',
+    action: 'Make a new bot token with BotFather, then register the webhook again.',
   }),
   snapshotProbe({
     id: 'telegram-notify',
     label: 'Telegram notices sent',
     hub: 'amplify',
-    covers: 'When each alert source last sent a Telegram message, from the notify cooldown state.',
-    impact: 'Silence here with alerts open means notices are not going out.',
+    covers: 'When each kind of alert last sent a Telegram message.',
+    impact: 'If this is quiet while alerts are open, messages are not going out.',
     action: 'Test Telegram above; check TELEGRAM_CHAT_ID on Keys.',
     href: INTEGRATIONS('communication'),
     evaluate: evaluateTelegramNotify,
@@ -57,7 +57,7 @@ export const AMPLIFY_PROBES = [
   fromService('streamyard', {
     hub: 'amplify',
     covers: 'StreamYard On-Air webinar registrations, newsletter invites and Telegram alerts.',
-    impact: 'Webinar registrant webhooks and attendance alerts are rejected until the key is set.',
+    impact: 'Webinar sign-ups and attendance alerts are turned away until the key is set.',
     action: 'Set or rotate STREAMYARD-API-KEY on Keys and run the test on Services.',
   }),
   fromService('plaud', {

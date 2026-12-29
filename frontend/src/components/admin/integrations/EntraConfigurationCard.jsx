@@ -31,49 +31,49 @@ export function EntraConfigurationCard({ expectations, error }) {
       label: 'Tenant',
       browser: import.meta.env.VITE_ENTRA_TENANT_ID || null,
       api: expectations?.tenantId ?? null,
-      breaks: 'Sign-in goes to the wrong directory, or to none.',
+      breaks: 'People can’t sign in, or sign in to the wrong organization.',
     },
     {
       label: 'API audience',
       browser: null,
       api: expectations?.expectedAudience ?? null,
-      breaks: 'Every authenticated call returns 401.',
+      breaks: 'The server refuses everyone who is signed in.',
     },
     {
       label: 'SPA client id',
       browser: import.meta.env.VITE_ENTRA_CLIENT_ID || null,
       api: null,
-      breaks: 'Sign-in fails at the authority, before any token exists.',
+      breaks: 'Sign-in stops at Microsoft before it starts.',
     },
     {
       label: 'Requested scope',
       browser: import.meta.env.VITE_ENTRA_API_SCOPE || null,
       api: expectations?.requiredScope ?? null,
-      breaks: 'Tokens arrive without `scp` and the guard refuses them.',
+      breaks: 'The server refuses the sign-in because a permission (`scp`) is missing.',
     },
     {
       label: 'Admin app role',
       browser: null,
       api: expectations?.adminAppRole ?? null,
-      breaks: 'Nobody satisfies gate 1, whatever the registry says.',
+      breaks: 'Nobody gets in, even if they are on the admin list.',
     },
     {
       label: 'Agent app role',
       browser: null,
       api: expectations?.labAgentAppRole ?? null,
-      breaks: 'The Labs VPS agent cannot authenticate.',
+      breaks: 'The lab’s agent can’t sign in.',
     },
     {
       label: 'Token version',
       browser: null,
       api: expectations?.requiredTokenVersion ?? null,
-      breaks: 'Changing it changes the shape of `aud`, so every token is rejected.',
+      breaks: 'A change here makes the server refuse every sign-in.',
     },
     {
       label: 'Registry container',
       browser: null,
       api: expectations?.registryContainer ?? null,
-      breaks: 'Gate 2 reads the wrong container and every admin is unknown.',
+      breaks: 'The server looks for admins in the wrong place and finds none.',
     },
   ];
 
@@ -81,8 +81,9 @@ export function EntraConfigurationCard({ expectations, error }) {
     <Card className="p-4 md:p-6">
       <div className="mb-3">
         <SectionHeading title="Microsoft Entra ID">
-          Identifiers, not credentials. The API column comes from <code>getAuthExpectations</code>,
-          so this compares the browser against the API as deployed rather than against itself.
+          These identify things, and none of them is a key. The API column comes from{' '}
+          <code>getAuthExpectations</code>, so this compares what your browser uses with what the
+          server uses.
         </SectionHeading>
       </div>
 
@@ -130,7 +131,7 @@ export function EntraConfigurationCard({ expectations, error }) {
         <a href="/admin/health" className="underline underline-offset-2">
           Health
         </a>
-        , which decodes the caller&apos;s own token and reports a verdict per claim.
+        , which tests your own sign-in, part by part.
       </p>
     </Card>
   );

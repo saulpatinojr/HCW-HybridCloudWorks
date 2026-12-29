@@ -60,8 +60,8 @@ function Header({ findings }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <SectionHeading as="h2" className="text-lg" title="Security findings">
-        Aikido’s open security issues for this workspace, read server-side and cached for ten
-        minutes. Counts, rules and places only; the findings themselves live on Aikido.
+        Aikido’s open security issues, up to ten minutes old. You see counts, rules and places here,
+        and the full findings on Aikido.
       </SectionHeading>
       <Button variant="outline" size="sm" onClick={findings.refresh} disabled={busy}>
         <RefreshCw className={`mr-2 h-4 w-4 ${busy ? 'animate-spin' : ''}`} /> Refresh

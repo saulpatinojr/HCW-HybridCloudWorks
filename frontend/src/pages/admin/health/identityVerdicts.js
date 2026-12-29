@@ -246,7 +246,7 @@ const LABS_PROBE_FAILURES = [
  * @returns {{ pass: boolean|null, reason: string }}
  */
 export function evaluateLabsProbe(probe) {
-  if (!probe) return { pass: null, reason: 'NOT RUN — press "Run authenticated probe"' };
+  if (!probe) return { pass: null, reason: 'NOT RUN — press "Test signed in"' };
   // Stops at the first failure: a later check may read what an earlier one found missing.
   const failure = LABS_PROBE_FAILURES.reduce((found, check) => found || check(probe), null);
   if (failure) return { pass: false, reason: failure };
@@ -255,7 +255,7 @@ export function evaluateLabsProbe(probe) {
 
 /** The verdict for the unauthenticated probe: a 401 or 403, nothing else. */
 export function evaluateUnauthenticatedProbe(result) {
-  if (!result) return { pass: null, reason: 'NOT RUN — press "Run unauthenticated probe"' };
+  if (!result) return { pass: null, reason: 'NOT RUN — press "Test signed out"' };
   if (result.error) return { pass: false, reason: result.error };
   const pass = result.httpStatus === 401 || result.httpStatus === 403;
   return { pass, reason: `HTTP ${result.httpStatus}` };

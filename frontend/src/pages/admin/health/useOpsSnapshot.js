@@ -72,7 +72,7 @@ export default function useOpsSnapshot(authReady) {
       if (current()) {
         setSnapshot(EMPTY_SNAPSHOT);
         setLoaded(false);
-        setError(err?.message || 'Failed to load ops health snapshot.');
+        setError(err?.message || 'The site’s own checks could not be read.');
       }
     } finally {
       if (current()) setPending(false);

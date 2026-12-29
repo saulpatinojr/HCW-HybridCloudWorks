@@ -46,7 +46,7 @@ export default function IntegrationsIdentity() {
       .catch((err) => {
         if (!current()) return;
         setExpectations(null);
-        setError(err?.message ?? 'Could not read the API config.');
+        setError(err?.message ?? 'The server’s sign-in settings could not be read.');
       })
       .finally(() => {
         if (current()) setLoading(false);
@@ -58,7 +58,7 @@ export default function IntegrationsIdentity() {
 
   return (
     <div className="space-y-4">
-      {loading ? <TabLoading>Reading what the API enforces…</TabLoading> : null}
+      {loading ? <TabLoading>Reading what the server asks for…</TabLoading> : null}
       <EntraConfigurationCard expectations={expectations} error={error} />
     </div>
   );

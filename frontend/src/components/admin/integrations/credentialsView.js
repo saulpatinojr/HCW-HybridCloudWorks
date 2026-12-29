@@ -26,13 +26,13 @@ export const CREDENTIAL_STATE = statusTable({
   overdue: [
     'Overdue',
     'bad',
-    'Past its expiry or rotation date, or signed out. Rotate it, then record the rotation here.',
+    'It has run out, is past the date to replace it, or is signed out. Replace it, then record the date here.',
   ],
-  'due-soon': ['Due soon', 'warn', 'Inside its warning window: rotate it before the date.'],
+  'due-soon': ['Due soon', 'warn', 'Its date is close. Replace it before then.'],
   unknown: [
     'Unknown',
     'muted',
-    'A rule applies but the date it runs from is not known, or its source could not be read.',
+    'It should be replaced on a schedule, but its last date is not known or could not be read.',
   ],
   ok: ['OK', 'ok', 'Nothing is due.'],
 });

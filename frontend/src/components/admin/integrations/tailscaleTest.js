@@ -24,7 +24,7 @@ export function describeTailscale(body) {
   const online = Number.isInteger(body?.online) ? `, ${body.online} connected` : '';
   const lab = LAB_HOST_WORDS[body?.labHost];
   const count = `${devices} device(s)${online}`;
-  return lab ? `Connected — ${count}; ${lab}.` : `Connected — ${count}.`;
+  return lab ? `Connected:  ${count}; ${lab}.` : `Connected:  ${count}.`;
 }
 
 export async function testTailscale() {

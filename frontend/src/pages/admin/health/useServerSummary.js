@@ -33,7 +33,7 @@ import { getJSON } from '@/lib/api';
 import { NOT_CONFIGURED_CODE } from './codeQuality';
 
 export const NOT_DEPLOYED_MESSAGE =
-  'This tab needs a server update that has not been deployed yet. It works once the server deploy (deploy-functions.yml) has run.';
+  'This tab waits for a server update. It works once the server deploy (deploy-functions.yml) has run.';
 
 /** The sentence a failed read shows. */
 const failureText = (err, failMessage) =>

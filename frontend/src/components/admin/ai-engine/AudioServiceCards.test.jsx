@@ -73,7 +73,7 @@ describe('the audio services on AI services', () => {
     draw();
     fireEvent.click(screen.getByRole('button', { name: 'Test ElevenLabs' }));
     expect(
-      await screen.findByText('Connected on the example plan — 9 of 10 credits left.')
+      await screen.findByText('Connected on the example plan, with 9 of 10 credits left.')
     ).toBeInTheDocument();
     expect(postJSON).not.toHaveBeenCalled();
   });

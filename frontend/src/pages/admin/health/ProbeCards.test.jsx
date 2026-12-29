@@ -69,7 +69,7 @@ describe('a probe card', () => {
     const probe = byId('batch-inspect');
     // The copy this bug was reported on: long enough to wrap the old header.
     expect(probe.label).toBe('Batch inspect job');
-    expect(probe.covers).toBe('Runs the inspector on up to ten ingested items.');
+    expect(probe.covers).toBe('Has the AI check up to ten new items.');
     render(
       <ProbeCard
         probe={probe}
@@ -119,7 +119,7 @@ describe('a probe card', () => {
         probe={byId('publer')}
         result={{
           status: 'healthy',
-          summary: 'Connected — 2 social account(s).',
+          summary: 'Connected:  2 social account(s).',
           checkedAt: new Date(NOW - 12 * 60 * 1000).toISOString(),
           checkedBy: 'pulse',
         }}

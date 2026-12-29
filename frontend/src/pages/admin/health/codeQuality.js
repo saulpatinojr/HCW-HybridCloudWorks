@@ -73,8 +73,8 @@ export function categoryRows(byCategory) {
 }
 
 const TRUNCATED_NOTES = Object.freeze({
-  pages: 'Qlty has more open issues than the 50-page read limit, so these totals are a floor.',
-  time: 'Qlty was slow and the read stopped at its time budget, so these totals are a floor.',
+  pages: 'Qlty has more open issues than this page can read, so the real totals may be higher.',
+  time: 'Qlty was slow and not everything was read, so the real totals may be higher.',
 });
 
 /** The warning for a cut-short read, or null for a complete one. */

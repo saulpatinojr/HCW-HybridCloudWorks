@@ -81,7 +81,7 @@ export default function useStoredResults(authReady, { pollMs = POLL_MS } = {}) {
         setError('');
       }
     } catch (err) {
-      if (current()) setError(err?.message || 'The stored probe results could not be read.');
+      if (current()) setError(err?.message || 'The saved results could not be read.');
     } finally {
       if (current()) setNow(Date.now());
     }

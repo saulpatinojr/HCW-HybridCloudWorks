@@ -17,11 +17,11 @@ export const ACTION_CONFIG = {
   rss: {
     id: 'rss',
     title: 'RSS fetch',
-    subtitle: 'Pulls latest feed entries and creates new content candidates.',
+    subtitle: 'Reads your feeds and adds what is new to the Review queue.',
     icon: Play,
     buttonLabel: 'Run now',
     runningLabel: 'Fetching RSS...',
-    details: 'Pulls the latest RSS feed entries and creates new content candidates for review.',
+    details: 'Reads your RSS feeds and adds what is new to the Review queue.',
     // A platform job, not an RPC: the fetch takes minutes and Flex Consumption
     // cuts HTTP responses at 230 s (T-322). runJob enqueues and polls.
     runner: async () => {
@@ -37,12 +37,12 @@ export const ACTION_CONFIG = {
   inspect: {
     id: 'inspect',
     title: 'Batch inspect',
-    subtitle: 'Queues metadata inspection for recent ingested items.',
+    subtitle: 'Has the AI check the newest items.',
     icon: Wrench,
     buttonLabel: 'Run now',
     runningLabel: 'Inspecting...',
     details:
-      'Queues inspection for up to 10 ingested items so metadata is populated before review.',
+      'Has the AI check up to 10 new items, so their details are filled in before you review them.',
     // A platform job (T-322): selects ingested documents and runs the inspector
     // on each — scrape, analyse, critique — instead of flagging them for a
     // trigger that does not exist on Azure yet (T-324).
@@ -60,12 +60,12 @@ export const ACTION_CONFIG = {
   digest: {
     id: 'digest',
     title: 'Reviewer digest',
-    subtitle: 'Builds the reviewer summary from queued and recent RSS entries.',
+    subtitle: 'Writes the daily summary of what waits for review and what is new in the feeds.',
     icon: FileText,
     buttonLabel: 'Run now',
     runningLabel: 'Generating digest...',
     details:
-      'Generates digest metrics for reviewer operations. If the Azure backend reports a query or index configuration error, check the Cosmos DB indexing policy and Azure Function logs before retrying.',
+      'Writes the daily summary for reviewers. If it reports a query or index error, check the Cosmos DB indexing policy and the Azure Functions logs before you run it again.',
     runner: async () => {
       const result = await postJSON('generateReviewerDigestManual', {});
       return `Reviewer digest generated: ${result.totalQueued || 0} queued items, ${result.recentRssCount || 0} recent RSS entries.`;
@@ -82,7 +82,7 @@ export const ACTION_CONFIG = {
  */
 export function normalizeDigestError(message) {
   if (message.includes('FAILED_PRECONDITION') && message.toLowerCase().includes('index')) {
-    return 'Reviewer digest query or index configuration is not ready in the Azure backend. Check the Cosmos DB indexing policy and Azure Function logs, then run this action again.';
+    return 'The database is not set up for this summary yet. Check the Cosmos DB indexing policy and the Azure Functions logs, then run it again.';
   }
   return message;
 }
@@ -147,8 +147,7 @@ export function SmokeActionsCard({
         iconClassName="h-4 w-4 text-muted-foreground"
         title="Pipeline smoke tests"
       >
-        Each of these does real work — fetches feeds, inspects documents, writes a digest. They are
-        checks, not simulations.
+        Each of these does real work: it reads feeds, checks documents or writes a summary.
       </CardHeading>
       <CardContent className="space-y-3 pt-0 text-sm">
         <div className="grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-3">

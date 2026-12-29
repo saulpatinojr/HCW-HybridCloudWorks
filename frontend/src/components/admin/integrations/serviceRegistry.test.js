@@ -133,7 +133,7 @@ describe('the service registry', () => {
       status: 200,
       data: { result: { name: 'example.com', status: 'active' } },
     });
-    await expect(runner()).resolves.toBe('Connected — the zone example.com is active.');
+    await expect(runner()).resolves.toBe('Connected:  the zone example.com is active.');
     expect(postJSON).toHaveBeenLastCalledWith('connectionProbe', { probe: 'cloudflare' });
     postJSON.mockResolvedValueOnce({ ok: true, status: 200, data: {} });
     await expect(runner()).resolves.toBe('Connected to Cloudflare.');
@@ -399,7 +399,7 @@ describe('the service registry', () => {
     it('tests each language model through the AI engine’s own testAiProvider', async () => {
       for (const id of ['gemini', 'anthropic', 'openai', 'nvidia']) {
         postJSON.mockResolvedValueOnce({ status: 'connected', latencyMs: 812 });
-        await expect(runnerFor(id)()).resolves.toBe('Connected — answered in 812 ms.');
+        await expect(runnerFor(id)()).resolves.toBe('Connected:  answered in 812 ms.');
         expect(postJSON).toHaveBeenLastCalledWith('testAiProvider', { providerId: id });
       }
       postJSON.mockResolvedValueOnce({ status: 'error', error: 'timeout after 45000 ms' });
@@ -412,7 +412,7 @@ describe('the service registry', () => {
         subscription: { tier: 'free', creditsLeft: 7000, creditLimit: 10000 },
       });
       await expect(runnerFor('elevenlabs')()).resolves.toBe(
-        'Connected on the free plan — 7000 of 10000 credits left.'
+        'Connected on the free plan, with 7000 of 10000 credits left.'
       );
       expect(getJSON).toHaveBeenCalledWith('cms/podcast/elevenlabs');
       getJSON.mockResolvedValueOnce({ configured: false, reason: 'ELEVENLABS_API_KEY is not set' });
@@ -430,7 +430,7 @@ describe('the service registry', () => {
         status: 200,
         data: { data: { remainingCredits: 412 } },
       });
-      await expect(runnerFor('firecrawl')()).resolves.toBe('Connected — 412 credits remaining.');
+      await expect(runnerFor('firecrawl')()).resolves.toBe('Connected:  412 credits remaining.');
       expect(postJSON).toHaveBeenLastCalledWith('connectionProbe', { probe: 'firecrawl' });
       // Version 1 of Firecrawl's API spelled the field `remaining_credits`
       // (#1848). An answer in that shape is not read as a count.
@@ -446,7 +446,7 @@ describe('the service registry', () => {
         status: 200,
         data: { data: { remainingCredits: 0 } },
       });
-      await expect(runnerFor('firecrawl')()).resolves.toBe('Connected — 0 credits remaining.');
+      await expect(runnerFor('firecrawl')()).resolves.toBe('Connected:  0 credits remaining.');
       // A count below zero is not a balance Firecrawl documents: the card
       // says no usable count came back, not "-1 credits remaining" (#2064).
       postJSON.mockResolvedValueOnce({
@@ -479,7 +479,7 @@ describe('the service registry', () => {
         },
       });
       await expect(runnerFor('hybrid-lab')()).resolves.toBe(
-        'Connected — 1 template(s), 1 of 4 workspaces running. Status token expires on 2027-09-28 (357 days).'
+        'Connected:  1 template(s), 1 of 4 workspaces running. Status token expires on 2027-09-28 (357 days).'
       );
       expect(getJSON).toHaveBeenCalledWith('public/labs/coder-status');
       expect(getJSON).toHaveBeenCalledWith('cms/labs/coder-token');
@@ -495,7 +495,7 @@ describe('the service registry', () => {
         },
       });
       await expect(runnerFor('hybrid-lab')()).rejects.toThrow(
-        /expires on 2026-10-20 \(15 days\): renew it/
+        /expires on 2026-10-20 \(15 days\)\. Renew it/
       );
 
       // A token without the api_key:read scope (Coder answers its own-record
@@ -505,7 +505,7 @@ describe('the service registry', () => {
         token: { known: false, reason: 'scope', scope: 'api_key:read' },
       });
       await expect(runnerFor('hybrid-lab')()).resolves.toMatch(
-        /expiry unknown: .*Re-issue the token with api_key:read added/
+        /expiry unknown: .*Make the token again with api_key:read added/
       );
 
       // Expired or revoked: red.
@@ -518,7 +518,7 @@ describe('the service registry', () => {
       // A failed token read leaves the Coder sentence as it was.
       getJSON.mockResolvedValueOnce(healthy).mockRejectedValueOnce(new Error('403'));
       await expect(runnerFor('hybrid-lab')()).resolves.toBe(
-        'Connected — 1 template(s), 1 of 4 workspaces running.'
+        'Connected:  1 template(s), 1 of 4 workspaces running.'
       );
 
       getJSON.mockResolvedValueOnce({ configured: false });
@@ -568,7 +568,7 @@ describe('the service registry', () => {
         data: { devices: 3, online: 2, labHost: 'online' },
       });
       await expect(runnerFor('tailscale')()).resolves.toBe(
-        'Connected — 3 device(s), 2 connected; the lab host is connected.'
+        'Connected:  3 device(s), 2 connected; the lab host is connected.'
       );
       postJSON.mockResolvedValueOnce({
         ok: true,
@@ -628,7 +628,7 @@ describe('the service registry', () => {
         status: 200,
         data: { podcast: { id: 'p1', title: 'Hybrid Cloud Insights' } },
       });
-      await expect(runnerFor('podbean')()).resolves.toBe('Connected — Hybrid Cloud Insights.');
+      await expect(runnerFor('podbean')()).resolves.toBe('Connected:  Hybrid Cloud Insights.');
 
       postJSON.mockResolvedValueOnce({ ok: true, status: 200, data: { podcast: {} } });
       await expect(runnerFor('podbean')()).resolves.toBe('Connected to Podbean.');
@@ -695,11 +695,11 @@ describe('the service registry', () => {
     it('says Connected only when the server-side probe passed', async () => {
       postJSON.mockResolvedValueOnce({ ok: true, status: 200, data: { total: 42 } });
       await expect(card().test()).resolves.toBe(
-        'Connected — the key works and API access is approved (42 event(s) published there).'
+        'Connected:  the key works and API access is approved (42 event(s) published there).'
       );
       postJSON.mockResolvedValueOnce({ ok: true, status: 200, data: { total: null } });
       await expect(card().test()).resolves.toBe(
-        'Connected — the key works and API access is approved.'
+        'Connected:  the key works and API access is approved.'
       );
     });
 

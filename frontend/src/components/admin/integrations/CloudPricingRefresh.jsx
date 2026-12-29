@@ -56,7 +56,7 @@ export default function CloudPricingRefresh({ onRefreshed }) {
       });
       if (!mounted.current) return;
       if (job.status === 'succeeded') {
-        toast({ title: 'Prices refreshed', description: 'The pricing cache was rebuilt.' });
+        toast({ title: 'Prices refreshed', description: 'The prices are up to date.' });
         onRefreshed?.(job);
       } else {
         toast({
@@ -69,7 +69,7 @@ export default function CloudPricingRefresh({ onRefreshed }) {
       if (mounted.current) {
         toast({
           title: 'Refresh failed',
-          description: err?.message ?? 'The job could not be queued.',
+          description: err?.message ?? 'This could not be started.',
           variant: 'destructive',
         });
       }
@@ -95,8 +95,8 @@ export default function CloudPricingRefresh({ onRefreshed }) {
         {running ? status || 'Refreshing…' : 'Refresh now'}
       </Button>
       <p className="text-sm text-muted-foreground">
-        Rebuilds the cache for every region from the three providers&rsquo; price lists. The public
-        page reads the new prices within fifteen minutes; the test above reads them at once.
+        Reads the three providers&rsquo; price lists again, for every region. Visitors see the new
+        prices within fifteen minutes.
       </p>
     </div>
   );

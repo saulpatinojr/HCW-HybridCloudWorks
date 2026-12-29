@@ -157,8 +157,7 @@ function SentAlertsList() {
   } else if (alerts.length === 0) {
     body = (
       <p className="text-sm text-muted-foreground">
-        None yet. The log starts with the first alert sent after this change was deployed; earlier
-        alerts were not kept.
+        None yet. New alerts are listed here from now on.
       </p>
     );
   } else {

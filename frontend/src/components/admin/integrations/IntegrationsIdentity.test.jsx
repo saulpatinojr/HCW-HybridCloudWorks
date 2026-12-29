@@ -53,7 +53,7 @@ describe('the Entra configuration panel (#519)', () => {
     // a check of the card alone would no longer cover it.
     fireEvent.click(screen.getByRole('button', { name: 'About Microsoft Entra ID' }));
     const explanation = screen.getByRole('group', { name: 'About Microsoft Entra ID' });
-    expect(explanation.textContent).toMatch(/Identifiers, not credentials/);
+    expect(explanation.textContent).toMatch(/none of them is a key/);
     const text = [container.textContent, explanation.textContent].join(' ');
 
     expect(text).not.toMatch(/eyJ/); // a JWT
@@ -85,8 +85,8 @@ describe('the Entra configuration panel (#519)', () => {
   it('says what breaking each value costs, which is the point of the group', () => {
     render(<EntraConfigurationCard expectations={EXPECTATIONS} error={null} />);
 
-    expect(screen.getByText(/Every authenticated call returns 401/)).toBeTruthy();
-    expect(screen.getByText(/Labs VPS agent cannot authenticate/)).toBeTruthy();
+    expect(screen.getByText(/The server refuses everyone who is signed in/)).toBeTruthy();
+    expect(screen.getByText(/The lab.s agent can.t sign in/)).toBeTruthy();
   });
 });
 

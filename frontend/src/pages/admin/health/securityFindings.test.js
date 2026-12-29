@@ -67,7 +67,7 @@ describe('the small readers', () => {
   });
 
   it('warns for a row-capped read and not for a complete one', () => {
-    expect(truncatedNote('rows')).toMatch(/floor/);
+    expect(truncatedNote('rows')).toMatch(/may be higher/);
     expect(truncatedNote(false)).toBeNull();
     expect(truncatedNote('constructor')).toBeNull();
   });

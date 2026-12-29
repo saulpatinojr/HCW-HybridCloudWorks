@@ -71,7 +71,7 @@ export function typeRows(byType) {
 }
 
 const TRUNCATED_NOTES = Object.freeze({
-  rows: 'Aikido has more open issues than the server reads at once, so these totals are a floor.',
+  rows: 'Aikido has more open issues than the server reads at once, so the real totals may be higher.',
 });
 
 /** The warning for a cut-short read, or null for a complete one. */

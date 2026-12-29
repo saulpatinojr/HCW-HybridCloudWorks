@@ -179,7 +179,7 @@ export function SecretRow({ item, onSubmit, busy }) {
             size="sm"
             disabled={busy}
             onClick={() => submit({ generate: true })}
-            title="Generate a random value — this one is invented here, not issued by anyone"
+            title="Make a random value. This key is made here and comes from no service."
           >
             <Wand2 className="h-4 w-4" />
           </Button>
