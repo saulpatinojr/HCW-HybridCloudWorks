@@ -778,15 +778,15 @@ addons:
 # that the owner's two agents, Koda and Claude, share, at
 # agent-notes.lab.hybridcloudworks.com. Needs four vault keys, so set them
 # before the first run (roles/agent_notes/README.md, "The four keys").
-# agent_notes_writes_enabled false is read-only for both agents; the owner
-# turns it on once each has read a note and been refused a write.
+# agent_notes_writes_enabled false is read-only for both agents. It is on since
+# 2026-12-29, after each had read a note and been refused a write.
 # agent_notes_enabled false is the kill switch: it removes both containers and
 # the route, and keeps the notes.
 # Both digests are image INDEX digests, read from the registries on
 # 2026-12-28. No automation moves these two pins: read the release's changes
 # first, because an update can add a tool or change a sign-in.
 agent_notes_enabled: true
-agent_notes_writes_enabled: false
+agent_notes_writes_enabled: true
 agent_notes_vault_name: Agent Vault
 agent_notes_server_image: ghcr.io/aliasunder/vault-cortex
 agent_notes_server_image_tag: v1.11.1-remote

@@ -21,7 +21,8 @@ This project has not cut a tagged release; entries are grouped under
 
 - **Lab host: a shared notebook for the owner's two agents.** Koda and Claude can now use one Obsidian vault, at
   `agent-notes.lab.hybridcloudworks.com`, so each sees what the other is doing. A guard keeps each agent in its own
-  folder and refuses deletes, both start read-only, and every change is saved as a version on the host. The run stops
+  folder and refuses deletes, and every change is saved as a version on the host. Both started read-only; writing is on
+  since 2026-12-29, after each agent had read a note and been refused a write. The run stops
   if the notes server's image isn't the one its publisher signed, and the two containers can connect only to each other
   and to port 443 on public addresses. An optional fifth key will let a page in the admin portal read the notes, write in
   `From Owner/` and pause an agent; until it is set, the site has no way in. It works once
