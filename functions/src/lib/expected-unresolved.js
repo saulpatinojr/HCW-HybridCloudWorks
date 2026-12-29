@@ -77,6 +77,13 @@ export const EXPECTED_UNRESOLVED = new Map([
     "CODER_BROKER_TOKEN",
     "Coder broker token for visitor lab sessions, unseeded until the owner mints it in Coder and seeds CODER-BROKER-TOKEN on Integrations -> Keys",
   ],
+  // The Agent Vault page's key (ADR 0057) waits on the owner the same way: it
+  // can only be pasted after the Terraform run and the server deploy. Take it
+  // off when it is seeded.
+  [
+    "AGENT_NOTES_SITE_KEY",
+    "Agent Vault site key, unseeded until the owner makes one, sets it on the lab host and seeds AGENT-NOTES-SITE-KEY on Integrations -> Keys",
+  ],
   // COMMUNITY_DAYS_API_KEY was here from its Terraform run until the owner
   // pasted COMMUNITY-DAYS-API-KEY on Integrations -> Keys (reported by the
   // owner on 2026-11-24, #1823; the vault was not read from the session). From
