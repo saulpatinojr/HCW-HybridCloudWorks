@@ -11,6 +11,7 @@
  * Sources, all GET, all learn.microsoft.com or the poster CDN it links:
  *   - the credentials browse API (certifications and applied skills),
  *   - each applied skill's detail page (overview text, retirement banner),
+ *   - the credential retirement page (the certifications it has scheduled),
  *   - the Certifications poster and the Applied Skills poster (PDF).
  *
  * Run by `.github/workflows/update-learn-catalogue.yml` every Monday and by
@@ -32,7 +33,8 @@
  *      API that still says "(beta)" for an exam that went GA, must not undo
  *      that. An entry the sources no longer list is kept, not deleted — the
  *      retired cards stay on the page with their dates, and `replacedBy`
- *      links keep resolving.
+ *      links keep resolving. One source is the exception: Microsoft's own
+ *      retirement page, whose date replaces the file's.
  *
  * The regenerated blocks are run through Prettier with the repository config,
  * so a run that changes nothing but the date produces a one-line diff.
@@ -50,6 +52,7 @@ import {
   keepUnlistedSkills,
   skillsFromSources,
 } from './applied-skills-skills.mjs';
+import { withRetirements } from './applied-skills-retirements.mjs';
 import { SourceError, collectSources } from './applied-skills-sources.mjs';
 
 // The work is split by job into sibling modules (#1845): the sources and
@@ -66,6 +69,7 @@ export {
 export { LIFECYCLE_RANK, reconcileLifecycle } from './applied-skills-names.mjs';
 export { extractCertificationPosterEntries } from './applied-skills-posters.mjs';
 export { inferArea } from './applied-skills-skills.mjs';
+export { withRetirements } from './applied-skills-retirements.mjs';
 export { SourceError, assertSourceItems, collectSources } from './applied-skills-sources.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -244,6 +248,7 @@ export async function buildCatalogue({
   existingCertifications,
   sources,
   fetchImpl,
+  today = todayIso(),
 }) {
   const report = { kept: [], disagreements: [], unverified: [], foreign: [] };
   const usedCodes = new Set();
@@ -264,11 +269,12 @@ export async function buildCatalogue({
   nextSkills.sort((a, b) => a.title.localeCompare(b.title));
   assertUniqueCodes(nextSkills, 'Applied Skills');
 
-  const nextCertifications = certificationsFromSources({
-    sources,
-    existingCertifications,
-    report,
-  });
+  const nextCertifications = withRetirements(
+    certificationsFromSources({ sources, existingCertifications, report }),
+    sources.retirements ?? [],
+    today,
+    report.disagreements
+  );
 
   return { nextSkills, nextCertifications, ...report };
 }
@@ -292,13 +298,14 @@ async function main(argv = process.argv.slice(2)) {
     `${moduleUrl}?t=${Date.now()}`
   );
 
-  const sources = await collectSources({ fetchImpl: fetch });
+  const sources = await collectSources({ fetchImpl: fetch, today });
   const { nextSkills, nextCertifications, kept, disagreements, unverified, foreign } =
     await buildCatalogue({
       existingSkills,
       existingCertifications,
       sources,
       fetchImpl: fetch,
+      today,
     });
 
   // Read both files before writing either, so a failure to stamp the date

@@ -23,6 +23,7 @@ const GROUP_OF = Object.freeze({
   exam: 'exam',
   'cfp-deadline': 'out',
   certification: 'out',
+  'cert-retirement': 'out',
   voucher: 'out',
   renewal: 'out',
   ambassador: 'out',

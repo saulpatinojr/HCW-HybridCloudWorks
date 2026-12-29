@@ -23,6 +23,7 @@ const ITEMS = [
   item('voucher', 'AZ-305 voucher runs out'),
   item('certification', 'Expires: Azure Architect'),
   item('certification', 'Renew: Azure Architect'),
+  item('cert-retirement', 'DevOps Engineer Expert (AZ-400) is retiring'),
   item('cfp-deadline', 'CFP deadline: Dev Days'),
   item('attend', 'Ignite', { status: 'registered', meta: { part: 'event' } }),
   item('attend', 'Ignite', { status: 'interested', meta: { part: 'event' } }),

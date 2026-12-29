@@ -829,7 +829,9 @@ export const certifications = [
     officialCode: 'AZ-400',
     title: 'Azure DevOps Engineer Expert',
     level: 'Expert',
-    status: 'active',
+    status: 'retired',
+    expiryDate: '2027-02-01',
+    statusReadDate: '2026-12-29',
     description: 'Implement CI/CD pipelines and combine DevOps practices on Azure.',
     longDescription:
       'Validate advanced expertise combining people, processes, and technology to continuously deliver valuable products — covering CI/CD, IaC, monitoring, and security integration.',
@@ -1484,10 +1486,12 @@ export const certifications = [
     officialCode: 'MB-330',
     title: 'Dynamics 365 Supply Chain Management Functional Consultant',
     level: 'Associate',
-    status: 'active',
+    status: 'retired',
+    expiryDate: '2027-02-01',
+    statusReadDate: '2026-12-29',
     description: 'Configure Dynamics 365 Supply Chain Management solutions.',
     longDescription:
-      'Validate expertise implementing supply chain management solutions using Dynamics 365, including inventory, procurement, manufacturing, and logistics. Microsoft expects MB-330 to retire in December 2026, succeeded by AB-330 (Supply Chain Management AI Consultant Associate; beta expected November 2026); no date is published yet.',
+      'Validate expertise implementing supply chain management solutions using Dynamics 365, including inventory, procurement, manufacturing, and logistics. Microsoft retires MB-330 on February 1, 2027.',
     topics: [
       'Inventory Management',
       'Procurement',

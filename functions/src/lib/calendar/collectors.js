@@ -9,6 +9,7 @@
 import { collectAttendEvents } from '../attend-events/collector.js';
 import { collectAlerts } from '../calendar-alerts/collector.js';
 import { collectCertPlans } from '../cert-plans/collector.js';
+import { collectCertRetirements } from '../cert-retirements/collector.js';
 import { collectOpportunities } from '../community-days/collector.js';
 import { collectRenewals } from '../cost/collector.js';
 import { timedSpan } from '../wall-time.js';
@@ -522,6 +523,9 @@ export const COLLECTORS = Object.freeze({
   // for one applied to or accepted, kind cfp-deadline for a call that closes.
   opportunity: collectOpportunities,
   certification: collectCertifications,
+  // Certifications the providers are retiring, a week before the last day
+  // (lib/cert-retirements). Not the owner's own running out: that is above.
+  'cert-retirement': collectCertRetirements,
   // The owner's exam dates (kind exam) and vouchers' last days (kind voucher).
   // Owner only, like attend below.
   exam: collectCertPlans,

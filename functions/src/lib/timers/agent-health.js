@@ -282,6 +282,7 @@ async function runSideJobs(d, summary, agents, atMs) {
   if (d.deployWatch) summary.deployWatch = await watchServerDeploy(d);
   if (d.costWatch) summary.costWatch = await watchCosts(d);
   if (d.securityWatch) summary.securityWatch = await d.securityWatch.status();
+  if (d.certRetirementsWatch) summary.certRetirementsWatch = await d.certRetirementsWatch.status();
 }
 
 async function run(d) {
@@ -322,6 +323,9 @@ async function run(d) {
  * @param {{ status: Function }|null} [deps.securityWatch] the six-hourly
  *   Aikido read for the Dashboard and Telegram (security-findings/watch.js);
  *   its `status()` never throws; null skips it
+ * @param {{ status: Function }|null} [deps.certRetirementsWatch] the daily read of
+ *   the providers' certification pages (cert-retirements/watch.js); its
+ *   `status()` never throws; null skips it
  */
 export function createAgentHealthCheck({
   store,
@@ -334,7 +338,20 @@ export function createAgentHealthCheck({
   deployWatch = null,
   costWatch = null,
   securityWatch = null,
+  certRetirementsWatch = null,
 }) {
-  const d = { store, notifier, now, log, driftReader, coderTokenCheck, deliveryWatch, deployWatch, costWatch, securityWatch };
+  const d = {
+    store,
+    notifier,
+    now,
+    log,
+    driftReader,
+    coderTokenCheck,
+    deliveryWatch,
+    deployWatch,
+    costWatch,
+    securityWatch,
+    certRetirementsWatch,
+  };
   return { run: () => run(d) };
 }

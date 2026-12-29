@@ -112,6 +112,8 @@ export const ADMIN_CONFIG_LEAVE_OUT = Object.freeze({
     // Aikido's open-finding counts and what Telegram was last told (security-findings/watch.js), read every six hours.
     security_findings_watch: REASONS.workingState,
     cloudflare_rate_limit_watch: REASONS.workingState,
+    // The retirements the certification providers announce (cert-retirements/watch.js), read from their pages every day.
+    cert_retirements: REASONS.derived,
     // The writing tool's queue of web addresses, in its earlier single-document form.
     forge_queue: REASONS.workingState,
   }),

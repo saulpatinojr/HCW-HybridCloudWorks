@@ -48,8 +48,10 @@ describe('Azure certification data', () => {
     // and PL-400, stored ahead of its 2026-10-30 last day (statusReadDate
     // 2026-10-12, #1091) and shown as retiring until then, and MS-102, stored
     // the same way ahead of its 2026-11-30 last day (statusReadDate
-    // 2026-11-23, #1737).
-    expect(retired.map((c) => c.code).sort()).toEqual([
+    // 2026-11-23, #1737). Not a full list any more: since 2026-12-29 the weekly
+    // update adds each retirement Microsoft schedules, AZ-400 and MB-330 first,
+    // and a row it adds carries its last day and the day it was read.
+    const known = [
       'AI-102',
       'AI-900',
       'AZ-204',
@@ -66,7 +68,11 @@ describe('Azure certification data', () => {
       'PL-500',
       'PL-600',
       'SC-730',
-    ]);
+    ];
+    expect(retired.map((c) => c.code)).toEqual(expect.arrayContaining(known));
+    for (const cert of retired.filter((c) => !known.includes(c.code))) {
+      expect(cert.statusReadDate, cert.code).toMatch(ISO_DATE);
+    }
     for (const cert of retired) {
       if (cert.code !== 'SC-730') expect(cert.expiryDate, cert.code).toMatch(ISO_DATE);
     }

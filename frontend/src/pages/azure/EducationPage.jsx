@@ -6,12 +6,15 @@ import { plural } from '@/components/labs/labsWords';
 import { labsForProvider } from '@/data/labs/catalogue';
 import {
   DATA_AS_OF,
-  certifications,
+  certifications as catalogue,
   appliedSkills,
   timelineEvents,
 } from '@/data/azure/certifications';
+import RetiringCertifications from '@/components/education/RetiringCertifications';
+import { useCertRetirements } from '@/hooks/useCertRetirements';
 import { deriveStatus, useToday } from '@/lib/certStatus';
 import { certEventToTimelineEvent, mergeTimelineEvents } from '@/lib/certEvents';
+import { retirementEvents, retiringCertifications } from '@/lib/certRetirements';
 import { fetchPublicCertEvents } from '@/lib/publicApi';
 import { usePublicData } from '@/hooks/usePublicData';
 import {
@@ -278,6 +281,7 @@ export default function AzureEducationPage() {
   // exams stay listed — with the retirement date and the replacement — but
   // sort last so the current catalogue comes first.
   const today = useToday(DATA_AS_OF);
+  const { certifications, live: liveRetirements } = useCertRetirements('azure', catalogue);
   const certs = certifications
     .map((c) => ({ ...c, status: deriveStatus(c, today) }))
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
@@ -349,7 +353,14 @@ export default function AzureEducationPage() {
     [liveCertEvents.data]
   );
   const sortedTimeline = mergeTimelineEvents(
-    [...timelineEvents, ...appliedSkillRetirementEvents],
+    [
+      ...timelineEvents,
+      ...appliedSkillRetirementEvents,
+      ...retirementEvents(retiringCertifications(certifications, liveRetirements, today), [
+        ...timelineEvents,
+        ...liveTimelineEvents,
+      ]),
+    ],
     liveTimelineEvents
   );
 
@@ -387,6 +398,16 @@ export default function AzureEducationPage() {
           today={today}
           totalPages={totalPages}
           visibleCerts={visibleCerts}
+        />
+
+        {/* ── What Microsoft is retiring ───────────────────────────────── */}
+        <RetiringCertifications
+          provider="azure"
+          certifications={certifications}
+          live={liveRetirements}
+          today={today}
+          asOf={DATA_AS_OF}
+          className="mb-16"
         />
 
         {/* ── Featured Cert + Sidebar ──────────────────────────────────── */}
