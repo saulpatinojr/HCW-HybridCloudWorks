@@ -31,6 +31,11 @@ const poison = vi.hoisted(() => {
     reviewerNotes: 'CATALOG-REVIEWER-SENTINEL-9f13',
     abstract: 'CATALOG-ABSTRACT-SENTINEL-41e8',
     email: 'catalog-sentinel-2b7c@example.com',
+    // The profile sheet (#2451): its tracker, its checklist and its stored PDF.
+    venue: 'CATALOG-VENUE-SENTINEL-3d90',
+    checklistLabel: 'CATALOG-CHECKLIST-SENTINEL-a61f',
+    sheetName: 'CATALOG-SHEET-SENTINEL-c2e7.pdf',
+    sheetPath: 'session-catalog/placeholder-session/CATALOG-BLOB-SENTINEL-18b4.pdf',
   };
   const doc = {
     id: 'placeholder-session',
@@ -44,6 +49,14 @@ const poison = vi.hoisted(() => {
     abstract: SENTINEL.abstract,
     shortDescription: SENTINEL.abstract,
     speaker: { name: 'Placeholder Speaker', displayEmail: SENTINEL.email },
+    profile: {
+      yearCreated: 2026,
+      sheetVersion: '1.0',
+      basedOn: null,
+      checklist: [{ key: 'own-placeholder', label: SENTINEL.checklistLabel, done: false }],
+      tracker: [{ venue: SENTINEL.venue, submittedOn: '', status: 'planned' }],
+      sheetFile: { name: SENTINEL.sheetName, bytes: 10, sha256: 'x', blobPath: SENTINEL.sheetPath, addedAt: '2026-12-01T00:00:00.000Z' },
+    },
     version: 2,
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-02T00:00:00.000Z',
@@ -151,6 +164,11 @@ describe('lock 1: nothing outside the Session Catalog names its container or its
     // The route inventory, the API contract and the function inventory name routes.
     'functions/function-inventory.json',
     '.azure/api-surface.json',
+    // The list of blob folders no shared route may name (RESERVED_BLOB_PREFIXES)
+    // holds `session-catalog/`, where the profile sheet PDFs are kept (#2451),
+    // so the editors' upload route and the gallery refuse it. It names the
+    // folder only, and reads nothing of the catalog's code, container or files.
+    'functions/src/lib/blob-paths.js',
     // The catalog's own admin page and its client calls.
     'frontend/src/config/adminNav.js',
     'frontend/src/App.jsx',
@@ -285,7 +303,12 @@ describe('lock 2: no public route serves a catalog entry, whatever store it read
 
   it('registers the catalog routes under cms/ only, none under public/', () => {
     const catalogRoutes = [...httpRegistrations.values()].filter((o) => o.route.includes('session-catalog'));
-    expect(catalogRoutes.map((o) => o.route).sort()).toEqual(['cms/session-catalog', 'cms/session-catalog/{id}']);
+    expect(catalogRoutes.map((o) => o.route).sort()).toEqual([
+      'cms/session-catalog',
+      'cms/session-catalog/{id}',
+      'cms/session-catalog/{id}/profile',
+      'cms/session-catalog/{id}/sheet',
+    ]);
   });
 });
 

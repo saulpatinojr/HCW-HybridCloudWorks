@@ -2,7 +2,7 @@
  * session-catalog-http.js — the Session Catalog, /admin/session-catalog
  * (#2161). Registration only; semantics in lib/session-catalog/handlers.js.
  *
- * Two templates, so two registrations, each through httpRouteByMethod. Every
+ * Four templates, so four registrations, each through httpRouteByMethod. Every
  * route asks for the super_admin role (lib/session-catalog/model.js CATALOG_ROLE),
  * reads included, and none is public.
  */
@@ -15,12 +15,14 @@ import {
   replaceDocIfMatch,
   upsertDoc,
 } from '../lib/cosmos-client.js';
+import { deleteBlob, readBlobForDelivery, uploadBlob } from '../lib/blob-storage.js';
 import { createSessionCatalogHandlers } from '../lib/session-catalog/handlers.js';
 
 const handlers = () =>
   createSessionCatalogHandlers({
     guard: getDefaultGuard(),
     store: { queryDocs, createDoc, replaceDocIfMatch, deleteDocIfMatch, upsertDoc },
+    blobs: { uploadBlob, readBlobForDelivery, deleteBlob },
   });
 
 httpRouteByMethod('cmsSessionCatalog', {
@@ -39,5 +41,25 @@ httpRouteByMethod('cmsSessionCatalogItem', {
     GET: (request, context) => handlers().get(request, context),
     PUT: (request, context) => handlers().update(request, context),
     DELETE: (request, context) => handlers().remove(request, context),
+  },
+});
+
+// The profile sheet (#2451): the profile's own save, and the sheet PDF. Same
+// owner-only role; the PDF lives in private storage and no public route names it.
+httpRouteByMethod('cmsSessionCatalogProfile', {
+  authLevel: 'anonymous',
+  route: 'cms/session-catalog/{id}/profile',
+  handlers: {
+    PUT: (request, context) => handlers().saveProfile(request, context),
+  },
+});
+
+httpRouteByMethod('cmsSessionCatalogSheet', {
+  authLevel: 'anonymous',
+  route: 'cms/session-catalog/{id}/sheet',
+  handlers: {
+    GET: (request, context) => handlers().downloadSheet(request, context),
+    PUT: (request, context) => handlers().uploadSheet(request, context),
+    DELETE: (request, context) => handlers().removeSheet(request, context),
   },
 });

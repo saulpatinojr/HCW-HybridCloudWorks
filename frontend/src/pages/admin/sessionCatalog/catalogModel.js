@@ -41,6 +41,37 @@ export const INTERNAL_FIELDS = Object.freeze([
 ]);
 export const SHORT_750_MAX = 750;
 
+/*
+ * Session profiles (#2451). Copies of the server's lists in
+ * functions/src/lib/session-catalog/lists.js, held to them by
+ * lists-mirror.test.js. Nothing on the page uses them yet: the profile
+ * screens come once the server that has the profile routes is deployed.
+ */
+export const TRACKER_STATUSES = Object.freeze(['planned', 'submitted', 'approved', 'not_approved']);
+export const TRACKER_LABELS = Object.freeze({
+  planned: 'Planned',
+  submitted: 'Submitted (waiting)',
+  approved: 'Approved',
+  not_approved: 'Not approved',
+});
+/** Placeholder items until the owner gives the real list (design note, decision D4). */
+export const PROFILE_CHECKLIST = Object.freeze([
+  Object.freeze({ key: 'short-abstract-length', label: 'Short abstract within its word count' }),
+  Object.freeze({ key: 'full-description-length', label: 'Full description within its word count' }),
+  Object.freeze({ key: 'three-objectives', label: 'Exactly three learning objectives' }),
+  Object.freeze({ key: 'speaker-current', label: 'Speaker bio and headshot current' }),
+  Object.freeze({ key: 'demo-tested', label: 'Demo tested end to end' }),
+  Object.freeze({ key: 'committee-note-reviewed', label: 'Program-committee note reviewed' }),
+]);
+export const PROFILE_LIMITS = Object.freeze({
+  checklistItems: 30,
+  trackerRows: 50,
+  venueChars: 200,
+  checklistLabelChars: 200,
+  sheetBytes: 10 * 1024 * 1024,
+  basedOnSteps: 20,
+});
+
 export const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
 
 export const PRIVATE_BANNER =

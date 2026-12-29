@@ -208,6 +208,8 @@
     "cmsSecrets",
     "cmsSessionCatalog",
     "cmsSessionCatalogItem",
+    "cmsSessionCatalogProfile",
+    "cmsSessionCatalogSheet",
     "cmsSettings",
     "cmsSocialPostById",
     "cmsSocialPosts",

@@ -1,10 +1,13 @@
 # Session Profiles: design note
 
-**Status:** Design, waiting for the owner's review. Nothing here is built
-yet. This is task T1 of
-[#2451](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2451);
-tasks T2 to T4 build it once this note is merged and the decisions at the
-end are answered.
+**Status:** Approved by the owner and merged on 2026-12-29 (task T1 of
+[#2451](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2451)),
+with the recommendation of each decision at the end taken as the answer.
+T2, the server half, is built: `profile.js`, `sheet.js` and the routes in
+`handlers.js` under `functions/src/lib/session-catalog/`. The checklist's
+default items are still placeholders until the owner gives the real list
+(D4). T3 (the admin screens) and T4 (the remaining guardrail tests and the
+runbook) are still to come.
 
 **Server deploys are manual.** The server code (the Azure Functions app) goes
 live only when the owner runs

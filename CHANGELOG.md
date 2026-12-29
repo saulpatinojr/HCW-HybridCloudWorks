@@ -19,6 +19,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Session Catalog: the server can now store a session profile sheet and its PDF (#2451, step T2)**
+  (`functions/src/lib/session-catalog/profile.js`, `sheet.js`, `handlers.js`). A catalog entry may carry an optional
+  profile: the year the talk was created, the sheet's version, the earlier talk it is based on, the pre-submission
+  checklist, and the submission tracker (each row exactly a venue, a date and one of Planned, Submitted, Approved, Not
+  approved). The sheet PDF (PDF only, at most 10 MB) is kept in private storage under a reserved folder and is reached
+  only by three owner-only routes; no public route names it. Entries without a profile are answered exactly as before,
+  and the entry's own save never wipes a profile. Nothing on the website uses this yet: the screens come in T3, after
+  the owner deploys the server. Design: `docs/architecture/session-profiles.md`.
+
 - **The four assessment tools get the new look: the lab host's add-on pins move to the releases of 2026-12-28**
   (`lab-host/ansible/group_vars/all.yml`). MigrateOrchestrator goes to `v0.4.0`, NetworkEyes to `v0.2.0`, Cloud Assessor
   to `v0.2.0` and Cloud Crawler to `v0.5.0`. Each pane now has the Raincloud logo, the Figtree font and its own color, as
