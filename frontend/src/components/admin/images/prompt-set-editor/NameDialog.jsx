@@ -37,7 +37,7 @@ export default function NameDialog({
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        <label htmlFor="set-name-input" className="text-xs font-medium">
+        <label htmlFor="set-name-input" className="font-semibold text-base">
           Set name
         </label>
         <Input

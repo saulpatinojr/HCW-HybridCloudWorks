@@ -1,5 +1,5 @@
 /**
- * The Social Hub's tabs, and where old addresses land (#575).
+ * The Social hub's tabs, and where old addresses land (#575).
  *
  * Kept out of the page module so a link builder elsewhere can import the ids
  * without pulling the lazily loaded page into the main bundle.

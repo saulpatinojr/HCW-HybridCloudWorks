@@ -2,7 +2,7 @@
  * ServiceDocsPage — /admin/ai-engine/docs/:serviceId
  *
  * Displays validated setup documentation for every AI provider and MCP server
- * in the AI Engine. Content lives in src/data/serviceDocsData.js.
+ * in the AI engine. Content lives in src/data/serviceDocsData.js.
  *
  * Page sections (in order):
  *   1. Breadcrumb + hero
@@ -101,22 +101,22 @@ function CodeBlock({ lang = 'bash', label, content }) {
           <span className="text-xs font-mono text-muted-foreground inline-block first-letter:uppercase">
             {lang}
           </span>
-          {label && <span className="text-xs text-muted-foreground">— {label}</span>}
+          {label && <span className="text-sm text-muted-foreground">— {label}</span>}
         </div>
         <button
           onClick={handleCopy}
-          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-0.5 rounded hover:bg-background"
+          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors px-2 py-0.5 rounded-md hover:bg-background"
           aria-label="Copy code"
         >
           {copied ? (
-            <Check className={`h-3 w-3 ${toneClasses('ok').text}`} aria-hidden="true" />
+            <Check className={`h-4 w-4 ${toneClasses('ok').text}`} aria-hidden="true" />
           ) : (
-            <Copy className="h-3 w-3" aria-hidden="true" />
+            <Copy className="h-4 w-4" aria-hidden="true" />
           )}
           {copied ? 'Copied!' : 'Copy'}
         </button>
       </div>
-      <pre className="p-4 overflow-x-auto text-xs leading-relaxed bg-card text-foreground">
+      <pre className="p-4 overflow-x-auto text-sm leading-relaxed bg-card text-foreground">
         <code dangerouslySetInnerHTML={{ __html: highlighted }} />
       </pre>
     </div>
@@ -155,7 +155,7 @@ function DocSection({ id, title, icon: Icon, children, defaultOpen = true }) {
 function DocStep({ step }) {
   return (
     <div className="space-y-1">
-      {step.heading && <h4 className="font-semibold text-sm text-foreground">{step.heading}</h4>}
+      {step.heading && <h4 className="text-base font-semibold text-foreground">{step.heading}</h4>}
       {step.body && <p className="text-sm text-muted-foreground leading-relaxed">{step.body}</p>}
       {step.codes?.map((c, i) => (
         <CodeBlock key={i} lang={c.lang} label={c.label} content={c.content} />
@@ -181,7 +181,7 @@ function UsesMatrix({ uses }) {
 
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full text-xs">
+      <table className="w-full text-sm">
         <thead>
           <tr className="bg-muted border-b border-border">
             <th className="text-left px-4 py-3 font-semibold text-muted-foreground">HCW Feature</th>
@@ -248,10 +248,10 @@ function RequirementsList({ requirements }) {
           <div>
             <span className="font-semibold text-sm text-foreground">{req.label}</span>
             {req.required && (
-              <span className="ml-2 text-xs text-foreground font-semibold">required</span>
+              <span className="ml-2 text-sm text-foreground font-semibold">required</span>
             )}
-            {!req.required && <span className="ml-2 text-xs text-muted-foreground">optional</span>}
-            <p className="text-xs text-muted-foreground mt-0.5">{req.detail}</p>
+            {!req.required && <span className="ml-2 text-sm text-muted-foreground">optional</span>}
+            <p className="text-sm text-muted-foreground mt-0.5">{req.detail}</p>
           </div>
         </div>
       ))}
@@ -335,12 +335,12 @@ function InPageNav() {
 
   return (
     <nav className="hidden xl:flex flex-col gap-1 sticky top-6 w-40 shrink-0">
-      <p className="text-xs font-semibold text-muted-foreground mb-1">On this page</p>
+      <p className="text-sm font-semibold text-muted-foreground mb-1">On this page</p>
       {NAV_ITEMS.map(({ id, label }) => (
         <button
           key={id}
           onClick={() => scrollTo(id)}
-          className="text-left text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors py-0.5"
+          className="text-left text-sm text-muted-foreground hover:text-foreground hover:underline transition-colors py-0.5"
         >
           {label}
         </button>
@@ -358,15 +358,15 @@ function ServiceDocsNotFound({ serviceId, onBack }) {
         className={`h-10 w-10 ${toneClasses('warn').text} mx-auto`}
         aria-hidden="true"
       />
-      <h1 className="text-xl font-semibold">Documentation not found</h1>
+      <h1 className="type-page-title">Documentation not found</h1>
       <p className="text-muted-foreground">
-        No docs found for service ID: <code className="bg-muted px-1 rounded">{serviceId}</code>
+        No docs found for service ID: <code className="bg-muted px-1 rounded-md">{serviceId}</code>
       </p>
       <button
         onClick={onBack}
         className="inline-flex items-center gap-2 text-foreground underline underline-offset-2 text-sm"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to AI Engine
+        <ArrowLeft className="h-4 w-4" /> Back to AI engine
       </button>
     </div>
   );
@@ -384,7 +384,7 @@ function getSectionConfigs(doc) {
 
 function ServiceDocsContent({ doc, onBack }) {
   const TypeIcon = doc.type === 'mcp_server' ? Server : Bot;
-  const typeLabel = doc.type === 'mcp_server' ? 'MCP Server' : 'AI Provider';
+  const typeLabel = doc.type === 'mcp_server' ? 'MCP server' : 'AI provider';
   const sectionConfigs = getSectionConfigs(doc);
 
   return (
@@ -392,12 +392,12 @@ function ServiceDocsContent({ doc, onBack }) {
     // column like every other Page (#2064). Before, a second 1152px cap and a
     // second set of padding made it 32px narrower than its neighbours.
     <div>
-      <nav className="flex items-center gap-2 text-xs text-muted-foreground mb-6">
+      <nav className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
         <Link
           to="/admin/ai-engine"
           className="hover:text-foreground hover:underline transition-colors"
         >
-          AI Engine
+          AI engine
         </Link>
         <span>/</span>
         <span className="text-muted-foreground">{doc.name}</span>
@@ -409,7 +409,7 @@ function ServiceDocsContent({ doc, onBack }) {
         </div>
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-semibold">{doc.name}</h1>
+            <h1 className="type-page-title">{doc.name}</h1>
             <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
               {typeLabel}
             </span>
@@ -419,7 +419,7 @@ function ServiceDocsContent({ doc, onBack }) {
             onClick={onBack}
             className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-foreground underline underline-offset-2"
           >
-            <ArrowLeft className="h-4 w-4" /> Back to AI Engine
+            <ArrowLeft className="h-4 w-4" /> Back to AI engine
           </button>
         </div>
       </div>

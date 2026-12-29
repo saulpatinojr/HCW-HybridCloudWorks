@@ -5,7 +5,7 @@
  * are in NO_NEXT_STEP and get nothing. The list is lib/nextSteps.js.
  *
  * Rendered by TaxonomyChips beside the "sent from" chip, so every Pipeline
- * list and board that shows a live piece (Publish, Live Pages, the Editor's
+ * list and board that shows a live piece (Publish, Live pages, the Editor's
  * live board, a review board) offers it with no wiring per page. Renders
  * nothing for a piece that is not live or that no Page sent.
  */
@@ -29,7 +29,7 @@ export default function NextStepLink({ item, className = '' }) {
       onClick={(event) => event.stopPropagation()}
     >
       {step.label}
-      <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
     </Link>
   );
 }

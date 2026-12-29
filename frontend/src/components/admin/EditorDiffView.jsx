@@ -64,13 +64,13 @@ function LineGutter({ row }) {
 function DiffColumn({ title, rows, field }) {
   return (
     <div>
-      <p className="text-xs text-muted-foreground mb-2">{title}</p>
+      <p className="text-sm text-muted-foreground mb-2">{title}</p>
       <div className="border rounded-md overflow-hidden">
         {rows.map((row) => (
           <div
             key={`${field}-${row.id}`}
             data-line-status={row.status}
-            className={`grid grid-cols-[64px_1fr] text-xs border-b last:border-b-0 ${lineClasses(row.status)}`}
+            className={`grid grid-cols-[64px_1fr] text-sm border-b last:border-b-0 ${lineClasses(row.status)}`}
           >
             <LineGutter row={row} />
             <pre className="px-2 py-1 whitespace-pre-wrap break-words font-mono">
@@ -91,19 +91,19 @@ export default function EditorDiffView({ baseText = '', editedText = '' }) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-sm">AI vs Human Diff</CardTitle>
+        <CardTitle className="type-card-title">AI vs human diff</CardTitle>
       </CardHeader>
       <CardContent>
         {changedCount === 0 ? (
           <p className="text-sm text-muted-foreground">No differences detected yet.</p>
         ) : (
           <>
-            <p className="text-xs text-muted-foreground mb-3">
+            <p className="text-sm text-muted-foreground mb-3">
               {changedCount} line{changedCount === 1 ? '' : 's'} changed
             </p>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <DiffColumn title="Edited Draft" rows={rows} field="edited" />
-              <DiffColumn title="AI Draft" rows={rows} field="base" />
+              <DiffColumn title="Edited draft" rows={rows} field="edited" />
+              <DiffColumn title="AI draft" rows={rows} field="base" />
             </div>
           </>
         )}

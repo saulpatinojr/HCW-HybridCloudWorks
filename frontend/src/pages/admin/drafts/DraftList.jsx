@@ -1,8 +1,8 @@
 /**
  * The left column of /admin/drafts: every draft, and every article that came
- * from Drafts and has moved on (In Review, or further), newest first. A row
+ * from Drafts and has moved on (In review, or further), newest first. A row
  * is a button that opens the article in the editor; the stage badge says
- * where it is, and an article In Review offers Back to Drafts right here.
+ * where it is, and an article In review offers Back to Drafts right here.
  */
 import React from 'react';
 import { Link } from 'react-router';
@@ -18,7 +18,7 @@ import { ORIGIN_LABELS, STAGE_LABELS, reviewPath } from './draftForm';
 
 /**
  * A stage as a tone, the same way lib/status.js reads the stored statuses:
- * In Review is waiting for a decision (warn), Live is done (ok). A draft, a
+ * In review is waiting for a decision (warn), Live is done (ok). A draft, a
  * new one and one that has gone past review need nothing here, so they are
  * grey; the word on the chip says which it is.
  */
@@ -69,7 +69,7 @@ function DraftRow({ draft, selected, busy, onSelect, onBackToDrafts }) {
           </span>
           <StageBadge stage={draft.stage} />
         </span>
-        <span className="mt-0.5 block text-xs text-muted-foreground">
+        <span className="mt-0.5 block text-sm text-muted-foreground">
           {ORIGIN_LABELS[draft.origin] || 'Written here'}
           {draft.updatedAt ? ` · ${formatUpdated(draft.updatedAt)}` : ''}
         </span>
@@ -85,16 +85,16 @@ function DraftRow({ draft, selected, busy, onSelect, onBackToDrafts }) {
             <Button
               variant="outline"
               size="sm"
-              className="h-7 gap-1 text-xs"
+              className="gap-1"
               disabled={busy}
               onClick={() => onBackToDrafts(draft)}
               aria-label={`Back to Drafts: ${draft.title}`}
             >
-              <Undo2 className="h-3 w-3" />
+              <Undo2 className="h-4 w-4" />
               Back to Drafts
             </Button>
           )}
-          <Link to={reviewPath(draft.id)} className="text-xs underline">
+          <Link to={reviewPath(draft.id)} className="text-sm underline">
             Open in review
           </Link>
         </div>
@@ -137,7 +137,7 @@ export default function DraftList({
         titleClassName="text-base"
         badge={
           <span className="text-sm text-muted-foreground">
-            ({inDrafts} in Drafts, {drafts.length - inDrafts} moved on)
+            {inDrafts} in Drafts, {drafts.length - inDrafts} moved on
           </span>
         }
       />

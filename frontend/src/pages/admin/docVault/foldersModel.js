@@ -1,5 +1,5 @@
 /**
- * The Doc Vault's folder rules for the page: which folders the rail shows,
+ * The Doc vault's folder rules for the page: which folders the rail shows,
  * what a folder of the owner's own may be called, and what a Category
  * pull-down offers. Pure functions, no React. The server's half, and the
  * rules these mirror, is functions/src/lib/doc-vault/folders.js; the server

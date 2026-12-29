@@ -1,5 +1,5 @@
 /**
- * The state behind the old-label clean-up on Live Pages: a dry run when the
+ * The state behind the old-label clean-up on Live pages: a dry run when the
  * dialog opens, an apply on the owner's press, and one request at a time.
  * `phase` is 'idle', 'checking', 'checked', 'applying' or 'applied'.
  */

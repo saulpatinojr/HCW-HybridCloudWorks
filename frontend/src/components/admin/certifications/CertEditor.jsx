@@ -46,7 +46,7 @@
  * sent it by a save that did not touch it (`studyGuideChange`, below).
  *
  * EVIDENCE HAS TWO WAYS IN. "From URL" adds a label and a link row, as
- * before. "From Docs" opens the Doc Vault's list and adds what is ticked
+ * before. "From Docs" opens the Doc vault's list and adds what is ticked
  * there (EvidenceDocs.jsx). The certification keeps a reference to each
  * document, never a copy, in `evidenceFiles`, a field of the admin record
  * that is never published. A save names that field only when the owner
@@ -210,7 +210,7 @@ function useSave({ cert, form, setErrors, onSaved, onClose, toast, uploaded }) {
 function FieldError({ id, message }) {
   if (!message) return null;
   return (
-    <p id={id} className="mt-1 text-xs text-bad" role="alert">
+    <p id={id} className="mt-1 text-sm text-bad" role="alert">
       {message}
     </p>
   );
@@ -240,9 +240,7 @@ function TextField({
 }) {
   return (
     <div className={className}>
-      <Label className="text-xs" htmlFor={id}>
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <PickRow action={action}>
         <Input
           id={id}
@@ -257,7 +255,7 @@ function TextField({
       </PickRow>
       <FieldError id={`${id}-error`} message={error} />
       {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">
+        <p id={`${id}-hint`} className="mt-1 text-sm text-muted-foreground">
           {hint}
         </p>
       )}
@@ -281,7 +279,7 @@ function LearnUrlField({ form, set, toast, error }) {
   };
   return (
     <div className="col-span-2">
-      <Label className="text-xs flex items-center justify-between" htmlFor="cert-learn-url">
+      <Label className="flex items-center justify-between" htmlFor="cert-learn-url">
         <span className="flex items-center gap-2">
           <GraduationCap className="h-4 w-4" />
           Provider Learn page
@@ -289,9 +287,9 @@ function LearnUrlField({ form, set, toast, error }) {
         <button
           type="button"
           onClick={autoSuggest}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-foreground underline underline-offset-2"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-foreground underline underline-offset-2"
         >
-          <Wand2 className="h-3 w-3" /> Auto-suggest
+          <Wand2 className="h-4 w-4" /> Auto-suggest
         </button>
       </Label>
       <Input
@@ -304,7 +302,7 @@ function LearnUrlField({ form, set, toast, error }) {
       />
       <FieldError id="cert-learn-url-error" message={error} />
       {/* The box names this line as well as its problem, so both are read with it. */}
-      <p id="cert-learn-url-hint" className="text-xs text-muted-foreground mt-1">
+      <p id="cert-learn-url-hint" className="text-sm text-muted-foreground mt-1">
         Used to link this cert to the official learning path on the provider site.
       </p>
     </div>
@@ -314,7 +312,7 @@ function LearnUrlField({ form, set, toast, error }) {
 /**
  * Label + URL rows: evidence of the cert, or related learning. `addLabel`
  * names the button that adds a link row. A list with a second way in (the
- * evidence's Doc Vault documents) hands its own rows in `extraRows`, its
+ * evidence's Doc vault documents) hands its own rows in `extraRows`, its
  * button in `extraActions`, and says with `hasExtra` that it holds some.
  */
 function LinkListField({
@@ -338,12 +336,12 @@ function LinkListField({
       className="col-span-2 space-y-2 rounded-md border border-border p-3"
       aria-describedby={hint ? `cert-${idPrefix}-hint` : undefined}
     >
-      <legend className="px-1 text-xs font-medium">{title}</legend>
+      <legend className="px-1 text-sm font-medium">{title}</legend>
       {/* The group names this line as its description, so it is read with the list. */}
-      <p id={`cert-${idPrefix}-hint`} className="text-xs text-muted-foreground">
+      <p id={`cert-${idPrefix}-hint`} className="text-sm text-muted-foreground">
         {hint}
       </p>
-      {rows.length === 0 && !hasExtra && <p className="text-xs text-muted-foreground">None yet.</p>}
+      {rows.length === 0 && !hasExtra && <p className="text-sm text-muted-foreground">None yet.</p>}
       {rows.map((row, index) => {
         const error = errors[`${idPrefix}.${index}`];
         return (
@@ -352,9 +350,7 @@ function LinkListField({
             className={`grid gap-2 items-start ${publicTick ? 'grid-cols-[1fr_2fr_auto_auto]' : 'grid-cols-[1fr_2fr_auto]'}`}
           >
             <div>
-              <Label className="text-xs" htmlFor={`cert-${idPrefix}-${index}-label`}>
-                Label
-              </Label>
+              <Label htmlFor={`cert-${idPrefix}-${index}-label`}>Label</Label>
               <Input
                 id={`cert-${idPrefix}-${index}-label`}
                 value={row.label}
@@ -362,9 +358,7 @@ function LinkListField({
               />
             </div>
             <div>
-              <Label className="text-xs" htmlFor={`cert-${idPrefix}-${index}-url`}>
-                URL
-              </Label>
+              <Label htmlFor={`cert-${idPrefix}-${index}-url`}>URL</Label>
               <Input
                 id={`cert-${idPrefix}-${index}-url`}
                 type="url"
@@ -390,7 +384,7 @@ function LinkListField({
               type="button"
               size="sm"
               variant="ghost"
-              className="mt-4 h-8 px-2 text-bad"
+              className="mt-4 text-bad"
               aria-label={`Remove ${title.toLowerCase()} ${index + 1}`}
               onClick={() => onChange(rows.filter((_, i) => i !== index))}
             >
@@ -468,11 +462,11 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Award className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-              {isNew ? 'Add Certification' : 'Edit Certification'}
+              {isNew ? 'Add certification' : 'Edit certification'}
             </DialogTitle>
             <DialogDescription>
               Dates are calendar days. Only certifications with Show on Certifications page ticked
-              are published, at the next Update Cert Catalog.
+              are published, the next time you press Update cert catalog.
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
@@ -487,7 +481,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
             <TextField
               id="cert-code"
               label="Code"
-              className=""
+
               value={form.code}
               onChange={(v) => set('code', v)}
               placeholder="PCA"
@@ -496,7 +490,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
             <TextField
               id="cert-issue-date"
               label="Issue date"
-              className=""
+
               type="date"
               value={form.issueDate}
               onChange={(v) => set('issueDate', v)}
@@ -505,7 +499,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
             <TextField
               id="cert-exp-date"
               label="Expiration date"
-              className=""
+
               type="date"
               value={form.expDate}
               onChange={(v) => set('expDate', v)}
@@ -514,16 +508,14 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
             <TextField
               id="cert-renewal-date"
               label="Renewal date"
-              className=""
+
               type="date"
               value={form.renewalDate}
               onChange={(v) => set('renewalDate', v)}
               error={errors.renewalDate}
             />
             <div>
-              <Label className="text-xs" htmlFor="cert-renewal-requirements">
-                Renewal requirements
-              </Label>
+              <Label htmlFor="cert-renewal-requirements">Renewal requirements</Label>
               <Input
                 id="cert-renewal-requirements"
                 value={form.renewalRequirements}
@@ -566,9 +558,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
               action={<PickImageButton onPick={(link) => set('imageUrl', link)} />}
             />
             <div className="col-span-2">
-              <Label className="text-xs" htmlFor="cert-description">
-                Description / story (optional)
-              </Label>
+              <Label htmlFor="cert-description">Description / story (optional)</Label>
               <Textarea
                 id="cert-description"
                 rows={3}
@@ -580,7 +570,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
             <LinkListField
               idPrefix="evidence"
               title="Evidence"
-              hint="Transcript, badge page, exam result: a link (From URL), or a document kept in the Doc Vault (From Docs). Tick Public on the ones a visitor may see on the Certifications page; the rest stay private. Each is kept once, here; an Ambassador evidence row filed from this certification shows them."
+              hint="Transcript, badge page, exam result: a link (From URL), or a document kept in the Doc vault (From Docs). Tick Public on the ones a visitor may see on the Certifications page; the rest stay private. Each is kept once, here; an Ambassador evidence row filed from this certification shows them."
               rows={form.evidence}
               onChange={(rows) => set('evidence', rows)}
               errors={errors}

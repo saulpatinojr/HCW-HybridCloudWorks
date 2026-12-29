@@ -15,7 +15,7 @@ const selectClass =
 function FilterSelect({ id, label, value, onChange, options, allLabel }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <label htmlFor={id} className="font-semibold text-muted-foreground text-base">
         {label}
       </label>
       <select
@@ -53,7 +53,7 @@ export default function GalleryToolbar({
   const sets = (facets?.sets || []).map((name) => ({ value: name, label: name }));
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+    <div className="space-y-3 rounded-xl border border-border bg-card p-4 md:p-6">
       {/* Filter chips: each is a toggle (aria-pressed), not a tab, because the
           gallery below is the same list filtered, not a separate panel. */}
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Image state">
@@ -66,7 +66,7 @@ export default function GalleryToolbar({
               type="button"
               aria-pressed={active}
               onClick={() => set('state')(option.value)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
                 active
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-border bg-background text-muted-foreground hover:text-foreground'
@@ -94,12 +94,12 @@ export default function GalleryToolbar({
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <div className="space-y-1 md:col-span-3 xl:col-span-2">
-          <label htmlFor="gallery-search" className="text-xs font-medium text-muted-foreground">
+          <label htmlFor="gallery-search" className="font-semibold text-muted-foreground text-base">
             Search
           </label>
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
               aria-hidden="true"
             />
             <Input
@@ -107,7 +107,7 @@ export default function GalleryToolbar({
               value={filters.q}
               onChange={(e) => set('q')(e.target.value)}
               placeholder="Title, alt text, tags, prompt, set, URL"
-              className="pl-8"
+              className="pl-12"
             />
           </div>
         </div>
@@ -162,7 +162,7 @@ export default function GalleryToolbar({
           />
         )}
         <div className="space-y-1">
-          <label htmlFor="gallery-sort" className="text-xs font-medium text-muted-foreground">
+          <label htmlFor="gallery-sort" className="font-semibold text-muted-foreground text-base">
             Sort
           </label>
           <select
@@ -180,7 +180,7 @@ export default function GalleryToolbar({
         </div>
       </div>
 
-      {summary && <p className="text-xs text-muted-foreground">{summary}</p>}
+      {summary && <p className="text-sm text-muted-foreground">{summary}</p>}
     </div>
   );
 }

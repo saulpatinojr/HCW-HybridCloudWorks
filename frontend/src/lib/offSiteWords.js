@@ -5,7 +5,7 @@
  *
  * Unpublish is one server action wherever it is pressed: the piece comes off
  * the site and goes back to the Inspected stage, and a piece at that stage is
- * listed on the Review Queue, where its card offers Send to Publish and
+ * listed on the Review queue, where its card offers Send to Publish and
  * Reject. The sentences used to name the Publish queue
  * and a "preview status", and neither is where the piece goes.
  *
@@ -38,7 +38,7 @@ const UNPUBLISH_EFFECT = `This takes it off the live site and moves it back to t
 const SAVED_COPY =
   'A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages. To clear it sooner, run the Publish Content Manifest workflow in GitHub Actions; the site is rebuilt within about ten minutes.';
 
-/** The Editor list's confirm step. That Page opens the Review Queue afterwards. */
+/** The Editor list's confirm step. That Page opens the Review queue afterwards. */
 export const UNPUBLISH_FROM_EDITOR = `${UNPUBLISH_EFFECT} You are then taken to the ${REVIEW_QUEUE}, where it can be sent to ${PUBLISH} again or rejected. ${SAVED_COPY}`;
 
 /** The hover text on the Editor list's Unpublish button. */
@@ -47,7 +47,7 @@ export const UNPUBLISH_HINT = `Unpublish: takes the page off the live site and s
 /**
  * The lowest role the server lets take a page off the site, by Unpublish or
  * by Archive, and the line a lower role reads in place of a refusal. One
- * copy, so the Editor list's live rows and Live Pages cannot drift apart.
+ * copy, so the Editor list's live rows and Live pages cannot drift apart.
  */
 export const OFF_SITE_ROLE = 'publisher';
 export const OFF_SITE_REASON = 'Taking a page off the site needs the publisher role.';

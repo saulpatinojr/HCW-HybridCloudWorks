@@ -1,5 +1,5 @@
 /**
- * AI Engine — config routes, subscriptions and the writes on providers and
+ * AI engine — config routes, subscriptions and the writes on providers and
  * MCP servers. Imported through `@/lib/aiEngine`, which re-exports it.
  *
  * Config reads note: mcp_servers documents carry hasOauthToken (boolean)

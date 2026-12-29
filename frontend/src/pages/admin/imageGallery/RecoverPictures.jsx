@@ -1,5 +1,5 @@
 /**
- * "Bring back old pictures" on the Image Gallery (owner-approved 2026-12-24).
+ * "Bring back old pictures" on the Image gallery (owner-approved 2026-12-24).
  *
  * The move to Azure put some of the older pictures in private storage, where no page can show
  * them. The server copies the ones the gallery and the public pages still name, a batch at a

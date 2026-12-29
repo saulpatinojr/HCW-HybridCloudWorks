@@ -213,7 +213,7 @@ export function useSections(draft, setDraft) {
     const next = [...sections];
     const insertAt = selectedSection ? clampedIndex + 1 : next.length;
     next.splice(insertAt, 0, {
-      title: 'New Section',
+      title: 'New section',
       level: 2,
       content: '## New Section\n\nWrite content here...',
     });

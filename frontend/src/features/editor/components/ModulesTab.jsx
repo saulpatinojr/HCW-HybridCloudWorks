@@ -56,13 +56,13 @@ export function ModulesTab() {
               : `Modules in ${sectionLabel} — ${sectionModuleCount}`
           }
           about="this list"
-          className="text-xs font-normal text-muted-foreground"
+          className="text-sm font-normal text-muted-foreground"
         >
           {LIST_HELP}
         </SectionHeading>
         <button
           type="button"
-          className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 transition-colors shrink-0"
+          className="text-sm text-muted-foreground hover:text-foreground underline underline-offset-2 transition-colors shrink-0"
           onClick={() => setShowAll((v) => !v)}
         >
           {showAll ? 'Filter to section' : 'Show all'}
@@ -72,7 +72,7 @@ export function ModulesTab() {
       {/* Module list */}
       <div>
         {visibleItems.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+          <div className="rounded-xl bg-low p-4 text-muted-foreground md:p-6">
             {showAll
               ? 'No modules yet. Use the form below to add one.'
               : `No modules in ${sectionLabel}. Add one below or switch to "Show all".`}

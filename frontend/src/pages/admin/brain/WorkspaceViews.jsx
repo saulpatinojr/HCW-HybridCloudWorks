@@ -35,14 +35,14 @@ export function ItemList({
           <button
             type="button"
             onClick={() => onSelect(item.id)}
-            className="w-full rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2"
+            className="w-full rounded-xl border bg-card p-4 md:p-6 text-left transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2"
           >
-            <span className="block text-xs first-letter:uppercase text-muted-foreground">
+            <span className="block text-sm first-letter:uppercase text-muted-foreground">
               {item.type} {item.status ? `· ${item.status}` : ''}
             </span>
             <span className="mt-1 block break-words font-medium">{nodeHeading(item)}</span>
             {nodeHeading(item) !== item.title && (
-              <span className="mt-1 line-clamp-1 block text-xs text-muted-foreground">
+              <span className="mt-1 line-clamp-1 block text-sm text-muted-foreground">
                 {item.title}
               </span>
             )}
@@ -51,16 +51,14 @@ export function ItemList({
                 {item.excerpt}
               </span>
             )}
-            <span className="mt-2 block break-words text-xs text-muted-foreground">
+            <span className="mt-2 block break-words text-sm text-muted-foreground">
               {(item.tags || []).join(' · ')}
             </span>
           </button>
         </li>
       ))}
       {!items.length && (
-        <li className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          {empty}
-        </li>
+        <li className="rounded-xl bg-low p-4 text-muted-foreground md:p-6">{empty}</li>
       )}
     </ul>
   );
@@ -68,14 +66,14 @@ export function ItemList({
 
 function ReferencePreview({ item, backlinks, onSelect, onClose, onCapture }) {
   return (
-    <section className="space-y-4 rounded-xl border p-4">
+    <section className="space-y-4 rounded-xl border p-4 md:p-6">
       <div className="flex justify-between gap-3">
-        <h2 className="min-w-0 break-words text-lg font-semibold">{item.title}</h2>
+        <h2 className="type-section-title min-w-0 break-words">{item.title}</h2>
         <Button size="sm" variant="ghost" onClick={onClose}>
           Close
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Reference copy · Edit through the existing HCW workflow
       </p>
       {item.truncated && (
@@ -90,7 +88,7 @@ function ReferencePreview({ item, backlinks, onSelect, onClose, onCapture }) {
         Capture linked research
       </Button>
       <Markdown>{item.body}</Markdown>
-      <h3 className="font-semibold">Linked research</h3>
+      <h3 className="type-card-title">Linked research</h3>
       <ItemList items={backlinks} onSelect={onSelect} empty="No linked notes yet." />
     </section>
   );
@@ -108,8 +106,8 @@ export function WorkspaceUnavailable({ access }) {
     }
   }
   return (
-    <div className="rounded-xl border p-4">
-      <h1 className="text-2xl font-semibold">Second Brain</h1>
+    <div className="rounded-xl border p-4 md:p-6">
+      <h1 className="type-page-title">Second Brain</h1>
       <p className="mt-3">
         This private workspace is unavailable for this account or has not been enabled.
       </p>
@@ -184,8 +182,8 @@ export function CollectionsView({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{view}</h2>
-        <label className="text-sm">
+        <h2 className="type-section-title">{view}</h2>
+        <label className="text-base">
           <input
             type="checkbox"
             checked={archived}
@@ -237,7 +235,7 @@ export function LibraryView({ query, onQuery, onSearch, busy, results, cursor, o
         </label>
         <input
           id="brain-search"
-          className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2"
+          className="site-field min-w-0 flex-1"
           maxLength={300}
           value={query}
           onChange={(e) => onQuery(e.target.value)}
@@ -269,11 +267,11 @@ export function MapView({ filter, onFilter, nodes, edges, onSelect, cursor, busy
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Your connected knowledge</h2>
-        <label className="text-sm">
+        <h2 className="type-section-title">Your connected knowledge</h2>
+        <label className="text-base">
           Show
           <select
-            className="ml-2 rounded-md border border-input bg-background p-2"
+            className="site-field ml-2"
             value={filter}
             onChange={(e) => onFilter(e.target.value)}
           >

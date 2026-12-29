@@ -1,5 +1,5 @@
 /**
- * The Link Hub's two page-level reads (#577).
+ * The Link hub's two page-level reads (#577).
  *
  * The profile probe is here rather than in a tab because it is not a readiness
  * check that happens to resolve the profile — it IS the profile resolve. Every
@@ -28,7 +28,7 @@ const EMPTY = Object.freeze([]);
 async function fetchLivePages() {
   let outcome;
   try {
-    // The same read as Live Pages (#1992): the public set, on either server.
+    // The same read as Live pages (#1992): the public set, on either server.
     const live = (await fetchPublicPieces()).filter((item) => getLiveUrl(item));
     outcome = { items: live.slice(0, 50) };
   } catch (error) {

@@ -15,15 +15,21 @@ import {
   satisfiesRole,
   visibleNavFor,
 } from './adminNav';
-import { PAGES_WITH_TABS, tabsForPage } from './adminTabs';
+
+/** Every tab list in the portal, by the folder its `tabs.js` is in. */
+const TAB_LISTS = Object.fromEntries(
+  Object.entries(
+    import.meta.glob(['../components/admin/*/tabs.js', '../pages/admin/*/tabs.js'], { eager: true })
+  ).map(([file, module]) => [file.split('/').at(-2), module.TABS])
+);
 
 describe('navItemFor', () => {
   it('matches a route exactly, then by longest prefix, never the bare /admin for deeper paths', () => {
-    expect(navItemFor('/admin').label).toBe('Dashboard');
-    expect(navItemFor('/admin/review-queue').label).toBe('Review Queue');
-    expect(navItemFor('/admin/review-queue/abc123').label).toBe('Review Queue');
+    expect(navItemFor('/admin').label).toBe('Home');
+    expect(navItemFor('/admin/review-queue').label).toBe('Review queue');
+    expect(navItemFor('/admin/review-queue/abc123').label).toBe('Review queue');
     expect(navItemFor('/admin/editor/abc123').label).toBe('Editor');
-    expect(navItemFor('/admin/ai-engine/docs/gemini').label).toBe('AI Engine');
+    expect(navItemFor('/admin/ai-engine/docs/gemini').label).toBe('AI engine');
     expect(navItemFor('/admin/nope')).toBeNull();
     expect(navItemFor('')).toBeNull();
   });
@@ -33,7 +39,7 @@ describe('navItemFor', () => {
     // old slug, now a redirect) and the reverse; only an exact match or a
     // deeper path under the item counts.
     expect(navItemFor('/admin/platform')).toBeNull();
-    expect(navItemFor('/admin/platform-settings').label).toBe('Platform Settings');
+    expect(navItemFor('/admin/platform-settings').label).toBe('Platform settings');
   });
 });
 
@@ -45,15 +51,15 @@ describe('navItemFor', () => {
  */
 describe('the route is the label', () => {
   it('slugs a label the way the routes are spelt', () => {
-    expect(labelSlug('Review Queue')).toBe('review-queue');
+    expect(labelSlug('Review queue')).toBe('review-queue');
     expect(labelSlug('Listen & Learn')).toBe('listen-and-learn');
-    expect(labelSlug('Platform Settings')).toBe('platform-settings');
-    expect(labelSlug('  Dashboard ')).toBe('dashboard');
+    expect(labelSlug('Platform settings')).toBe('platform-settings');
+    expect(labelSlug('  Home ')).toBe('home');
   });
 
   it('routes every item at /admin/<slug of its label>', () => {
     for (const item of NAV_ITEMS) {
-      const expected = item.label === 'Dashboard' ? '/admin' : `/admin/${labelSlug(item.label)}`;
+      const expected = item.label === 'Home' ? '/admin' : `/admin/${labelSlug(item.label)}`;
       expect(item.to, item.label).toBe(expected);
     }
   });
@@ -62,7 +68,7 @@ describe('the route is the label', () => {
     const ids = NAV_ITEMS.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(navItemById('dashboard').to).toBe('/admin');
-    expect(navItemById('review-queue').label).toBe('Review Queue');
+    expect(navItemById('review-queue').label).toBe('Review queue');
     expect(navItemById('newsletter-hub').to).toBe('/admin/newsletter-hub');
     expect(navItemById('queue')).toBeNull();
   });
@@ -71,7 +77,7 @@ describe('the route is the label', () => {
 /**
  * Owner decisions of 2026-11-29 and 2026-11-30 (#1951): no Blade, Page or Tab
  * is named for a vendor or a vendor's product. Three Pages were (now
- * Networking, Search Insights and Link Hub) and two Tabs were (now Cloud
+ * Networking, Search insights and Link hub) and two Tabs were (now Cloud
  * Spend on Cost and Workspaces on Labs). A vendor's name still belongs
  * inside a Page (its cards, its tabs' content, its description), never in
  * the menu.
@@ -162,18 +168,19 @@ describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
     for (const label of labels) expect(vendorsIn(label), label).toEqual([]);
   });
 
-  it('keeps every vendor name out of the Tab labels the shell lists', () => {
-    for (const pageId of PAGES_WITH_TABS) {
-      for (const tab of tabsForPage(pageId)) {
+  it('keeps every vendor name out of the Tab labels', () => {
+    expect(Object.keys(TAB_LISTS).length).toBeGreaterThan(15);
+    for (const [pageId, tabs] of Object.entries(TAB_LISTS)) {
+      for (const tab of tabs) {
         expect(vendorsIn(tab.label), `${pageId}: ${tab.label}`).toEqual([]);
       }
     }
   });
 
   /**
-   * Every Page's tab list now lives in a tabs.js the shell reads, so the
-   * test above covers every Tab label (#1951; Platform Settings, the
-   * Newsletter Hub and Search Insights were the last to move). A page file
+   * Every Page's tab list lives in a tabs.js, so the
+   * test above covers every Tab label (#1951; Platform settings, the
+   * Newsletter hub and Search insights were the last to move). A page file
    * that writes a tab list of its own again would slip past that test, so
    * the page files are read as text to make sure none does. They are found
    * by looking, not from a list of file names, so a new Page is read too.
@@ -202,8 +209,7 @@ describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
     .filter((page) => page.labels.length > 0);
 
   it('finds no page file that writes a tab list of its own', () => {
-    // Put the list in the Page's tabs.js and join it in config/adminTabs.js,
-    // so the shell lists the Tabs and the label rules above read them.
+    // Put the list in the Page's tabs.js, so the label rules above read it.
     expect(pagesWithOwnTabs.map((page) => page.name)).toEqual([]);
   });
 
@@ -221,7 +227,7 @@ describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
   it('still lists every label the owner chose to keep, so the kept list holds nothing stale', () => {
     const labels = new Set([
       ...NAV_ITEMS.map((item) => item.label),
-      ...PAGES_WITH_TABS.flatMap((pageId) => tabsForPage(pageId).map((tab) => tab.label)),
+      ...Object.values(TAB_LISTS).flatMap((tabs) => tabs.map((tab) => tab.label)),
     ]);
     for (const kept of KEPT_BY_OWNER) expect(labels.has(kept), kept).toBe(true);
   });
@@ -232,10 +238,10 @@ describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
       to: '/admin/networking',
     });
     expect(navItemById('search-insights')).toMatchObject({
-      label: 'Search Insights',
+      label: 'Search insights',
       to: '/admin/search-insights',
     });
-    expect(navItemById('link-hub')).toMatchObject({ label: 'Link Hub', to: '/admin/link-hub' });
+    expect(navItemById('link-hub')).toMatchObject({ label: 'Link hub', to: '/admin/link-hub' });
     // The old ids name nothing, so code still reading one fails loudly.
     for (const oldId of ['cloudflare', 'search-console', 'linkie-hub']) {
       expect(navItemById(oldId), oldId).toBeNull();
@@ -243,8 +249,8 @@ describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
   });
 
   it('renames the two Tabs by label only, so a `?tab=` link written before still opens them', () => {
-    expect(tabsForPage('cost').find((tab) => tab.id === 'azure').label).toBe('Cloud Spend');
-    expect(tabsForPage('labs').find((tab) => tab.id === 'coder').label).toBe('Workspaces');
+    expect(TAB_LISTS.cost.find((tab) => tab.id === 'azure').label).toBe('Cloud spend');
+    expect(TAB_LISTS.labs.find((tab) => tab.id === 'coder').label).toBe('Workspaces');
   });
 });
 
@@ -298,24 +304,24 @@ describe('minRole on every item', () => {
     }
   });
 
-  it('reads the server: the Dashboard and Health are viewer reads, Publish and the Doc Vault are publisher, the Session Catalog and Events are super_admin, the rest is editor', () => {
+  it('reads the server: Home and Health are viewer reads, Publish and the Doc vault are publisher, the Session catalog and Events are super_admin, the rest is editor', () => {
     /** An item's role by its label, so the assertions read as the table above ITEMS does. */
     const roleOf = (label) => NAV_ITEMS.find((item) => item.label === label).minRole;
-    expect(roleOf('Dashboard')).toBe('viewer');
+    expect(roleOf('Home')).toBe('viewer');
     expect(roleOf('Health')).toBe('viewer');
     expect(roleOf('Publish')).toBe('publisher');
     // Private letters and applications: above the editor role collaborators hold (doc-vault/model.js).
-    expect(roleOf('Doc Vault')).toBe('publisher');
+    expect(roleOf('Doc vault')).toBe('publisher');
     // The owner's private reviewer notes and scores: the owner's own role (session-catalog/model.js).
-    expect(roleOf('Session Catalog')).toBe('super_admin');
+    expect(roleOf('Session catalog')).toBe('super_admin');
     // The owner's own trips, costs and who pays (attend-events/lists.js EVENTS_ROLE, #2228).
     expect(roleOf('Events')).toBe('super_admin');
-    for (const label of ['Review Queue', 'Live Pages', 'Integrations', 'Platform Settings']) {
+    for (const label of ['Review queue', 'Live pages', 'Integrations', 'Platform settings']) {
       expect(roleOf(label), label).toBe('editor');
     }
     const rest = NAV_ITEMS.filter(
       (item) =>
-        !['Dashboard', 'Health', 'Publish', 'Doc Vault', 'Session Catalog', 'Events'].includes(
+        !['Home', 'Health', 'Publish', 'Doc vault', 'Session catalog', 'Events'].includes(
           item.label
         )
     );
@@ -329,21 +335,21 @@ describe('visibleNavFor', () => {
   /** The groups `role` is shown, so an empty group that was dropped shows up as a missing id. */
   const groupIds = (role) => visibleNavFor(role).map((group) => group.id);
 
-  it('shows a viewer the Dashboard and Health only, with the empty groups dropped', () => {
-    expect(labels('viewer')).toEqual(['Dashboard', 'Health']);
+  it('shows a viewer Home and Health only, with the empty groups dropped', () => {
+    expect(labels('viewer')).toEqual(['Home', 'Health']);
     expect(groupIds('viewer')).toEqual(['home', 'platform']);
   });
 
-  it('shows an editor everything but Publish, the Doc Vault, the Session Catalog and Events, in registry order', () => {
+  it('shows an editor everything but Publish, the Doc vault, the Session catalog and Events, in registry order', () => {
     const editor = labels('editor');
     expect(editor).not.toContain('Publish');
-    expect(editor).not.toContain('Doc Vault');
-    expect(editor).not.toContain('Session Catalog');
+    expect(editor).not.toContain('Doc vault');
+    expect(editor).not.toContain('Session catalog');
     expect(editor).not.toContain('Events');
     expect(editor).toEqual(
       NAV_ITEMS.filter((i) => !i.requiresBrain)
         .map((i) => i.label)
-        .filter((l) => !['Publish', 'Doc Vault', 'Session Catalog', 'Events'].includes(l))
+        .filter((l) => !['Publish', 'Doc vault', 'Session catalog', 'Events'].includes(l))
     );
     expect(groupIds('editor')).toEqual(NAV_GROUPS.map((g) => g.id));
   });
@@ -352,7 +358,7 @@ describe('visibleNavFor', () => {
     expect(labels('publisher')).toEqual(
       NAV_ITEMS.filter((i) => !i.requiresBrain && i.minRole !== 'super_admin').map((i) => i.label)
     );
-    expect(labels('publisher')).not.toContain('Session Catalog');
+    expect(labels('publisher')).not.toContain('Session catalog');
     expect(labels('super_admin')).toEqual(
       NAV_ITEMS.filter((i) => !i.requiresBrain).map((i) => i.label)
     );
@@ -364,9 +370,9 @@ describe('visibleNavFor', () => {
     expect(labels(undefined)).toEqual(labels('viewer'));
   });
 
-  it('keeps the Dashboard for every role, first', () => {
+  it('keeps Home for every role, first', () => {
     for (const role of [...ROLE_NAMES, null]) {
-      expect(labels(role)[0], String(role)).toBe('Dashboard');
+      expect(labels(role)[0], String(role)).toBe('Home');
     }
   });
 

@@ -4,7 +4,7 @@
  * possible").
  *
  * Some sign-ins the estate depends on have no Key Vault row: a key that only
- * GitHub reads, a connection the AI Engine keeps for itself, or a secret
+ * GitHub reads, a connection the AI engine keeps for itself, or a secret
  * Terraform makes for an outside system (Muse's Azure reader). Until now
  * they appeared only on the Credentials tab, as a name and a date. Each gets
  * a titled box on its vendor's card, with the same five lines every time,
@@ -32,7 +32,7 @@ import { listWords } from '@/components/admin/ai-engine/kodaView';
 
 const LINK = 'underline underline-offset-2 hover:text-foreground';
 
-/** The AI Engine tab where an MCP connection is connected, tested and reconnected. */
+/** The AI engine tab where an MCP connection is connected, tested and reconnected. */
 export const MCP_SERVERS_HREF = '/admin/ai-engine?tab=mcp';
 
 /** The runbook with the steps for the Copilot review App's key. */
@@ -112,7 +112,7 @@ export function ListedCredential({ intro, facts }) {
   );
 }
 
-/** What the two MCP boxes share: the AI Engine keeps the connection and renews it. */
+/** What the two MCP boxes share: the AI engine keeps the connection and renews it. */
 function McpConnection({ vendor, intro, cost }) {
   return (
     <ListedCredential
@@ -120,8 +120,8 @@ function McpConnection({ vendor, intro, cost }) {
       facts={{
         'Stored in': (
           <>
-            The site’s own database, as the AI Engine’s {vendor} connection. Not in Key Vault, so it
-            is not on the Keys tab: it is a sign-in the AI Engine makes and keeps, not a key you
+            The site’s own database, as the AI engine’s {vendor} connection. Not in Key Vault, so it
+            is not on the Keys tab: it is a sign-in the AI engine makes and keeps, not a key you
             paste.
           </>
         ),
@@ -129,14 +129,14 @@ function McpConnection({ vendor, intro, cost }) {
         Test: (
           <>
             Not from this card. Open{' '}
-            <Internal to={MCP_SERVERS_HREF}>AI Engine → MCP Servers</Internal>: the {vendor} card
+            <Internal to={MCP_SERVERS_HREF}>AI engine → MCP servers</Internal>: the {vendor} card
             there shows whether it is connected and has its own Test.
           </>
         ),
         Replace: (
           <>
             Nothing to paste. If it stops working, press Connect on its card under{' '}
-            <Internal to={MCP_SERVERS_HREF}>AI Engine → MCP Servers</Internal> and sign in at{' '}
+            <Internal to={MCP_SERVERS_HREF}>AI engine → MCP servers</Internal> and sign in at{' '}
             {vendor} again.
           </>
         ),
@@ -154,7 +154,7 @@ export function ReplicateMcpNote() {
   return (
     <McpConnection
       vendor="Replicate"
-      intro="Lets the AI Engine’s assistant use Replicate’s tools (search models, start a run). A separate sign-in from the API key above."
+      intro="Lets the AI engine’s assistant use Replicate’s tools (search models, start a run). A separate sign-in from the API key above."
       cost="Nothing for the connection. A tool call that runs a model is billed to the Replicate account, the same as the API key’s runs."
     />
   );
@@ -164,7 +164,7 @@ export function HostingerMcpNote() {
   return (
     <McpConnection
       vendor="Hostinger"
-      intro="Lets the AI Engine’s assistant use Hostinger’s tools for the account that rents the lab host."
+      intro="Lets the AI engine’s assistant use Hostinger’s tools for the account that rents the lab host."
       cost="Nothing for the connection. What the tools can change (servers, domains) is billed by Hostinger as usual."
     />
   );
@@ -342,7 +342,7 @@ export const AGENT_KEYS_RUNBOOK_URL =
 
 /**
  * An agent key's own tab on the Agents page, where it is made, switched,
- * rotated and revoked (it was on the AI Engine until #1905).
+ * rotated and revoked (it was on the AI engine until #1905).
  */
 export { agentKeyTabHref };
 

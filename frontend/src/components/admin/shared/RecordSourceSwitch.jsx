@@ -24,7 +24,7 @@ import { recordSourceById } from '@/lib/recordSources';
 
 // The same box as the record picker's Technology pull-down, so the two line up.
 const SELECT =
-  'block h-8 min-w-0 w-full rounded-md border border-input bg-background px-2 text-xs sm:w-48';
+  'block h-8 min-w-0 w-full rounded-md border border-input bg-background px-2 text-sm sm:w-48';
 
 /** The sources given that are on the list, as the list's own entries. */
 export function knownSources(sources) {
@@ -44,9 +44,7 @@ export default function RecordSourceSwitch({ sources, value, onChange, label = '
   if (options.length < 2) return null;
   return (
     <div className="min-w-0">
-      <Label className="text-xs" htmlFor={id}>
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <select
         id={id}
         className={SELECT}

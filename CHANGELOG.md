@@ -578,6 +578,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin looks and reads like the public site, in its own midnight blue frame.** Every Admin page now uses the public
+  pages' font, headings, spacing, corners, buttons, fields and cards, in light and dark. What sets the portal apart is
+  its frame: the side bar on a computer, and the top bar and tabs on a phone, are midnight blue and say **Admin** under
+  the logo, in place of "ContentForge" and "Influencer CMS". The seven groups and every page keep their places. A
+  group's pages sit in a row at the top, and a page's own tabs are underlined below it. **Your site** opens the public
+  site. Home opens on what is waiting for you, Speaking is one list of talks with **Coming up** and **Past**, and the
+  talk form keeps every field, grouped under short headings. Labels and help are in plain words. No address, setting,
+  permission or stored record changed. The rules: [Admin design system](docs/standards/admin-design-system.md).
+
 - **Nothing on the site credits anyone but its author.** Owner direction 2026-12-28: he is the sole author, creator and
   owner of the site, and nothing on it is co-authored or co-engineered. Five designs said "Co-engineered and validated
   with" a vendor or a tool, and the other twenty said "Validated against multi-cloud production baselines". Nobody had

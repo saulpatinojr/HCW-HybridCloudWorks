@@ -189,7 +189,7 @@ export default function CategoryRail({
         })}
         {newFolders === 'yes' && onAddFolder && <NewFolder folders={folders} onAdd={onAddFolder} />}
         {newFolders === 'later' && (
-          <li className="shrink-0 px-3 py-2 text-xs text-muted-foreground lg:whitespace-normal">
+          <li className="shrink-0 px-3 py-2 text-sm text-muted-foreground lg:whitespace-normal">
             New folders arrive with the next server deploy.
           </li>
         )}

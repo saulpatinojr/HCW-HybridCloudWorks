@@ -1,6 +1,6 @@
 /**
  * What a list of papers can do, for the application window and the evidence
- * editor: pick files from the Doc Vault, upload new ones into it, look at one
+ * editor: pick files from the Doc vault, upload new ones into it, look at one
  * and download one. The record keeps references; the files live in the vault.
  *
  * WHEN THE VAULT CANNOT TAKE THE FILE. Two cases: the live server is older

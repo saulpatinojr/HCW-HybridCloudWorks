@@ -1,5 +1,5 @@
 /**
- * /admin/session-catalog — the Session Catalog (#2161): the owner's reusable
+ * /admin/session-catalog — the Session catalog (#2161): the owner's reusable
  * talks, each with everything a conference's call for papers usually asks
  * for, to copy field by field into any form. The Speaking Page tracks the
  * events; this holds the talks.
@@ -62,7 +62,7 @@ function ServerNotUpdated({ onRetry }) {
   return (
     <EmptyState
       icon={Server}
-      title="The server has not been updated for the Session Catalog yet"
+      title="The server has not been updated for the Session catalog yet"
       onRetry={onRetry}
       description={
         <>
@@ -139,7 +139,7 @@ function EntryList({ items, selectedId, onSelect, loading }) {
             <span className="block font-medium text-foreground">
               {item.title || item.catalogId}
             </span>
-            <span className="block text-xs text-muted-foreground">
+            <span className="block text-sm text-muted-foreground">
               {[
                 item.status,
                 item.sessionFormat,
@@ -190,7 +190,7 @@ function NoStorage({ onRetry }) {
   return (
     <EmptyState
       icon={Database}
-      title="The Session Catalog has no storage yet"
+      title="The Session catalog has no storage yet"
       onRetry={onRetry}
       description={
         <>
@@ -384,7 +384,7 @@ export default function SessionCatalogPage() {
       <PrivateBanner />
       <EmptyState
         icon={ShieldAlert}
-        title="The Session Catalog is the owner's alone"
+        title="The Session catalog is the owner's alone"
         description="Ask the owner if you need access."
       />
     </div>

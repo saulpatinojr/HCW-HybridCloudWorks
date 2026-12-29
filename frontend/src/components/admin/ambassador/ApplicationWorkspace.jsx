@@ -4,7 +4,7 @@
  *
  *   Evidence         the requirement checklist and what is attached to each
  *   Documents        agreements, certificates, invoices and pictures, kept in
- *                    the Doc Vault and pointed at from here; links; the badge
+ *                    the Doc vault and pointed at from here; links; the badge
  *   Responses        the written answers, with character counts
  *   Dates and notes  the title, every dated field, notes and feedback
  *   History          every status move
@@ -107,7 +107,7 @@ function RequirementChecklist({ program, application, evidence, readiness, onTog
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p id={labelId} className="text-sm font-medium">
                 {req.label}{' '}
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   · from {req.evidenceTypes.map(sourceLabel).join(', ') || 'any source'}, at least{' '}
                   {req.minCount}
                 </span>
@@ -127,12 +127,12 @@ function RequirementChecklist({ program, application, evidence, readiness, onTog
               )}
             </div>
             {req.description && (
-              <p id={hintId} className="mt-1 text-xs text-muted-foreground">
+              <p id={hintId} className="mt-1 text-sm text-muted-foreground">
                 {req.description}
               </p>
             )}
             {candidates.length === 0 ? (
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-sm text-muted-foreground">
                 No evidence of these types yet. Import or add some on the Evidence tab.
               </p>
             ) : (
@@ -148,7 +148,7 @@ function RequirementChecklist({ program, application, evidence, readiness, onTog
                     />
                     <label htmlFor={`attach-${req.id}-${item.id}`}>
                       {item.title}{' '}
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-sm text-muted-foreground">
                         · {item.date || 'undated'} · {sourceLabel(item.sourceModule)}
                         {item.verificationStatus === 'verified' ? ' · verified' : ''}
                       </span>
@@ -184,7 +184,7 @@ function ChecklistSection({ program, application, evidence, readiness, onToggle,
   return (
     <section aria-labelledby="workspace-checklist">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 id="workspace-checklist" className="text-sm font-semibold">
+        <h3 id="workspace-checklist" className="type-card-title">
           Requirement checklist
         </h3>
         {program && (
@@ -441,7 +441,7 @@ export default function ApplicationWorkspace({
       <ConfirmModal
         open={confirmDelete}
         title="Delete this application?"
-        description="It is kept in the store with a deletion stamp and disappears from every list. Its documents stay in the Doc Vault. Deleting needs the publisher role."
+        description="It is kept in the store with a deletion stamp and disappears from every list. Its documents stay in the Doc vault. Deleting needs the publisher role."
         confirmLabel="Delete"
         onCancel={() => setConfirmDelete(false)}
         onConfirm={async () => {

@@ -1,5 +1,5 @@
 /**
- * The open image set on Image Prompts (ADR 0033): four tabs.
+ * The open image set on Image prompts (ADR 0033): four tabs.
  *
  *   Set      the shared creative brief — purpose, theme, primary prompt,
  *            style rules, what to avoid, aspect ratio, tags — with version
@@ -65,7 +65,7 @@ export default function PromptSetEditor(props) {
 
   return (
     <section
-      className="space-y-4 rounded-xl border border-border bg-card p-4"
+      className="space-y-4 rounded-xl border border-border bg-card p-4 md:p-6"
       aria-label={isNew ? 'New image set' : `Image set ${set.name}`}
     >
       <EditorHeader

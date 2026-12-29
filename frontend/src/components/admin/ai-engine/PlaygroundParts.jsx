@@ -84,11 +84,9 @@ function PickerSelect({ label, value, onChange, placeholder, children }) {
   const id = React.useId();
   return (
     <div>
-      <Label htmlFor={id} className="text-xs">
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={id} className="h-8 text-xs mt-1">
+        <SelectTrigger id={id} className="h-8 text-sm mt-1">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>{children}</SelectContent>
@@ -101,9 +99,7 @@ function PromptArea({ label, rows, placeholder, value, onChange, className }) {
   const id = React.useId();
   return (
     <div>
-      <Label htmlFor={id} className="text-xs">
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <Textarea
         id={id}
         className={className}
@@ -132,7 +128,7 @@ export function AiPromptInputs({
   return (
     <>
       {enabledProviders.length === 0 ? (
-        <p className="text-xs text-warn bg-warn-soft p-2 rounded">
+        <p className="text-sm text-warn bg-warn-soft p-2 rounded-md">
           Enable and test at least one AI provider first.
         </p>
       ) : (
@@ -148,14 +144,14 @@ export function AiPromptInputs({
             placeholder="Pick provider"
           >
             {enabledProviders.map((p) => (
-              <SelectItem key={p.id} value={p.id} className="text-xs">
+              <SelectItem key={p.id} value={p.id} className="text-sm">
                 {p.name}
               </SelectItem>
             ))}
           </PickerSelect>
           <PickerSelect label="Model" value={model} onChange={setModel} placeholder="Model">
             {(selectedProvider?.models || []).map((m) => (
-              <SelectItem key={m} value={m} className="text-xs">
+              <SelectItem key={m} value={m} className="text-sm">
                 {m}
               </SelectItem>
             ))}
@@ -165,15 +161,15 @@ export function AiPromptInputs({
 
       <PromptArea
         label="System Prompt (optional)"
-        className="text-xs mt-1 resize-none"
+        className="text-sm mt-1 resize-none"
         rows={2}
         placeholder="You are a helpful assistant..."
         value={systemPrompt}
         onChange={setSystemPrompt}
       />
       <PromptArea
-        label="User Message *"
-        className="text-xs mt-1 resize-none"
+        label="User message *"
+        className="text-sm mt-1 resize-none"
         rows={4}
         placeholder="What would you like to ask?"
         value={userPrompt}
@@ -197,7 +193,7 @@ export function McpToolInputs({
   return (
     <>
       {enabledServers.length === 0 ? (
-        <p className="text-xs text-warn bg-warn-soft p-2 rounded">
+        <p className="text-sm text-warn bg-warn-soft p-2 rounded-md">
           Enable a server and sync its tools first.
         </p>
       ) : (
@@ -213,7 +209,7 @@ export function McpToolInputs({
             placeholder="Pick server"
           >
             {enabledServers.map((s) => (
-              <SelectItem key={s.id} value={s.id} className="text-xs">
+              <SelectItem key={s.id} value={s.id} className="text-sm">
                 {s.name}
               </SelectItem>
             ))}
@@ -242,14 +238,14 @@ export function McpToolInputs({
 /** Time, cost and tokens of the shown response, beside the card's title. */
 export function ResponseMeta({ response }) {
   return (
-    <span className="flex gap-2 text-xs font-normal text-muted-foreground">
+    <span className="flex gap-2 text-sm font-normal text-muted-foreground">
       <span className="flex items-center gap-1">
-        <Clock className="h-3 w-3" />
+        <Clock className="h-4 w-4" />
         {response.latencyMs}ms
       </span>
       {response.estimatedCostUsd !== undefined && (
         <span className="flex items-center gap-1">
-          <DollarSign className="h-3 w-3" />
+          <DollarSign className="h-4 w-4" />
           {fmtCost(response.estimatedCostUsd)}
         </span>
       )}
@@ -269,10 +265,10 @@ export function ResponseBody({ sending, response }) {
     );
   }
   if (!response) {
-    return <p className="mb-0 text-xs italic text-muted-foreground">Response will appear here.</p>;
+    return <p className="mb-0 text-sm italic text-muted-foreground">Response will appear here.</p>;
   }
   return (
-    <div className="text-xs whitespace-pre-wrap leading-relaxed max-h-80 overflow-y-auto font-mono bg-muted p-3 rounded border">
+    <div className="text-xs whitespace-pre-wrap leading-relaxed max-h-80 overflow-y-auto font-mono bg-muted p-3 rounded-md border">
       {response.text}
     </div>
   );
@@ -281,12 +277,12 @@ export function ResponseBody({ sending, response }) {
 export function HistoryList({ history, onPick }) {
   return (
     <div>
-      <h3 className="text-sm font-semibold mb-2">Recent calls this session</h3>
+      <h3 className="type-card-title mb-2">Recent calls this session</h3>
       <div className="space-y-1">
         {history.map((h) => (
           <button
             key={h.id}
-            className="w-full text-left px-3 py-2 bg-muted rounded border border-transparent text-xs hover:border-muted-foreground transition-colors"
+            className="w-full text-left px-3 py-2 bg-muted rounded-md border border-transparent text-sm hover:border-muted-foreground transition-colors"
             onClick={() => onPick(h)}
           >
             <span className="font-medium">

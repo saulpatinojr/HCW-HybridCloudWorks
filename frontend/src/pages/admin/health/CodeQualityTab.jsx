@@ -1,5 +1,5 @@
 /**
- * The Health Hub's Code and Security tab (#569): Qlty's grades and open
+ * The Health Hub's Code and security tab (#569): Qlty's grades and open
  * issues for this repository, condensed.
  *
  * Every number comes from `GET cms/code-quality` (useCodeQuality). The route
@@ -68,7 +68,7 @@ function Header({ code }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       {/* What the tab reads is one press away, not a paragraph above the figures (#1951). */}
-      <SectionHeading as="h2" className="text-lg" title="Code and Security">
+      <SectionHeading as="h2" className="text-lg" title="Code and security">
         Qlty’s grades and open issues for this repository, read server-side and cached for ten
         minutes. Counts, rules and paths only; the findings themselves live on Qlty.
       </SectionHeading>
@@ -81,13 +81,13 @@ function Header({ code }) {
 
 /**
  * "Not configured" for a summary tab: which key to add on the Keys tab, and a
- * link out to the service. Shared by Code and Security and Security findings.
+ * link out to the service. Shared by Code and security and Security findings.
  */
 export function NotConfiguredNote({ service, keyText, after = '', href, linkText }) {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-start gap-3 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm"
+      className="flex flex-wrap items-start gap-3 rounded-xl border border-warn-border bg-warn-soft p-4 md:p-6 text-sm"
     >
       <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
       <div className="min-w-0 flex-1 space-y-1">
@@ -101,7 +101,7 @@ export function NotConfiguredNote({ service, keyText, after = '', href, linkText
         </p>
         {safeHref(href) ? (
           <ExternalAnchor href={href} className="text-primary">
-            {linkText} <ExternalLink className="h-3 w-3" />
+            {linkText} <ExternalLink className="h-4 w-4" />
           </ExternalAnchor>
         ) : null}
       </div>
@@ -128,8 +128,8 @@ function GradeTiles({ metrics }) {
       className="grid auto-rows-fr grid-cols-2 gap-4 sm:grid-cols-5"
     >
       {readTiles(metrics).map(({ label, grade, percent }) => (
-        <div key={label} role="listitem" className="h-full rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">{label}</p>
+        <div key={label} role="listitem" className="h-full rounded-xl border bg-card p-4 md:p-6">
+          <p className="text-sm text-muted-foreground">{label}</p>
           <p className="mt-1 flex items-baseline gap-2">
             {grade ? (
               <span className={`text-2xl font-semibold ${GRADE_TONE[grade] ?? ''}`}>{grade}</span>
@@ -188,7 +188,7 @@ function Totals({ data }) {
       <StatCard title="Open issues" total={data.total}>
         <LevelCounts byLevel={data.byLevel} label="Open issues by level" />
         {data.unclassified > 0 ? (
-          <p className="text-xs text-muted-foreground">Unclassified: {data.unclassified}</p>
+          <p className="text-sm text-muted-foreground">Unclassified: {data.unclassified}</p>
         ) : null}
       </StatCard>
       <StatCard title="Security issues" total={data.security?.total}>
@@ -228,14 +228,14 @@ export function TableCard({ title, label, headings, children }) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle className="type-card-title">{title}</CardTitle>
       </CardHeader>
       <CardContent className="overflow-x-auto">
         <table aria-label={label} className="w-full text-left text-sm">
-          <thead className="text-xs text-muted-foreground">
+          <thead className="text-sm text-muted-foreground">
             <tr>
               {headings.map((heading) => (
-                <th key={heading} scope="col" className="py-1 pr-3 font-medium">
+                <th key={heading} scope="col" className="py-3 pr-4 font-semibold">
                   {heading}
                 </th>
               ))}
@@ -259,15 +259,15 @@ function TopRules({ rows, href }) {
     >
       {rowsOf(rows).map((row) => (
         <tr key={`${row.tool}:${row.rule}`}>
-          <td className="py-2 pr-3 text-muted-foreground">{row.tool}</td>
-          <td className="py-2 pr-3 font-mono text-xs">
+          <td className="py-3 pr-4 text-muted-foreground">{row.tool}</td>
+          <td className="py-3 pr-4 font-mono text-xs">
             <ExternalAnchor href={href}>{row.rule}</ExternalAnchor>
           </td>
-          <td className="py-2 pr-3">{row.category}</td>
-          <td className="py-2 pr-3">
+          <td className="py-3 pr-4">{row.category}</td>
+          <td className="py-3 pr-4">
             <LevelBadge level={row.level} />
           </td>
-          <td className="py-2 font-mono tabular-nums">{row.count}</td>
+          <td className="py-3 font-mono tabular-nums">{row.count}</td>
         </tr>
       ))}
     </TableCard>
@@ -279,13 +279,13 @@ function TopFiles({ rows, href }) {
     <TableCard title="Top files" label="Top files" headings={['Path', 'Worst level', 'Count']}>
       {rowsOf(rows).map((row) => (
         <tr key={row.path}>
-          <td className="max-w-[28rem] break-all py-2 pr-3 font-mono text-xs">
+          <td className="max-w-[28rem] break-all py-3 pr-4 font-mono text-xs">
             <ExternalAnchor href={href}>{row.path}</ExternalAnchor>
           </td>
-          <td className="py-2 pr-3">
+          <td className="py-3 pr-4">
             <LevelBadge level={row.level} />
           </td>
-          <td className="py-2 font-mono tabular-nums">{row.count}</td>
+          <td className="py-3 font-mono tabular-nums">{row.count}</td>
         </tr>
       ))}
     </TableCard>
@@ -296,14 +296,14 @@ function Provenance({ data }) {
   const note = truncatedNote(data.truncated);
   const asOf = data.fetchedAt || data.cachedAt;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
       {asOf ? <span>As of {new Date(asOf).toLocaleString()}</span> : null}
       <ExternalAnchor href={data.projectUrl} className="text-primary">
-        <ShieldCheck className="h-3 w-3" /> Open on Qlty <ExternalLink className="h-3 w-3" />
+        <ShieldCheck className="h-4 w-4" /> Open on Qlty <ExternalLink className="h-4 w-4" />
       </ExternalAnchor>
       {note ? (
         <span role="note" className="flex items-center gap-1 text-warn">
-          <AlertTriangle className="h-3 w-3" /> {note}
+          <AlertTriangle className="h-4 w-4" /> {note}
         </span>
       ) : null}
     </div>

@@ -1,7 +1,7 @@
 /**
  * agenticView.js — how the Agentic AI screens read the server's answers (ADR
  * 0052, section 10). Pure functions only, so the card, the Health page and
- * the Social Hub say the same thing about the same answer.
+ * the Social hub say the same thing about the same answer.
  *
  * THE LIGHT. A worker computer that is off is the normal state, so it is
  * grey ("asleep"), never red. It is green while a worker has asked for work

@@ -52,13 +52,13 @@ export function EntraConfigurationCard({ expectations, error }) {
       breaks: 'Tokens arrive without `scp` and the guard refuses them.',
     },
     {
-      label: 'Admin App Role',
+      label: 'Admin app role',
       browser: null,
       api: expectations?.adminAppRole ?? null,
       breaks: 'Nobody satisfies gate 1, whatever the registry says.',
     },
     {
-      label: 'Agent App Role',
+      label: 'Agent app role',
       browser: null,
       api: expectations?.labAgentAppRole ?? null,
       breaks: 'The Labs VPS agent cannot authenticate.',
@@ -78,7 +78,7 @@ export function EntraConfigurationCard({ expectations, error }) {
   ];
 
   return (
-    <Card className="p-4">
+    <Card className="p-4 md:p-6">
       <div className="mb-3">
         <SectionHeading title="Microsoft Entra ID">
           Identifiers, not credentials. The API column comes from <code>getAuthExpectations</code>,
@@ -87,13 +87,13 @@ export function EntraConfigurationCard({ expectations, error }) {
       </div>
 
       {error ? (
-        <p className="mb-3 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs text-warn">
+        <p className="mb-3 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-sm text-warn">
           The API did not answer, so only the browser column is filled in: {error}
         </p>
       ) : null}
 
       <div className="overflow-x-auto rounded-xl border border-border/60 bg-muted/20">
-        <table className="w-full text-left text-xs">
+        <table className="w-full text-left text-sm">
           <thead className="text-muted-foreground">
             <ColumnHeads
               labels={[
@@ -108,19 +108,19 @@ export function EntraConfigurationCard({ expectations, error }) {
           <tbody>
             {rows.map((row) => (
               <tr key={row.label} className="border-t border-border/60 align-top">
-                <th scope="row" className="px-3 py-2 font-medium">
+                <th scope="row" className="px-3 py-3 font-semibold">
                   {row.label}
                 </th>
-                <td className="px-3 py-2 font-mono break-all">{row.browser ?? '—'}</td>
-                <td className="px-3 py-2 font-mono break-all">{row.api ?? '—'}</td>
-                <td className="px-3 py-2 text-muted-foreground">{row.breaks}</td>
+                <td className="px-3 py-3 font-mono break-all">{row.browser ?? '—'}</td>
+                <td className="px-3 py-3 font-mono break-all">{row.api ?? '—'}</td>
+                <td className="px-3 py-3 text-muted-foreground">{row.breaks}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="mt-3 text-sm text-muted-foreground">
         A live token is checked against these on{' '}
         {/*
           A plain anchor, not a router Link: this card is rendered by tests that

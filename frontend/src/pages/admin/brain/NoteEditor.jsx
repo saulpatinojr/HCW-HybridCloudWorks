@@ -144,7 +144,7 @@ export default function NoteEditor({
   };
   const dismiss = onClose;
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-4" aria-label="Note editor">
+    <section className="space-y-4 rounded-xl border bg-card p-4 md:p-6" aria-label="Note editor">
       <ConfirmModal
         open={leave.leaving}
         title="Leave this note?"
@@ -154,7 +154,7 @@ export default function NoteEditor({
         onCancel={leave.cancelLeave}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs inline-block first-letter:uppercase text-muted-foreground">
+        <span className="text-sm inline-block first-letter:uppercase text-muted-foreground">
           {form.type} · Version {version}
           {dirty ? ' · Unsaved changes' : ''}
         </span>
@@ -169,7 +169,7 @@ export default function NoteEditor({
         helpId={headingHelpId}
         onChange={(value) => change('properties', { ...form.properties, heading: value })}
       />
-      <label className="block space-y-1 text-sm">
+      <label className="block space-y-1 text-base">
         <span>Title</span>
         <input
           className={inputClass}
@@ -179,7 +179,7 @@ export default function NoteEditor({
         />
       </label>
       {/\[\[|%%|```(?:dataview|tasks|query)/i.test(form.body) && (
-        <p className="rounded-xl border p-3 text-sm text-muted-foreground">
+        <p className="rounded-xl border p-4 md:p-6 text-sm text-muted-foreground">
           Obsidian-specific markup is preserved. Use linked items below to navigate connections in
           HCW.
         </p>
@@ -200,7 +200,7 @@ export default function NoteEditor({
         onChange={(links) => change('links', links)}
         onSelect={onSelect}
       />
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-2 text-base">
         <input
           type="checkbox"
           checked={form.inbox}

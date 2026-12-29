@@ -1,5 +1,5 @@
 /**
- * The Code and Security read. It must not happen until the tab asks, the
+ * The Code and security read. It must not happen until the tab asks, the
  * newest read must win, a failure must leave no stale grades, and "not
  * configured" is an answer rather than an error.
  */

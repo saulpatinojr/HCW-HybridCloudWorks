@@ -38,7 +38,7 @@ export default function TechnologiesField({
   hint,
   about,
   className = 'space-y-1',
-  labelClassName = 'text-xs font-medium text-muted-foreground',
+  labelClassName = 'text-sm font-medium text-muted-foreground',
 }) {
   const id = useId();
   const chosen = Array.isArray(value) ? value : [];
@@ -57,7 +57,7 @@ export default function TechnologiesField({
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-2">
         {TECHNOLOGY_OPTIONS.map((option) => (
-          <label key={option.value} className="flex items-center gap-2 text-sm">
+          <label key={option.value} className="flex items-center gap-2 text-base">
             <input
               type="checkbox"
               className="h-4 w-4"
@@ -69,7 +69,7 @@ export default function TechnologiesField({
         ))}
       </div>
       {hint && (
-        <p id={`${id}-hint`} className="mb-0 text-xs text-muted-foreground">
+        <p id={`${id}-hint`} className="mb-0 text-sm text-muted-foreground">
           {hint}
         </p>
       )}

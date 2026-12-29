@@ -38,7 +38,7 @@ function buildImageRequestBody(article, basePrompt, provider, lineage = {}) {
     articleId: article.id,
     articleUrl: getArticleUrl(article),
     // The set and prompt the page resolved, so the curated row records its
-    // lineage and shows under the set on Image Prompts (ADR 0033).
+    // lineage and shows under the set on Image prompts (ADR 0033).
     promptSet: lineage.setName || '',
     promptName: lineage.promptName || '',
   };

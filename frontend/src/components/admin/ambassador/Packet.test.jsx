@@ -1,5 +1,5 @@
 /**
- * The packet's Documents list names a Doc Vault document the way the
+ * The packet's Documents list names a Doc vault document the way the
  * Documents section does: under the name the vault gives it today when the
  * vault's list is at hand, and under the name kept on the application when
  * it is not.

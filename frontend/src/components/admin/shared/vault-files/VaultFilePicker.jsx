@@ -1,5 +1,5 @@
 /**
- * "Choose from the vault": a dialog that lists what the Doc Vault keeps, its
+ * "Choose from the vault": a dialog that lists what the Doc vault keeps, its
  * stored files and the documents written in it as text, to search, look at
  * and tick, and hands the ticked ones to the form. It copies nothing: the
  * form keeps a reference to each (vaultFiles.js). A server that does not list
@@ -60,7 +60,7 @@ function PickRow({ file, checked, held, looking, onToggle, onLook }) {
       />
       <label htmlFor={`vault-file-${key}`} className="min-w-0 flex-1">
         <span className="block break-words font-medium">{file.name}</span>
-        <span className="block break-words text-xs text-muted-foreground">{facts.join(' · ')}</span>
+        <span className="block break-words text-sm text-muted-foreground">{facts.join(' · ')}</span>
       </label>
       <Button
         type="button"
@@ -79,7 +79,7 @@ function PickRow({ file, checked, held, looking, onToggle, onLook }) {
 /** The two reasons there is nothing to try again. */
 const NO_ACCESS = {
   unavailable: `${FILES_NOT_AVAILABLE_YET} It can after its next deploy.`,
-  denied: 'Opening the Doc Vault needs the publisher role. Upload files still works here.',
+  denied: 'Opening the Doc vault needs the publisher role. Upload files still works here.',
 };
 
 /**
@@ -103,7 +103,7 @@ function NoList({ library, words }) {
   }
   if (NO_ACCESS[library.status]) {
     return (
-      <p role="note" className="mb-0 rounded-md border border-dashed p-4 text-sm">
+      <p role="note" className="mb-0 rounded-xl bg-low p-4 text-muted-foreground md:p-6">
         {library.status === 'denied' ? words.denied : NO_ACCESS[library.status]}
       </p>
     );
@@ -178,7 +178,7 @@ function PickerBody({ library, heldKeys, picked, onToggle, onDownload, words }) 
           </div>
         </div>
         {shown.length === 0 ? (
-          <p className="mb-0 rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+          <p className="mb-0 rounded-xl bg-low p-4 text-muted-foreground md:p-6">
             {rows.length === 0 ? words.empty : 'Nothing matches that search.'}
           </p>
         ) : (
@@ -203,13 +203,13 @@ function PickerBody({ library, heldKeys, picked, onToggle, onDownload, words }) 
           </ul>
         )}
         {library.documents === null && (
-          <p role="note" className="mb-0 text-xs text-muted-foreground">
+          <p role="note" className="mb-0 text-sm text-muted-foreground">
             Only stored files are listed. Documents written in the vault as text are listed here
             after the next server deploy.
           </p>
         )}
         {library.truncated && (
-          <p className="mb-0 text-xs text-muted-foreground">
+          <p className="mb-0 text-sm text-muted-foreground">
             The vault holds more files than one list can show; only the newest are here.
           </p>
         )}
@@ -263,7 +263,7 @@ export default function VaultFilePicker({
         <DialogHeader>
           <DialogTitle>Choose from the vault</DialogTitle>
           <DialogDescription>
-            Everything kept in the Doc Vault: stored files and documents written as text. Press the
+            Everything kept in the Doc vault: stored files and documents written as text. Press the
             eye to look at one, tick the ones you want, then add them. They stay in the vault.
           </DialogDescription>
         </DialogHeader>

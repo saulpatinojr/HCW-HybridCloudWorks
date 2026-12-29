@@ -115,7 +115,7 @@ export function describeNotified(notified) {
 
 /** What the test route's answer means, in the words the owner needs. */
 const TEST_OUTCOMES = {
-  sent: { ok: true, text: 'Sent. Check Telegram for "Test from Platform Settings".' },
+  sent: { ok: true, text: 'Sent. Check Telegram for "Test from Platform settings".' },
   cooldown: {
     ok: true,
     text: 'A test went out less than fifteen minutes ago; that one is the proof. Try again later for a fresh one.',

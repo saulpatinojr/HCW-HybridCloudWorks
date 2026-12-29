@@ -47,7 +47,7 @@ test.describe('admin dialogs are no wider than max-w-2xl on a desktop (#1975)', 
   test('the certification editor', async ({ page, identity }) => {
     await identity.signIn('/admin/certifications');
     await page.getByRole('button', { name: 'Add cert' }).click();
-    const width = await dialogWidth(page, 'Add Certification');
+    const width = await dialogWidth(page, 'Add certification');
     expect(width).toBeLessThanOrEqual(MOST);
     expect(width).toBeGreaterThan(560);
   });

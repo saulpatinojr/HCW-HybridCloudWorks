@@ -1,4 +1,4 @@
-// How a provider is named on the AI Engine page. Re-exported by
+// How a provider is named on the AI engine page. Re-exported by
 // selectionModel.js, where the rest of the page's rules live.
 
 /**

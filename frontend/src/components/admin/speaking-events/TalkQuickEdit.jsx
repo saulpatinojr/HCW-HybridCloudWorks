@@ -67,15 +67,15 @@ export function QuickStatus({ name, status, busy, locked, onChange }) {
       className={`touch-target relative inline-flex items-center gap-1 py-1 ${FOCUS}`}
       title={title}
     >
-      <StatusBadge size="xs" status={info} />
+      <StatusBadge status={info} />
       {busy ? (
-        <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" aria-hidden="true" />
+        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden="true" />
       ) : (
-        <ChevronDown className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+        <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
       )}
       <select
         aria-label={`Status of ${name}`}
-        className="absolute inset-0 h-full w-full cursor-pointer bg-background text-xs text-foreground opacity-0 disabled:cursor-not-allowed"
+        className="absolute inset-0 h-full w-full cursor-pointer bg-background text-sm text-foreground opacity-0 disabled:cursor-not-allowed"
         value={info.id}
         disabled={locked}
         aria-disabled={busy || undefined}
@@ -106,8 +106,8 @@ export function QuickDisplay({ name, shown, busy, locked, onChange, children }) 
   return (
     <button
       type="button"
-      className="rounded-full py-1 hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:opacity-60"
-      aria-label={`${shown ? 'Visible' : 'Hidden'}: ${name}. ${next}`}
+      className="touch-target rounded-md py-1 text-left underline decoration-1 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:opacity-60"
+      aria-label={`${shown ? 'On' : 'Off'} your site: ${name}. ${next}`}
       title={locked ? FORM_OPEN : `${next}. ${when}`}
       disabled={locked}
       aria-disabled={busy || undefined}

@@ -93,30 +93,30 @@ function FileCanvasThumb({ file }) {
       width={96}
       height={72}
       aria-hidden="true"
-      className="h-9 w-12 shrink-0 rounded bg-muted object-cover"
+      className="h-9 w-12 shrink-0 rounded-md bg-muted object-cover"
     />
   );
 }
 
 function QueuedFileRow({ file, onEdit, onRemove }) {
   return (
-    <div className="flex items-center gap-2 rounded-md border border-border bg-background/70 p-2 text-xs">
+    <div className="flex items-center gap-2 rounded-md border border-border bg-background/70 p-2 text-sm">
       <FileCanvasThumb file={file} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium" title={file.name}>
           {file.name}
         </p>
-        <p className="text-xs text-muted-foreground">{formatBytes(file.size) || '0 B'}</p>
+        <p className="text-sm text-muted-foreground">{formatBytes(file.size) || '0 B'}</p>
       </div>
       <Button
         type="button"
         size="sm"
         variant="ghost"
-        className="h-7 px-2 text-xs gap-1"
+        className="gap-1"
         onClick={onEdit}
         aria-label={`Edit ${file.name}`}
       >
-        <Crop className="h-3 w-3" aria-hidden="true" /> Edit
+        <Crop className="h-4 w-4" aria-hidden="true" /> Edit
       </Button>
       <button
         type="button"
@@ -174,7 +174,7 @@ function FileDropZone({ inputRef, onFiles }) {
         onChange={(e) => onFiles(e.target.files)}
         className="cursor-pointer"
       />
-      <p id="gallery-files-hint" className="mt-2 text-xs text-muted-foreground">
+      <p id="gallery-files-hint" className="mt-2 text-sm text-muted-foreground">
         Drop images here or browse. PNG, JPEG, WebP, GIF or AVIF, up to 15 MB each. Camera details
         (location, device, time) are removed before upload; a file they cannot be removed from is
         not uploaded. An AVIF is stored as a JPEG, and a GIF is uploaded as it is.
@@ -243,7 +243,7 @@ function UploadFilesSection({ options, onError, onWarning, onMessage, onUploaded
 
   return (
     <div className="space-y-2">
-      <label htmlFor="gallery-files" className="flex items-center gap-1 text-sm font-semibold">
+      <label htmlFor="gallery-files" className="flex items-center gap-1 font-semibold text-base">
         <Upload className="h-4 w-4" aria-hidden="true" /> Upload files
       </label>
       <FileDropZone inputRef={inputRef} onFiles={addFiles} />
@@ -255,7 +255,7 @@ function UploadFilesSection({ options, onError, onWarning, onMessage, onUploaded
         />
       )}
       {progress && (
-        <p className="text-xs text-muted-foreground" aria-live="polite">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
           Uploading {progress.done}/{progress.total}: {progress.current}
         </p>
       )}
@@ -323,7 +323,10 @@ function ImportUrlSection({ options, onError, onMessage, onUploaded }) {
 
   return (
     <div className="space-y-2">
-      <label htmlFor="gallery-import-url" className="flex items-center gap-1 text-sm font-semibold">
+      <label
+        htmlFor="gallery-import-url"
+        className="flex items-center gap-1 font-semibold text-base"
+      >
         <Link2 className="h-4 w-4" aria-hidden="true" /> Import from URL
       </label>
       <Input
@@ -340,7 +343,7 @@ function ImportUrlSection({ options, onError, onMessage, onUploaded }) {
         placeholder="Title (optional; the filename otherwise)"
         aria-label="Title for the imported image"
       />
-      <p id="gallery-import-url-hint" className="text-xs text-muted-foreground">
+      <p id="gallery-import-url-hint" className="text-sm text-muted-foreground">
         The file is fetched once (12 MB cap, images only), stored in this site’s own storage and
         credited to its host. An image already in the gallery is not imported twice.
       </p>
@@ -402,12 +405,11 @@ function FoldersSection({ folders, items, onFoldersChange, onFolderDeleted, onEr
           onKeyDown={(e) => e.key === 'Enter' && createFolder()}
           placeholder="New folder name"
           aria-label="New folder name"
-          className="h-8 text-sm"
         />
         <Button
           type="button"
           size="sm"
-          className="h-8"
+
           onClick={createFolder}
           disabled={!newFolder.trim()}
         >
@@ -426,13 +428,13 @@ function FoldersSection({ folders, items, onFoldersChange, onFolderDeleted, onEr
                 aria-label={`Delete folder ${name}`}
                 title="Delete folder (must be empty)"
               >
-                <X className="h-3 w-3" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </Badge>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Folders are saved for everyone who opens the gallery. A folder with images in it cannot be
         deleted.
       </p>
@@ -456,7 +458,7 @@ function UploadOptionsRow({ options, folders, onChange }) {
     <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 md:grid-cols-2 xl:grid-cols-5">
       {OPTION_SELECTS.map((field) => (
         <div key={field.key}>
-          <label htmlFor={field.id} className="text-xs font-medium">
+          <label htmlFor={field.id} className="font-semibold text-base">
             {field.label}
           </label>
           <select
@@ -474,7 +476,7 @@ function UploadOptionsRow({ options, folders, onChange }) {
         </div>
       ))}
       <div>
-        <label htmlFor="upload-tags" className="text-xs font-medium">
+        <label htmlFor="upload-tags" className="font-semibold text-base">
           Tags (comma-separated)
         </label>
         <Input
@@ -482,11 +484,11 @@ function UploadOptionsRow({ options, folders, onChange }) {
           value={options.tags}
           onChange={(e) => onChange('tags', e.target.value)}
           placeholder="migration, serverless"
-          className="font-mono text-sm"
+          className="font-mono"
         />
       </div>
       <div>
-        <label htmlFor="upload-rename" className="text-xs font-medium">
+        <label htmlFor="upload-rename" className="font-semibold text-base">
           Custom filename (optional)
         </label>
         <Input
@@ -494,9 +496,8 @@ function UploadOptionsRow({ options, folders, onChange }) {
           value={options.rename}
           onChange={(e) => onChange('rename', e.target.value)}
           placeholder="Overrides the generated name"
-          className="text-sm"
         />
-        <label className="mt-1 flex items-center gap-2 text-xs">
+        <label className="mt-1 flex items-center gap-2 text-base">
           <input
             type="checkbox"
             checked={options.pullTags}
@@ -521,7 +522,7 @@ export default function UploadPanel({ folders, items, onFoldersChange, onUploade
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-card p-4">
+    <div className="space-y-4 rounded-xl border border-border bg-card p-4 md:p-6">
       <UploadAlerts error={error} warning={warning} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <UploadFilesSection

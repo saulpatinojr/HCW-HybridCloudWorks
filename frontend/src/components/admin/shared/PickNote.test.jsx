@@ -22,7 +22,7 @@ describe('PickNote', () => {
     render(<PickNote id="a-note">Filled from a live piece: link.</PickNote>);
     const note = screen.getByRole('status');
     expect(note).toHaveTextContent('Filled from a live piece: link.');
-    expect(note).toHaveClass('text-xs', 'text-muted-foreground');
+    expect(note).toHaveClass('text-sm', 'text-muted-foreground');
   });
 
   it('has no gap under it, empty or not, so every form that uses it is spaced the same way', () => {
@@ -39,7 +39,7 @@ describe('PickNote', () => {
         Words
       </PickNote>
     );
-    expect(screen.getByRole('status')).toHaveClass('mt-1', 'empty:mt-0', 'text-xs');
+    expect(screen.getByRole('status')).toHaveClass('mt-1', 'empty:mt-0', 'text-sm');
   });
 
   it('describes the button that is pointed at it', () => {

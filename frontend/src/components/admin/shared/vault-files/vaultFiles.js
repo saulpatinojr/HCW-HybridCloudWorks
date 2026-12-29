@@ -1,5 +1,5 @@
 /**
- * The Doc Vault's stored files, for any Page that lets the owner pick one
+ * The Doc vault's stored files, for any Page that lets the owner pick one
  * (the Ambassador application window is the first). The vault owns the files;
  * a Page keeps a REFERENCE, the two ids below, never a copy of the bytes, so
  * there is one file however many records point at it.
@@ -37,7 +37,7 @@ import {
 } from '@/pages/admin/docVault/attachmentsModel';
 
 export const FILES_NOT_AVAILABLE_YET =
-  'The server has not been updated to keep files like this in the Doc Vault yet.';
+  'The server has not been updated to keep files like this in the Doc vault yet.';
 export const UNREADABLE = 'This file could not be read.';
 
 /** The longest a tag may be, and how many a stored file is given here. */
@@ -236,7 +236,7 @@ export function filterVaultFiles(files, { q = '', category = '', type = '' } = {
 }
 
 /**
- * The address that opens one document in the Doc Vault (`?document=`, read
+ * The address that opens one document in the Doc vault (`?document=`, read
  * by the page's useLinkedDocument.js). The vault needs the publisher role, so
  * a Page open to editors draws this link only for a role that can follow it.
  * It is made here, not in lib/itemLinks.js, because only the vault's own

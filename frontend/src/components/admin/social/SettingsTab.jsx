@@ -48,11 +48,11 @@ export default function SettingsTab() {
           them, not what they are.
         </CardHeading>
         <CardContent className="space-y-4">
-          <div className="flex items-center gap-3 p-3 rounded-xl border bg-muted/30">
+          <div className="flex items-center gap-3 p-4 md:p-6 rounded-xl border bg-muted/30">
             <div className={`h-2.5 w-2.5 rounded-full ${connection.dot}`} />
             <div>
-              <p className="mb-0 text-xs font-semibold">Credentials</p>
-              <p className="mb-0 text-xs text-muted-foreground">
+              <p className="mb-0 text-sm font-semibold">Credentials</p>
+              <p className="mb-0 text-sm text-muted-foreground">
                 {connection.detail}
                 {status === 'error' ? ` — ${error || 'no reason given'}.` : ''}
                 {status === 'not_configured' && reason ? ` ${reason}.` : ''}
@@ -66,7 +66,7 @@ export default function SettingsTab() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
           >
-            Manage API Keys in Publer <ExternalLink className="h-4 w-4" />
+            Manage API keys in Publer <ExternalLink className="h-4 w-4" />
           </a>
         </CardContent>
       </Card>

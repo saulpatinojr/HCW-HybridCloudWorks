@@ -1,5 +1,5 @@
 /**
- * Reading the Code and Security summary, and the report section built from
+ * Reading the Code and security summary, and the report section built from
  * it. Missing metrics are tolerated; the section appears only for a
  * successful read.
  */
@@ -65,7 +65,7 @@ describe('the small readers', () => {
 describe('the report section', () => {
   it('says it was not loaded when there is no successful read', () => {
     expect(codeQualityReportLines(null)).toEqual([
-      'Code and Security: not loaded in this session.',
+      'Code and security: not loaded in this session.',
     ]);
     expect(codeQualityReportLines({ ok: false, code: 'INTEGRATION_NOT_CONFIGURED' })).toHaveLength(
       1
@@ -74,7 +74,7 @@ describe('the report section', () => {
 
   it('summarises grades, totals, security and the top five rules', () => {
     const text = codeQualityReportLines(CODE_QUALITY).join('\n');
-    expect(text).toContain('### Code and Security — Qlty');
+    expect(text).toContain('### Code and security — Qlty');
     expect(text).toContain('- As of: 2026-09-14T10:00:00.000Z');
     expect(text).toContain(
       '- Grades: Maintainability B, Security F, Coverage 64.4%, Duplication 3%, Technical debt n/a'
@@ -99,7 +99,7 @@ describe('the report section', () => {
 
   it('appends to the diagnostics report', () => {
     expect(withCodeQuality('## Admin diagnostics', null)).toBe(
-      '## Admin diagnostics\n\nCode and Security: not loaded in this session.'
+      '## Admin diagnostics\n\nCode and security: not loaded in this session.'
     );
   });
 });

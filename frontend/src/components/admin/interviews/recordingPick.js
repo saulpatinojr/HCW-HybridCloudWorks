@@ -2,7 +2,7 @@
  * The interview form's rules for a picked recording (#1984). Pure functions,
  * so TranscriptField.jsx only draws and useRecordingPick.js only holds state.
  *
- * The form's "Pick a recording" button lists the Recording Hub's stored
+ * The form's "Pick a recording" button lists the Recording hub's stored
  * recordings that have a transcript. The form then reads the one picked, and
  * that recording can fill two boxes:
  *

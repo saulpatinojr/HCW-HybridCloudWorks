@@ -2,12 +2,12 @@
  * The live pages on hybridcloudworks.com, newest first — the list Compose
  * schedules from and Published shows as its first section (#575).
  *
- * Read per tab rather than once at page level, per the Newsletter Hub standard:
+ * Read per tab rather than once at page level, per the Newsletter hub standard:
  * the list is read-only here, so there is nothing for two tabs to disagree
  * about, and a failure while reading it for Published must not empty the
  * composer's picker.
  *
- * Race-safe the way #555 hardened the Newsletter Hub: the read carries a
+ * Race-safe the way #555 hardened the Newsletter hub: the read carries a
  * generation, a superseded or unmounted read paints nothing, and a FAILED read
  * empties the list rather than leaving rows beside an error saying they could
  * not be read.

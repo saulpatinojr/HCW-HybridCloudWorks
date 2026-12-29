@@ -9,14 +9,14 @@ import { factRows } from './imageDetailsFields';
 
 function Fact({ label, children }) {
   return (
-    <div className="flex justify-between gap-3 border-b border-border/60 py-1 text-xs last:border-0">
+    <div className="flex justify-between gap-3 border-b border-border/60 py-1 text-sm last:border-0">
       <dt className="shrink-0 text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-right break-words">{children}</dd>
     </div>
   );
 }
 
-/** The image set the image came from, as a link to Image Prompts. */
+/** The image set the image came from, as a link to Image prompts. */
 function SetFact({ item, onOpenSet }) {
   return (
     <>
@@ -53,17 +53,17 @@ function FactValue({ row, item, onOpenSet }) {
 
 function PromptReveal({ prompt, open, onToggle }) {
   return (
-    <div className="rounded-xl border border-border p-3">
+    <div className="rounded-xl border border-border p-4 md:p-6">
       <button
         type="button"
-        className="text-xs font-medium hover:underline"
+        className="text-sm font-medium hover:underline"
         onClick={onToggle}
         aria-expanded={open}
       >
         {open ? 'Hide' : 'Show'} the prompt that produced this image
       </button>
       {open && (
-        <pre className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-xs">
+        <pre className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-md bg-muted/40 p-2 text-sm">
           {prompt}
         </pre>
       )}
@@ -74,7 +74,7 @@ function PromptReveal({ prompt, open, onToggle }) {
 export default function ImageDetailsFacts({ item, onOpenSet, showPrompt, onTogglePrompt }) {
   return (
     <>
-      <dl className="rounded-xl border border-border p-3">
+      <dl className="rounded-xl border border-border p-4 md:p-6">
         {factRows(item).map((row) => (
           <Fact key={row.label} label={row.label}>
             <FactValue row={row} item={item} onOpenSet={onOpenSet} />

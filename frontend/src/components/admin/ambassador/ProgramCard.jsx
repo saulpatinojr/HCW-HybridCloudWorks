@@ -158,7 +158,7 @@ export function ProgramCard({
       data-testid="program-card"
     >
       <CardHeader className="pb-2">
-        <CardTitle className="flex flex-wrap items-start justify-between gap-3 text-base">
+        <CardTitle className="type-card-title flex flex-wrap items-start justify-between gap-3">
           {/* The name opens the program's application (its profile, once it is
               Accepted or Denied); with no application yet, the program's details. */}
           <span className="min-w-0 flex-1 basis-40 break-words leading-snug">
@@ -187,12 +187,12 @@ export function ProgramCard({
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="line-clamp-3 text-sm">{program.description}</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {requirementCount === 1 ? 'Requirement' : 'Requirements'} to meet: {requirementCount}
           {program.applicationWindow?.note ? ` · ${program.applicationWindow.note}` : ''}
         </p>
         {membershipLine(program) && (
-          <p className="text-xs text-muted-foreground" data-testid="program-membership-line">
+          <p className="text-sm text-muted-foreground" data-testid="program-membership-line">
             {membershipLine(program)}
           </p>
         )}

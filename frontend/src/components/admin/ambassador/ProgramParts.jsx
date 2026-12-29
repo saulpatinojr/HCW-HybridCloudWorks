@@ -55,7 +55,7 @@ function Bullets({ title, items }) {
   if (!items?.length) return null;
   return (
     <div>
-      <h4 className="text-sm font-semibold text-foreground">{title}</h4>
+      <h4 className="text-base font-semibold text-foreground">{title}</h4>
       <ul className="mt-1 list-disc space-y-0.5 pl-4 text-sm">
         {items.map((item) => (
           <li key={item}>{item}</li>
@@ -75,7 +75,7 @@ export function AdditionalPrograms({ program, additional, byId, asLine = false }
   const names = additional.map((c) => c.name).join(', ');
   if (asLine) {
     return (
-      <p className="text-xs text-muted-foreground" data-testid="additional-programs">
+      <p className="text-sm text-muted-foreground" data-testid="additional-programs">
         {unlocked
           ? `Additional requirements open: ${names}.`
           : `Additional requirements — ${names} — open when this membership is Active.`}
@@ -84,7 +84,7 @@ export function AdditionalPrograms({ program, additional, byId, asLine = false }
   }
   return (
     <div>
-      <h4 className="text-sm font-semibold text-foreground">Additional programs</h4>
+      <h4 className="text-base font-semibold text-foreground">Additional programs</h4>
       <ul className="mt-1 space-y-0.5 text-sm">
         {additional.map((child) => (
           <li key={child.id} className="flex flex-wrap items-center gap-2">
@@ -119,13 +119,13 @@ function WindowAndExpiry({ program }) {
   return (
     <>
       {program.applicationWindow?.note && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Window: {program.applicationWindow.opens || '—'} to{' '}
           {program.applicationWindow.closes || '—'} · {program.applicationWindow.note}
         </p>
       )}
       {program.expirationRule && (
-        <p className="text-xs text-muted-foreground">Expiry: {program.expirationRule}</p>
+        <p className="text-sm text-muted-foreground">Expiry: {program.expirationRule}</p>
       )}
     </>
   );
@@ -135,7 +135,7 @@ function WindowAndExpiry({ program }) {
 function ParentNote({ gate }) {
   if (!gate.gated) return null;
   return (
-    <p className="text-xs text-muted-foreground" data-testid="program-parent">
+    <p className="text-sm text-muted-foreground" data-testid="program-parent">
       Additional to{' '}
       {gate.parent.name ? (
         <AdminLink to={programHref(gate.parent.id)}>{gate.parent.name}</AdminLink>
@@ -158,7 +158,7 @@ function TrackerLink({ url }) {
       rel="noopener noreferrer"
       className="inline-flex items-center gap-1 underline"
     >
-      Contribution tracker <ExternalLink className="h-3 w-3" />
+      Contribution tracker <ExternalLink className="h-4 w-4" />
     </a>
   );
 }
@@ -172,7 +172,7 @@ export function UpkeepLine({ progress, trackerUrl }) {
   const { current, minCount } = progress;
   return (
     <p
-      className={`text-xs ${current.met ? 'text-muted-foreground' : 'text-warn'}`}
+      className={`text-sm ${current.met ? 'text-muted-foreground' : 'text-warn'}`}
       data-testid="program-upkeep"
     >
       {current.label}: contributions filed here, {current.count} of {minCount} · due {current.end}
@@ -195,7 +195,7 @@ function UpkeepSection({ program, progress }) {
   const held = isHeld(program);
   return (
     <div className="rounded-md border border-border p-3" data-testid="program-upkeep-details">
-      <h4 className="mb-1 text-sm font-semibold text-foreground">Activity requirement</h4>
+      <h4 className="text-base font-semibold mb-1 text-foreground">Activity requirement</h4>
       <p className="text-sm">
         Contributions every {program.upkeep.period}, at least {program.upkeep.minCount}.{' '}
         {program.upkeep.note}
@@ -213,7 +213,7 @@ function UpkeepSection({ program, progress }) {
           </li>
         </ul>
       )}
-      <p className="mt-2 text-xs text-muted-foreground">
+      <p className="mt-2 text-sm text-muted-foreground">
         {program.contributionTrackerUrl ? (
           <TrackerLink url={program.contributionTrackerUrl} />
         ) : (
@@ -301,7 +301,7 @@ export function ProgramDetails({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-sm underline"
             >
-              Program page <ExternalLink className="h-3 w-3" />
+              Program page <ExternalLink className="h-4 w-4" />
             </a>
           )}
           <WindowAndExpiry program={program} />
@@ -310,7 +310,7 @@ export function ProgramDetails({
           <Bullets title="Eligibility" items={program.eligibility} />
           <Bullets title="Criteria" items={program.criteria} />
           <div>
-            <h4 className="text-sm font-semibold text-foreground">Requirements</h4>
+            <h4 className="text-base font-semibold text-foreground">Requirements</h4>
             <ul className="mt-1 space-y-1 text-sm">
               {(program.requirements || []).map((req) => (
                 <li key={req.id}>
@@ -318,7 +318,7 @@ export function ProgramDetails({
                   {req.evidenceTypes.map(sourceLabel).join(', ') || 'any source'}, at least{' '}
                   {req.minCount} (weight {req.weight})
                   {req.description && (
-                    <p className="text-xs text-muted-foreground">{req.description}</p>
+                    <p className="text-sm text-muted-foreground">{req.description}</p>
                   )}
                 </li>
               ))}
@@ -344,7 +344,7 @@ export function ProgramDetails({
             />
           )}
           <div className="rounded-md border border-border p-3">
-            <h4 className="mb-2 text-sm font-semibold text-foreground">
+            <h4 className="text-base font-semibold mb-2 text-foreground">
               Readiness from your evidence
             </h4>
             {readiness.loading && <TabLoading>Computing readiness…</TabLoading>}

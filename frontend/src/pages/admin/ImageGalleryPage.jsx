@@ -1,5 +1,5 @@
 /**
- * Image Gallery — the central media library (ADR 0033 Creative slice).
+ * Image gallery — the central media library (ADR 0033 Creative slice).
  *
  * Visual first: a thumbnail grid with hover actions and a details dialog per
  * image; server-side search, filters, sort and paging (lib/imageGallery.js
@@ -8,7 +8,7 @@
  * one image and tag toggles erasing tags); archive, trash and permanent
  * delete; folders persisted in admin_config/gallery_folders; upload and
  * import-from-URL. Every image that came from a prompt set links back to it
- * on Image Prompts.
+ * on Image prompts.
  *
  * The page composes three hooks and a few sections from ./imageGallery/
  * (PR #841): the listing, the selection, the actions, and the grid, pager and
@@ -16,7 +16,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { ChevronUp, Images, Upload } from 'lucide-react';
+import { ChevronUp, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import GalleryTile from '@/components/admin/images/GalleryTile';
@@ -90,7 +90,6 @@ export default function ImageGalleryPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={Images}
         help={HELP}
         status={facets?.counts && <GalleryCounts counts={facets.counts} />}
         actions={

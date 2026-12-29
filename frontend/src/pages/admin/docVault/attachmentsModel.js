@@ -1,5 +1,5 @@
 /**
- * Attached files on a Doc Vault document: the routes, the limits and the
+ * Attached files on a Doc vault document: the routes, the limits and the
  * checks the browser makes before it sends a file. The server half, and the
  * rules these mirror, is functions/src/lib/doc-vault/attachment-file.js; the
  * API is the rule, and this only spares an upload the API would refuse.

@@ -109,16 +109,16 @@ function ApplicationRow({ application: a, program, today, onOpen }) {
         <RecordLink className="font-medium" href={applicationHref(a.id)} onOpen={onOpen}>
           {program?.name || a.title}
         </RecordLink>
-        {a.title && program && <div className="text-xs text-muted-foreground">{a.title}</div>}
+        {a.title && program && <div className="text-sm text-muted-foreground">{a.title}</div>}
       </td>
       <td className="px-4 py-3">
         <StatusBadge size="xs" status={ambassadorStatusInfo(a.status)} />
       </td>
-      <td className="px-4 py-3 text-xs text-muted-foreground">
+      <td className="px-4 py-3 text-sm text-muted-foreground">
         {whenText(a.submissionDeadline, today)}
       </td>
-      <td className="px-4 py-3 text-xs tabular-nums">{(a.evidenceIds || []).length} attached</td>
-      <td className="px-4 py-3 text-xs text-muted-foreground">{a.updatedAt?.slice(0, 10)}</td>
+      <td className="px-4 py-3 text-sm tabular-nums">{(a.evidenceIds || []).length} attached</td>
+      <td className="px-4 py-3 text-sm text-muted-foreground">{a.updatedAt?.slice(0, 10)}</td>
       <td className="px-4 py-3 text-right">
         <Button size="sm" variant="outline" onClick={onOpen}>
           Open

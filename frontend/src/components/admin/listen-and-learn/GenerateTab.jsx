@@ -71,10 +71,10 @@ export function VoiceModelLine({ catalog }) {
     );
   } else said = <>The voice model is the Listen &amp; Learn speech task&apos;s.</>;
   return (
-    <p className="text-xs text-muted-foreground" data-testid="voice-model-line">
+    <p className="text-sm text-muted-foreground" data-testid="voice-model-line">
       {said} The model is chosen under{' '}
       <Link to={tasks} className="text-primary underline underline-offset-4">
-        AI Engine → Tasks
+        AI engine → Tasks
       </Link>
       .
     </p>
@@ -104,7 +104,7 @@ function CreditsLine({ model }) {
   else if (error || !readable) said = 'The credits left could not be read; the run checks them.';
   return (
     <p
-      className={`text-xs ${short ? 'text-warn' : 'text-muted-foreground'}`}
+      className={`text-sm ${short ? 'text-warn' : 'text-muted-foreground'}`}
       data-testid="credits-line"
     >
       Up to {count(perLesson)} credits per lesson, so up to {count(most)} for a guide with{' '}
@@ -127,7 +127,7 @@ function CreditsLine({ model }) {
 function ExamCodeField({ value, note, onChange, onPick }) {
   return (
     // No gap under the label, so the box lines up with Platform's beside it.
-    <div className="text-xs font-medium">
+    <div className="text-sm font-medium">
       <label htmlFor="generate-exam" className="block">
         Exam code
       </label>
@@ -209,11 +209,11 @@ export default function GenerateTab({ hub }) {
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label htmlFor="generate-platform" className="space-y-1 text-xs font-medium">
+              <label htmlFor="generate-platform" className="space-y-1 font-semibold text-base">
                 <span>Platform</span>
                 <select
                   id="generate-platform"
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  className="site-field"
                   value={form.platform}
                   onChange={(e) => own('platform')(e.target.value)}
                 >
@@ -231,7 +231,7 @@ export default function GenerateTab({ hub }) {
                 onPick={onPick}
               />
             </div>
-            <label htmlFor="generate-guide" className="block space-y-1 text-xs font-medium">
+            <label htmlFor="generate-guide" className="block space-y-1 font-semibold text-base">
               <span>Study guide link</span>
               <Input
                 id="generate-guide"
@@ -242,7 +242,7 @@ export default function GenerateTab({ hub }) {
                 required
               />
             </label>
-            <label htmlFor="generate-title" className="block space-y-1 text-xs font-medium">
+            <label htmlFor="generate-title" className="block space-y-1 font-semibold text-base">
               <span>Certification title (optional)</span>
               <Input
                 id="generate-title"
@@ -262,7 +262,7 @@ export default function GenerateTab({ hub }) {
                 )}
                 Generate
               </Button>
-              <span className="text-xs text-muted-foreground" aria-live="polite">
+              <span className="text-sm text-muted-foreground" aria-live="polite">
                 {progress ||
                   (typeof perEpisode === 'number'
                     ? `Up to ${formatCost(perEpisode)} per lesson with ${effective}; a guide has at most ${MAX_LESSONS}.`
@@ -270,11 +270,11 @@ export default function GenerateTab({ hub }) {
               </span>
             </div>
             {/* What the button does, so it stays beside the button. */}
-            <p id="generate-run-hint" className="last:mb-0 text-xs text-muted-foreground">
+            <p id="generate-run-hint" className="last:mb-0 text-sm text-muted-foreground">
               A run takes several minutes and saves each lesson as it finishes, so a run that times
               out still leaves the finished lessons. Running an exam code again adds a new take to
               each lesson and keeps its approval and your renames. The expected spend is shown here
-              as soon as the run is accepted; the actual spend is logged on the AI Engine&apos;s
+              as soon as the run is accepted; the actual spend is logged on the AI engine&apos;s
               Usage &amp; Cost tab.
             </p>
           </form>

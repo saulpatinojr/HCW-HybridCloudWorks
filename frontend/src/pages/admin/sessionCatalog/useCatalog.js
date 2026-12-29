@@ -1,5 +1,5 @@
 /**
- * The Session Catalog page's data (#2161): the list, the open entry and the
+ * The Session catalog page's data (#2161): the list, the open entry and the
  * writes. A save and a delete carry the etag of the entry on screen; the API
  * answers 412 (code CONFLICT) when another tab saved first, and the page
  * keeps the owner's text and offers a reload. Nothing here retries a write.
@@ -16,7 +16,7 @@ import { routeMissing, runWrite, sentence } from '@/lib/adminWrite';
 import { CATALOG_ROUTE, entryRoute } from './catalogModel';
 
 const isNotProvisioned = (error) => error?.code === 'NOT_PROVISIONED';
-/** The Session Catalog's API answers 412 when another tab saved first. */
+/** The Session catalog's API answers 412 when another tab saved first. */
 const writeOptions = (fallback) => ({
   fallback,
   conflictStatus: 412,
@@ -62,7 +62,7 @@ function useCatalogList(authReady, setError, setServerMissing) {
   }, [setError, setServerMissing]);
 
   useEffect(() => {
-    // Started from an async function, as the Doc Vault's list does: the
+    // Started from an async function, as the Doc vault's list does: the
     // list's own setState calls come after the request, not in the effect.
     if (authReady) {
       (async () => {

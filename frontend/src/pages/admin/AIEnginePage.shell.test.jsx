@@ -1,5 +1,5 @@
 /**
- * The AI Engine page shell after ADR 0033 and ADR 0034: tabs from tabs.js
+ * The AI engine page shell after ADR 0033 and ADR 0034: tabs from tabs.js
  * under `?tab=`, the Tasks tab where Site Services was, a failed seed said
  * with a retry, the Priority list above the cards, and the catalogue's
  * model list on each card.
@@ -200,7 +200,7 @@ async function twoRetriesInFlight() {
 const modelOptions = (name) =>
   [...screen.getByLabelText(`Model for ${name}`).options].map((o) => o.value);
 
-/** Mount the page under a real router, on the AI Engine route or one of its tabs. */
+/** Mount the page under a real router, on the AI engine route or one of its tabs. */
 /** Where the router ended up, so a redirect can be read. */
 function Where() {
   const location = useLocation();
@@ -269,11 +269,11 @@ describe('the spacing pass (#1951)', () => {
     expect(container.firstElementChild.className).not.toMatch(/max-w-|mx-auto/);
   });
 
-  it('AI Services: the explanations are behind question marks, what Refresh does stays', async () => {
+  it('AI services: the explanations are behind question marks, what Refresh does stays', async () => {
     renderPage('/admin/ai-engine?tab=services');
-    await screen.findByRole('heading', { name: 'AI Services' });
+    await screen.findByRole('heading', { name: 'AI services' });
     expect(screen.getByText(/Saved model selections stay in place/)).toBeInTheDocument();
-    expect(explanation('About AI Services', /press Test on its card/)).toMatch(
+    expect(explanation('About AI services', /press Test on its card/)).toMatch(
       /Speech and image models are chosen on the Tasks tab/
     );
     expect(explanation('About Priority', /falls through in order/)).toMatch(
@@ -292,20 +292,20 @@ describe('the spacing pass (#1951)', () => {
     );
   });
 
-  it('MCP Servers: the transport note is behind the question mark, the count stays', async () => {
+  it('MCP servers: the transport note is behind the question mark, the count stays', async () => {
     subscribeMcpServers.mockImplementation((cb) => {
       cb([{ id: 'example-tools', name: 'Example tools', enabled: true, status: 'connected' }]);
       return () => {};
     });
     renderPage('/admin/ai-engine?tab=mcp');
-    await screen.findByRole('heading', { name: 'MCP Servers' });
+    await screen.findByRole('heading', { name: 'MCP servers' });
     // The tab draws once with "0 enabled" before the server list arrives: the
     // list is subscribed in an effect that runs after the seed is ready. Wait
     // for the count instead of reading it the moment the heading appears.
     // Radix Dialog 1.3.6 stopped setting state in a layout effect on mount,
     // which used to flush that effect early and hid the in-between draw.
     expect(await screen.findByText('1 enabled')).toBeInTheDocument();
-    expect(explanation('About MCP Servers', /no key reaches the browser/)).toMatch(
+    expect(explanation('About MCP servers', /no key reaches the browser/)).toMatch(
       /fetches a server’s tool list/
     );
   });
@@ -324,16 +324,16 @@ describe('AIEnginePage shell', () => {
     renderPage();
     expect(await screen.findByRole('tab', { name: 'Tasks' })).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'AI Services',
+      'AI services',
       'Tasks',
-      'MCP Servers',
+      'MCP servers',
       'Playground',
-      'Usage & Cost',
+      'Usage & cost',
       'Developer API',
     ]);
     expect(screen.queryByText(/Site Services/)).toBeNull();
     expect(screen.queryByRole('tab', { name: 'Routing' })).toBeNull();
-    expect(screen.getByRole('heading', { level: 1, name: /AI Engine/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /AI engine/ })).toBeInTheDocument();
   });
 
   it('sends an old agent key tab address to the matching tab on the Agents page, without reading the AI configuration', async () => {
@@ -455,7 +455,7 @@ describe('AIEnginePage shell', () => {
     await waitFor(() => expect(fetchModelCatalog).toHaveBeenCalledTimes(2));
   });
 
-  it('the Model catalogue drawer opens from AI Services with every model, its price, and Hide', async () => {
+  it('the Model catalogue drawer opens from AI services with every model, its price, and Hide', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Model catalogue' }));
     expect(await screen.findByRole('dialog', { name: 'Model catalogue' })).toBeInTheDocument();

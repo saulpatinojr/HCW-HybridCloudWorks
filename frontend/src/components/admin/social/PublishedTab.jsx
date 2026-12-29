@@ -51,7 +51,7 @@ function PublishedPost({ post, fromHub, index }) {
   const results = postResults(post);
   const failures = results.filter((result) => result.error);
   return (
-    <Card key={post.id ?? `published-${index}`} className="p-4">
+    <Card key={post.id ?? `published-${index}`} className="p-4 md:p-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <div className="flex-1 min-w-0">
           <p className="mb-0 break-words text-sm font-medium line-clamp-2" title={text}>
@@ -62,29 +62,29 @@ function PublishedPost({ post, fromHub, index }) {
             {results.map((result, i) => (
               <AccountResult key={result.id || `${result.name}-${i}`} result={result} />
             ))}
-            <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <Clock className="h-3 w-3" />
+            <span className="text-sm text-muted-foreground flex items-center gap-1">
+              <Clock className="h-4 w-4" />
               {fmtDate(postWhen(post))}
             </span>
             {fromHub && (
               <Badge variant="outline" className="text-xs text-muted-foreground">
-                via Social Hub
+                via Social hub
               </Badge>
             )}
           </div>
           {failures.map((result, i) => (
             <p
               key={result.id || `failure-${i}`}
-              className="mt-1 text-xs text-destructive flex items-start gap-1"
+              className="mt-1 text-sm text-destructive flex items-start gap-1"
             >
-              <AlertCircle className="h-3 w-3 shrink-0 mt-0.5" />
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               {result.name}: {result.error}
             </p>
           ))}
         </div>
         <div className="flex items-center gap-2 lg:shrink-0">
           {permalink && (
-            <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
+            <Button variant="ghost" size="icon-sm" asChild>
               <a href={permalink} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-4 w-4" />
               </a>
@@ -100,7 +100,7 @@ function LivePageCard({ item }) {
   const url = getLiveUrl(item);
   const provider = item['Cloud Provider'] || item.cloudProvider || '';
   return (
-    <Card className="p-3">
+    <Card className="p-4 md:p-6">
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
           <p className="mb-0 text-sm font-medium truncate" title={getLiveTitle(item)}>
@@ -121,13 +121,13 @@ function LivePageCard({ item }) {
             <Badge variant="outline" className="text-xs inline-block first-letter:uppercase">
               {item.__source}
             </Badge>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {fmtDate(item.publishedAt || item.updatedAt || item.createdAt)}
             </span>
           </div>
         </div>
         {url && (
-          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" asChild>
+          <Button variant="ghost" size="icon-sm" className="shrink-0" asChild>
             <a href={url} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="h-4 w-4" />
             </a>
@@ -244,7 +244,7 @@ export default function PublishedTab({ ready = true }) {
             Social posts Publer has already sent to LinkedIn, X, Facebook, Instagram and YouTube,
             newest day first, with each account&apos;s outcome as Publer reported it.
           </SectionHeading>
-          <Button variant="ghost" size="sm" onClick={refresh} className="gap-2 h-7">
+          <Button variant="ghost" size="sm" onClick={refresh} className="gap-2">
             <RefreshCw className="h-4 w-4" /> Refresh
           </Button>
         </div>
@@ -256,7 +256,7 @@ export default function PublishedTab({ ready = true }) {
         )}
 
         {!loading && error && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs">
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -270,7 +270,7 @@ export default function PublishedTab({ ready = true }) {
 
         {days.map((day) => (
           <section key={day.key || 'undated'} className="space-y-2" aria-label={day.label}>
-            <h4 className="text-sm font-semibold text-foreground">
+            <h4 className="text-base font-semibold text-foreground">
               {day.label}
               <Badge variant="secondary" className="ml-2 text-xs">
                 {day.posts.length}

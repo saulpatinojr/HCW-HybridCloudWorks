@@ -1,5 +1,5 @@
 /**
- * The words the old-label clean-up shows on Live Pages, worked out from the
+ * The words the old-label clean-up shows on Live pages, worked out from the
  * server's answer (functions/src/lib/content-workflow/legacy-status.js) and
  * kept apart from the dialog so they can be tested without drawing it.
  */

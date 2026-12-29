@@ -100,7 +100,7 @@ export default function VoiceSelect({
         {chosen ? <PlayButton voice={chosen} player={player} label={playLabel} /> : null}
       </div>
       {ending ? (
-        <p id={`${id}-ending`} className="mb-0 text-xs text-warn">
+        <p id={`${id}-ending`} className="mb-0 text-sm text-warn">
           This is an ElevenLabs Default voice ({DEFAULT_ENDS}). Choose another one.
         </p>
       ) : null}

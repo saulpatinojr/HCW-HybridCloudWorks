@@ -41,10 +41,10 @@ describe('SubmitUrlsPage', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: /New Content/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /New content/i })).toBeInTheDocument();
     // Card headings are three words at most (#1951).
     for (const name of [
-      'Current Builder Selections',
+      'Your choices so far',
       'Stage 1: Options',
       'Stage 2: Sources',
       'Stage 3: Images',
@@ -59,7 +59,7 @@ describe('SubmitUrlsPage', () => {
   // card is for is behind the question mark beside its heading. One row per
   // explanation, so one that goes missing fails here.
   it.each([
-    ['About Current Builder Selections', /These values carry into draft, images, and final save/],
+    ['About Your choices so far', /The draft, the images and the saved item all use these/],
     ['About Stage 1: Options', /Global options: what the new item will be, chosen before/],
     ['About Stage 1: Options', /an optional title and date, and its kind\s+and idea origin/],
     ['About Stage 2: Sources', /URL submission: give the address of the article the draft is/],
@@ -68,8 +68,8 @@ describe('SubmitUrlsPage', () => {
     ['About Stage 3: Images', /Image generation: upload your own pictures, have the site generate/],
     ['About Stage 4: Draft', /Content draft: edit the generated title, summary and text/],
     ['About Stage 4: Draft', /the checklist shows what is still missing/],
-    ['About Saved to Image Gallery', /pictures generated on this page since it was opened/],
-    ['How this works: New Content', /Stage 4 previews the page, checks readiness and saves/],
+    ['About Saved to Image gallery', /pictures generated on this page since it was opened/],
+    ['How this works: New content', /Stage 4 previews the page, checks readiness and saves/],
   ])('keeps the explanation behind "%s"', (name, says) => {
     render(
       <MemoryRouter initialEntries={['/admin/new-content']}>
@@ -83,14 +83,14 @@ describe('SubmitUrlsPage', () => {
 
   // The gallery is called what the menu calls it, and the link goes where
   // the menu's does: both read from the nav registry (#2064).
-  it('names the Image Gallery as the menu does, and links it', () => {
+  it('names the Image gallery as the menu does, and links it', () => {
     render(
       <MemoryRouter initialEntries={['/admin/new-content']}>
         <SubmitUrlsPage />
       </MemoryRouter>
     );
-    expect(screen.queryByText(/AI Image Gallery/)).toBeNull();
-    expect(screen.getByRole('link', { name: 'Open Image Gallery' })).toHaveAttribute(
+    expect(screen.queryByText(/AI Image gallery/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open Image gallery' })).toHaveAttribute(
       'href',
       '/admin/image-gallery'
     );
@@ -104,13 +104,11 @@ describe('SubmitUrlsPage', () => {
     );
     // Beside Generate and beside Submit: not behind a question mark.
     expect(
-      screen.getByText('Generated images are saved to the Image Gallery automatically.')
+      screen.getByText('Generated images are saved to the Image gallery automatically.')
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Submit generates AI title, summary, content draft/)
-    ).toBeInTheDocument();
-    expect(screen.getByText(/are sent with the URL on submit/)).toBeInTheDocument();
-    expect(screen.getByText(/fetched server-side at submit time/)).toBeInTheDocument();
+    expect(screen.getByText(/Submit has the AI write a title, a summary/)).toBeInTheDocument();
+    expect(screen.getByText(/are sent with the URL when you press Submit/)).toBeInTheDocument();
+    expect(screen.getByText(/They are read when you press Submit/)).toBeInTheDocument();
   });
 
   it('allows entering a title and updating stage 1 fields', () => {
@@ -120,7 +118,7 @@ describe('SubmitUrlsPage', () => {
       </MemoryRouter>
     );
 
-    const titleInput = screen.getByPlaceholderText(/Optional title seed/i);
+    const titleInput = screen.getByPlaceholderText(/A working title/i);
     expect(titleInput).toBeInTheDocument();
     fireEvent.change(titleInput, { target: { value: 'My Awesome New Article' } });
     expect(titleInput).toHaveValue('My Awesome New Article');

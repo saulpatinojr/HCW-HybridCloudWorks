@@ -1,5 +1,5 @@
 /**
- * Schedules in plain words, for the Scheduled tasks tab (Platform Settings).
+ * Schedules in plain words, for the Scheduled tasks tab (Platform settings).
  *
  * The estate writes a schedule four ways, and this reads all four:
  *

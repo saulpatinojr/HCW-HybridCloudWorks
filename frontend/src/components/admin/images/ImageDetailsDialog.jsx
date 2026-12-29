@@ -2,7 +2,7 @@
  * The details view for one image (ADR 0033 acceptance: "from an image you
  * can see its prompt and set"). Preview on the left; on the right the
  * editable metadata, the facts (source, model, size, dates, owner), the
- * prompt and a link to its set on Image Prompts, where the image is used,
+ * prompt and a link to its set on Image prompts, where the image is used,
  * and its sibling variants. Usage and variants load when the dialog opens.
  *
  * This file composes the sections in ./imageDetails; the state lives in
@@ -125,7 +125,7 @@ export default function ImageDetailsDialog({
               onReplaceFile={handleReplaceFile}
             />
             {replaceError && (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="text-sm text-destructive">
                 {replaceError}
               </p>
             )}

@@ -25,7 +25,7 @@ function dueLine({ due, daysLeft, expired }) {
 
 function RenewalDetail({ row }) {
   return (
-    <p className="mb-0 mt-1 flex flex-wrap items-center gap-2 text-xs">
+    <p className="mb-0 mt-1 flex flex-wrap items-center gap-2 text-sm">
       <span className={row.expired ? 'text-bad' : 'text-warn'}>{dueLine(row)}</span>
       {row.renewalDate && <span className="text-muted-foreground">Renew by {row.renewalDate}</span>}
       {row.cert.renewalRequirements && (
@@ -54,9 +54,9 @@ export default function RenewalsTab({ certs, nowMs, actions }) {
       {/* Stays on the page: the timer changes certs and publishes the
           snapshot without the owner pressing anything (#1951). */}
       <p className="text-sm text-muted-foreground" data-testid="reverify-line">
-        Every Sunday at 00:00 UTC the re-verify timer marks expired certs, and Credly badges that no
-        longer verify, as inactive; brings back a renewed cert whose expiry is ahead again; and
-        republishes the public snapshot.
+        Every Sunday at 00:00 UTC a check marks a certification as inactive when it has expired or
+        when Credly no longer confirms it. It brings back any you have renewed, and updates the
+        public page.
       </p>
       {certs.loaded ? (
         <>

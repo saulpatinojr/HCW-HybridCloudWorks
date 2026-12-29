@@ -63,7 +63,7 @@ function Matched({ ledger, label }) {
           }
         />
       </Figures>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {cancelled ? 'Marked cancelled on the Services tab. ' : ''}
         <AdminLink to={subscriptionHref(ledger.itemId)} aria-label={`${what} of ${label}`}>
           {what}
@@ -91,7 +91,7 @@ function Matched({ ledger, label }) {
 function Unclear({ ledger, items, label }) {
   const nameOf = (id) => items.find((item) => item.id === id)?.name;
   return (
-    <div className="space-y-1 text-xs">
+    <div className="space-y-1 text-sm">
       <p className="text-warn">
         More than one row on the Services tab could be {label}, so none is used. Which one is it?
         Put the service’s full name in that row’s Vendor box, or remove the row you do not need.
@@ -116,7 +116,7 @@ export default function AiLedgerFacts({ provider, items = [] }) {
     body = <Unclear ledger={ledger} items={items} label={label} />;
   } else if (PAID_AS_A_PLAN.has(kind)) {
     body = (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Plan and price: {NOT_FILLED_IN}.{' '}
         <AdminLink to={tabHref('services')} aria-label={`Add ${label} on the Services tab`}>
           Add it on the Services tab

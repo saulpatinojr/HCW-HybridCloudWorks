@@ -21,7 +21,6 @@
  */
 import React, { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { BadgeCheck } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { useToast } from '@/components/ui/use-toast';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -55,10 +54,10 @@ const PANELS = {
 const HELP = [
   'Everything here leads to a credible application: a program, the evidence that meets its requirements, and the written responses, sent inside its window.',
   'Match each program’s requirements to its current published rules on Settings. A program with official questions turns Responses into a guided form.',
-  'A program has one application, which carries on through every renewal. Its agreements, certificates and invoices are kept in the Doc Vault and opened from the application.',
+  'A program has one application, which carries on through every renewal. Its agreements, certificates and invoices are kept in the Doc vault and opened from the application.',
   'Evidence is imported from Speaking, Certifications and Published content, or added by hand, and attached to an application from its checklist.',
   'Readiness is worked out from your own evidence; acceptance is the program’s decision, and this Page never promises it.',
-  'Applications are private: nothing here is published. The packet prints, and the export downloads a JSON file you keep.',
+  'Applications are private: nothing here is published. You can print an application or download a copy to keep.',
 ];
 
 /**
@@ -124,7 +123,7 @@ export default function AmbassadorPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={BadgeCheck} help={HELP} />
+      <PageHeader help={HELP} />
       <HubTabs
         tabs={TABS}
         active={activeTab}

@@ -70,7 +70,7 @@ export default function SettingsTab() {
       <ol className="space-y-3 list-none p-0 m-0">
         {SETUP_STEPS.map((step, i) => (
           <li key={step.title}>
-            <Card className="p-4">
+            <Card className="p-4 md:p-6">
               <div className="flex gap-3">
                 <span
                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-semibold"
@@ -83,7 +83,7 @@ export default function SettingsTab() {
                     <span className="sr-only">Step {i + 1}: </span>
                     {step.title}
                   </p>
-                  <p className="mb-0 mt-1 break-words text-xs text-muted-foreground">{step.body}</p>
+                  <p className="mb-0 mt-1 break-words text-sm text-muted-foreground">{step.body}</p>
                 </div>
               </div>
             </Card>

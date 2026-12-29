@@ -115,14 +115,14 @@ export default function DiagramSourcePanel({
         </div>
 
         {error && (
-          <p className="last:mb-0 text-xs text-destructive flex items-start gap-2">
+          <p className="last:mb-0 text-sm text-destructive flex items-start gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
             {error}
           </p>
         )}
 
         {!diagramXml && !error && (
-          <p id="diagram-source-hint" className="last:mb-0 text-xs text-muted-foreground">
+          <p id="diagram-source-hint" className="last:mb-0 text-sm text-muted-foreground">
             Upload the diagram&apos;s source file to pin hotspots to shapes instead of typing
             coordinates. Existing hotspots keep working either way.
           </p>
@@ -130,7 +130,7 @@ export default function DiagramSourcePanel({
 
         {parsed && (
           <>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {parsed.page.name || 'Page 1'}
               {parsed.pageCount > 1 ? ` (1 of ${parsed.pageCount})` : ''} · {shapes.length} labelled
               shapes
@@ -142,7 +142,6 @@ export default function DiagramSourcePanel({
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Filter shapes…"
-                className="h-7 text-xs"
               />
             )}
 
@@ -152,15 +151,15 @@ export default function DiagramSourcePanel({
                 return (
                   <div
                     key={shape.id}
-                    className="flex items-center gap-2 rounded border border-border px-2 py-2"
+                    className="flex items-center gap-2 rounded-md border border-border px-2 py-2"
                   >
-                    <span className="text-xs flex-1 truncate" title={shape.label}>
+                    <span className="text-sm flex-1 truncate" title={shape.label}>
                       {shape.label}
                     </span>
                     <Button
                       size="xs"
                       variant={pinned ? 'ghost' : 'outline'}
-                      className="h-6 shrink-0"
+                      className="shrink-0"
                       disabled={pinned}
                       onClick={() => onAddHotspot({ shapeId: shape.id, label: shape.label })}
                     >
@@ -168,7 +167,7 @@ export default function DiagramSourcePanel({
                         'Pinned'
                       ) : (
                         <>
-                          <Plus className="h-3 w-3 mr-1" /> Pin
+                          <Plus className="h-4 w-4 mr-1" /> Pin
                         </>
                       )}
                     </Button>
@@ -176,7 +175,7 @@ export default function DiagramSourcePanel({
                 );
               })}
               {visible.length === 0 && (
-                <p className="last:mb-0 text-xs text-muted-foreground italic">No shapes match.</p>
+                <p className="last:mb-0 text-sm text-muted-foreground italic">No shapes match.</p>
               )}
             </div>
           </>

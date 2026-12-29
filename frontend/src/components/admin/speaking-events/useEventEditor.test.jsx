@@ -69,7 +69,7 @@ describe('useEventEditor', () => {
     expect(result.current.saving).toBeNull();
   });
 
-  it('opens a new idea from Future Events as an Idea that is not shown on the site, and saves it as a manual entry', async () => {
+  it('opens a new idea from Events to apply to as an Idea that is not shown on the site, and saves it as a manual entry', async () => {
     const { result } = renderHook(() => useEventEditor(stored));
     act(() => result.current.openNewIdea());
     expect(result.current.editingId).toBe('new');
@@ -190,7 +190,7 @@ describe('useEventEditor', () => {
     await act(async () => {
       await result.current.save();
     });
-    expect(result.current.error).toBe('Save failed: refused');
+    expect(result.current.error).toBe('This was not saved: refused');
     expect(result.current.isOpen).toBe(true);
     expect(stored.refresh).not.toHaveBeenCalled();
     // The guard is released: a second attempt is sent.

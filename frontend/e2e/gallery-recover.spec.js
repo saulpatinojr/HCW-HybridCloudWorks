@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures/entra.js';
 
 /**
- * "Bring back old pictures" on the Image Gallery, in a real browser: the
+ * "Bring back old pictures" on the Image gallery, in a real browser: the
  * result box stays on a small phone's screen even when a picture's title is
  * one long word, as a file name is.
  */

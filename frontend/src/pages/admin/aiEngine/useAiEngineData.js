@@ -1,5 +1,5 @@
 /**
- * The AI Engine page's data, in two parts: the configuration seed with the
+ * The AI engine page's data, in two parts: the configuration seed with the
  * provider and tool-server lists it unlocks, and the model catalogue with the
  * writes the tabs and the drawer share. Both were written inline in
  * AIEnginePage.jsx until the page grew too long to follow.

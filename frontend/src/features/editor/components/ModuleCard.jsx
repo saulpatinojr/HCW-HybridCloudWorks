@@ -47,7 +47,7 @@ export function ModuleCard({
     <div
       {...dragProps}
       className={`
-        rounded-md border px-3 py-2 text-xs transition-all duration-150
+        rounded-md border px-3 py-2 text-sm transition-all duration-150
         ${borderClass}
         ${isEditing ? 'ring-1 ring-primary/50 border-primary/50' : ''}
       `}
@@ -78,7 +78,7 @@ export function ModuleCard({
                 type="button"
                 variant={module.align === align ? 'default' : 'outline'}
                 size="sm"
-                className="h-6 px-2 text-xs"
+
                 onClick={(e) => {
                   e.stopPropagation();
                   onAlignChange(index, align);
@@ -96,7 +96,7 @@ export function ModuleCard({
             type="button"
             variant={isEditing ? 'default' : 'ghost'}
             size="sm"
-            className="h-6 px-2"
+
             aria-label={`Edit ${moduleName}`}
             title={`Edit ${moduleName}`}
             onClick={(e) => {
@@ -104,13 +104,13 @@ export function ModuleCard({
               onEdit(index);
             }}
           >
-            <Pencil className="h-3 w-3" />
+            <Pencil className="h-4 w-4" />
           </Button>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-destructive hover:text-destructive"
+            className="text-destructive hover:text-destructive"
             aria-label={`Delete ${moduleName}`}
             title={`Delete ${moduleName}`}
             onClick={(e) => {
@@ -118,7 +118,7 @@ export function ModuleCard({
               onDelete(index);
             }}
           >
-            <Trash2 className="h-3 w-3" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       </div>

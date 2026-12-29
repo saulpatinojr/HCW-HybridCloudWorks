@@ -34,7 +34,7 @@ export default function TechnologyChips({ values, className = 'mt-1' }) {
         <li key={option.value}>
           <BrandChip
             name={option.value}
-            className="px-2 py-0 text-xs font-normal text-muted-foreground"
+            className="px-2 py-0 text-sm font-normal text-muted-foreground"
           >
             {option.label}
           </BrandChip>

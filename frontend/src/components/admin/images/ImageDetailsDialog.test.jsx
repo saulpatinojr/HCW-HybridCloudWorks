@@ -131,9 +131,9 @@ describe('ImageDetailsDialog', () => {
     expect(screen.queryByText('Missing blob in storage')).not.toBeInTheDocument();
     expect(screen.queryByText('External URL')).not.toBeInTheDocument();
     expect(screen.queryByText('Storage healthy')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Edit \/ crop/ })).toBeEnabled();
     // No reason is drawn, so the button names none.
-    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).not.toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Edit \/ crop/ })).not.toHaveAttribute(
       'aria-describedby'
     );
   });
@@ -146,7 +146,7 @@ describe('ImageDetailsDialog', () => {
     });
     renderDialog();
     expect(await screen.findByText('Missing blob in storage')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Edit \/ crop/ })).toBeDisabled();
   });
 
   it('turns Edit / Crop off, with the reason, for an image the site does not store; Replace file stays on', async () => {
@@ -157,12 +157,12 @@ describe('ImageDetailsDialog', () => {
     });
     renderDialog();
     expect(await screen.findByText('External URL')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Edit \/ crop/ })).toBeDisabled();
     expect(
       screen.getByText('This image is not stored by the site, so it cannot be edited here.')
     ).toBeInTheDocument();
     // The button names the reason, so a screen reader reads why it is off.
-    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toHaveAccessibleDescription(
+    expect(screen.getByRole('button', { name: /Edit \/ crop/ })).toHaveAccessibleDescription(
       'This image is not stored by the site, so it cannot be edited here.'
     );
     expect(screen.getByRole('button', { name: /Replace file/ })).toBeEnabled();

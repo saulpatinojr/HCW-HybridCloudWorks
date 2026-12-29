@@ -1,7 +1,7 @@
 /**
  * The third colour pass (#1951): what a colour means on Speaking,
- * Certifications, Link Hub, Doc Vault, the image pages, Social Hub, Forge
- * Studio, Agents, Submit URLs, Search Insights, Networking and Second Brain.
+ * Certifications, Link hub, Doc vault, the image pages, Social hub, Forge
+ * Studio, Agents, Submit URLs, Search insights, Networking and Second Brain.
  *
  * Each test holds one decision from that pass, so a later change that
  * reverses it fails with the reason. The palette itself is held by
@@ -26,7 +26,6 @@ import { ACCOUNT_ON, AccountToggle, PlatformBadge } from '@/components/admin/soc
 import { PLATFORM_META } from '@/components/admin/social/socialView';
 import { SHAPES } from '@/components/admin/speaking-events/ApplyCalendar';
 import { CLOSE_TONES, Overlap } from '@/components/admin/speaking-events/ApplyRowParts';
-import { EDITING_ROW } from '@/components/admin/speaking-events/EventTables';
 import { EDGE_TYPES, NODE_TYPES } from '@/pages/admin/brain/graphModel';
 import { organisationColour } from '@/lib/organisationLogos';
 
@@ -187,16 +186,9 @@ describe('Speaking: a kind of day is a shape; a clash and a closing date are sta
       muted: 'text-muted-foreground',
     });
   });
-
-  it('marks the row being edited with an edge on its cells, not a tint alone', () => {
-    // admin-tones-slice3-review.test.jsx draws the table and looks at the row.
-    expect(EDITING_ROW).toContain('[&>td]:border-muted-foreground');
-    expect(EDITING_ROW).toContain('bg-muted');
-    expect(EDITING_ROW).not.toMatch(STATUS_CLASS);
-  });
 });
 
-describe('Social Hub: a network keeps its colour on its mark and nowhere else', () => {
+describe('Social hub: a network keeps its colour on its mark and nowhere else', () => {
   it('holds one colour per network, for the mark, and no tint for a card', () => {
     for (const [id, meta] of Object.entries(PLATFORM_META)) {
       expect(Object.keys(meta).sort(), id).toEqual(['Icon', 'color', 'label']);
@@ -233,7 +225,7 @@ describe('Social Hub: a network keeps its colour on its mark and nowhere else', 
   });
 });
 
-describe('Search Insights: a chart tells its series apart without colour', () => {
+describe('Search insights: a chart tells its series apart without colour', () => {
   it('draws clicks as a solid line and impressions as a dashed one, and says so', () => {
     expect(LINE_LOOKS.clicks.strokeDasharray).toBeUndefined();
     expect(LINE_LOOKS.impressions.strokeDasharray).toBe('5 4');

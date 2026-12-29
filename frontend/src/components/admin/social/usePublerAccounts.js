@@ -2,7 +2,7 @@
  * `GET /accounts` through the publerProxy, as the four-state result the three
  * tabs that show accounts all need (#575).
  *
- * Per the Newsletter Hub standard each tab loads its own data, so Compose,
+ * Per the Newsletter hub standard each tab loads its own data, so Compose,
  * Accounts and Settings each call this rather than sharing one read at page
  * level: a refused key on Settings must not blank the composer, and nothing
  * one tab does changes what another would read.

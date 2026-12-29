@@ -1,7 +1,7 @@
 /**
  * Speaking → Settings, "Off your list" (owner request 2026-12-23): the
  * Declined and Not going events whose days are over (closedEvents.js). Until
- * then they were a choice under Show on Future Events. Each can be put back,
+ * then they were a choice under Show on Events to apply to. Each can be put back,
  * or deleted for good with the trash button, which asks first.
  *
  * TWO KINDS OF ROW, each deleted its own way. An event the owner added is
@@ -58,9 +58,9 @@ export function offListRows({ manualEntries, stored, directory, today, daysKept 
 }
 
 const STILL_LISTED =
-  ' Community Days still lists this event, so it goes back to Future Events with no status.';
+  ' Community Days still lists this event, so it goes back to the list with no status.';
 const MAYBE_LISTED =
-  ' If Community Days still lists this event, it goes back to Future Events with no status.';
+  ' If Community Days still lists this event, it goes back to the list with no status.';
 
 /** Whether deleting brings the event back: known only from a list that was read. */
 function listedText(row, listStatus) {
@@ -71,7 +71,7 @@ function listedText(row, listStatus) {
 const deleteQuestion = (row, listStatus) =>
   `“${row.title}”. Its status, costs, notes and estimate are deleted, which cannot be undone.${listedText(row, listStatus)}`;
 
-/** One of the owner's own whose day has passed: Future Events would not list it again. */
+/** One of the owner's own whose day has passed: Events to apply to would not list it again. */
 const isPast = (row, today) => Boolean(row.manual && row.endDate) && row.endDate < today;
 
 /** How many rows are drawn before "Show all". */
@@ -79,7 +79,7 @@ const FIRST_ROWS = 10;
 
 function OffListRow({ row, daysKept, busy, error, onPutBack, onDelete }) {
   return (
-    <li className="space-y-1 rounded-md border border-border p-3 text-xs">
+    <li className="space-y-1 rounded-md border border-border p-3 text-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <p className="mb-0 break-words text-sm font-medium">{row.title}</p>
@@ -94,19 +94,19 @@ function OffListRow({ row, daysKept, busy, error, onPutBack, onDelete }) {
           <Button
             size="sm"
             variant="outline"
-            className="h-7 text-xs"
+
             disabled={busy}
             onClick={onPutBack}
             aria-label={`Put ${row.title} back on your list`}
           >
-            <Undo2 className="mr-1 h-3 w-3" /> Put back
+            <Undo2 className="mr-1 h-4 w-4" /> Put back
           </Button>
         )}
         {onDelete && (
           <Button
             size="sm"
             variant="ghost"
-            className="h-7 px-2 text-destructive hover:text-destructive"
+            className="text-destructive hover:text-destructive"
             disabled={busy}
             onClick={onDelete}
             title="Delete for good"
@@ -147,7 +147,7 @@ function useOffListActions({ apply, stored, editor, askDelete }) {
               notePayload({ ...noteForm(row.note), status: '' }).payload,
               row.note.etag ?? ''
             )
-            .then((landed) => say(landed, `${row.title} is back on Future Events.`)),
+            .then((landed) => say(landed, `${row.title} is back on the list.`)),
     clear: (row) =>
       apply
         .clear(row.id, row.note.etag)
@@ -203,7 +203,7 @@ export default function OffListCard({ data, editor = null, settings }) {
 
   return (
     <Card>
-      <CardContent className="space-y-3 pt-4">
+      <CardContent className="space-y-3 pt-6">
         <SectionHeading title="Off your list" aside={settled ? ` (${rows.length})` : ''}>
           Events you marked Declined or Not going, after the time you chose under “Keep declined
           events for”. They stay here until you put one back, which clears its Declined or Not going
@@ -243,7 +243,7 @@ export default function OffListCard({ data, editor = null, settings }) {
             <Button
               size="sm"
               variant="outline"
-              className="h-7 text-xs"
+
               onClick={() => setAll(true)}
             >
               Show all {rows.length}
@@ -255,7 +255,7 @@ export default function OffListCard({ data, editor = null, settings }) {
               title="Nothing is off your list."
               description={
                 daysKept === 0
-                  ? 'Declined and Not going events are kept on Future Events for good.'
+                  ? 'Declined and Not going events stay on that list for good.'
                   : `Declined and Not going events come here after ${daysKept} days.`
               }
             />

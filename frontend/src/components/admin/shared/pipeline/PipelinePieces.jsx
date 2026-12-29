@@ -67,7 +67,7 @@ export default function PipelinePieces({
   return (
     <>
       {pieces.data.length >= MAX_PIECES && (
-        <p className="mb-2 text-xs text-muted-foreground" role="status">
+        <p className="mb-2 text-sm text-muted-foreground" role="status">
           Showing the {MAX_PIECES} most recently changed pieces; older ones are on the Pipeline
           pages.
         </p>

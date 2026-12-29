@@ -8,13 +8,13 @@ import { getLiveUrl } from '@/lib/livePages';
 import { getCanonicalContentType } from '@/lib/contentModel';
 
 /**
- * The status the Archive board lists, and the one Live Pages' Archive moves
+ * The status the Archive board lists, and the one Live pages' Archive moves
  * a page into (AP-F13, #937): one name, so "deleting a live page moves it to
  * the Archive board" is the same word on both sides.
  */
 export const ARCHIVED_STATUS = 'archived';
 
-/** The type's name as Live Pages shows it ("Coder Corner"), so the Editor list reads the same (#2064). */
+/** The type's name as Live pages shows it ("Coder Corner"), so the Editor list reads the same (#2064). */
 export { getTypeLabel } from '@/pages/admin/livePages/liveItems';
 
 export function getContentType(item) {

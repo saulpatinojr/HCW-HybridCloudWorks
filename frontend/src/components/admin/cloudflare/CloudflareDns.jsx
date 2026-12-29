@@ -82,7 +82,7 @@ function RowAction({ record, lock, busy, onChange }) {
   if (lock) return <LockNote reason={lock} />;
   if (!editableType(record)) {
     return (
-      <span className="text-xs text-muted-foreground">
+      <span className="text-sm text-muted-foreground">
         A {record.type} record is changed in the Cloudflare dashboard.
       </span>
     );
@@ -196,7 +196,7 @@ function RecordDialog({ open, record, status, busy, onClose, onSave }) {
               disabled={busy}
               onChange={(event) => set('content')(event.target.value)}
             />
-            <p id="dns-content-hint" className="mt-1 text-xs text-muted-foreground">
+            <p id="dns-content-hint" className="mt-1 text-sm text-muted-foreground">
               The address (A, AAAA), the name it points to (CNAME, MX) or the text (TXT).
             </p>
           </div>
@@ -236,7 +236,7 @@ function RecordDialog({ open, record, status, busy, onClose, onSave }) {
                 disabled={busy}
                 onChange={(event) => set('proxied')(event.target.checked)}
               />
-              <Label htmlFor="dns-proxied" className="font-normal text-sm">
+              <Label htmlFor="dns-proxied" className="font-normal">
                 Proxied: visitors go through Cloudflare (orange cloud), which hides the real address
                 and caches pages. Off means the name points straight at the address.
               </Label>
@@ -349,7 +349,7 @@ export default function CloudflareDns({ status = null }) {
                       <td className={`${TD} [overflow-wrap:anywhere]`}>
                         {record.name}
                         {record.comment ? (
-                          <span className="block text-xs text-muted-foreground">
+                          <span className="block text-sm text-muted-foreground">
                             {record.comment}
                           </span>
                         ) : null}

@@ -39,10 +39,8 @@ function openForm() {
 describe('the talk form and its hints', () => {
   it('describes a text box by the hint under it', () => {
     openForm();
-    const box = screen.getByLabelText('CFP deadline');
-    expect(box).toHaveAccessibleDescription(
-      'When the call for papers closes; the Calendar reads it.'
-    );
+    const box = screen.getByLabelText('Call for speakers closes');
+    expect(box).toHaveAccessibleDescription('Your Calendar shows this day.');
   });
 
   it('describes the Status pull-down by what the chosen status means', () => {
@@ -54,17 +52,17 @@ describe('the talk form and its hints', () => {
 
   it('describes each list by the line under its name', () => {
     openForm();
-    expect(screen.getByRole('group', { name: 'Evidence' })).toHaveAccessibleDescription(
-      'Links that prove the engagement — the Ambassador page imports them.'
+    expect(screen.getByRole('group', { name: 'Proof' })).toHaveAccessibleDescription(
+      'Links that show it happened. The Ambassador page can use them.'
     );
     expect(screen.getByRole('group', { name: 'Sessions' })).toHaveAccessibleDescription(
-      /^Each talk given at this event/
+      /^Leave the status on “Same as the talk”/
     );
   });
 
   it('leaves no hint that nothing names, and names none on a box without a hint', () => {
     const { container } = openForm();
     expectEveryHintNamed(container, { atLeast: 4 });
-    expect(screen.getByLabelText('Description')).not.toHaveAttribute('aria-describedby');
+    expect(screen.getByLabelText('Topic')).not.toHaveAttribute('aria-describedby');
   });
 });

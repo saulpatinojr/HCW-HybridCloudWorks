@@ -1,5 +1,5 @@
 /**
- * The Doc Vault rail's folders while Trash is on screen. A pure function, no
+ * The Doc vault rail's folders while Trash is on screen. A pure function, no
  * React; foldersModel.js has the other folder rules.
  */
 

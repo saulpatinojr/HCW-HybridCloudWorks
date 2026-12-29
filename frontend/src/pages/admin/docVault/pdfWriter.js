@@ -1,5 +1,5 @@
 /**
- * Lays a Doc Vault document's text out on PDF pages with jsPDF, for
+ * Lays a Doc vault document's text out on PDF pages with jsPDF, for
  * pdfExport.js: the page's size and margins, the fonts, wrapping and links.
  */
 import { mergeSegments, setPdfFont, toPieces, wrapPieces } from './pdfPieces';

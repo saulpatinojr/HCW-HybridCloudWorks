@@ -89,7 +89,7 @@ function SectionBoardCard({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-6 px-2 text-xs shrink-0"
+          className="shrink-0"
           aria-label={`Edit section: ${heading || item.section.title || 'untitled'}`}
           title="Edit this section"
           onClick={(e) => {
@@ -97,7 +97,7 @@ function SectionBoardCard({
             onSelectSection(item.sectionIndex);
           }}
         >
-          <Pencil className="h-3 w-3" />
+          <Pencil className="h-4 w-4" />
         </Button>
       </div>
     </div>
@@ -156,7 +156,7 @@ function ModuleBoardCard({
                       e.stopPropagation();
                       onAlignChange(item.globalModuleIndex, a);
                     }}
-                    className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
+                    className={`rounded-md px-2 py-0.5 text-sm font-medium transition-colors ${
                       item.module.align === a
                         ? 'bg-primary text-primary-foreground'
                         : 'text-muted-foreground hover:text-foreground'
@@ -179,7 +179,7 @@ function ModuleBoardCard({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-6 px-2"
+
             aria-label={`Edit ${moduleName}`}
             title={`Edit ${moduleName}`}
             onClick={(e) => {
@@ -187,13 +187,13 @@ function ModuleBoardCard({
               onEditModule(item.globalModuleIndex);
             }}
           >
-            <Pencil className="h-3 w-3" />
+            <Pencil className="h-4 w-4" />
           </Button>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-destructive hover:text-destructive"
+            className="text-destructive hover:text-destructive"
             aria-label={`Delete ${moduleName}`}
             title={`Delete ${moduleName}`}
             onClick={(e) => {
@@ -201,7 +201,7 @@ function ModuleBoardCard({
               onDeleteModule(item.globalModuleIndex);
             }}
           >
-            <Trash2 className="h-3 w-3" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       </div>
@@ -216,7 +216,7 @@ function _DropZone({ boardIndex, dragHandlers, isDraggingOver }) {
   return (
     <div
       {...dragProps}
-      className={`h-2 rounded transition-all duration-150 mx-2 ${
+      className={`h-2 rounded-md transition-all duration-150 mx-2 ${
         isDraggingOver ? 'h-8 bg-primary/20 border border-dashed border-primary' : ''
       }`}
     />
@@ -247,7 +247,7 @@ export function BoardTab() {
 
   if (boardItems.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+      <div className="rounded-xl bg-low p-4 text-muted-foreground md:p-6">
         No content yet. Add sections and modules in the Content and Modules tabs.
       </div>
     );
@@ -260,7 +260,7 @@ export function BoardTab() {
         <SectionHeading
           title="Board"
           aside={` — ${sections.length} section${sections.length !== 1 ? 's' : ''}, ${moduleItems.length} module${moduleItems.length !== 1 ? 's' : ''}`}
-          className="text-xs font-normal text-muted-foreground"
+          className="text-sm font-normal text-muted-foreground"
         >
           Every section and module of the article, in the order a reader meets them. Drag one to
           move it. A module can be moved into another section.

@@ -1,5 +1,5 @@
 /**
- * The Image Gallery's two one-liners (split out of ImageGalleryPage.jsx for
+ * The Image gallery's two one-liners (split out of ImageGalleryPage.jsx for
  * PR #841): the state counts in the page header, and the status sentence the
  * last action left.
  */

@@ -1,5 +1,5 @@
 /**
- * The Image Gallery page's pure rules (ADR 0033 Creative slice; split out of
+ * The Image gallery page's pure rules (ADR 0033 Creative slice; split out of
  * ImageGalleryPage.jsx for PR #841): the filter defaults a link can override,
  * the sentences the page says after an action, the empty-state copy per
  * state tab, and the paging arithmetic. Nothing here touches React.

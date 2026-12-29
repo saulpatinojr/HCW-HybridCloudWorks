@@ -5,7 +5,7 @@
  * offered Unpublish only for a live page, so that button, its confirm step
  * and the help line that described it could never be reached. They were
  * removed. A live page is taken off the site from the Editor list (Unpublish)
- * or from Live Pages (Archive), both behind the publisher role, and the help
+ * or from Live pages (Archive), both behind the publisher role, and the help
  * now says so. These tests hold all three: no Unpublish on the Page, no
  * Unpublish in the publish workflow, and help that names the two Pages.
  */

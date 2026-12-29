@@ -54,7 +54,7 @@ function TileActions({
         type="button"
         size="sm"
         variant="secondary"
-        className="h-7 gap-1 px-2 text-xs"
+        className="gap-1"
         onClick={() => onOpen(item)}
       >
         <Info className="h-4 w-4" aria-hidden="true" /> Details
@@ -63,7 +63,7 @@ function TileActions({
         type="button"
         size="sm"
         variant="secondary"
-        className="h-7 gap-1 px-2 text-xs"
+        className="gap-1"
         onClick={() => onCopy(url, `url-${item.id}`)}
         disabled={!url}
       >
@@ -74,7 +74,7 @@ function TileActions({
           type="button"
           size="sm"
           variant="secondary"
-          className="h-7 gap-1 px-2 text-xs"
+          className="gap-1"
           onClick={() => onReuse(item)}
           disabled={!url}
         >
@@ -86,7 +86,7 @@ function TileActions({
           type="button"
           size="sm"
           variant="secondary"
-          className="h-7 gap-1 px-2 text-xs"
+          className="gap-1"
           onClick={() => onArchive(item)}
           title="Archive: keep, but hide from pickers"
         >
@@ -98,7 +98,7 @@ function TileActions({
           type="button"
           size="sm"
           variant="secondary"
-          className="h-7 gap-1 px-2 text-xs"
+          className="gap-1"
           onClick={() => onRestore(item)}
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" /> Restore
@@ -108,7 +108,7 @@ function TileActions({
           type="button"
           size="sm"
           variant="destructive"
-          className="h-7 gap-1 px-2 text-xs"
+          className="gap-1"
           onClick={() => onTrash(item)}
           title="Move to trash; restore from the Trash filter"
         >
@@ -128,7 +128,7 @@ function TileFooter({ item, url, resolved }) {
       <p className="mb-0 truncate text-sm font-medium" title={item.title}>
         {item.title}
       </p>
-      <div className="flex flex-wrap items-center gap-1 text-xs">
+      <div className="flex flex-wrap items-center gap-1 text-sm">
         <Badge variant="outline">{getSourceLabel(item.source)}</Badge>
         {item.provider && (
           <BrandChip name={item.provider}>{String(item.provider).toUpperCase()}</BrandChip>
@@ -136,7 +136,7 @@ function TileFooter({ item, url, resolved }) {
         {item.slot && <Badge variant="secondary">{item.slot}</Badge>}
         {item.promptSet && (
           <Badge variant="secondary" title={`Image set: ${item.promptSet}`}>
-            {/* The set's name opens the set on Image Prompts. */}
+            {/* The set's name opens the set on Image prompts. */}
             <AdminLink
               to={imageSetHref(item.promptSet)}
               className="underline decoration-dotted underline-offset-4 hover:decoration-solid"
@@ -154,7 +154,7 @@ function TileFooter({ item, url, resolved }) {
           <span className="text-muted-foreground">+{item.customTags.length - 3}</span>
         )}
       </div>
-      <div className="mt-auto flex items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className="mt-auto flex items-center justify-between gap-2 text-sm text-muted-foreground">
         <span>
           {item.folder}
           {dims ? ` · ${dims}` : ''}
@@ -166,9 +166,9 @@ function TileFooter({ item, url, resolved }) {
           href={safeUrl(resolved)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-foreground underline underline-offset-2"
+          className="inline-flex items-center gap-1 text-sm text-foreground underline underline-offset-2"
         >
-          Open file <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          Open file <ExternalLink className="h-4 w-4" aria-hidden="true" />
         </a>
       )}
     </div>
@@ -218,11 +218,11 @@ export default function GalleryTile({
             />
           </button>
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+          <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
             No image file recorded
           </div>
         )}
-        <div className="absolute left-2 top-2 rounded bg-background/80 p-1 backdrop-blur">
+        <div className="absolute left-2 top-2 rounded-md bg-background/80 p-1 backdrop-blur">
           <input
             id={checkboxId}
             type="checkbox"
@@ -239,7 +239,7 @@ export default function GalleryTile({
             {busy && (
               <Badge variant="secondary" role="status" className="gap-1 text-xs">
                 <Loader2
-                  className="h-3 w-3 animate-spin motion-reduce:animate-none"
+                  className="h-4 w-4 animate-spin motion-reduce:animate-none"
                   aria-hidden="true"
                 />
                 Working…

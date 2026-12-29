@@ -1,5 +1,5 @@
 /**
- * The Social Hub's Publer request builders (#463).
+ * The Social hub's Publer request builders (#463).
  *
  * Five defects were found by reading Publer's documentation against this code,
  * and every one of them was in a function no test had ever called: the job

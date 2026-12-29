@@ -14,7 +14,7 @@ function renderSaveStatus({ saving, saveError, lastSaved }) {
   if (saving) {
     return (
       <>
-        <Loader2 className="h-3 w-3 animate-spin" />
+        <Loader2 className="h-4 w-4 animate-spin" />
         Saving…
       </>
     );
@@ -25,7 +25,7 @@ function renderSaveStatus({ saving, saveError, lastSaved }) {
   if (lastSaved) {
     return (
       <>
-        <CheckCircle className={`h-3 w-3 ${toneClasses('ok').text}`} aria-hidden="true" />
+        <CheckCircle className={`h-4 w-4 ${toneClasses('ok').text}`} aria-hidden="true" />
         Saved {formatLastSaved(lastSaved)}
       </>
     );
@@ -56,7 +56,7 @@ export function SaveBar({ navigate }) {
       {/* Conflict banner */}
       {externallyModified && (
         <div
-          className={`flex items-center gap-3 px-4 py-2 border-b text-xs ${toneClasses('warn').box}`}
+          className={`flex items-center gap-3 px-4 py-2 border-b text-sm ${toneClasses('warn').box}`}
         >
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="flex-1">
@@ -66,23 +66,23 @@ export function SaveBar({ navigate }) {
           <Button
             variant="ghost"
             size="sm"
-            className={`h-6 px-2 ${toneClasses('warn').text} underline underline-offset-2`}
+            className={` ${toneClasses('warn').text} underline underline-offset-2`}
             onClick={handleReloadRemote}
           >
-            <RefreshCw className="h-3 w-3 mr-1" />
+            <RefreshCw className="h-4 w-4 mr-1" />
             Reload
           </Button>
           <Button
             variant="ghost"
             size="sm"
-            className={`h-6 px-2 ${toneClasses('warn').text} underline underline-offset-2`}
+            className={` ${toneClasses('warn').text} underline underline-offset-2`}
             onClick={() => {
               setExternallyModified(false);
               setSaveError(null);
               handleSave({ force: true });
             }}
           >
-            Force Save
+            Save anyway
           </Button>
         </div>
       )}
@@ -94,7 +94,7 @@ export function SaveBar({ navigate }) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 px-2 text-muted-foreground"
+          className="text-muted-foreground"
           onClick={() => navigate(-1)}
         >
           <ArrowLeft className="h-4 w-4 mr-1" />
@@ -111,7 +111,7 @@ export function SaveBar({ navigate }) {
         </div>
 
         {/* Status message */}
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
           {renderSaveStatus({ saving, saveError, lastSaved })}
           {publishError && <span className="text-destructive ml-2">{publishError}</span>}
         </div>
@@ -121,7 +121,7 @@ export function SaveBar({ navigate }) {
           <Button
             variant="outline"
             size="sm"
-            className="h-8"
+
             onClick={() => handleSave()}
             disabled={saving || publishing}
           >
@@ -130,13 +130,13 @@ export function SaveBar({ navigate }) {
             ) : (
               <Save className="h-4 w-4 mr-1" />
             )}
-            Save Draft
+            Save draft
           </Button>
 
           {!isLiveOrPublished && (
             <Button
               size="sm"
-              className="h-8"
+
               onClick={() => handlePublish('approved')}
               disabled={saving || publishing}
             >
@@ -149,12 +149,12 @@ export function SaveBar({ navigate }) {
             <Button
               size="sm"
               variant="outline"
-              className="h-8"
+
               onClick={() => handlePublish()}
               disabled={saving || publishing}
             >
               {publishing ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
-              {publishing ? 'Saving…' : 'Save Live'}
+              {publishing ? 'Saving…' : 'Save live'}
             </Button>
           )}
         </div>

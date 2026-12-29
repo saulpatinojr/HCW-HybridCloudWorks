@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
  * shows while the pointer is over the chip or the chip has keyboard focus.
  */
 export const HIDE_BUTTON_CLASS =
-  'ml-auto mr-1 shrink-0 rounded p-0.5 text-muted-foreground transition-opacity hover:text-foreground ' +
+  'ml-auto mr-1 shrink-0 rounded-md p-0.5 text-muted-foreground transition-opacity hover:text-foreground ' +
   'pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100';
 
 function chipState({ isDragging, isDraggingOver, isSelected }) {
@@ -43,7 +43,7 @@ export function SectionCard({
       {...dragProps}
       data-testid="section-card"
       className={cn(
-        'group relative flex min-w-0 max-w-full items-center rounded-md border text-xs transition-all duration-150',
+        'group relative flex min-w-0 max-w-full items-center rounded-md border text-sm transition-all duration-150',
         chipState({ isDragging, isDraggingOver, isSelected })
       )}
     >
@@ -54,7 +54,7 @@ export function SectionCard({
         className="flex min-w-0 cursor-pointer select-none items-center gap-2 rounded-md py-2 pl-3 pr-1 text-left"
       >
         <GripVertical
-          className="h-3 w-3 shrink-0 cursor-grab text-muted-foreground"
+          className="h-4 w-4 shrink-0 cursor-grab text-muted-foreground"
           aria-hidden="true"
         />
 
@@ -66,7 +66,7 @@ export function SectionCard({
         </span>
 
         {isTextFrame && (
-          <span className={cn(badgeVariants({ variant: 'outline' }), 'text-xs h-4 px-1 ml-0.5')}>
+          <span className={cn(badgeVariants({ variant: 'outline' }), 'text-sm h-4 px-1 ml-0.5')}>
             Frame
           </span>
         )}
@@ -81,7 +81,7 @@ export function SectionCard({
           onDisable(index);
         }}
       >
-        <EyeOff className="h-3 w-3" aria-hidden="true" />
+        <EyeOff className="h-4 w-4" aria-hidden="true" />
       </button>
     </div>
   );

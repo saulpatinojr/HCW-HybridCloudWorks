@@ -37,7 +37,7 @@ export function AudioUploadForm({ onQueued }) {
     if (file.size > MAX_AUDIO_UPLOAD_BYTES) {
       toast({
         title: 'File too large',
-        description: 'The upload limit is 40 MB — about an hour at 64 kbps.',
+        description: 'A file can be up to 40 MB, which is about an hour of talk.',
         variant: 'destructive',
       });
       return;
@@ -70,37 +70,33 @@ export function AudioUploadForm({ onQueued }) {
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="font-semibold text-sm flex items-center gap-2">
+        <h3 className="type-card-title flex items-center gap-2">
           <FileAudio className="h-4 w-4" /> Upload audio
         </h3>
-        <p id="audio-upload-hint" className="text-xs text-muted-foreground mt-1">
+        <p id="audio-upload-hint" className="text-sm text-muted-foreground mt-1">
           Plaud Embedded transcribes the file with speaker labels and the transcript is stored here;
           the audio is kept only so Plaud can fetch it. MP3, M4A or WAV, up to 40 MB.
         </p>
       </div>
       <div>
-        <Label htmlFor="audio-upload-title" className="text-xs">
-          Title
-        </Label>
+        <Label htmlFor="audio-upload-title">Title</Label>
         <Input
           id="audio-upload-title"
-          className="mt-1 h-9"
+          className="mt-1"
           placeholder="Architecture review — Sept 8"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
       </div>
       <div>
-        <Label htmlFor="audio-upload-file" className="text-xs">
-          Audio file
-        </Label>
+        <Label htmlFor="audio-upload-file">Audio file</Label>
         <input
           id="audio-upload-file"
           ref={fileRef}
           type="file"
           accept={AUDIO_ACCEPT}
           aria-describedby="audio-upload-hint"
-          className="mt-1 block w-full text-xs"
+          className="mt-1 block w-full text-sm"
           onChange={handleFileChange}
         />
       </div>
@@ -114,7 +110,7 @@ export function AudioUploadForm({ onQueued }) {
           Upload & transcribe
         </Button>
         {queued && (
-          <span className="text-xs text-ok" role="status">
+          <span className="text-sm text-ok" role="status">
             Queued: {queued.title} ({queued.fileName}) — job {queued.jobId}
           </span>
         )}
@@ -169,9 +165,9 @@ export function ManualPaste({ onSaved }) {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="font-semibold text-sm">Paste a transcript</h3>
+        <h3 className="type-card-title">Paste a transcript</h3>
         {/* Standing advice, shown whatever the connection is doing: plain, not a state colour (#1951). */}
-        <div className="mt-2 p-3 bg-muted border border-border rounded-lg text-xs text-foreground flex gap-2">
+        <div className="mt-2 p-3 bg-muted border border-border rounded-lg text-sm text-foreground flex gap-2">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />A manual fallback. If you&apos;ve
           connected Plaud on the Settings tab, the live library above has all your recordings
           instead.
@@ -179,12 +175,10 @@ export function ManualPaste({ onSaved }) {
       </div>
 
       <div>
-        <Label htmlFor="paste-recording-title" className="text-xs">
-          Recording Title
-        </Label>
+        <Label htmlFor="paste-recording-title">Recording title</Label>
         <Input
           id="paste-recording-title"
-          className="mt-1 h-9"
+          className="mt-1"
           placeholder="Weekly Team Standup — May 25"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -192,13 +186,11 @@ export function ManualPaste({ onSaved }) {
       </div>
 
       <div>
-        <Label htmlFor="paste-recording-transcript" className="text-xs">
-          Transcript
-        </Label>
+        <Label htmlFor="paste-recording-transcript">Transcript</Label>
         <div className="mt-1 flex gap-2">
           <Textarea
             id="paste-recording-transcript"
-            className="text-xs font-mono leading-relaxed"
+            className="font-mono leading-relaxed"
             rows={12}
             placeholder="Paste your transcript here, or use the button to upload a .txt / .md file…"
             value={transcript}
@@ -224,7 +216,7 @@ export function ManualPaste({ onSaved }) {
           ) : (
             <CheckCircle className="h-4 w-4 mr-2" />
           )}
-          {saved ? 'Saved!' : 'Save Recording'}
+          {saved ? 'Saved!' : 'Save recording'}
         </Button>
       </div>
     </div>

@@ -32,12 +32,12 @@ function formatWhen(iso) {
 }
 
 function SnapshotSummary({ published }) {
-  if (published.loading) return <TabLoading>Reading the public snapshot…</TabLoading>;
+  if (published.loading) return <TabLoading>Reading the public page…</TabLoading>;
   if (published.error) {
     return <TabError message={published.error} onRetry={published.refresh} />;
   }
   if (published.snapshot === null) {
-    return <p className="mb-0 text-sm">No snapshot has been published yet.</p>;
+    return <p className="mb-0 text-sm">Nothing has been published yet.</p>;
   }
   const { generatedAt, items } = published.snapshot;
   return (
@@ -70,7 +70,7 @@ function ChangeList({ title, rows, describe }) {
   if (rows.length === 0) return null;
   return (
     <div>
-      <p className="mb-0 text-xs font-semibold text-muted-foreground">
+      <p className="mb-0 text-sm font-semibold text-muted-foreground">
         {title} ({rows.length})
       </p>
       <ul className="mt-1 space-y-0.5 text-sm">
@@ -95,7 +95,7 @@ function ChangesSince({ certs, snapshot }) {
   );
   if (!certs.loaded) return <CertListNotice certs={certs} />;
   if (diff.total === 0) {
-    return <p className="mb-0 text-sm">The public snapshot matches the collection.</p>;
+    return <p className="mb-0 text-sm">The public page is up to date.</p>;
   }
   return (
     <div className="space-y-3">
@@ -129,12 +129,12 @@ function ChangesSince({ certs, snapshot }) {
  * summary card above already announces the failure once.
  */
 function ChangesUnavailable({ published }) {
-  if (published.loading) return <TabLoading>Reading the public snapshot…</TabLoading>;
+  if (published.loading) return <TabLoading>Reading the public page…</TabLoading>;
   if (published.error) {
     return (
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <p className="mb-0 min-w-0 flex-1 wrap-break-word">
-          Can&apos;t compare until the public snapshot is read: {published.error}
+          Can&apos;t compare until the public page is read: {published.error}
         </p>
         <Button variant="outline" size="sm" onClick={published.refresh}>
           <RefreshCw className="mr-2 h-4 w-4" /> Try again
@@ -142,7 +142,9 @@ function ChangesUnavailable({ published }) {
       </div>
     );
   }
-  return <p className="mb-0 text-sm text-muted-foreground">Needs the public snapshot.</p>;
+  return (
+    <p className="mb-0 text-sm text-muted-foreground">The public page has not been read yet.</p>
+  );
 }
 
 export default function PublishingTab({ certs, publishCount = 0 }) {
@@ -160,28 +162,27 @@ export default function PublishingTab({ certs, publishCount = 0 }) {
   return (
     <div className="space-y-4">
       <TabIntro title="Publishing">
-        The Certifications page reads a published snapshot, not the collection, and shows whichever
-        is newer: this snapshot or the copy built into the last deploy.
+        Visitors see the last published copy, not what you are editing here.
       </TabIntro>
       {/* What the header's button does, and what changes the public page with
           no press at all, stay on the page (#1951). */}
       <p className="text-sm text-muted-foreground" data-testid="publish-line">
-        Edits reach visitors as soon as Update Cert Catalog (the button in the page header) runs, or
-        when the re-verify timer changes a cert.
+        Press Update cert catalog, at the top of the page, to show your edits to visitors. A
+        scheduled check can also change a certification.
       </p>
       <Card>
-        <CardHeading title="Public snapshot" />
+        <CardHeading title="Public page" />
         <CardContent className="space-y-2">
           <SnapshotSummary published={published} />
-          <p className="text-xs text-muted-foreground last:mb-0" data-testid="also-speaking">
-            Update Cert Catalog also refreshes the speaking-events snapshot.
+          <p className="text-sm text-muted-foreground last:mb-0" data-testid="also-speaking">
+            Update cert catalog also updates your talks.
           </p>
         </CardContent>
       </Card>
       <Card>
         {/* Was "Changes since the last publish" (#1951: three words at most). */}
         <CardHeading title="Unpublished changes">
-          Shown certifications compared with the published snapshot, field by public field.
+          What visitors would see change if you published now.
         </CardHeading>
         <CardContent>
           {published.loaded ? (

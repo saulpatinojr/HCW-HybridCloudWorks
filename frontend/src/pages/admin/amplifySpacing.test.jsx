@@ -1,6 +1,6 @@
 /**
- * The Amplify group after the spacing pass (#1951): Newsletter Hub, Social
- * Hub, Link Hub, Recording Hub and Calendar.
+ * The Amplify group after the spacing pass (#1951): Newsletter hub, Social
+ * Hub, Link hub, Recording hub and Calendar.
  *
  * Two things are held here, card by card:
  *
@@ -110,7 +110,7 @@ const hub = (over = {}) => ({
   ...over,
 });
 
-describe('Newsletter Hub: what each card is, one press away', () => {
+describe('Newsletter hub: what each card is, one press away', () => {
   it('Sender', () => {
     draw(<SenderCard />);
     movedBehind('Sender', /The From address on every newsletter, test send and confirmation/);
@@ -144,7 +144,7 @@ describe('Newsletter Hub: what each card is, one press away', () => {
   });
 });
 
-describe('Social Hub: what each card is, one press away', () => {
+describe('Social hub: what each card is, one press away', () => {
   it('Accounts: both cards', () => {
     draw(<AccountsTab />);
     movedBehind('Connected accounts', /Add or remove them in Publer: this hub only reads/);
@@ -168,7 +168,7 @@ describe('Social Hub: what each card is, one press away', () => {
   });
 });
 
-describe('Link Hub', () => {
+describe('Link hub', () => {
   it('Settings: what the key is and what the test does, one press away', () => {
     draw(<LinkieSettingsTab />);
     movedBehind('Linkie connection', /The LINKIE_API_KEY is kept in Azure Key Vault/);
@@ -182,7 +182,7 @@ describe('Link Hub', () => {
   });
 });
 
-describe('Recording Hub: what each section is, one press away', () => {
+describe('Recording hub: what each section is, one press away', () => {
   it('Stored recordings', () => {
     draw(<StoredRecordings onScriptThis={vi.fn()} scripting="" reloadKey={0} />);
     movedBehind('Stored recordings', /Transcripts kept in this site's own store/);
@@ -198,7 +198,7 @@ describe('Recording Hub: what each section is, one press away', () => {
 
   it('Episodes', () => {
     draw(<EpisodesTab hub={hub()} />);
-    movedBehind('Show episodes', /Season and episode details are edited on the host/);
+    movedBehind('Show episodes', /Change their details at the podcast host/);
   });
 
   it('Distribution', () => {

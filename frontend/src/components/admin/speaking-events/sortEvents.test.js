@@ -1,4 +1,4 @@
-/** The order of the Future Events rows, and that every section follows it. */
+/** The order of the rows of Events to apply to, and that every section follows it. */
 import { describe, it, expect } from 'vitest';
 import { sectionsFor } from './ApplyLists';
 import { sortEvents } from './sortEvents';

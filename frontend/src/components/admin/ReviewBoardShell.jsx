@@ -64,14 +64,14 @@ export function initialFormFrom(record, spec) {
 export function MetadataSelect({ id, label, value, onChange, options }) {
   return (
     <div>
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <label htmlFor={id} className="font-semibold text-muted-foreground text-base">
         {label}
       </label>
       <select
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full mt-1 rounded-md border border-input bg-background px-3 py-1 text-sm"
+        className="site-field mt-1"
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -114,7 +114,7 @@ export function TextareaCard({
           spellCheck={spellCheck}
         />
         {help && (
-          <p id={helpId} className="mt-2 mb-0 text-xs text-muted-foreground">
+          <p id={helpId} className="mt-2 mb-0 text-sm text-muted-foreground">
             {help}
           </p>
         )}
@@ -186,7 +186,7 @@ export default function ReviewBoardShell({
               id="review-board-summary"
               value={summary}
               onChange={(event) => onSummaryChange(event.target.value)}
-              className="text-sm text-muted-foreground border-none px-0 h-auto focus-visible:ring-0 mt-1"
+              className="text-muted-foreground border-none px-0 h-auto focus-visible:ring-0 mt-1"
               placeholder={summaryPlaceholder}
             />
           </div>
@@ -199,7 +199,7 @@ export default function ReviewBoardShell({
             )}
             <Button variant="outline" size="sm" onClick={onSave} disabled={busy}>
               {saving === 'save' ? spinner : <Save className="h-4 w-4 mr-2" />}
-              Save Draft
+              Save draft
             </Button>
             <Button size="sm" onClick={onPublish} disabled={busy}>
               {saving === 'publish' ? spinner : <CheckCircle className="h-4 w-4 mr-2" />}
@@ -226,7 +226,7 @@ export default function ReviewBoardShell({
           >
             {tabs.map(({ value, label, icon: Icon }) => (
               <TabsTrigger key={value} value={value}>
-                {Icon && <Icon className="h-3 w-3 mr-2" aria-hidden="true" />}
+                {Icon && <Icon className="h-4 w-4 mr-2" aria-hidden="true" />}
                 {label}
               </TabsTrigger>
             ))}

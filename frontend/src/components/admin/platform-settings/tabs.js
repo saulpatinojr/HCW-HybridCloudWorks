@@ -1,9 +1,8 @@
 /**
- * Platform Settings' tabs, and the tab a `?tab=` value lands on (#571).
+ * Platform settings' tabs, and the tab a `?tab=` value lands on (#571).
  *
- * Kept out of the page module so the admin shell's Tabs sidebar
- * (config/adminTabs.js) can list them without pulling the lazily loaded page
- * into the main bundle (#1951). It imports nothing.
+ * Kept out of the page module so a link elsewhere can name a tab without
+ * pulling the lazily loaded page into the main bundle. It imports nothing.
  *
  * A tab is one entry here plus its panel in PlatformSettingsPage's `PANELS`.
  * The ids are the `?tab=` values links already use (the Dashboard's reminder

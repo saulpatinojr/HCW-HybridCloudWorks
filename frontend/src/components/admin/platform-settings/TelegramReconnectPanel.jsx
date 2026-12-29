@@ -76,7 +76,7 @@ export default function TelegramReconnectPanel({ children = null }) {
   return (
     <section
       aria-labelledby="telegram-reconnect-heading"
-      className="grid gap-4 rounded-xl border border-border p-4 sm:grid-cols-[auto_minmax(0,1fr)]"
+      className="grid gap-4 rounded-xl border border-border p-4 md:p-6 sm:grid-cols-[auto_minmax(0,1fr)]"
     >
       <figure className="mx-auto w-[60vw] max-w-full sm:mx-0 sm:w-[220px]">
         <div className="relative rounded-md border border-border bg-white p-2 shadow-sm">
@@ -87,7 +87,7 @@ export default function TelegramReconnectPanel({ children = null }) {
             height={1536}
             loading="lazy"
             decoding="async"
-            className="block h-auto w-full rounded"
+            className="block h-auto w-full rounded-md"
           />
           <a
             href={BOT_QR_SRC}
@@ -95,19 +95,19 @@ export default function TelegramReconnectPanel({ children = null }) {
             rel="noopener noreferrer"
             aria-label="Open full size"
             title="Open full size"
-            className="absolute right-3 top-3 rounded bg-background/90 p-1 text-muted-foreground shadow-sm hover:bg-background hover:text-foreground"
+            className="absolute right-3 top-3 rounded-md bg-background/90 p-1 text-muted-foreground shadow-sm hover:bg-background hover:text-foreground"
           >
             <Maximize2 className="h-4 w-4" aria-hidden="true" />
           </a>
         </div>
-        <figcaption className="mt-2 text-center text-xs">
+        <figcaption className="mt-2 text-center text-sm">
           <a
             href={BOT_URL}
             target="_blank"
             rel="noopener noreferrer"
             className={`${linkClass} font-medium text-foreground`}
           >
-            {BOT_HANDLE} <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            {BOT_HANDLE} <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
         </figcaption>
       </figure>

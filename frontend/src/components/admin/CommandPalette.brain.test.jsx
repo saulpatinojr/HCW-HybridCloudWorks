@@ -24,10 +24,9 @@ describe('private owner command-palette search', () => {
     });
     render(
       <MemoryRouter>
-        <CommandPalette debounceMs={1} />
+        <CommandPalette open onOpenChange={() => {}} debounceMs={1} />
       </MemoryRouter>
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Search pages and content' }));
     fireEvent.change(screen.getByRole('combobox', { name: 'Search pages and content' }), {
       target: { value: 'Confidential' },
     });

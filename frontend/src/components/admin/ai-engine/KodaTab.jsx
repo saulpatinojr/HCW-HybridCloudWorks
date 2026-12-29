@@ -1,5 +1,5 @@
 /**
- * An agent key's tab on the Agents page (ADR 0037; it was on the AI Engine
+ * An agent key's tab on the Agents page (ADR 0037; it was on the AI engine
  * until #1905): Koda's, and one more for each key the site can hold
  * (agentKeys.js). Every tab is this component,
  * over its own key's record, switches and audit trail; `agent` names the key
@@ -98,7 +98,7 @@ export function SecretReveal({ secret, onDismiss, words = KODA_WORDS }) {
     <div
       role="region"
       aria-label={`${words.name}'s new key`}
-      className="rounded-xl border border-warn-border bg-warn-soft p-4 space-y-3"
+      className="rounded-xl border border-warn-border bg-warn-soft p-4 md:p-6 space-y-3"
     >
       <p className="flex items-start gap-2 text-sm font-medium text-warn">
         <ShieldAlert className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
@@ -106,7 +106,7 @@ export function SecretReveal({ secret, onDismiss, words = KODA_WORDS }) {
       </p>
       <code
         data-testid="koda-secret"
-        className="block break-all rounded bg-card px-3 py-2 text-sm font-mono text-foreground"
+        className="block break-all rounded-md bg-card px-3 py-2 text-sm font-mono text-foreground"
       >
         {secret}
       </code>
@@ -206,7 +206,7 @@ function KeyCard({ data, busy, onGenerate, onRevoke, secret, onDismissSecret, wo
           )}
         </div>
         {/* What Rotate and Revoke do, beside them, as on the Developer API tab (#1951). */}
-        <p className="text-xs text-muted-foreground last:mb-0">
+        <p className="text-sm text-muted-foreground last:mb-0">
           Rotating or revoking cuts the old key on its very next request; there is no cache in front
           of it.
         </p>
@@ -256,9 +256,7 @@ function CapabilitiesCard({ data, busyIds, onToggle, words }) {
         {rows.map((row) => (
           <div key={row.id} className="flex items-start justify-between gap-4 py-3">
             <div className="min-w-0">
-              <Label htmlFor={`${words.id}-cap-${row.id}`} className="font-medium">
-                {row.label}
-              </Label>
+              <Label htmlFor={`${words.id}-cap-${row.id}`}>{row.label}</Label>
               <p id={`${words.id}-cap-${row.id}-hint`} className="text-sm text-muted-foreground">
                 {row.description}
               </p>
@@ -276,7 +274,7 @@ function CapabilitiesCard({ data, busyIds, onToggle, words }) {
           </div>
         ))}
         {disabled && (
-          <p className="pt-3 text-xs text-muted-foreground">
+          <p className="pt-3 text-sm text-muted-foreground">
             The switches apply once a key exists.
           </p>
         )}
@@ -293,7 +291,7 @@ function ValueList({ values }) {
           <dt className="text-muted-foreground">{row.field}</dt>
           <dd>
             <code className="break-all">{row.value}</code>
-            <span className="block text-xs text-muted-foreground">{row.note}</span>
+            <span className="block text-sm text-muted-foreground">{row.note}</span>
           </dd>
         </div>
       ))}
@@ -419,7 +417,7 @@ function AdminReachCard({ data, words }) {
           What {words.name} may do in the admin. With the same key, on the admin routes under{' '}
           <code>/api/</code>, {words.name} acts as <code>{words.id} (agent)</code>.{' '}
           {words.writesDrafts
-            ? 'It has an editor’s rights (a publisher’s in the Doc Vault, and as you in the Second Brain). Each section is a switch above. Nothing can be deleted, published, scheduled or unpublished; no secret or credential can be read, and no setting can be changed (settings are read-only, where the editor needs them); '
+            ? 'It has an editor’s rights (a publisher’s in the Doc vault, and as you in the Second Brain). Each section is a switch above. Nothing can be deleted, published, scheduled or unpublished; no secret or credential can be read, and no setting can be changed (settings are read-only, where the editor needs them); '
             : 'Each section is a switch above, and it reaches only the routes listed under a section that is on. Nothing can be deleted, and no secret or credential can be read; '}
           a route that is not listed answers 403 and is logged.
         </span>

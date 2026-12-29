@@ -12,9 +12,9 @@ export const UPRIGHT = Object.freeze({ imageOrientation: 'from-image' });
 
 export const ASPECT_PRESETS = Object.freeze([
   { key: 'free', label: 'Free', ratio: null },
-  { key: '16:9', label: '16:9 Hero', ratio: 16 / 9 },
-  { key: '4:3', label: '4:3 Card', ratio: 4 / 3 },
-  { key: '1:1', label: '1:1 Square', ratio: 1 },
+  { key: '16:9', label: '16:9 hero', ratio: 16 / 9 },
+  { key: '4:3', label: '4:3 card', ratio: 4 / 3 },
+  { key: '1:1', label: '1:1 square', ratio: 1 },
 ]);
 
 export const MAX_WIDTH_PRESETS = Object.freeze([

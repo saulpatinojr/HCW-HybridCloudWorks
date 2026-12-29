@@ -20,7 +20,7 @@ export const INITIAL_REVIEW_STATE = Object.freeze({
   expandedImage: '',
   coverTriggerPending: false,
   coverTriggerMessage: null,
-  // Which Image Prompts set the cover would generate with when the override
+  // Which Image prompts set the cover would generate with when the override
   // is empty (ADR 0033): null until the lookup answers.
   coverPromptPlan: null,
   reviewImages: [],
@@ -70,7 +70,7 @@ export function useBlogReviewState(blog) {
 }
 
 /**
- * Reads which Image Prompts set the cover would use, once per record and
+ * Reads which Image prompts set the cover would use, once per record and
  * again after each generated cover, into `coverPromptPlan`.
  */
 export function useCoverPromptPlan({ blogId, generatedAt, patch }) {

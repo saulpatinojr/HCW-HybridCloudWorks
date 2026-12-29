@@ -1,5 +1,5 @@
 /**
- * One place on the Doc Vault's left rail (CategoryRail.jsx): "All
+ * One place on the Doc vault's left rail (CategoryRail.jsx): "All
  * documents", a folder, or Trash. A folder of the owner's own gets two small
  * buttons beside it: a pencil that renames it, and a cross that removes it
  * while it is empty.
@@ -22,7 +22,7 @@ const spoken = (label, count) =>
   Number.isFinite(count) ? `${label}, ${count} ${count === 1 ? 'document' : 'documents'}` : label;
 
 export const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-export const SMALL_BUTTON = `rounded-md border px-2 py-1 text-xs ${FOCUS} disabled:opacity-50`;
+export const SMALL_BUTTON = `rounded-md border px-2 py-1 text-sm ${FOCUS} disabled:opacity-50`;
 const ICON_BUTTON = `shrink-0 rounded-md p-2 text-muted-foreground hover:bg-muted/60 hover:text-foreground ${FOCUS} disabled:opacity-50`;
 
 /**
@@ -60,7 +60,7 @@ export function RailButton({
       {unfinished && (
         <p
           id={noteId}
-          className="max-w-52 whitespace-normal px-3 pb-1 text-xs text-muted-foreground lg:max-w-none"
+          className="max-w-52 whitespace-normal px-3 pb-1 text-sm text-muted-foreground lg:max-w-none"
         >
           {RENAME_NOT_FINISHED}
         </p>
@@ -163,7 +163,7 @@ export function RenameFolderForm({ name, folders, left, onSave, onClose }) {
   return (
     <li className="w-52 shrink-0 lg:w-auto">
       <form onSubmit={submit} className="space-y-2 rounded-md border bg-background p-2">
-        <label htmlFor={inputId} className="block whitespace-normal text-xs font-medium">
+        <label htmlFor={inputId} className="block whitespace-normal font-semibold text-base">
           New name for the folder {name}
         </label>
         <input
@@ -185,15 +185,15 @@ export function RenameFolderForm({ name, folders, left, onSave, onClose }) {
           autoComplete="off"
           aria-invalid={words ? 'true' : undefined}
           aria-describedby={words || busy ? noteId : undefined}
-          className={`h-8 w-full rounded-md border border-input bg-background px-2 text-sm ${FOCUS}`}
+          className={`site-field ${FOCUS}`}
         />
         {busy ? (
-          <p id={noteId} role="status" className="whitespace-normal text-xs text-muted-foreground">
+          <p id={noteId} role="status" className="whitespace-normal text-sm text-muted-foreground">
             {renamingWords(left)}
           </p>
         ) : (
           words && (
-            <p id={noteId} role="alert" className="whitespace-normal text-xs text-destructive">
+            <p id={noteId} role="alert" className="whitespace-normal text-sm text-destructive">
               {words}
             </p>
           )
@@ -204,7 +204,7 @@ export function RenameFolderForm({ name, folders, left, onSave, onClose }) {
             disabled={busy || !typed.trim() || Boolean(problem)}
             className={`${SMALL_BUTTON} inline-flex items-center gap-1 bg-primary text-primary-foreground`}
           >
-            {busy && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             Save
           </button>
           <button

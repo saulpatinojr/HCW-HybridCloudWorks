@@ -212,7 +212,7 @@ export default function NewsletterSettingsCard({ onSaved }) {
                 placeholder="PO box or other mailing address"
                 aria-describedby="nl-postal-hint"
               />
-              <p id="nl-postal-hint" className="mb-0 text-xs text-muted-foreground">
+              <p id="nl-postal-hint" className="mb-0 text-sm text-muted-foreground">
                 Optional. If you add one, it is shown at the foot of every issue. If you leave this
                 empty, no address is shown.
               </p>
@@ -237,7 +237,7 @@ export default function NewsletterSettingsCard({ onSaved }) {
                 id="nl-day"
                 value={value.sendDay}
                 onChange={set('sendDay')}
-                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm capitalize"
+                className="site-field capitalize"
               >
                 {DAYS.map((day) => (
                   <option key={day} value={day}>

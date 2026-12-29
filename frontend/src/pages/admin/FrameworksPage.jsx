@@ -14,7 +14,7 @@ import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import TypedReviewList, { canApproveIn, canRejectIn } from '@/components/admin/TypedReviewList';
 import { getResolvedCoverImageUrl } from '@/lib/blogUtils';
 import { ADMIN_ROUTES } from '@/config/admin';
-import { CheckCircle, XCircle, Eye, Edit3, Loader2, ListChecks, Undo2 } from 'lucide-react';
+import { CheckCircle, XCircle, Eye, Edit3, Loader2, Undo2 } from 'lucide-react';
 import BrandChip from '@/components/admin/shared/BrandChip';
 
 const FRAMEWORKS_HELP = [
@@ -131,10 +131,10 @@ export function FrameworkCard({ item, itemError, ...actions }) {
         <div className="min-w-0 flex-1 space-y-2">
           <div>
             <h3
-              className="line-clamp-2 break-words text-base font-semibold"
+              className="type-card-title line-clamp-2 break-words"
               title={item.Title || item.title || undefined}
             >
-              {item.Title || item.title || 'Untitled Framework'}
+              {item.Title || item.title || 'Untitled framework'}
             </h3>
             <div className="flex flex-wrap items-center gap-2 mt-1">
               <StatusBadge content={item} />
@@ -153,14 +153,14 @@ export function FrameworkCard({ item, itemError, ...actions }) {
               href={item.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-foreground underline underline-offset-2"
+              className="text-sm text-foreground underline underline-offset-2"
             >
               View source
             </a>
           )}
 
           <FrameworkActions item={item} {...actions} />
-          {itemError && <p className="last:mb-0 mt-1 text-xs text-destructive">{itemError}</p>}
+          {itemError && <p className="last:mb-0 mt-1 text-sm text-destructive">{itemError}</p>}
         </div>
       </div>
     </Card>
@@ -171,7 +171,6 @@ export default function FrameworksPage() {
   return (
     <TypedReviewList
       type="framework"
-      icon={ListChecks}
       help={FRAMEWORKS_HELP}
       nouns={{ singular: 'framework', plural: 'frameworks' }}
       renderCard={(props) => <FrameworkCard key={props.item.id} {...props} />}

@@ -61,19 +61,19 @@ function Row({ id, cert, onRemove }) {
           <span className="break-words font-medium">{name}</span>
         )}
         {cert ? (
-          <span className="ml-2 text-xs text-muted-foreground">
+          <span className="ml-2 text-sm text-muted-foreground">
             {[issuerOf(cert), cert.code].filter(Boolean).join(' · ')}
             {cert.display === false && ' · hidden from the public page, so visitors do not see it'}
           </span>
         ) : (
-          <span className="ml-2 text-xs text-warn">It was deleted. Remove this row.</span>
+          <span className="ml-2 text-sm text-warn">It was deleted. Remove this row.</span>
         )}
       </span>
       <Button
         type="button"
         size="sm"
         variant="ghost"
-        className="h-8 px-2 text-bad"
+        className="text-bad"
         aria-label={`Remove prerequisite ${name}`}
         onClick={onRemove}
       >
@@ -101,13 +101,13 @@ export default function Prerequisites({ ids, onChange, allCerts, ownId }) {
   const searching = search.trim().length > 0;
   return (
     <fieldset className="col-span-2 space-y-2 rounded-md border border-border p-3">
-      <legend className="px-1 text-xs font-medium">Prerequisites</legend>
-      <p className="text-xs text-muted-foreground">
+      <legend className="px-1 text-sm font-medium">Prerequisites</legend>
+      <p className="text-sm text-muted-foreground">
         Certifications that come before this one. Each is a link to that certification, kept once;
         adding one here changes nothing on it. Visitors see the ones that are shown on the About
         page.
       </p>
-      {ids.length === 0 && <p className="text-xs text-muted-foreground">None yet.</p>}
+      {ids.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
       {ids.length > 0 && (
         <ul aria-label="Prerequisites" className="space-y-2">
           {ids.map((id) => (
@@ -121,9 +121,7 @@ export default function Prerequisites({ ids, onChange, allCerts, ownId }) {
         </ul>
       )}
       <div>
-        <Label className="text-xs" htmlFor="cert-prerequisite-search">
-          Add a prerequisite
-        </Label>
+        <Label htmlFor="cert-prerequisite-search">Add a prerequisite</Label>
         <Input
           id="cert-prerequisite-search"
           type="search"
@@ -133,7 +131,7 @@ export default function Prerequisites({ ids, onChange, allCerts, ownId }) {
           onChange={(event) => setSearch(event.target.value)}
           aria-describedby="cert-prerequisite-help"
         />
-        <p id="cert-prerequisite-help" className="mt-1 text-xs text-muted-foreground">
+        <p id="cert-prerequisite-help" className="mt-1 text-sm text-muted-foreground">
           {full
             ? `A certification keeps at most ${PREREQUISITES_MAX} prerequisites. Remove one to add another.`
             : 'Type to search, then press a certification to add it.'}
@@ -147,7 +145,7 @@ export default function Prerequisites({ ids, onChange, allCerts, ownId }) {
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-auto w-full justify-start whitespace-normal py-2 text-left"
+                className="h-auto w-full justify-start whitespace-normal text-left"
                 onClick={() => {
                   onChange([...ids, cert._docId]);
                   setSearch('');
@@ -156,17 +154,17 @@ export default function Prerequisites({ ids, onChange, allCerts, ownId }) {
                 <Plus className="mr-1 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="sr-only">Add prerequisite: </span>
                 {cert.name}
-                <span className="ml-2 text-xs text-muted-foreground">
+                <span className="ml-2 text-sm text-muted-foreground">
                   {[issuerOf(cert), cert.code].filter(Boolean).join(' · ')}
                 </span>
               </Button>
             </li>
           ))}
           {choices.length === 0 && (
-            <li className="text-xs text-muted-foreground">No other certification matches.</li>
+            <li className="text-sm text-muted-foreground">No other certification matches.</li>
           )}
           {choices.length > SHOWN && (
-            <li className="text-xs text-muted-foreground">
+            <li className="text-sm text-muted-foreground">
               {choices.length - SHOWN} more match. Type more to narrow the list.
             </li>
           )}

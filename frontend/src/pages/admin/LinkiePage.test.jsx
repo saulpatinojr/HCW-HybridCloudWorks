@@ -97,7 +97,7 @@ describe('a Connection test that succeeds re-resolves the profile', () => {
     await waitFor(() => expect(postJSON).toHaveBeenCalledTimes(1));
     const afterMount = postJSON.mock.calls.length;
 
-    fireEvent.click(await screen.findByRole('button', { name: /Test Connection/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Test connection/i }));
 
     // The test call itself, and then the probe again — which is the fix. Two
     // more calls, not one: without the re-run this stays at afterMount + 1.
@@ -111,7 +111,7 @@ describe('a Connection test that succeeds re-resolves the profile', () => {
     render(<LinkiePage />);
     await waitFor(() => expect(postJSON).toHaveBeenCalledTimes(1));
 
-    fireEvent.click(await screen.findByRole('button', { name: /Test Connection/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Test connection/i }));
 
     // The test call, and no probe after it.
     await waitFor(() => expect(postJSON).toHaveBeenCalledTimes(2));
@@ -306,7 +306,7 @@ describe('a post image, from the computer or the gallery (#501)', () => {
 
     expect(screen.queryByAltText('Attached to this post')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'https://a.test/post' } });
-    fireEvent.click(screen.getByRole('button', { name: /Add Post/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add post/ }));
     await waitFor(() => expect(createCall()).toBeTruthy());
     expect(createCall()[1].body[0]).not.toHaveProperty(LINKIE_POST_IMAGE_FIELD);
   });
@@ -318,7 +318,7 @@ describe('a post image, from the computer or the gallery (#501)', () => {
     await uploadPng();
 
     fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'https://a.test/post' } });
-    fireEvent.click(screen.getByRole('button', { name: /Add Post/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add post/ }));
 
     await waitFor(() => expect(createCall()).toBeTruthy());
     expect(createCall()[1].body).toEqual([
@@ -343,7 +343,7 @@ describe('a post image, from the computer or the gallery (#501)', () => {
     await screen.findByText('No posts yet.');
 
     fireEvent.click(screen.getByRole('button', { name: /Choose from gallery/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Add Image/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Add image/ }));
 
     const preview = await screen.findByAltText('Attached to this post');
     expect(preview).toHaveAttribute('src', 'https://api.test/api/public/media/covers/h.webp');
@@ -358,7 +358,7 @@ describe('a post image, from the computer or the gallery (#501)', () => {
     await screen.findByText('No posts yet.');
 
     fireEvent.click(screen.getByRole('button', { name: /Choose from gallery/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Add Image/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Add image/ }));
 
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'That gallery image has no public URL' })
@@ -423,21 +423,21 @@ describe('the duty tabs (#577)', () => {
     noProfilesYet();
     render(<LinkiePage />);
     // The Links tab is the one with the composer.
-    expect(await screen.findByText(/Add a Post/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Add a post/i)).toBeInTheDocument();
   });
 
   it('sends the old `connection` id to Settings, where the test now lives', async () => {
     searchParams = 'tab=connection';
     noProfilesYet();
     render(<LinkiePage />);
-    expect(await screen.findByRole('button', { name: /Test Connection/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Test connection/i })).toBeInTheDocument();
   });
 
   it('shows Links for an unknown tab rather than a header with nothing under it', async () => {
     searchParams = 'tab=nope';
     noProfilesYet();
     render(<LinkiePage />);
-    expect(await screen.findByText(/Add a Post/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Add a post/i)).toBeInTheDocument();
   });
 
   it('names Linkie in the page header', async () => {

@@ -18,7 +18,7 @@
  * inside the Editor list and the full editor's header. Both pass the same
  * class and were measured in the browser.
  *
- * The Review Queue's card and the Drafts list were added for #2064. The
+ * The Review queue's card and the Drafts list were added for #2064. The
  * Queue's card passes the same limit on, and from 640 pixels up, where its
  * text sits beside the picture, that column may also be narrower than its
  * content (`min-w-0`); without it the chip ran 74 pixels past the card at 700
@@ -61,7 +61,7 @@ const workflow = { publishingId: '', validatingId: '' };
 const transcript = { queuingTranscriptId: '' };
 const nothing = () => {};
 
-/** The Review Queue's card for the same made-up piece, waiting for review. */
+/** The Review queue's card for the same made-up piece, waiting for review. */
 const queueCard = (
   <QueueItemCard
     key="row"
@@ -86,7 +86,7 @@ describe('a Pipeline row keeps its chips inside itself', () => {
       <LiveItemRow key="row" item={item} onArchive={nothing} onUnpublish={nothing} actionId="" />,
     ],
     [
-      'the Live Pages row',
+      'the Live pages row',
       <LivePageRow key="row" item={item} archiving={false} onArchive={nothing} />,
     ],
     [
@@ -112,14 +112,14 @@ describe('a Pipeline row keeps its chips inside itself', () => {
         transcript={transcript}
       />,
     ],
-    ['the Review Queue’s card', queueCard],
+    ['the Review queue’s card', queueCard],
   ])('%s', (_, row) => {
     render(<MemoryRouter>{row}</MemoryRouter>);
     expect(screen.getByTestId('chips')).toHaveClass('max-w-full');
   });
 });
 
-describe('the Review Queue’s card keeps a long “sent from” chip inside itself beside its picture', () => {
+describe('the Review queue’s card keeps a long “sent from” chip inside itself beside its picture', () => {
   it('lets the column of text be narrower than its longest chip', () => {
     render(<MemoryRouter>{queueCard}</MemoryRouter>);
     const column = screen.getByTestId('queue-item-body');

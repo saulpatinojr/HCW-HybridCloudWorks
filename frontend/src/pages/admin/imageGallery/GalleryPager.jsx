@@ -1,5 +1,5 @@
 /**
- * The Image Gallery's paging strip (split out of ImageGalleryPage.jsx for
+ * The Image gallery's paging strip (split out of ImageGalleryPage.jsx for
  * PR #841): page N of M, the per-page size, Previous and Next. Renders nothing
  * while the listing is empty.
  */
@@ -12,7 +12,7 @@ export default function GalleryPager({ filters, onChange, total, hasMore, loadin
   const { page, pageCount } = pagePosition(filters, total, count);
   return (
     <nav
-      className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground"
+      className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground"
       aria-label="Gallery pages"
     >
       <span>
@@ -24,7 +24,7 @@ export default function GalleryPager({ filters, onChange, total, hasMore, loadin
           id="gallery-page-size"
           value={filters.limit}
           onChange={(e) => onChange({ ...filters, limit: Number(e.target.value), offset: 0 })}
-          className="rounded-md border border-input bg-background px-2 py-1 text-xs"
+          className="site-field"
         >
           {PAGE_SIZES.map((size) => (
             <option key={size} value={size}>

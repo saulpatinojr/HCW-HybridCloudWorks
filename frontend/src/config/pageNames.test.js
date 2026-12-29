@@ -11,7 +11,7 @@
  * fails on:
  *
  *   - a name that ends in "page" or "Hub" and is not a Page in the registry
- *     ("the Search Console page" after that Page became Search Insights);
+ *     ("the Search Console page" after that Page became Search insights);
  *   - any name a Page has had and lost (RETIRED below), in any letter case.
  *
  * It also holds every admin Page's tab bar to the registry: the tab bar's
@@ -39,7 +39,7 @@ const HAND_TYPED = [
 /**
  * Names a Page has had and no longer has. The "Hub" family went when page
  * headings began to come from the registry; the next three when #1951 took
- * vendor names off Pages; Content Queue when labels became routes (#937).
+ * vendor names off Pages; Content queue when labels became routes (#937).
  */
 const RETIRED = [
   'Health Hub',
@@ -49,26 +49,29 @@ const RETIRED = [
   'Speaking Events Hub',
   'Speaking Hub',
   'Listen & Learn Hub',
-  'Platform Settings Hub',
+  'Platform settings Hub',
   'Ambassador Hub',
   'Cloudflare page',
   'Search Console page',
   'Linkie Hub',
-  'Content Queue',
+  'Content queue',
 ];
 
 /** Names ending in "Hub" or "page" that are not admin Pages: other products, and public pages. */
 const NOT_ADMIN_PAGES = new Set([
-  'Docker Hub', // the image registry
-  'Microsoft Skills Hub', // a Microsoft blog
-  'Skills Hub', // the same, short
-  'Migration Hub', // the public tool under Tools, not an admin Page
+  'Docker hub', // the image registry
+  'Microsoft Skills hub', // a Microsoft blog
+  'Skills hub', // the same, short
+  'Migration hub', // the public tool under Tools, not an admin Page
 ]);
 
 const LABELS = new Set(NAV_ITEMS.map((item) => item.label));
 
-/** A run of capitalised words (or "&") followed by "page" or "Hub". */
-const NAMED = /((?:[A-Z][\w’']*|&)(?: (?:[A-Z][\w’']*|&))*) (page|Page|Hub|hub)\b/g;
+/** A Page's label, or a run of capitalised words (or "&"), followed by "page" or "hub". */
+const NAMED = new RegExp(
+  `(${[...LABELS].filter((label) => !label.endsWith(' hub')).join('|')}|(?:[A-Z][\\w’']*|&)(?: (?:[A-Z][\\w’']*|&))*) (page|Page|Hub|hub)\\b`,
+  'g'
+);
 
 /** The file's text with each line break, and a comment's leading `*` or `//`, read as one space. */
 function readFlat(relativePath) {
@@ -82,19 +85,19 @@ function readFlat(relativePath) {
 function pageNamesIn(text) {
   return [...text.matchAll(NAMED)].map(([, words, suffix]) => {
     const name = words.replace(/^(?:The|A|An) /, '');
-    return /^hub$/i.test(suffix) ? `${name} Hub` : name;
+    return /^hub$/i.test(suffix) ? `${name} hub` : name;
   });
 }
 
 describe('pageNamesIn', () => {
   it('reads the Page a phrase names', () => {
-    expect(pageNamesIn('records it on the Health page and the Recording Hub’s tab')).toEqual([
+    expect(pageNamesIn('records it on the Health page and the Recording hub’s tab')).toEqual([
       'Health',
-      'Recording Hub',
+      'Recording hub',
     ]);
-    expect(pageNamesIn('The Search Insights page and the AI Engine page')).toEqual([
-      'Search Insights',
-      'AI Engine',
+    expect(pageNamesIn('The Search insights page and the AI engine page')).toEqual([
+      'Search insights',
+      'AI engine',
     ]);
   });
 

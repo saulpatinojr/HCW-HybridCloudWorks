@@ -77,14 +77,14 @@ export default function CloudflareCache({ status = null }) {
           <Textarea
             aria-label="Addresses to purge"
             aria-describedby="cloudflare-purge-hint"
-            className="font-mono text-xs min-h-[8rem]"
+            className="font-mono"
             placeholder={`https://${zoneName || 'www.example.com'}/a-page`}
             value={text}
             disabled={busyIds.has('files') || !canWrite}
             onChange={(event) => setText(event.target.value)}
           />
           {/* How to fill the box in: a field's hint stays under the field. */}
-          <p id="cloudflare-purge-hint" className="text-xs text-muted-foreground">
+          <p id="cloudflare-purge-hint" className="text-sm text-muted-foreground">
             One full address per line, up to {MAX_PURGE_FILES}, each starting https://
             {zoneName ? ` and on ${zoneName}` : ''}. Only those copies are thrown away.
           </p>

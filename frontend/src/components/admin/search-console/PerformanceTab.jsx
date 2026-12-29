@@ -124,7 +124,7 @@ function TotalsTiles({ totals, totals28d }) {
 /** Clicks on the left axis and impressions on the right, one point a day. */
 function DailyChart({ daily }) {
   if (daily.length === 0) {
-    return <p className="text-xs text-muted-foreground">No daily figures from Google yet.</p>;
+    return <p className="text-sm text-muted-foreground">No daily figures from Google yet.</p>;
   }
   const data = daily.map((row) => ({
     date: row.date,

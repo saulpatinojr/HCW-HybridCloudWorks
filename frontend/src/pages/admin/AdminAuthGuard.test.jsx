@@ -15,6 +15,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 
 import AdminAuthGuard from './AdminAuthGuard';
 import { clearAdminStatusCache } from '@/hooks/useAdminAuth';
@@ -63,9 +64,11 @@ const fails = (status, message, wwwAuthenticate = {}) =>
 const Portal = () => <div>Admin portal</div>;
 const renderGuard = () =>
   render(
-    <AdminAuthGuard>
-      <Portal />
-    </AdminAuthGuard>
+    <MemoryRouter>
+      <AdminAuthGuard>
+        <Portal />
+      </AdminAuthGuard>
+    </MemoryRouter>
   );
 
 beforeEach(() => {
@@ -90,8 +93,8 @@ describe('a rejected or unobtainable token', () => {
     renderGuard();
 
     await waitFor(() => expect(reauthenticateForApi).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText('Access Denied')).toBeNull();
-    expect(screen.queryByRole('button', { name: /bootstrap/i })).toBeNull();
+    expect(screen.queryByText("This account can't open Admin")).toBeNull();
+    expect(screen.queryByRole('button', { name: /give me admin access/i })).toBeNull();
   });
 
   it('re-authenticates at most once per tab, then says so honestly', async () => {
@@ -102,11 +105,11 @@ describe('a rejected or unobtainable token', () => {
     fails(401, 'Authentication required');
     renderGuard();
 
-    expect(await screen.findByText('Could not verify your access')).toBeTruthy();
+    expect(await screen.findByText('Your access was not checked')).toBeTruthy();
     expect(reauthenticateForApi).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /sign in again/i })).toBeTruthy();
-    expect(screen.queryByText('Access Denied')).toBeNull();
-    expect(screen.queryByRole('button', { name: /bootstrap/i })).toBeNull();
+    expect(screen.queryByText("This account can't open Admin")).toBeNull();
+    expect(screen.queryByRole('button', { name: /give me admin access/i })).toBeNull();
   });
 
   it('a token that could not be acquired at all is unknown, not denied', async () => {
@@ -118,8 +121,8 @@ describe('a rejected or unobtainable token', () => {
     });
     renderGuard();
 
-    expect(await screen.findByText('Could not verify your access')).toBeTruthy();
-    expect(screen.queryByText('Access Denied')).toBeNull();
+    expect(await screen.findByText('Your access was not checked')).toBeTruthy();
+    expect(screen.queryByText("This account can't open Admin")).toBeNull();
   });
 });
 
@@ -135,10 +138,10 @@ describe('a 401 that says why (#517)', () => {
     });
     renderGuard();
 
-    expect(await screen.findByText('Admin access is misconfigured')).toBeTruthy();
+    expect(await screen.findByText('Admin needs a settings change')).toBeTruthy();
     expect(reauthenticateForApi).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /sign in again/i })).toBeNull();
-    expect(screen.queryByText('Access Denied')).toBeNull();
+    expect(screen.queryByText("This account can't open Admin")).toBeNull();
   });
 
   // A retry cannot help either: the same token comes back with the same
@@ -147,7 +150,7 @@ describe('a 401 that says why (#517)', () => {
     fails(401, 'Authentication required', { error: 'insufficient_scope' });
     renderGuard();
 
-    await screen.findByText('Admin access is misconfigured');
+    await screen.findByText('Admin needs a settings change');
     expect(screen.queryByRole('button', { name: /try again/i })).toBeNull();
     expect(screen.getByRole('button', { name: /sign out/i })).toBeTruthy();
   });
@@ -168,7 +171,7 @@ describe('a 401 that says why (#517)', () => {
     fails(401, 'Authentication required', { error: 'insufficient_scope' });
     renderGuard();
 
-    await screen.findByText('Admin access is misconfigured');
+    await screen.findByText('Admin needs a settings change');
     expect(window.sessionStorage.getItem('hcw.admin.session-recovery-attempted')).toBeNull();
   });
 
@@ -197,16 +200,16 @@ describe('a check that could not run for any other reason', () => {
     fails(500, 'Failed to get admin status');
     renderGuard();
 
-    expect(await screen.findByText('Could not verify your access')).toBeTruthy();
+    expect(await screen.findByText('Your access was not checked')).toBeTruthy();
     expect(reauthenticateForApi).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /try again/i })).toBeTruthy();
-    expect(screen.queryByText('Access Denied')).toBeNull();
+    expect(screen.queryByText("This account can't open Admin")).toBeNull();
   });
 
   it('does not cache the failure, so the retry actually re-asks', async () => {
     fails(503, 'Service unavailable');
     renderGuard();
-    await screen.findByText('Could not verify your access');
+    await screen.findByText('Your access was not checked');
     const callsAfterFirstCheck = authedFetch.mock.calls.length;
 
     answers({ isAdmin: true, role: 'super_admin', permissions: ['manage:admins'] });
@@ -243,8 +246,8 @@ describe('an answer from the registry', () => {
     answers({ isAdmin: false, uid: 'oid-1', email: 'someone@example.com', canBootstrap: false });
     renderGuard();
 
-    expect(await screen.findByText('Access Denied')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /bootstrap/i })).toBeNull();
+    expect(await screen.findByText("This account can't open Admin")).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /give me admin access/i })).toBeNull();
     expect(screen.getByRole('button', { name: /sign out/i })).toBeTruthy();
   });
 
@@ -252,8 +255,8 @@ describe('an answer from the registry', () => {
     answers({ isAdmin: false, uid: 'oid-1', email: 'first@example.com', canBootstrap: true });
     renderGuard();
 
-    expect(await screen.findByText('Access Denied')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /bootstrap my admin access/i })).toBeTruthy();
+    expect(await screen.findByText("This account can't open Admin")).toBeTruthy();
+    expect(screen.getByRole('button', { name: /give me admin access/i })).toBeTruthy();
   });
 
   it('says a refused bootstrap as an alert in the bad colour (#2029)', async () => {
@@ -262,7 +265,7 @@ describe('an answer from the registry', () => {
     postJSON.mockRejectedValue(new Error('Admins already exist.'));
     renderGuard();
 
-    fireEvent.click(await screen.findByRole('button', { name: /bootstrap my admin access/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /give me admin access/i }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Admins already exist.');
     expect(alert).toHaveClass('text-bad');
@@ -277,9 +280,9 @@ describe('an answer from the registry', () => {
     vi.useFakeTimers({ toFake: ['setTimeout'], shouldAdvanceTime: true });
     try {
       renderGuard();
-      fireEvent.click(await screen.findByRole('button', { name: /bootstrap my admin access/i }));
+      fireEvent.click(await screen.findByRole('button', { name: /give me admin access/i }));
       const status = await screen.findByRole('status');
-      expect(status).toHaveTextContent('Initial admin bootstrap completed');
+      expect(status).toHaveTextContent('You are the first admin');
       expect(status).toHaveClass('text-ok');
       expect(screen.queryByRole('alert')).toBeNull();
     } finally {
@@ -303,8 +306,8 @@ describe('no session at all', () => {
     currentUser = null;
     renderGuard();
 
-    expect(await screen.findByText('Admin Access Required')).toBeTruthy();
-    expect(screen.queryByText('Access Denied')).toBeNull();
+    expect(await screen.findByText('Sign in to Admin')).toBeTruthy();
+    expect(screen.queryByText("This account can't open Admin")).toBeNull();
     expect(authedFetch).not.toHaveBeenCalled();
   });
 
@@ -357,7 +360,7 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
     await waitFor(() => expect(signIn).toHaveBeenCalledTimes(1));
     expect(triedWhenStarted).toEqual(['1']);
     expect(signIn.mock.calls[0][0]).toBeUndefined();
-    expect(screen.queryByText('Admin Access Required')).toBeNull();
+    expect(screen.queryByText('Sign in to Admin')).toBeNull();
     expect(screen.getByText('Signing you in')).toBeTruthy();
   });
 
@@ -368,7 +371,7 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
     window.sessionStorage.setItem(TRIED, '1');
     renderGuard();
 
-    expect(await screen.findByText('Admin Access Required')).toBeTruthy();
+    expect(await screen.findByText('Sign in to Admin')).toBeTruthy();
     expect(signIn).not.toHaveBeenCalled();
   });
 
@@ -388,7 +391,7 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
     currentUser = null;
     renderGuard();
 
-    expect(await screen.findByText('Admin Access Required')).toBeTruthy();
+    expect(await screen.findByText('Sign in to Admin')).toBeTruthy();
     expect(signIn).not.toHaveBeenCalled();
   });
 
@@ -410,7 +413,7 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
       tellGate(null);
     });
 
-    expect(await screen.findByText('Admin Access Required')).toBeTruthy();
+    expect(await screen.findByText('Sign in to Admin')).toBeTruthy();
     expect(signIn).not.toHaveBeenCalled();
   });
 
@@ -463,6 +466,17 @@ describe('while the check runs (AP-F12, #936)', () => {
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent('Checking your access');
     expect(screen.queryByText('Admin portal')).toBeNull();
-    expect(screen.queryByText('Access Denied')).toBeNull();
+    expect(screen.queryByText("This account can't open Admin")).toBeNull();
+  });
+});
+
+describe('the look of the portal', () => {
+  it('is on for the sign-in page and the portal alike, and goes when they do', async () => {
+    currentUser = null;
+    const { unmount } = renderGuard();
+    expect(await screen.findByText('Sign in to Admin')).toBeTruthy();
+    expect(document.documentElement).toHaveAttribute('data-admin');
+    unmount();
+    expect(document.documentElement).not.toHaveAttribute('data-admin');
   });
 });

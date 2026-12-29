@@ -10,7 +10,6 @@
  * subscribe anyone: its input and button are disabled and it sends nothing.
  */
 import React from 'react';
-import { CardSize } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -33,7 +32,7 @@ export function signupProblem(value) {
 
 function Counter({ id, length, max }) {
   return (
-    <p id={id} className="mb-0 text-xs text-muted-foreground">
+    <p id={id} className="mb-0 text-sm text-muted-foreground">
       {length}/{max} characters
     </p>
   );
@@ -47,7 +46,7 @@ export default function NewsletterSignupFields({ value, onChange }) {
     <fieldset
       aria-labelledby="nl-signup-legend"
       aria-describedby="nl-signup-hint"
-      className="min-w-0 space-y-4 rounded-xl border p-4"
+      className="min-w-0 space-y-4 rounded-xl border p-4 md:p-6"
     >
       <legend className="px-1 text-sm font-semibold">
         <span className="flex items-center gap-2">
@@ -114,16 +113,14 @@ export default function NewsletterSignupFields({ value, onChange }) {
         <div className="space-y-2">
           <p className="text-sm font-medium">Preview</p>
           {hidden && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Hidden on the site. This is how it would look.
             </p>
           )}
           {/* A preview of the public box keeps the public card size, as the
               admin's other previews do; the box draws no shared card today, so
               this is a guard (admin design system, "Spacing and cards"). */}
-          <CardSize size="site">
-            <NewsletterSignup preview source="preview" heading={heading} blurb={blurb} />
-          </CardSize>
+          <NewsletterSignup preview source="preview" heading={heading} blurb={blurb} />
         </div>
       </div>
     </fieldset>

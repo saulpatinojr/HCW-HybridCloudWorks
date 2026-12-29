@@ -3,7 +3,7 @@
  * which row is open, its form, and the save and delete writes. Held by the
  * page, so a form opened on one tab is still open on the next.
  *
- * Race-safety, as #555 hardened the Newsletter Hub's writes: an in-flight ref
+ * Race-safety, as #555 hardened the Newsletter hub's writes: an in-flight ref
  * on save (a double click sends one upsert) and one per document on delete (a
  * double click sends one delete). The ref is checked before any await, which a
  * disabled button alone cannot promise — React re-renders after the click.
@@ -43,18 +43,19 @@ import {
   formFromSessionize,
 } from './eventModel';
 import { statusCheckFor, statusNoteFor } from './sessionStatus';
+import { sessionIsListed } from '@/lib/speakingPage';
 import useQuickTalkEdit from './useQuickTalkEdit';
 import { autoEventNotice, makeEventForTalk } from './talkEvents';
 
 export const DELETE_CONFIRM = {
-  title: 'Delete this stored event?',
+  title: 'Delete this talk?',
   description:
-    'A Sessionize event keeps showing from Sessionize without its custom data; a manual entry is gone for good. The public page changes at the next publish.',
+    'If Sessionize lists it, it stays, without what you added. A talk you added by hand is gone for good. Your Speaking page changes when you publish.',
 };
 
 export const DISCARD_CONFIRM = {
-  title: 'Discard unsaved changes?',
-  description: 'The edits in the open form have not been saved and will be lost.',
+  title: 'Leave without saving?',
+  description: 'What you changed in this talk is not saved and will be lost.',
 };
 
 export const TALK_CHANGED_NOTICE =
@@ -78,6 +79,9 @@ function versionFor(ctx, docId) {
   return ctx.openedVersion ? { ifMatch: ctx.openedVersion } : {};
 }
 
+/** Whether visitors see a saved talk once it is published: ticked, and accepted. */
+const visitorsGet = (data) => data.display === true && sessionIsListed({ status: data.status });
+
 /** Upsert the open form once; the editor closes when the write lands. */
 async function saveEvent(ctx) {
   if (ctx.savingRef.current) return;
@@ -87,6 +91,7 @@ async function saveEvent(ctx) {
   ctx.setSaving(docId);
   ctx.setError('');
   ctx.setNotice('');
+  ctx.setSaved(null);
   try {
     // The form as it was opened goes too: the technologies are sent only
     // when they were changed (lib/technologies.js technologiesChange).
@@ -94,6 +99,7 @@ async function saveEvent(ctx) {
     await postJSON('upsertSpeakerEvent', { docId, data, merge: true, ...versionFor(ctx, docId) });
     // What the save sent is held against the list as re-read, once (sessionStatus.js).
     ctx.setStatusCheck(statusCheckFor(docId, data.sessions, await ctx.stored.refresh()));
+    ctx.setSaved({ shown: visitorsGet(data) });
     ctx.close();
     if (ctx.editingId === 'new' && ctx.isOwner) await makeTalkEvent(ctx, docId);
   } catch (err) {
@@ -103,7 +109,7 @@ async function saveEvent(ctx) {
       // failed read leaves the list empty, which must not read as "deleted".
       if (await ctx.stored.refresh()) ctx.setReread(true);
     } else {
-      ctx.setError(`Save failed: ${err?.message}`);
+      ctx.setError(`This was not saved: ${err?.message}`);
     }
   } finally {
     ctx.savingRef.current = false;
@@ -136,7 +142,7 @@ async function removeEvent(ctx, docId) {
     // Read the editor as it is now, not as it was when Delete was clicked.
     if (ctx.editingIdRef.current === docId) ctx.close();
   } catch (err) {
-    ctx.setError(`Delete failed: ${err?.message}`);
+    ctx.setError(`This was not deleted: ${err?.message}`);
   } finally {
     ctx.deletingRef.current.delete(docId);
     ctx.setDeleting((current) => (current === docId ? null : current));
@@ -167,6 +173,8 @@ export default function useEventEditor(stored, { isOwner = false } = {}) {
   const [notice, setNotice] = useState('');
   // What happened to a new talk's event on the Events page (owner only, #2228).
   const [eventNotice, setEventNotice] = useState('');
+  // The last save that landed, and whether visitors get that talk; the page says so.
+  const [saved, setSaved] = useState(null);
   // Decided on the first render after the save's own re-read, then not again:
   // a change to the talk from somewhere else later must not raise the note.
   // (State adjusted during render, as useGuardedLoad does, not in an effect.)
@@ -225,7 +233,7 @@ export default function useEventEditor(stored, { isOwner = false } = {}) {
     guardedOpen('new', null, { ...EMPTY_FORM, _manualName: '', _manualDate: '' });
   const openEditManual = (fd) => guardedOpen(fd._docId, null, formFromManual(fd), fd._etag || null);
   /**
-   * A new event to propose a talk to, from the Future Events tab: status
+   * A new event to propose a talk to, from the Events to apply to tab: status
    * Idea, and not shown on the public site until the owner ticks Show on
    * site (an idea is not an engagement yet).
    */
@@ -269,6 +277,7 @@ export default function useEventEditor(stored, { isOwner = false } = {}) {
     setError,
     setStatusCheck,
     setNotice,
+    setSaved,
     isOwner,
     setEventNotice,
   };
@@ -318,6 +327,8 @@ export default function useEventEditor(stored, { isOwner = false } = {}) {
     clearError: () => setError(''),
     notice,
     clearNotice: () => setNotice(''),
+    saved,
+    clearSaved: () => setSaved(null),
     quick,
     isOwner,
     eventNotice,

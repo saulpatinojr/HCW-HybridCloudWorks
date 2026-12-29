@@ -32,13 +32,13 @@ function RecordsTable({ records }) {
     <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full min-w-[44rem] text-left text-sm">
         <thead>
-          <tr className="border-b border-border text-xs text-muted-foreground">
-            <th className="py-2 pl-3 pr-3 font-medium">Type</th>
-            <th className="py-2 pr-3 font-medium">Name / host</th>
-            <th className="py-2 pr-3 font-medium">Value</th>
-            <th className="py-2 pr-3 font-medium">Priority</th>
-            <th className="py-2 pr-3 font-medium">TTL</th>
-            <th className="py-2 pr-3 font-medium">Status</th>
+          <tr className="border-b border-border text-sm text-muted-foreground">
+            <th className="py-3 pl-3 pr-4 font-semibold">Type</th>
+            <th className="py-3 pr-4 font-semibold">Name / host</th>
+            <th className="py-3 pr-4 font-semibold">Value</th>
+            <th className="py-3 pr-4 font-semibold">Priority</th>
+            <th className="py-3 pr-4 font-semibold">TTL</th>
+            <th className="py-3 pr-4 font-semibold">Status</th>
           </tr>
         </thead>
         <tbody>
@@ -47,14 +47,14 @@ function RecordsTable({ records }) {
               key={`${record.record}-${record.type}-${record.name}-${index}`}
               className="border-b border-border align-top last:border-0"
             >
-              <td className="py-2 pl-3 pr-3">
+              <td className="py-3 pl-3 pr-4">
                 <span className="font-mono text-xs">{record.type || '—'}</span>
                 {record.record && (
-                  <span className="block text-xs text-muted-foreground">{record.record}</span>
+                  <span className="block text-sm text-muted-foreground">{record.record}</span>
                 )}
               </td>
-              <td className="py-2 pr-3 font-mono text-xs break-all">{record.name || '—'}</td>
-              <td className="py-2 pr-3">
+              <td className="py-3 pr-4 font-mono text-xs break-all">{record.name || '—'}</td>
+              <td className="py-3 pr-4">
                 <span className="block max-w-[18rem] font-mono text-xs break-all">
                   {record.value || '—'}
                 </span>
@@ -62,9 +62,9 @@ function RecordsTable({ records }) {
                   <CopyButton value={record.value} label={`Copy ${record.type || ''} value`} />
                 )}
               </td>
-              <td className="py-2 pr-3">{record.priority ?? '—'}</td>
-              <td className="py-2 pr-3">{record.ttl ?? '—'}</td>
-              <td className="py-2 pr-3">
+              <td className="py-3 pr-4">{record.priority ?? '—'}</td>
+              <td className="py-3 pr-4">{record.ttl ?? '—'}</td>
+              <td className="py-3 pr-4">
                 <StatusBadge status={record.status} />
               </td>
             </tr>
@@ -85,7 +85,7 @@ function TrackingSwitch({ id, label, checked, busy, onChange, describedBy }) {
         onCheckedChange={onChange}
         aria-describedby={describedBy}
       />
-      <label htmlFor={id} className="text-sm">
+      <label htmlFor={id} className="text-base">
         {label}
       </label>
     </div>
@@ -94,7 +94,7 @@ function TrackingSwitch({ id, label, checked, busy, onChange, describedBy }) {
 
 export function TrackingControls({ domain, busy, onToggle }) {
   return (
-    <div className="space-y-2 rounded-xl border border-border p-4">
+    <div className="space-y-2 rounded-xl border border-border p-4 md:p-6">
       <p className="text-sm font-medium">Tracking</p>
       <div className="flex flex-wrap gap-6">
         <TrackingSwitch
@@ -114,8 +114,8 @@ export function TrackingControls({ domain, busy, onToggle }) {
         />
       </div>
       {/* Always shown, whatever the switches are set to: advice, not a state. */}
-      <p className="flex items-start gap-2 text-xs text-muted-foreground last:mb-0">
-        <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+      <p className="flex items-start gap-2 text-sm text-muted-foreground last:mb-0">
+        <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         {/* The Open tracking switch names this advice, so a screen reader
             reads it with the switch. */}
         <span id={`open-tracking-${domain.id}-hint`}>
@@ -253,7 +253,7 @@ export default function DomainDetail({ id, domain, onLoaded }) {
   return (
     <div className="space-y-3">
       {detail.error && <Notice>{detail.error}</Notice>}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Add these records at the DNS provider (Cloudflare for hybridcloudworks.com), then Verify.
       </p>
       <RecordsTable records={Array.isArray(domain.records) ? domain.records : []} />

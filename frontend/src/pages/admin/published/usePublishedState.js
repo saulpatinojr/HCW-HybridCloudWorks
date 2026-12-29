@@ -142,7 +142,7 @@ export function usePodcastTranscript(toast) {
   /**
    * Enqueue the generate-podcast-transcript job for one live article. The
    * API answers 202 with a job id; the transcript itself lands minutes later
-   * as a draft in podcast_transcripts, which the Recording Hub (#442) lists.
+   * as a draft in podcast_transcripts, which the Recording hub (#442) lists.
    * A refusal — not published, or the container not provisioned yet — is
    * shown verbatim, because the API's sentence names the fix.
    */
@@ -167,7 +167,7 @@ export function usePodcastTranscript(toast) {
     // and carry on.
     toast({
       title: 'Podcast transcript queued',
-      description: 'Listed under Recording Hub → Podcast when generated.',
+      description: 'Listed under Recording hub → Podcast when generated.',
     });
     try {
       await logAdminAction('podcast_transcript_queued', {

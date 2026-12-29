@@ -1,5 +1,5 @@
 /**
- * The Image Gallery's main area (split out of ImageGalleryPage.jsx for
+ * The Image gallery's main area (split out of ImageGalleryPage.jsx for
  * PR #841): the tiles, or the one thing to say instead of them — an error, a
  * first load, or an empty state worded for the filters and tab in force.
  */
@@ -30,10 +30,10 @@ export function GalleryEmpty({ filters, onClearFilters, onOpenPrompts }) {
     <EmptyState
       icon={Images}
       title="No images yet"
-      description="Upload or import an image above, generate a cover from the review queue, or try an image set on Image Prompts — everything lands here."
+      description="Upload or import an image above, generate a cover in the Review queue, or try an image set on Image prompts. They are all kept here."
       action={
         <Button variant="outline" size="sm" onClick={onOpenPrompts}>
-          Open Image Prompts
+          Open Image prompts
         </Button>
       }
     />
@@ -66,7 +66,7 @@ export default function GalleryGrid({
   }
   if (loading && items.length === 0) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-border py-16 text-sm text-muted-foreground">
+      <div className="flex items-center gap-2 rounded-xl bg-low p-4 text-muted-foreground md:p-6">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading images…
       </div>
     );

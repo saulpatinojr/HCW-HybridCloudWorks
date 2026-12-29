@@ -1,63 +1,73 @@
 /**
- * The override form (#573, ADR 0033 Spotlight slice). A Sessionize event
- * takes only what Sessionize does not provide; a manual entry also takes its
- * name and date. Both take the hub's own fields: status, CFP deadline,
- * audience, topic, technologies, attendance, feedback, the sessions given
- * and the evidence kept. Rendered by whichever tab is open while an edit is.
+ * The form for one talk (#573, ADR 0033 Spotlight slice; laid out like the
+ * public pages at the owner's word, 2026-12-28).
+ *
+ * Three parts in the order a reader meets them: "The talk" is what the
+ * Speaking page shows, "Where it stands" is the owner's own record, and
+ * "Sessions and proof" is what was given there. Beside them, first on a
+ * phone, is the switch that puts the talk on the site, over the very card a
+ * visitor gets, drawn from what is typed. The Save bar stays in view.
+ *
+ * A Sessionize event takes only what Sessionize does not provide; a talk added
+ * by hand also takes its name and date. On the Speaking page's own tabs the
+ * form is the whole page (`wide`); on Events to apply to it opens in the row.
  *
  * It is a real <form>: the URL inputs validate on submit, Enter saves, and
  * Cancel goes through the editor's unsaved-changes guard. Below it, outside
  * the form, a stored talk lists its pieces in the Pipeline (TalkPipeline).
  *
  * Two of its links can be picked instead of pasted (#1951): the slides link
- * from the live pieces (the published pages visitors can open), and the image
- * link from the Image Gallery. Each has a Pick button beside its field. A
- * pick fills the field through the same `set` typing uses, so it marks the
- * form unsaved and is checked on save like typed text. The buttons are
- * shared (PickRecordButton, PickImageButton), and they say why sitting inside
- * this form does not let their dialogs send it. Recordings have no list to
- * pick from yet, so the Recording URL of a session is still typed.
+ * from the live pieces (the published pages visitors can open), and the
+ * picture from the Image gallery. A pick fills the field through the same
+ * `set` typing uses, so it marks the form unsaved and is checked on save like
+ * typed text. The buttons are shared (PickRecordButton, PickImageButton), and
+ * they say why sitting inside this form does not let their dialogs send it.
+ * Recordings have no list to pick from yet, so a session's recording is typed.
  */
 
-import React from 'react';
+import React, { useId } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Check, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { Loader2, Plus, Trash2 } from 'lucide-react';
 import AdminField from '@/components/admin/shared/AdminField';
-import InfoCard from '@/components/admin/shared/InfoCard';
 import PickImageButton from '@/components/admin/shared/PickImageButton';
 import PickRecordButton, { PickRow } from '@/components/admin/shared/PickRecordButton';
 import SharedTechnologiesField from '@/components/admin/shared/TechnologiesField';
+import SessionCard from '@/components/widgets/SessionCard';
+import { sessionView } from '@/components/widgets/sessionView';
 import { recordLink } from '@/lib/recordSources';
+import { sessionIsListed } from '@/lib/speakingPage';
+import { cn } from '@/lib/utils';
 import {
   EMPTY_EVIDENCE,
   EMPTY_SESSION,
   SPEAKING_STATUSES,
-  formatShortDate,
+  formatLongDate,
   speakingStatusInfo,
 } from './eventModel';
 import { SESSION_STATUS_OPTIONS } from './sessionStatus';
+import { EditorNotices } from './TabParts';
 import TalkPipeline from './TalkPipeline';
 import TalkEventBox from './TalkEventBox';
 
-const INPUT = 'w-full text-sm border border-input rounded-md px-3 py-2 bg-background';
+const WHOLE_ROW = 'md:col-span-2';
+const LABEL = 'text-base font-semibold';
 
 /**
- * The shared admin field (`AdminField`), in this form's look. It draws the
- * label, the box and the hint under it, and gives the box the hint as its
- * description (`aria-describedby`), so a screen reader reads the hint with
- * the box. A box inside a row with a button (`TextField`) is given as a
- * function, which is handed the description.
+ * The shared admin field (`AdminField`). It draws the label, the box and the
+ * hint under it, and gives the box the hint as its description
+ * (`aria-describedby`), so a screen reader reads the hint with the box. A box
+ * inside a row with a button (`TextField`) is given as a function, which is
+ * handed the description.
  */
-function Field({ id, label, hint, className = 'space-y-1', children }) {
+function Field({ id, label, hint, className, children }) {
   return (
     <AdminField
       id={id}
       label={label}
       hint={hint}
-      className={className}
+      className={cn('min-w-0 space-y-2', className)}
       plainLabel
-      labelClassName="text-xs font-medium text-muted-foreground"
+      labelClassName={LABEL}
     >
       {children}
     </AdminField>
@@ -65,14 +75,25 @@ function Field({ id, label, hint, className = 'space-y-1', children }) {
 }
 
 /** `action` is a button drawn beside the input, such as a Pick button (PickRow). */
-function TextField({ id, label, type = 'text', placeholder, value, onChange, hint, min, action }) {
+function TextField({
+  id,
+  label,
+  type = 'text',
+  placeholder,
+  value,
+  onChange,
+  hint,
+  min,
+  action,
+  className,
+}) {
   return (
-    <Field id={id} label={label} hint={hint}>
+    <Field id={id} label={label} hint={hint} className={className}>
       {({ describedBy }) => (
         <PickRow action={action}>
           <input
             type={type}
-            className={INPUT}
+            className="site-field"
             placeholder={placeholder}
             id={id}
             value={value}
@@ -86,69 +107,180 @@ function TextField({ id, label, type = 'text', placeholder, value, onChange, hin
   );
 }
 
-/**
- * An override enriches a Sessionize row, so it says so only when one is attached.
- * A manual entry has none; editing an existing document without its Sessionize
- * row cannot tell which it is, so that heading stays neutral.
- */
-export function formTitle(editingId, editingEvent) {
-  const isNew = editingId === 'new';
-  if (editingEvent) return isNew ? 'New Override' : 'Edit Override';
-  return isNew ? 'New Manual Entry' : 'Edit Event';
-}
-
-function FormHeading({ editingId, editingEvent, onClose }) {
+function TextArea({ id, label, value, onChange, hint, rows }) {
   return (
-    <div className="flex items-start justify-between">
-      <div>
-        <h3 className="font-semibold text-sm">{formTitle(editingId, editingEvent)}</h3>
-        {editingEvent && (
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Sessionize #{editingEvent.id} · {editingEvent.name}
-            {editingEvent.date && <> · {formatShortDate(editingEvent.date)}</>}
-          </p>
-        )}
-      </div>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Close editor"
-        className="text-muted-foreground hover:text-foreground"
-      >
-        <X className="h-4 w-4" />
-      </button>
-    </div>
+    <Field id={id} label={label} hint={hint} className={WHOLE_ROW}>
+      <textarea
+        id={id}
+        rows={rows}
+        className="site-field"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </Field>
   );
 }
 
-function ManualFields({ form, set }) {
+/** What the form does, as its name: a talk not stored yet, or one that is. */
+export function formTitle(editingId) {
+  return editingId === 'new' ? 'Add a talk' : 'Edit a talk';
+}
+
+/** The talk's name and date as the form has them now. */
+function talkNow(form, editingEvent) {
+  return {
+    name: editingEvent
+      ? editingEvent._storedDoc?.eventName || editingEvent.name || ''
+      : form._manualName || '',
+    date: editingEvent ? editingEvent._storedDoc?.date || editingEvent.date : form._manualDate,
+  };
+}
+
+/** One part of the form: its heading, a line that says who sees it, its fields. */
+function Part({ title, note, children }) {
+  const id = useId();
   return (
-    <>
-      <TextField
-        id="speaking-event-name"
-        label="Event Name *"
-        placeholder="Event name as shown on site"
-        value={form._manualName || ''}
-        onChange={set('_manualName')}
-      />
-      <TextField
-        id="speaking-event-date"
-        label="Date"
-        type="date"
-        value={form._manualDate || ''}
-        onChange={set('_manualDate')}
-      />
-    </>
+    <section aria-labelledby={id} className="space-y-6 rounded-xl border bg-card p-4 md:p-6">
+      <div>
+        <h2 id={id} className="type-section-title m-0 text-ink">
+          {title}
+        </h2>
+        <p className="m-0 mt-1 text-ink-2">{note}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const Grid = ({ children }) => (
+  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">{children}</div>
+);
+
+/**
+ * The technologies the talk is about. The tick boxes are the shared
+ * TechnologiesField (components/admin/shared), which a program's settings on
+ * the Ambassador page draw too; this is the talk form's own wording.
+ */
+export function TechnologiesField({ value, onChange }) {
+  return (
+    <SharedTechnologiesField
+      value={value}
+      onChange={onChange}
+      className={cn('space-y-2', WHOLE_ROW)}
+      labelClassName={LABEL}
+      hint="Pick any that fit, or none. They help you find the talk here; visitors do not see them."
+    />
+  );
+}
+
+/** What the Speaking page shows. A Sessionize event's name and date are Sessionize's own. */
+function TalkPart({ form, set, editingEvent }) {
+  return (
+    <Part title="The talk" note="This is what the Speaking page shows.">
+      {editingEvent && (
+        <p className="m-0 rounded-lg bg-low p-4">
+          The name and date come from Sessionize: <b>{editingEvent.name}</b>
+          {editingEvent.date && <>, {formatLongDate(editingEvent.date)}</>} (number{' '}
+          {editingEvent.id}).
+        </p>
+      )}
+      <Grid>
+        {!editingEvent && (
+          <>
+            <TextField
+              id="speaking-event-name"
+              label="Event name"
+              hint="Needed before you can save."
+              value={form._manualName || ''}
+              onChange={set('_manualName')}
+              className={WHOLE_ROW}
+            />
+            <TextField
+              id="speaking-event-date"
+              label="Date"
+              type="date"
+              value={form._manualDate || ''}
+              onChange={set('_manualDate')}
+            />
+          </>
+        )}
+        <TextField
+          id="speaking-event-location"
+          label="Where"
+          hint={
+            editingEvent
+              ? 'A city, or Virtual. Leave it empty to keep what Sessionize says.'
+              : 'A city, or Virtual.'
+          }
+          value={form.location}
+          onChange={set('location')}
+        />
+        <TextArea
+          id="speaking-event-description"
+          label="What it’s about"
+          rows={5}
+          hint="Two or three sentences, as you would say them."
+          value={form.description}
+          onChange={set('description')}
+        />
+        <TextField
+          id="speaking-event-topic"
+          label="Topic"
+          placeholder="Azure landing zones"
+          value={form.topic}
+          onChange={set('topic')}
+        />
+        <TextField
+          id="speaking-event-url"
+          label="Event page"
+          type="url"
+          placeholder="https://..."
+          hint={editingEvent ? 'Leave it empty to keep the link from Sessionize.' : undefined}
+          value={form.eventUrl}
+          onChange={set('eventUrl')}
+        />
+        <TechnologiesField value={form.technologies} onChange={set('technologies')} />
+        <TextField
+          id="speaking-event-presentation-url"
+          label="Slides"
+          type="url"
+          placeholder="https://..."
+          hint="A link to the deck, once you have it."
+          value={form.presentationUrl}
+          onChange={set('presentationUrl')}
+          className={WHOLE_ROW}
+          action={
+            <PickRecordButton
+              source="content"
+              label="Pick a live piece"
+              needsLink
+              onPick={(row) => set('presentationUrl')(recordLink(row))}
+            />
+          }
+        />
+        <TextField
+          id="speaking-event-image-url"
+          label="Picture"
+          type="url"
+          placeholder="https://..."
+          hint="A link to a picture. Leave it empty and the page draws one."
+          value={form.eventImageUrl}
+          onChange={set('eventImageUrl')}
+          className={WHOLE_ROW}
+          // A whole web address: this field's checks, here and on the server, take nothing else.
+          action={<PickImageButton absolute onPick={set('eventImageUrl')} />}
+        />
+      </Grid>
+    </Part>
   );
 }
 
 function StatusField({ form, set }) {
-  const info = speakingStatusInfo(form.status);
   return (
-    <Field id="speaking-event-status" label="Status" hint={info.help}>
+    <Field id="speaking-event-status" label="Status" hint={speakingStatusInfo(form.status).help}>
       <select
         id="speaking-event-status"
-        className={INPUT}
+        className="site-field"
         value={form.status}
         onChange={(e) => set('status')(e.target.value)}
       >
@@ -162,152 +294,101 @@ function StatusField({ form, set }) {
   );
 }
 
-/**
- * The technologies the talk is about. The tick boxes are the shared
- * TechnologiesField (components/admin/shared), which a program's settings on
- * the Ambassador Page draw too; this is the talk form's own wording around
- * them. Its explanation is longer than one line, so it is in the
- * question-mark card beside the label and not under the field. That is the
- * rule for a form field in docs/standards/admin-design-system.md ("Where
- * the explanations are"): a one-line hint stays under the field, a longer
- * explanation goes in the card.
- */
-export function TechnologiesField({ value, onChange }) {
+function StandingPart({ form, set }) {
   return (
-    <SharedTechnologiesField
-      value={value}
-      onChange={onChange}
-      className="space-y-1 md:col-span-2"
-      about={
-        <InfoCard label="About technologies">
-          <p className="mb-0">
-            What this talk is about, picked from the same list a live piece is filed under. Pick any
-            number, or none.
-          </p>
-          <p className="mb-0 mt-2">
-            Other admin Pages that list talks can filter by these, and they are recorded with the
-            talk when it is filed as evidence. They are not shown on the public site.
-          </p>
-        </InfoCard>
-      }
-    />
+    <Part title="Where it stands" note="Only you see this part.">
+      <Grid>
+        <StatusField form={form} set={set} />
+        <TextField
+          id="speaking-event-cfp"
+          label="Call for speakers closes"
+          type="date"
+          value={form.cfpDeadline}
+          onChange={set('cfpDeadline')}
+          hint="Your Calendar shows this day."
+        />
+        <TextField
+          id="speaking-event-audience"
+          label="Who’s coming"
+          placeholder="Platform engineers, about 200"
+          value={form.audience}
+          onChange={set('audience')}
+        />
+        <TextField
+          id="speaking-event-attendance"
+          label="How many came"
+          type="number"
+          min="0"
+          hint="In the room or on the stream. Fill this in afterward."
+          value={form.attendance}
+          onChange={set('attendance')}
+        />
+        <TextArea
+          id="speaking-event-feedback"
+          label="What the room said"
+          rows={3}
+          hint="A quote, a rating, or what to change next time."
+          value={form.feedback}
+          onChange={set('feedback')}
+        />
+      </Grid>
+    </Part>
   );
 }
 
-function OverrideFields({ form, set }) {
+/** What the switch means for a visitor, given the talk's status too. */
+function shownWords(form) {
+  if (!form.display) return 'Only you can see this talk.';
+  if (!sessionIsListed({ status: form.status })) {
+    return `Its status is ${speakingStatusInfo(form.status).label}, so it stays off your site for now.`;
+  }
+  return 'Visitors can see this talk.';
+}
+
+/** The switch, over the card a visitor gets, drawn from what is typed. */
+function OnYourPage({ form, set, editingEvent }) {
+  const shown = form.display && sessionIsListed({ status: form.status });
+  const { name, date } = talkNow(form, editingEvent);
+  const view = sessionView(
+    {
+      id: 'preview',
+      name: name || 'Your event',
+      date,
+      location: form.location || editingEvent?.location,
+      description: form.description,
+      eventImageUrl: form.eventImageUrl,
+      eventUrl: form.eventUrl || editingEvent?.website,
+      presentationUrl: form.presentationUrl,
+    },
+    0
+  );
   return (
-    <>
-      <Field
-        id="speaking-event-description"
-        label="Description"
-        className="space-y-1 md:col-span-2"
-      >
-        <textarea
-          rows={3}
-          className={`${INPUT} resize-none`}
-          placeholder="Override the Sessionize description, or add one if missing"
-          id="speaking-event-description"
-          value={form.description}
-          onChange={(e) => set('description')(e.target.value)}
-        />
-      </Field>
-      <StatusField form={form} set={set} />
-      <TextField
-        id="speaking-event-cfp"
-        label="CFP deadline"
-        type="date"
-        value={form.cfpDeadline}
-        onChange={set('cfpDeadline')}
-        hint="When the call for papers closes; the Calendar reads it."
-      />
-      <TextField
-        id="speaking-event-location"
-        label="Location override"
-        placeholder="e.g. Chicago, IL or Virtual"
-        value={form.location}
-        onChange={set('location')}
-      />
-      <TextField
-        id="speaking-event-topic"
-        label="Topic"
-        placeholder="e.g. Azure landing zones"
-        value={form.topic}
-        onChange={set('topic')}
-      />
-      <TechnologiesField value={form.technologies} onChange={set('technologies')} />
-      <TextField
-        id="speaking-event-audience"
-        label="Audience"
-        placeholder="e.g. platform engineers, 200 seats"
-        value={form.audience}
-        onChange={set('audience')}
-      />
-      <TextField
-        id="speaking-event-attendance"
-        label="Attendance"
-        type="number"
-        min="0"
-        placeholder="People in the room or on the stream"
-        value={form.attendance}
-        onChange={set('attendance')}
-      />
-      <TextField
-        id="speaking-event-url"
-        label="Event URL override"
-        type="url"
-        placeholder="https://..."
-        value={form.eventUrl}
-        onChange={set('eventUrl')}
-      />
-      <TextField
-        id="speaking-event-presentation-url"
-        label="Presentation URL"
-        type="url"
-        placeholder="https://..."
-        value={form.presentationUrl}
-        onChange={set('presentationUrl')}
-        action={
-          <PickRecordButton
-            source="content"
-            label="Pick a live piece"
-            needsLink
-            onPick={(row) => set('presentationUrl')(recordLink(row))}
-          />
-        }
-      />
-      <TextField
-        id="speaking-event-image-url"
-        label="Event Image URL"
-        type="url"
-        placeholder="https://example.com/event-image.jpg"
-        value={form.eventImageUrl}
-        onChange={set('eventImageUrl')}
-        // A whole web address: this field's checks, here and on the server, take nothing else.
-        action={<PickImageButton absolute onPick={set('eventImageUrl')} />}
-      />
-      <Field id="speaking-event-feedback" label="Feedback" className="space-y-1 md:col-span-2">
-        <textarea
-          rows={2}
-          className={`${INPUT} resize-none`}
-          placeholder="What the room said; ratings, quotes, what to change next time"
-          id="speaking-event-feedback"
-          value={form.feedback}
-          onChange={(e) => set('feedback')(e.target.value)}
-        />
-      </Field>
-      <div className="flex items-center gap-2 self-end">
+    <section aria-label="On your Speaking page" className="rounded-xl border bg-card p-4 md:p-6">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <label htmlFor="display-toggle" className="type-card-title text-ink">
+            On your Speaking page
+          </label>
+          <p id="display-toggle-hint" className="m-0 mt-1 text-sm text-ink-2">
+            {shownWords(form)}
+          </p>
+        </div>
         <input
           type="checkbox"
+          role="switch"
           id="display-toggle"
+          className="site-switch"
           checked={form.display}
+          aria-describedby="display-toggle-hint"
           onChange={(e) => set('display')(e.target.checked)}
-          className="h-4 w-4"
         />
-        <label htmlFor="display-toggle" className="text-sm">
-          Show on site
-        </label>
       </div>
-    </>
+      {/* A picture of the card and not the card itself: its links are dead here. */}
+      <div inert className={cn('mt-6', !shown && 'opacity-50')} data-testid="talk-preview">
+        <SessionCard view={view} isExpanded onToggle={() => {}} onImage={() => {}} />
+      </div>
+      <p className="m-0 mt-3 text-sm text-ink-2">It changes as you type.</p>
+    </section>
   );
 }
 
@@ -316,7 +397,7 @@ function ListInput({ id, field, value, onChange }) {
   const change = (e) => onChange(e.target.value);
   if (field.options) {
     return (
-      <select id={id} className={INPUT} value={value} onChange={change}>
+      <select id={id} className="site-field" value={value} onChange={change}>
         {field.options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -326,21 +407,13 @@ function ListInput({ id, field, value, onChange }) {
     );
   }
   if (field.multiline) {
-    return (
-      <textarea
-        id={id}
-        rows={2}
-        className={`${INPUT} resize-none`}
-        value={value}
-        onChange={change}
-      />
-    );
+    return <textarea id={id} rows={2} className="site-field" value={value} onChange={change} />;
   }
   return (
     <input
       id={id}
       type={field.type || 'text'}
-      className={INPUT}
+      className="site-field"
       placeholder={field.placeholder}
       value={value}
       onChange={change}
@@ -349,31 +422,31 @@ function ListInput({ id, field, value, onChange }) {
 }
 
 /** A list of small records with add and remove; `fields` names each column. */
-function ListEditor({ idPrefix, title, hint, rows, empty, fields, onChange }) {
+function ListEditor({ idPrefix, title, one, add, hint, rows, empty, fields, onChange }) {
   const update = (index, key, value) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   const remove = (index) => onChange(rows.filter((_, i) => i !== index));
   return (
     <fieldset
-      className="md:col-span-2 space-y-2 rounded-md border border-border p-3"
+      className="m-0 min-w-0 space-y-4 border-0 p-0"
       aria-describedby={hint ? `${idPrefix}-hint` : undefined}
     >
-      <legend className="px-1 text-xs font-medium text-muted-foreground">{title}</legend>
+      <legend className="type-card-title p-0 text-ink">{title}</legend>
       {/* The group names this line as its description, so it is read with the list. */}
       {hint && (
-        <p id={`${idPrefix}-hint`} className="text-xs text-muted-foreground">
+        <p id={`${idPrefix}-hint`} className="m-0 text-sm text-ink-2">
           {hint}
         </p>
       )}
-      {rows.length === 0 && <p className="text-xs text-muted-foreground">None yet.</p>}
+      {rows.length === 0 && <p className="m-0 text-ink-2">None yet.</p>}
       {rows.map((row, index) => (
-        <div key={index} className="grid gap-2 md:grid-cols-[1fr_1fr_auto] items-end">
+        <div key={index} className="grid gap-4 rounded-lg bg-low p-4 md:grid-cols-2">
           {fields.map((field) => (
             <Field
               key={field.key}
               id={`${idPrefix}-${index}-${field.key}`}
               label={field.label}
-              className={`space-y-1 ${field.wide ? 'md:col-span-2' : ''}`}
+              className={field.wide ? WHOLE_ROW : undefined}
             >
               <ListInput
                 id={`${idPrefix}-${index}-${field.key}`}
@@ -387,16 +460,16 @@ function ListEditor({ idPrefix, title, hint, rows, empty, fields, onChange }) {
             type="button"
             size="sm"
             variant="ghost"
-            className="h-8 px-2 text-destructive"
+            className="justify-self-start text-destructive md:col-span-2"
             onClick={() => remove(index)}
-            aria-label={`Remove ${title.toLowerCase()} ${index + 1}`}
+            aria-label={`Remove ${one} ${index + 1}`}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" /> Remove
           </Button>
         </div>
       ))}
       <Button type="button" size="sm" variant="outline" onClick={() => onChange([...rows, empty])}>
-        <Plus className="h-4 w-4 mr-1" /> Add
+        <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> {add}
       </Button>
     </fieldset>
   );
@@ -404,83 +477,143 @@ function ListEditor({ idPrefix, title, hint, rows, empty, fields, onChange }) {
 
 const SESSION_FIELDS = [
   { key: 'title', label: 'Session title', wide: true },
-  { key: 'abstract', label: 'Abstract', wide: true, multiline: true },
-  { key: 'slidesUrl', label: 'Slides URL', type: 'url', placeholder: 'https://...' },
-  { key: 'videoUrl', label: 'Recording URL', type: 'url', placeholder: 'https://...' },
+  { key: 'abstract', label: 'What it covers', wide: true, multiline: true },
+  { key: 'slidesUrl', label: 'Slides', type: 'url', placeholder: 'https://...' },
+  { key: 'videoUrl', label: 'Recording', type: 'url', placeholder: 'https://...' },
   // The same statuses a talk has (sessionStatus.js); the empty choice stores nothing.
   { key: 'status', label: 'Session status', options: SESSION_STATUS_OPTIONS },
 ];
 
 const EVIDENCE_FIELDS = [
-  { key: 'label', label: 'Label', placeholder: 'Photos, attendee list, organiser email…' },
-  { key: 'url', label: 'URL', type: 'url', placeholder: 'https://...' },
+  { key: 'label', label: 'What it is', placeholder: 'Photos, attendee list, organizer email' },
+  { key: 'url', label: 'Link', type: 'url', placeholder: 'https://...' },
 ];
 
-export default function EventForm({ editor }) {
+function SessionsPart({ form, set }) {
+  return (
+    <Part
+      title="Sessions and proof"
+      note="What you gave at this event, and what shows it happened."
+    >
+      <ListEditor
+        idPrefix="speaking-session"
+        title="Sessions"
+        one="session"
+        add="Add a session"
+        hint="Leave the status on “Same as the talk”, unless this session got a different answer. A session that is an Idea, Proposed or Declined stays off your site."
+        rows={form.sessions}
+        empty={EMPTY_SESSION}
+        fields={SESSION_FIELDS}
+        onChange={set('sessions')}
+      />
+      <ListEditor
+        idPrefix="speaking-evidence"
+        title="Proof"
+        one="proof"
+        add="Add proof"
+        hint="Links that show it happened. The Ambassador page can use them."
+        rows={form.evidence}
+        empty={EMPTY_EVIDENCE}
+        fields={EVIDENCE_FIELDS}
+        onChange={set('evidence')}
+      />
+    </Part>
+  );
+}
+
+/** Save and Cancel, always in view, with whether anything is waiting to be saved. */
+function SaveBar({ dirty, saving, canSave, isNew, onCancel }) {
+  let words = isNew ? 'Not saved yet.' : 'Everything is saved.';
+  if (dirty) words = 'You have changes that aren’t saved.';
+  if (saving) words = 'Saving…';
+  return (
+    <div className="admin-savebar">
+      <p role="status" className="m-0 min-w-0 flex-1 basis-48">
+        {words}
+      </p>
+      <Button type="button" variant="outline" onClick={onCancel}>
+        Cancel
+      </Button>
+      <Button type="submit" disabled={Boolean(saving) || !canSave}>
+        {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+        Save
+      </Button>
+    </div>
+  );
+}
+
+/** The talk's name, and its day and place in one line, as the form has them now. */
+function headWords(form, editingEvent) {
+  const { name, date } = talkNow(form, editingEvent);
+  const listed = editingEvent?.location;
+  const where = form.location || (typeof listed === 'string' && listed);
+  return { name, dayAndPlace: [date && formatLongDate(date), where].filter(Boolean).join(', ') };
+}
+
+/** The top of the form: which talk it is, and what the form is for. */
+function FormHead({ form, editingEvent, title, wide }) {
+  const Heading = wide ? 'h1' : 'h3';
+  const { name, dayAndPlace } = headWords(form, editingEvent);
+  return (
+    <div>
+      <Heading
+        tabIndex={-1}
+        className={cn('m-0 text-ink outline-none', wide ? 'type-page-title' : 'type-card-title')}
+      >
+        {name || title}
+      </Heading>
+      <p className={cn('m-0 mt-3 text-ink-2', wide && 'type-lead')}>
+        {dayAndPlace && `${dayAndPlace}. `}Change what visitors read, or keep a note for yourself.
+      </p>
+    </div>
+  );
+}
+
+export default function EventForm({ editor, wide = false }) {
   const { editingId, editingEvent, form, setForm, saving, save, requestClose, dirty } = editor;
-  const isManual = !editingEvent;
-  const canSave = isManual ? Boolean((form._manualName || '').trim()) : true;
+  const canSave = Boolean(editingEvent) || Boolean((form._manualName || '').trim());
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
+  const parts = { form, set, editingEvent };
+  const title = formTitle(editingId);
+  const stored = Boolean(editingId) && editingId !== 'new';
 
   return (
-    <Card className="border-2 border-border">
-      <CardContent className="pt-4">
-        <form
-          className="space-y-4"
-          aria-label={formTitle(editingId, editingEvent)}
-          onSubmit={(event) => {
-            event.preventDefault();
-            save();
-          }}
+    <div className="space-y-8">
+      <FormHead form={form} editingEvent={editingEvent} title={title} wide={wide} />
+      {wide && <EditorNotices editor={editor} />}
+      <form
+        aria-label={title}
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
+      >
+        <div
+          className={cn(
+            'grid grid-cols-1 items-start gap-6',
+            wide && 'xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-8'
+          )}
         >
-          <FormHeading editingId={editingId} editingEvent={editingEvent} onClose={requestClose} />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {isManual && <ManualFields form={form} set={set} />}
-            <OverrideFields form={form} set={set} />
-            <ListEditor
-              idPrefix="speaking-session"
-              title="Sessions"
-              hint="Each talk given at this event, with its slides and recording once delivered. Session status: leave it on “Same as the talk” unless this session was answered differently from the talk (one accepted, another still proposed). Once the server keeps a session’s status, a session set to Idea, Proposed or Declined is left off the public Speaking page; until then the page says after a save when the status was not kept."
-              rows={form.sessions}
-              empty={EMPTY_SESSION}
-              fields={SESSION_FIELDS}
-              onChange={set('sessions')}
-            />
-            <ListEditor
-              idPrefix="speaking-evidence"
-              title="Evidence"
-              hint="Links that prove the engagement — the Ambassador page imports them."
-              rows={form.evidence}
-              empty={EMPTY_EVIDENCE}
-              fields={EVIDENCE_FIELDS}
-              onChange={set('evidence')}
-            />
+          <div className={cn('min-w-0', wide && 'xl:sticky xl:top-6 xl:order-last')}>
+            <OnYourPage {...parts} />
           </div>
-          <div className="flex items-center gap-2 pt-1">
-            <Button size="sm" type="submit" disabled={Boolean(saving) || !canSave}>
-              {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-1" />
-              ) : (
-                <Check className="h-4 w-4 mr-1" />
-              )}
-              Save
-            </Button>
-            <Button size="sm" type="button" variant="outline" onClick={requestClose}>
-              Cancel
-            </Button>
-            {dirty && <span className="text-xs text-muted-foreground">Unsaved changes</span>}
+          <div className="min-w-0 space-y-6">
+            <TalkPart {...parts} />
+            <StandingPart {...parts} />
+            <SessionsPart {...parts} />
           </div>
-        </form>
-        <div className="mt-4">
-          <TalkPipeline editor={editor} />
         </div>
-        {/* The owner's own: the talk's event on the private Events page (#2228). */}
-        {editor.isOwner && editor.editingId && editor.editingId !== 'new' && (
-          <div className="mt-4">
-            <TalkEventBox key={editor.editingId} talkId={editor.editingId} />
-          </div>
-        )}
-      </CardContent>
-    </Card>
+        <SaveBar
+          dirty={dirty}
+          saving={saving}
+          canSave={canSave}
+          isNew={editingId === 'new'}
+          onCancel={requestClose}
+        />
+      </form>
+      <TalkPipeline editor={editor} />
+      {/* The owner's own: the talk's event on the private Events page (#2228). */}
+      {editor.isOwner && stored && <TalkEventBox key={editingId} talkId={editingId} />}
+    </div>
   );
 }

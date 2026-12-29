@@ -3,7 +3,7 @@
  *
  * This file exists because the two silently disagreed for the whole of the
  * migration. `DEFAULT_PROVIDERS` came over from Site-Main and was never
- * revisited, so the AI Engine page showed:
+ * revisited, so the AI engine page showed:
  *
  *   - Vertex, `enabled: true`, though the router removed it at the port — it
  *     authenticates with GCP Application Default Credentials, which a Function
@@ -341,7 +341,7 @@ describe('usage aggregation counts unpriced rows (ADR 0033)', () => {
     );
     expect(labelForSource('ai:newFeature', {})).toBe('AI — newFeature');
     expect(labelForSource(USAGE_SOURCES.aiUnspecified)).toBe('AI — task not named');
-    expect(labelForSource('admin_test')).toBe('AI Engine — Test');
+    expect(labelForSource('admin_test')).toBe('AI engine — Test');
     expect(labelForSource('something-else')).toBe('something-else');
   });
 });

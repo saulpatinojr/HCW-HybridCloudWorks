@@ -81,7 +81,7 @@ export default function useSessionizeSync(sessionize, stored) {
     // store can be empty, and both are real answers a sync can act on. Syncing
     // before the store has landed could create records that already exist.
     if (!sessionize.loaded || !stored.loaded) {
-      setError('Sessionize and stored data are not loaded yet — hit Refresh first.');
+      setError('Sessionize and your talks are not read yet. Press Refresh first.');
       return;
     }
     syncingRef.current = true;
@@ -93,7 +93,7 @@ export default function useSessionizeSync(sessionize, stored) {
       await stored.refresh();
       setResult(counts);
     } catch (err) {
-      setError(`Sync failed: ${err?.message}`);
+      setError(`The update stopped: ${err?.message}`);
       await stored.refresh();
     } finally {
       syncingRef.current = false;

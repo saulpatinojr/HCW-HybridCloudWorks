@@ -25,7 +25,7 @@ import { LEGACY_ROUTES as INTEGRATIONS_LEGACY_ROUTES } from '@/components/admin/
 
 /** `[path, to]`: the old segment under /admin, and the absolute path it is now. */
 export const ADMIN_LEGACY_ROUTES = Object.freeze([
-  // #442: /admin/recordings became the Plaud tab of the Recording Hub.
+  // #442: /admin/recordings became the Plaud tab of the Recording hub.
   { path: 'recordings', to: '/admin/recording-hub' },
   // #569: the two diagnostics pages became the Health Hub.
   { path: 'ops-health', to: '/admin/health' },
@@ -48,7 +48,7 @@ export const ADMIN_LEGACY_ROUTES = Object.freeze([
   { path: 'cloudflare', to: '/admin/networking' },
   { path: 'search-console', to: '/admin/search-insights' },
   // The third, renamed on the owner's approval of 2026-11-30: Linkie Hub is
-  // Link Hub. Its links carry `?tab=` and `?profile=`. The older `linkie`
+  // Link hub. Its links carry `?tab=` and `?profile=`. The older `linkie`
   // entry above now lands on the new address too, in one step.
   { path: 'linkie-hub', to: '/admin/link-hub' },
 ]);

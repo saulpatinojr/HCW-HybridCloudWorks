@@ -2,7 +2,7 @@
  * The words shown before a live page is taken off the site (#2064).
  *
  * Unpublish sends a piece back to the Inspected stage, and a piece at that
- * stage is listed on the Review Queue. The sentences used to say "the Publish
+ * stage is listed on the Review queue. The sentences used to say "the Publish
  * queue" and "preview status". These tests hold the exact sentences, and hold
  * that the Page's name and the stage's name are the ones the menu and the
  * status labels use.
@@ -18,15 +18,15 @@ import {
 } from './offSiteWords';
 
 describe('the words for taking a page off the site', () => {
-  it('says on the Editor list that the piece goes back to Inspected and the Review Queue opens', () => {
+  it('says on the Editor list that the piece goes back to Inspected and the Review queue opens', () => {
     expect(UNPUBLISH_FROM_EDITOR).toBe(
-      'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review Queue, where it can be sent to Publish again or rejected. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages. To clear it sooner, run the Publish Content Manifest workflow in GitHub Actions; the site is rebuilt within about ten minutes.'
+      'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review queue, where it can be sent to Publish again or rejected. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages. To clear it sooner, run the Publish Content Manifest workflow in GitHub Actions; the site is rebuilt within about ten minutes.'
     );
   });
 
   it('says the same place in the hover text of the Unpublish button', () => {
     expect(UNPUBLISH_HINT).toBe(
-      'Unpublish: takes the page off the live site and sends it back to the Review Queue'
+      'Unpublish: takes the page off the live site and sends it back to the Review queue'
     );
   });
 
@@ -38,7 +38,7 @@ describe('the words for taking a page off the site', () => {
     expect(UNPUBLISH_HINT).toContain(page);
   });
 
-  it('names the Review Queue card’s own action, Send to Publish, with the Publish page’s name from the menu list', () => {
+  it('names the Review queue card’s own action, Send to Publish, with the Publish page’s name from the menu list', () => {
     expect(UNPUBLISH_FROM_EDITOR).toContain(
       `sent to ${navItemById('publish').label} again or rejected`
     );
@@ -58,7 +58,7 @@ describe('the words for taking a page off the site', () => {
     }
   });
 
-  it('asks for the publisher role, with the line Live Pages shows', () => {
+  it('asks for the publisher role, with the line Live pages shows', () => {
     expect(OFF_SITE_ROLE).toBe('publisher');
     expect(OFF_SITE_REASON).toBe('Taking a page off the site needs the publisher role.');
   });

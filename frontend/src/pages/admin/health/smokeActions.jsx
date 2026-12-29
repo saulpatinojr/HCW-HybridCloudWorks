@@ -16,10 +16,10 @@ import { FileText, Info, Play, Workflow, Wrench } from 'lucide-react';
 export const ACTION_CONFIG = {
   rss: {
     id: 'rss',
-    title: 'RSS Fetch',
+    title: 'RSS fetch',
     subtitle: 'Pulls latest feed entries and creates new content candidates.',
     icon: Play,
-    buttonLabel: 'Run Now',
+    buttonLabel: 'Run now',
     runningLabel: 'Fetching RSS...',
     details: 'Pulls the latest RSS feed entries and creates new content candidates for review.',
     // A platform job, not an RPC: the fetch takes minutes and Flex Consumption
@@ -36,10 +36,10 @@ export const ACTION_CONFIG = {
   },
   inspect: {
     id: 'inspect',
-    title: 'Batch Inspect',
+    title: 'Batch inspect',
     subtitle: 'Queues metadata inspection for recent ingested items.',
     icon: Wrench,
-    buttonLabel: 'Run Now',
+    buttonLabel: 'Run now',
     runningLabel: 'Inspecting...',
     details:
       'Queues inspection for up to 10 ingested items so metadata is populated before review.',
@@ -59,11 +59,11 @@ export const ACTION_CONFIG = {
   },
   digest: {
     id: 'digest',
-    title: 'Reviewer Digest',
+    title: 'Reviewer digest',
     subtitle: 'Builds the reviewer summary from queued and recent RSS entries.',
     icon: FileText,
-    buttonLabel: 'Run Now',
-    runningLabel: 'Generating Digest...',
+    buttonLabel: 'Run now',
+    runningLabel: 'Generating digest...',
     details:
       'Generates digest metrics for reviewer operations. If the Azure backend reports a query or index configuration error, check the Cosmos DB indexing policy and Azure Function logs before retrying.',
     runner: async () => {
@@ -92,15 +92,15 @@ function ActionTile({ config, runningAction, actionInfoOpen, onRun, onToggleInfo
   // The run button names the line that says what it does.
   const subtitleId = `${useId()}-hint`;
   return (
-    <div className="h-full rounded-xl border p-4 flex flex-col gap-3">
+    <div className="h-full rounded-xl border p-4 md:p-6 flex flex-col gap-3">
       <div>
         <p className="text-sm font-semibold">{config.title}</p>
-        <p id={subtitleId} className="text-xs text-muted-foreground mt-1">
+        <p id={subtitleId} className="text-sm text-muted-foreground mt-1">
           {config.subtitle}
         </p>
       </div>
       {actionInfoOpen[config.id] && (
-        <div className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-foreground">
+        <div className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground">
           {config.details}
         </div>
       )}
@@ -117,9 +117,9 @@ function ActionTile({ config, runningAction, actionInfoOpen, onRun, onToggleInfo
           {runningAction === config.id ? config.runningLabel : config.buttonLabel}
         </Button>
         <Button
-          size="icon"
+          size="icon-sm"
           variant="ghost"
-          className="h-8 w-8"
+
           onClick={() => onToggleInfo(config.id)}
           title="What this action does"
           aria-label={`Toggle ${config.title} explanation`}
@@ -145,7 +145,7 @@ export function SmokeActionsCard({
       <CardHeading
         icon={Workflow}
         iconClassName="h-4 w-4 text-muted-foreground"
-        title="Pipeline Smoke Tests"
+        title="Pipeline smoke tests"
       >
         Each of these does real work — fetches feeds, inspects documents, writes a digest. They are
         checks, not simulations.
@@ -163,8 +163,8 @@ export function SmokeActionsCard({
             />
           ))}
         </div>
-        {actionMessage && <p className="text-xs text-ok">{actionMessage}</p>}
-        {actionError && <p className="text-xs text-bad">{actionError}</p>}
+        {actionMessage && <p className="text-sm text-ok">{actionMessage}</p>}
+        {actionError && <p className="text-sm text-bad">{actionError}</p>}
       </CardContent>
     </Card>
   );

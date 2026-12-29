@@ -1,5 +1,5 @@
 /**
- * The Audio button of a live article, on Live Pages and in the Editor, and the
+ * The Audio button of a live article, on Live pages and in the Editor, and the
  * window it opens. Drawn only for a kind of article that is read aloud: not an
  * interview (it would put a guest's words in the owner's voice) and not an
  * architecture page. The server holds the same rule (article-audio/model.js).

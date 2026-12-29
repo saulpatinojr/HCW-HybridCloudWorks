@@ -5,7 +5,7 @@
  *
  * A pick is two steps. The shared picker hands over a row (a title and a
  * day); this hook then reads that one recording, with its transcript, from
- * the Recording Hub's own route (`loadRecording`, GET cms/recordings/{id}),
+ * the Recording hub's own route (`loadRecording`, GET cms/recordings/{id}),
  * and fills the form by the rules in recordingPick.js. The reading itself,
  * with "only the latest pick counts", is the shared `usePickedRead`.
  *

@@ -20,10 +20,10 @@ function GradeLine({ doc }) {
   const grade = doc?.forgeGrade;
   const threshold = doc?.forgeMeta?.threshold ?? doc?.forgeGrade?.threshold;
   if (typeof grade?.overall !== 'number') {
-    return <span className="text-xs text-muted-foreground">Not graded yet</span>;
+    return <span className="text-sm text-muted-foreground">Not graded yet</span>;
   }
   return (
-    <span className="text-xs">
+    <span className="text-sm">
       Grade <span className="font-mono font-semibold">{grade.overall}</span>
       {typeof threshold === 'number' && (
         <span className="text-muted-foreground">
@@ -76,7 +76,7 @@ export function GeneratePanel({ session, template, onBrief }) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">{title || 'Untitled'}</CardTitle>
+        <CardTitle className="type-card-title">{title || 'Untitled'}</CardTitle>
         <CardDescription>
           {mode?.label}
           {template ? ` · ${template.label}` : ''} · publishes to {brief.targetChannel} · kind{' '}
@@ -86,7 +86,7 @@ export function GeneratePanel({ session, template, onBrief }) {
       </CardHeader>
       <CardContent className="space-y-3">
         {brief.objective && <p className="text-sm">{brief.objective}</p>}
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Generate creates the document on the Drafts page first (status Drafting), saves the brief,
           kind and idea origin on it, then runs the forge: it writes, scrubs, grades and stages the
           draft as forge_ready above the publish threshold, otherwise editing.

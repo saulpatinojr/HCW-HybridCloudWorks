@@ -31,7 +31,7 @@ const BY_HAND = 'Type the notes by hand for now.';
 const FAILURES = {
   UNREADABLE: `This file could not be read: it may be a scan with no text in it, or a kind of file that holds no text. ${BY_HAND}`,
   NO_FILE: `This document holds no stored file to read. ${BY_HAND}`,
-  NOTES_SWITCHED_OFF: `Document notes are switched off. Turn "Document notes" on under AI Engine, then try again. ${BY_HAND}`,
+  NOTES_SWITCHED_OFF: `Document notes are switched off. Turn "Document notes" on under AI engine, then try again. ${BY_HAND}`,
   AI_NOT_CONFIGURED: `No AI service is set up for document notes: it uses the Claude API first and Microsoft Foundry second, and neither is ready. ${BY_HAND}`,
   DAILY_CAP: `Today's limit for AI notes has been reached. It starts again tomorrow. ${BY_HAND}`,
   TIMEOUT: `Reading the file took too long. Try again, or type the notes by hand.`,

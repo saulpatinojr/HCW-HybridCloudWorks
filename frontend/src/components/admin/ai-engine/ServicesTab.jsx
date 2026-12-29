@@ -77,7 +77,7 @@ export function describeLastTest(provider, now = Date.now()) {
   return `Tested ${timeAgo(provider.lastTested, now)}${by}`;
 }
 
-const MODEL_BADGE = 'text-xs inline-block first-letter:uppercase px-2 py-0.5 rounded border';
+const MODEL_BADGE = 'text-sm inline-block first-letter:uppercase px-2 py-0.5 rounded-md border';
 const MODEL_BADGES = {
   retired: { label: 'retired', cls: 'bg-muted text-muted-foreground border-border' },
   unknown: { label: 'unconfirmed', cls: 'bg-warn-soft text-warn border-warn-border' },
@@ -111,22 +111,25 @@ function ModelList({ provider, entry, onHideModel }) {
     <div className="mt-1">
       <button
         type="button"
-        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+        className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={`Models for ${provider.name}`}
       >
-        {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+        {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         Models ({rows.length})<span aria-hidden="true">·</span>
         <span className={entry?.stale ? 'text-warn' : ''}>{refreshLine}</span>
       </button>
       {open && (
         <div className="mt-1 space-y-0.5 max-h-48 overflow-y-auto">
           {rows.length === 0 && (
-            <p className="text-xs text-muted-foreground italic">No models listed yet.</p>
+            <p className="text-sm text-muted-foreground italic">No models listed yet.</p>
           )}
           {rows.map((m) => (
-            <div key={m.id} className="flex items-center gap-2 px-2 py-1 bg-muted rounded text-xs">
+            <div
+              key={m.id}
+              className="flex items-center gap-2 px-2 py-1 bg-muted rounded-md text-sm"
+            >
               <span
                 className={`font-mono truncate ${
                   m.hidden || m.status === 'retired' ? 'text-muted-foreground line-through' : ''
@@ -140,7 +143,7 @@ function ModelList({ provider, entry, onHideModel }) {
               {m.hidden && <ModelBadge kind="hidden" />}
               <button
                 type="button"
-                className="ml-auto text-xs text-foreground underline underline-offset-2 disabled:opacity-50"
+                className="ml-auto text-sm text-foreground underline underline-offset-2 disabled:opacity-50"
                 disabled={busy === m.id || !onHideModel}
                 onClick={() => toggle(m)}
                 aria-label={`${m.hidden ? 'Show' : 'Hide'} ${m.id} for ${provider.name}`}
@@ -152,8 +155,8 @@ function ModelList({ provider, entry, onHideModel }) {
           {/* The list could not be renewed, and the models above are still
               offered: a warning, not a failure. */}
           {lastError && (
-            <p className="flex items-start gap-1 pt-1 text-xs text-warn">
-              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+            <p className="flex items-start gap-1 pt-1 text-sm text-warn">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Last refresh failed: {lastError}</span>
             </p>
           )}
@@ -187,7 +190,7 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
       className={cn(accent.className, !provider.enabled && 'border-dashed bg-muted/50')}
       style={accent.style}
     >
-      <CardContent className="pt-4">
+      <CardContent className="pt-6">
         <div className="flex items-start gap-3">
           <ProviderIcon id={provider.id} />
           <div className="flex-1 min-w-0">
@@ -196,10 +199,10 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
               <IntegrationBadge id={provider.id} size="xs" />
               <StatusBadge status={provider.status} />
               {provider.latencyMs && provider.status === 'connected' && (
-                <span className="text-xs text-muted-foreground">{provider.latencyMs}ms</span>
+                <span className="text-sm text-muted-foreground">{provider.latencyMs}ms</span>
               )}
             </div>
-            <p id={aboutId} className="mb-0 mt-0.5 text-xs text-muted-foreground">
+            <p id={aboutId} className="mb-0 mt-0.5 text-sm text-muted-foreground">
               {provider.description}
             </p>
 
@@ -207,7 +210,7 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
               <ModelList provider={provider} entry={catalogEntry} onHideModel={onHideModel} />
             )}
 
-            {lastTest && <p className="mb-0 mt-1 text-xs text-muted-foreground">{lastTest}</p>}
+            {lastTest && <p className="mb-0 mt-1 text-sm text-muted-foreground">{lastTest}</p>}
           </div>
 
           <div className="flex flex-col items-end gap-2 shrink-0">
@@ -222,21 +225,21 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
               <Button
                 size="sm"
                 variant="outline"
-                className="h-7 text-xs px-2"
+
                 onClick={handleTest}
                 disabled={testing || isUnavailable || !provider.enabled}
               >
                 {testing ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Play className="h-3 w-3 mr-1" />
+                  <Play className="h-4 w-4 mr-1" />
                 )}
                 Test
               </Button>
               <Button
-                size="sm"
+                size="icon-sm"
                 variant="ghost"
-                className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground"
                 onClick={() => navigate(`/admin/ai-engine/docs/${provider.id}`)}
                 title="View setup instructions"
                 aria-label={`View docs for ${provider.name}`}
@@ -249,15 +252,15 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
 
         {provider.notes && (
           <button
-            className="flex items-center gap-1 text-xs text-muted-foreground mt-2 hover:text-foreground transition-colors"
+            className="flex items-center gap-1 text-sm text-muted-foreground mt-2 hover:text-foreground transition-colors"
             onClick={() => setExpanded((p) => !p)}
           >
-            {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             Setup notes
           </button>
         )}
         {expanded && provider.notes && (
-          <div className="mt-2 p-2 bg-muted rounded text-xs text-muted-foreground leading-relaxed">
+          <div className="mt-2 p-2 bg-muted rounded-md text-sm text-muted-foreground leading-relaxed">
             {provider.notes}
             {provider.docsUrl && (
               <a
@@ -273,7 +276,7 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
         )}
 
         {testError && provider.status === 'error' && (
-          <div className="mt-2 p-2 bg-bad-soft rounded text-xs text-bad">{testError}</div>
+          <div className="mt-2 p-2 bg-bad-soft rounded-md text-sm text-bad">{testError}</div>
         )}
       </CardContent>
     </Card>
@@ -369,10 +372,10 @@ export function FeatureSwitches() {
             >
               <div className="min-w-0">
                 <div className="font-medium text-sm">{catalogue[name]?.label || name}</div>
-                <div id={`${aboutBase}-${name}`} className="text-xs text-muted-foreground mt-0.5">
+                <div id={`${aboutBase}-${name}`} className="text-sm text-muted-foreground mt-0.5">
                   {catalogue[name]?.description}
                 </div>
-                <div className="text-xs text-muted-foreground mt-0.5">{catalogue[name]?.route}</div>
+                <div className="text-sm text-muted-foreground mt-0.5">{catalogue[name]?.route}</div>
               </div>
               <Switch
                 checked={features[name] !== false}
@@ -464,7 +467,7 @@ export default function ServicesTab({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <SectionHeading as="h2" title="AI Services" className="text-lg">
+          <SectionHeading as="h2" title="AI services" className="text-lg">
             Switch a provider on, then press Test on its card to check its key. Speech and image
             models are chosen on the Tasks tab, not in the Priority list.
           </SectionHeading>
@@ -493,7 +496,7 @@ export default function ServicesTab({
         </div>
       </div>
       {/* What pressing Refresh does, so it stays beside the button (#1951). */}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Refresh updates the available choices and their status. Saved model selections stay in
         place.
       </p>

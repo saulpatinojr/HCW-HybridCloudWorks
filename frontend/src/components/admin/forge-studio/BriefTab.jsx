@@ -29,7 +29,7 @@ function Field({ id, label, hint, children }) {
       id={id}
       label={label}
       hint={hint}
-      hintClassName="mt-1 text-xs text-muted-foreground"
+      hintClassName="mt-1 text-sm text-muted-foreground"
     >
       {children}
     </AdminField>
@@ -100,7 +100,7 @@ export default function BriefTab({ session, formats = [], onBack, onNext }) {
     <div className="space-y-4">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">
+          <CardTitle className="type-card-title">
             {mode.label}
             {template ? ` · ${template.label}` : ''}
             {brief.mode === 'existing' && brief.sourceTitle ? ` · from “${brief.sourceTitle}”` : ''}
@@ -275,14 +275,14 @@ export default function BriefTab({ session, formats = [], onBack, onNext }) {
         </Button>
         <div className="flex items-center gap-3">
           {!ready && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {title.trim()
                 ? 'Add an objective, a key message, an audience, a topic or a source.'
                 : 'Add a working title.'}
             </span>
           )}
           <Button type="button" onClick={onNext} disabled={!ready} className="gap-1">
-            {locked ? 'Back to the draft' : 'Continue to Draft'}{' '}
+            {locked ? 'Back to the draft' : 'Continue to draft'}{' '}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>

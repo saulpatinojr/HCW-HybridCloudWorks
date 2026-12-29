@@ -1,5 +1,5 @@
 /**
- * OAuth Connect on the AI Engine's MCP server cards (2026-10-08).
+ * OAuth Connect on the AI engine's MCP server cards (2026-10-08).
  *
  * Replicate's and Hostinger's hosted MCP servers accept only tokens their
  * own sign-in issues, so their cards carry a sign-in state instead of the
@@ -12,7 +12,7 @@
  *
  * Connect asks the API to start the sign-in and sends the browser to the
  * vendor; the vendor returns it to McpOAuthCallbackPage, whose result lands
- * in McpOAuthResultBanner on the MCP Servers tab. Tokens never reach the
+ * in McpOAuthResultBanner on the MCP servers tab. Tokens never reach the
  * browser: the card reads `oauth` (status, scope, expiry) and `hasOauthToken`.
  *
  * Disconnect asks first — through ConfirmModal, held open and busy while the
@@ -23,7 +23,7 @@
  * revoke in that account.
  *
  * Plaud is marked OAuth too but is not Connect's: its token is pasted on the
- * Recording Hub's Connect tab (functions/src/lib/ai/mcp-policy.js
+ * Recording hub's Connect tab (functions/src/lib/ai/mcp-policy.js
  * PASTED_TOKEN_SERVER_IDS, which aiEngine.test.js holds this list to).
  */
 import React, { useState } from 'react';
@@ -125,7 +125,7 @@ export function OAuthStateBadge({ state }) {
   );
 }
 
-const smallButton = 'h-7 text-xs px-2';
+const smallButton = 'h-7 text-sm px-2';
 
 /** The sign-in state and its buttons, under a Connect server's card header. */
 export default function McpOAuthPanel({ server }) {
@@ -185,9 +185,9 @@ export default function McpOAuthPanel({ server }) {
         aria-label={`${label} ${name}`}
       >
         {busy === 'connect' ? (
-          <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+          <Loader2 className="h-4 w-4 mr-1 animate-spin" />
         ) : (
-          <Icon className="h-3 w-3 mr-1" />
+          <Icon className="h-4 w-4 mr-1" />
         )}
         {label}
       </Button>
@@ -198,7 +198,7 @@ export default function McpOAuthPanel({ server }) {
     const expires = formatUtc(server.oauth?.expiresAt);
     const scope = server.oauth?.scope;
     return (
-      <div className="mt-2 p-2 rounded border border-ok-border bg-ok-soft text-xs text-ok">
+      <div className="mt-2 p-2 rounded-md border border-ok-border bg-ok-soft text-sm text-ok">
         <p>
           Signed in{scope ? ' with scope ' : '.'}
           {scope && <code className="font-mono">{scope}</code>}
@@ -219,9 +219,9 @@ export default function McpOAuthPanel({ server }) {
             aria-label={`Disconnect ${name}`}
           >
             {busy === 'disconnect' ? (
-              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+              <Loader2 className="h-4 w-4 mr-1 animate-spin" />
             ) : (
-              <Unplug className="h-3 w-3 mr-1" />
+              <Unplug className="h-4 w-4 mr-1" />
             )}
             Disconnect
           </Button>
@@ -243,7 +243,7 @@ export default function McpOAuthPanel({ server }) {
   const expired = state === 'expired';
   return (
     <div
-      className={`mt-2 p-2 rounded border text-xs ${
+      className={`mt-2 p-2 rounded-md border text-sm ${
         expired
           ? 'border-warn-border bg-warn-soft text-warn'
           : 'border-border bg-muted text-foreground'

@@ -1,5 +1,5 @@
 /**
- * The Doc Vault page's pure functions (docVaultModel.js): sizes and dates,
+ * The Doc vault page's pure functions (docVaultModel.js): sizes and dates,
  * the link rule, the form, the filters, copy as plain text and the upload
  * result lines.
  */

@@ -30,14 +30,14 @@ import {
   BulkRejectPreview,
   QueueHeaderActions,
 } from './queue/QueuePageComponents';
-import { Filter, FilePen, ListChecks } from 'lucide-react';
+import { Filter, FilePen } from 'lucide-react';
 
 /** What a first-time user needs to know about this page (ADR 0033 §7). */
 const QUEUE_HELP = [
-  'What arrives here: items from RSS feeds, Submit URLs, Forge from URL, the Recording Hub, and drafts sent to review from the Drafts page.',
+  'Items arrive here from RSS feeds, New content, Forge from URL, the Recording hub, and drafts you send for review.',
   'Needs review is the default: Ingested items are raw, Inspected ones have been read by the AI inspector and carry a summary.',
   'What to do: open an item to read it, then Send to Publish (approve) or Reject. Select several and Forge or Reject them together.',
-  'Kind and idea origin classify every item; set them here or on the review page so downstream tools (Listen & Learn, Social Hub, Newsletter) pick the right items.',
+  'Say what each item becomes and how it started, here or on its review page, so that Listen & Learn, the Social hub and the newsletter pick the right ones.',
   'Where it goes next: approved items appear in the Editor for polishing, then on the Publish page. Rejected items decay and are purged unless restored.',
 ];
 
@@ -127,12 +127,11 @@ export default function QueuePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={ListChecks}
         help={QUEUE_HELP}
         status={
           <>
             <span className="text-muted-foreground">
-              Showing {items.length} of {totalCount} matching items.
+              Showing {items.length} of {totalCount} items.
             </span>
             <ForgedTodayMeter meter={forgeMeter} />
           </>
@@ -176,20 +175,19 @@ export default function QueuePage() {
               </Button>
             }
           >
-            Articles are written or uploaded from a markdown file, and sent to In Review on the
-            Drafts page.
+            Articles are written or uploaded from a markdown file, and sent for review on the Drafts
+            page.
           </CardHeading>
         </Card>
 
         {/* Rejected decay-countdown explanation banner */}
         {statusFilter === 'rejected' && (
           <div className={`rounded-md border px-4 py-3 text-sm ${toneClasses('warn').box}`}>
-            <p className="mb-0 font-medium">Rejected items decay automatically.</p>
-            <p className="mb-0 mt-1 text-xs">
-              Rejected items get a 24-hour grace period, then move to soft-delete with a 7-day
-              recovery window before permanent removal (the countdown badge on each card shows where
-              it is in that decay). Use the <strong>Restore to Review</strong> button on a card to
-              pull an item back into the pipeline before it expires.
+            <p className="m-0 font-semibold">What you reject is deleted after about eight days.</p>
+            <p className="m-0 mt-1 text-sm">
+              A day after you reject something it moves to the bin, and a week later it is deleted
+              for good. Each card says how long it has left. Press{' '}
+              <strong>Restore to review</strong> to bring one back.
             </p>
           </div>
         )}
@@ -220,12 +218,12 @@ export default function QueuePage() {
           <CardHeading
             icon={Filter}
             iconClassName="h-4 w-4"
-            title="Filter by Status"
+            title="Filter by status"
             titleClassName="text-sm"
           />
           <CardContent>
             <div className="mb-4">
-              <Label className="text-xs">Content Type</Label>
+              <Label>Content type</Label>
               <div className="flex flex-wrap gap-2 mt-2">
                 {CONTENT_TYPE_OPTIONS.map(({ value, label }) => (
                   <Button
@@ -254,14 +252,14 @@ export default function QueuePage() {
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <TaxonomyFilterSelect
                 id="queue-kind-filter"
-                label="Kind (what it becomes)"
+                label="What it becomes"
                 value={kindFilter}
                 entries={enabledEntries(taxonomy.kinds)}
                 onChange={setKindFilter}
               />
               <TaxonomyFilterSelect
                 id="queue-origin-filter"
-                label="Idea origin (how it started)"
+                label="How it started"
                 value={ideaOriginFilter}
                 entries={enabledEntries(taxonomy.ideaOrigins)}
                 onChange={setIdeaOriginFilter}
@@ -269,7 +267,7 @@ export default function QueuePage() {
             </div>
             <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-4">
               <div>
-                <Label className="text-xs">Show per page</Label>
+                <Label>Show per page</Label>
                 <div className="flex flex-wrap gap-2 mt-2">
                   {PAGE_SIZES.map((size) => (
                     <Button
@@ -284,7 +282,7 @@ export default function QueuePage() {
                 </div>
               </div>
               <div>
-                <Label className="text-xs">Sort by</Label>
+                <Label>Sort by</Label>
                 <div className="flex flex-wrap gap-2 mt-2">
                   {Object.entries(SORT_OPTIONS).map(([value, { label }]) => (
                     <Button
@@ -303,7 +301,7 @@ export default function QueuePage() {
                     aria-label={`Sort ${sortDirection === 'asc' ? 'descending' : 'ascending'}`}
                     title={sortDirection === 'asc' ? 'Ascending' : 'Descending'}
                   >
-                    {sortDirection === 'asc' ? '↑ Asc' : '↓ Desc'}
+                    {sortDirection === 'asc' ? '↑ Ascending' : '↓ Descending'}
                   </Button>
                 </div>
               </div>

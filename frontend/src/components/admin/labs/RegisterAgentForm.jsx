@@ -32,7 +32,7 @@ import { REGISTER_SCRIPT, registrationToast, validateAgentRegistration } from '.
 function JobTypeChecks({ jobTypes, unticked, onToggle }) {
   return (
     <fieldset>
-      <legend className="text-xs font-medium">Job types it may claim</legend>
+      <legend className="text-sm font-medium">Job types it may claim</legend>
       <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
         {jobTypes.map(({ type }) => {
           const boxId = `labs-register-type-${type}`;
@@ -45,7 +45,7 @@ function JobTypeChecks({ jobTypes, unticked, onToggle }) {
                 checked={!unticked.has(type)}
                 onChange={(event) => onToggle(type, event.target.checked)}
               />
-              <label htmlFor={boxId} className="text-xs font-mono">
+              <label htmlFor={boxId} className="font-mono text-base">
                 {type}
               </label>
             </div>
@@ -59,9 +59,7 @@ function JobTypeChecks({ jobTypes, unticked, onToggle }) {
 function TextField({ id, label, value, placeholder, onChange }) {
   return (
     <div>
-      <Label className="text-xs" htmlFor={id}>
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
         value={value}
@@ -69,7 +67,7 @@ function TextField({ id, label, value, placeholder, onChange }) {
         autoComplete="off"
         spellCheck={false}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1 font-mono text-xs"
+        className="mt-1 font-mono"
       />
     </div>
   );
@@ -146,7 +144,7 @@ export default function RegisterAgentForm({ jobTypes, onRegistered }) {
           </div>
           <JobTypeChecks jobTypes={jobTypes} unticked={unticked} onToggle={toggle} />
           {problem && (
-            <p className="text-xs text-bad" role="alert">
+            <p className="text-sm text-bad" role="alert">
               {problem}
             </p>
           )}

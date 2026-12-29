@@ -51,7 +51,7 @@ function ReorderControls({ name, index, count, busy, onMove, onDragStart }) {
         onDragStart={() => onDragStart(index)}
         aria-label={`Drag to reorder ${name}`}
         title="Drag to reorder"
-        className="cursor-grab rounded p-1 text-muted-foreground hover:text-foreground active:cursor-grabbing"
+        className="cursor-grab rounded-md p-1 text-muted-foreground hover:text-foreground active:cursor-grabbing"
       >
         <GripVertical className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -60,7 +60,7 @@ function ReorderControls({ name, index, count, busy, onMove, onDragStart }) {
         onClick={() => onMove(index, -1)}
         disabled={index === 0 || busy}
         aria-label={`Move ${name} up`}
-        className="rounded p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
+        className="rounded-md p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
       >
         <ChevronUp className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -69,7 +69,7 @@ function ReorderControls({ name, index, count, busy, onMove, onDragStart }) {
         onClick={() => onMove(index, 1)}
         disabled={index === count - 1 || busy}
         aria-label={`Move ${name} down`}
-        className="rounded p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
+        className="rounded-md p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
       >
         <ChevronDown className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -135,7 +135,6 @@ function ChapterTitle({ chapter, index, name, renaming, busy, onRename, onDone }
         onChange={(e) => setTitle(e.target.value)}
         aria-label={`New title for ${name}`}
         maxLength={160}
-        className="h-8"
       />
       <Button type="submit" size="sm" disabled={busy || !title.trim()}>
         Save
@@ -162,7 +161,7 @@ function ChapterAudio({ chapter, name }) {
   }
   if (chapter.audioError) {
     return (
-      <p className="flex items-center gap-2 text-xs text-muted-foreground">
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <VolumeX className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           No audio — <LinkedSentence>{chapter.audioError}</LinkedSentence>
@@ -199,7 +198,7 @@ function ChapterActions({ chapter, noun, busy, progress, renaming, onRenameStart
           the server refuses to regenerate it from here. */}
       {chapter.kind === 'recording' ? (
         <Button asChild size="sm" variant="outline">
-          <AdminLink to={RECORDING_HUB_HREF} className="">
+          <AdminLink to={RECORDING_HUB_HREF}>
             <Mic className="mr-2 h-4 w-4" aria-hidden="true" /> Remake in {RECORDING_HUB.label}
           </AdminLink>
         </Button>
@@ -244,7 +243,7 @@ function ChapterActions({ chapter, noun, busy, progress, renaming, onRenameStart
         <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" /> Delete
       </Button>
       {published && chapter.approvedAt && (
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           Approved {new Date(chapter.approvedAt).toLocaleDateString()}
         </span>
       )}
@@ -282,7 +281,7 @@ export default function ChapterRow({ chapter, book, index, count, busy, progress
 
   return (
     <li
-      className={`rounded-xl border bg-card p-4 ${drag.dragging ? 'border-dashed border-foreground bg-muted' : 'border-border'}`}
+      className={`rounded-xl border bg-card p-4 md:p-6 ${drag.dragging ? 'border-dashed border-foreground bg-muted' : 'border-border'}`}
       onDragOver={(e) => {
         e.preventDefault();
         drag.onDragOver(index);
@@ -316,12 +315,12 @@ export default function ChapterRow({ chapter, book, index, count, busy, progress
                 onRename={actions.rename}
                 onDone={() => setRenaming(false)}
               />
-              <p className="last:mb-0 text-xs text-muted-foreground">{subtitle(chapter)}</p>
+              <p className="last:mb-0 text-sm text-muted-foreground">{subtitle(chapter)}</p>
             </div>
             <ChapterBadges chapter={chapter} />
           </div>
 
-          {chapter.summary && <p className="text-xs text-muted-foreground">{chapter.summary}</p>}
+          {chapter.summary && <p className="text-sm text-muted-foreground">{chapter.summary}</p>}
           <EpisodeSources episode={chapter} />
 
           <RegenerationNotice
@@ -330,12 +329,12 @@ export default function ChapterRow({ chapter, book, index, count, busy, progress
             onRetry={chapter.kind === 'recording' ? undefined : actions.regenerate}
             onKeepCurrent={actions.keepCurrent}
           />
-          {failedOnly && <p className="text-xs text-destructive">{chapter.error}</p>}
+          {failedOnly && <p className="text-sm text-destructive">{chapter.error}</p>}
 
           <ChapterAudio chapter={chapter} name={name} />
 
           {progress && (
-            <p className="flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               {progress}
             </p>

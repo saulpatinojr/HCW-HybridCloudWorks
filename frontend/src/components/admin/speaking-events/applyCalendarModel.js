@@ -1,5 +1,5 @@
 /**
- * The Future Events calendar's rules: which events clash with what the owner
+ * The Events to apply to calendar's rules: which events clash with what the owner
  * already has, the weeks of a month, and what each day of a month marks.
  * The rules for days and clashes are in applyModel.js's header.
  */

@@ -1,5 +1,5 @@
 /**
- * AI Engine — usage records and their totals. Imported through
+ * AI engine — usage records and their totals. Imported through
  * `@/lib/aiEngine`, which re-exports it.
  */
 import { getJSON } from '@/lib/api';

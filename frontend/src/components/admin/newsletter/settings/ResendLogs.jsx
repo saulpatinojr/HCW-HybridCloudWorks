@@ -53,7 +53,7 @@ function HttpStatus({ status }) {
   return (
     <span
       data-status-group={group}
-      className={`inline-flex rounded px-2 py-0.5 font-mono text-xs ${STATUS_CLASSES[group]}`}
+      className={`inline-flex rounded-md px-2 py-0.5 font-mono text-xs ${STATUS_CLASSES[group]}`}
     >
       {status ?? '—'}
     </span>
@@ -62,9 +62,9 @@ function HttpStatus({ status }) {
 
 function BodyPanel({ title, body }) {
   return (
-    <details open className="rounded border border-border">
-      <summary className="cursor-pointer px-3 py-1 text-xs font-medium">{title}</summary>
-      <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all px-3 pb-3 text-xs">
+    <details open className="rounded-md border border-border">
+      <summary className="cursor-pointer px-3 py-1 text-sm font-medium">{title}</summary>
+      <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all px-3 pb-3 text-sm">
         {prettyBody(body)}
       </pre>
     </details>
@@ -89,7 +89,7 @@ function LogDetail({ id }) {
   if (state.error) return <Notice>{state.error}</Notice>;
   return (
     <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Credentials and email addresses are redacted by the server.
       </p>
       <BodyPanel title="Request body" body={state.log?.request_body} />
@@ -103,11 +103,11 @@ function LogRow({ log, open, onToggle }) {
   return (
     <>
       <tr className="border-b border-border last:border-0">
-        <td className="whitespace-nowrap py-2 pl-3 pr-3">
+        <td className="whitespace-nowrap py-3 pl-3 pr-4">
           {formatDateTime(log.created_at) || '—'}
         </td>
-        <td className="py-2 pr-3 font-mono text-xs">{log.method || '—'}</td>
-        <td className="py-2 pr-3">
+        <td className="py-3 pr-4 font-mono text-xs">{log.method || '—'}</td>
+        <td className="py-3 pr-4">
           <button
             type="button"
             className="inline-flex items-center gap-1 text-left font-mono text-xs hover:underline"
@@ -115,11 +115,11 @@ function LogRow({ log, open, onToggle }) {
             disabled={!log.id}
             onClick={() => onToggle(log.id)}
           >
-            <Chevron className="h-3 w-3 shrink-0" />
+            <Chevron className="h-4 w-4 shrink-0" />
             {log.endpoint || '—'}
           </button>
         </td>
-        <td className="py-2 pr-3">
+        <td className="py-3 pr-4">
           <HttpStatus status={log.response_status} />
         </td>
       </tr>
@@ -150,8 +150,8 @@ export default function ResendLogs() {
           </Button>
         }
       >
-        Calls made to Resend with this site&apos;s key. Open an endpoint to see its request and
-        response bodies (publisher).
+        Calls made to Resend with this site&apos;s key. Open one to see what was sent and what came
+        back.
       </CardHeading>
       <CardContent className="space-y-3">
         {list.error && <Notice>{list.error}</Notice>}
@@ -163,11 +163,11 @@ export default function ResendLogs() {
           <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <thead>
-                <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="py-2 pl-3 pr-3 font-medium">Time</th>
-                  <th className="py-2 pr-3 font-medium">Method</th>
-                  <th className="py-2 pr-3 font-medium">Endpoint</th>
-                  <th className="py-2 pr-3 font-medium">Status</th>
+                <tr className="border-b border-border text-sm text-muted-foreground">
+                  <th className="py-3 pl-3 pr-4 font-semibold">Time</th>
+                  <th className="py-3 pr-4 font-semibold">Method</th>
+                  <th className="py-3 pr-4 font-semibold">Endpoint</th>
+                  <th className="py-3 pr-4 font-semibold">Status</th>
                 </tr>
               </thead>
               <tbody>

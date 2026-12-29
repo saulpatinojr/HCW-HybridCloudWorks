@@ -1,5 +1,5 @@
 /**
- * The Image Gallery page's pure rules, pinned now that they are functions
+ * The Image gallery page's pure rules, pinned now that they are functions
  * rather than lines inside the component (PR #841).
  */
 import { describe, it, expect } from 'vitest';

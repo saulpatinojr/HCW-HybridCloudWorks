@@ -29,7 +29,7 @@ import { publishSummary } from './publishSnapshotSummary';
  */
 export default function PublishSnapshotButton({
   onPublished,
-  label = 'Publish snapshot',
+  label = 'Publish',
   describedBy,
 } = {}) {
   const { toast } = useToast();
@@ -51,7 +51,7 @@ export default function PublishSnapshotButton({
     try {
       const result = await postJSON('publishSnapshot', {});
       setState('done');
-      toast({ title: 'Snapshot published', description: publishSummary(result) });
+      toast({ title: 'Published', description: publishSummary(result) });
       onPublished?.(result);
       if (resetTimer.current) clearTimeout(resetTimer.current);
       resetTimer.current = setTimeout(() => {

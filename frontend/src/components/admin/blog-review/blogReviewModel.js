@@ -102,7 +102,7 @@ export function buildImageSlots(blog = {}, { imagePromptPreview, isCoverGenerati
   const fixed = [
     {
       key: 'hero',
-      label: 'Hero Cover',
+      label: 'Hero cover',
       url: heroUrl,
       prompt: imagePromptPreview,
       isGenerating: isCoverGenerating,
@@ -110,19 +110,19 @@ export function buildImageSlots(blog = {}, { imagePromptPreview, isCoverGenerati
     },
     {
       key: 'content',
-      label: 'Content Image',
+      label: 'Content image',
       url: firstNonEmpty(blog, CONTENT_IMAGE_KEYS),
       prompt: 'Content image not yet generated.',
     },
     {
       key: 'secondary-1',
-      label: 'Secondary Image 1',
+      label: 'Secondary image 1',
       url: aiImages.secondary1 || secondary[0] || '',
       prompt: 'Secondary image not yet generated.',
     },
     {
       key: 'secondary-2',
-      label: 'Secondary Image 2',
+      label: 'Secondary image 2',
       url: aiImages.secondary2 || secondary[1] || '',
       prompt: 'Secondary image not yet generated.',
     },

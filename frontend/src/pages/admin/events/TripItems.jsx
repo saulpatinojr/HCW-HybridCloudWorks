@@ -26,7 +26,7 @@ function TripForm({ trip, onChange, onSubmit, onCancel, busy, title }) {
   return (
     <form
       aria-label={title}
-      className="space-y-3 rounded-xl border border-border p-4"
+      className="space-y-3 rounded-xl border border-border p-4 md:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit();
@@ -106,21 +106,21 @@ function TripRow({ item, onEdit, onDelete, busy }) {
         <p className="font-medium text-foreground">
           {TRIP_LABELS[item.type] || 'Other'}: {item.title}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {formatDays(item.date)}
           {item.time ? ` at ${item.time}` : ''}
         </p>
         {item.notes && (
-          <p className="whitespace-pre-wrap text-xs text-muted-foreground">{item.notes}</p>
+          <p className="whitespace-pre-wrap text-sm text-muted-foreground">{item.notes}</p>
         )}
         {item.url && (
           <a
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs underline"
+            className="inline-flex items-center gap-1 text-sm underline"
           >
-            Open link (new tab) <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            Open link (new tab) <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
         )}
       </div>
@@ -179,7 +179,7 @@ export default function TripItems({ event, data }) {
   return (
     <section className="space-y-3" aria-label="Trip">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-base font-semibold">Trip</h3>
+        <h3 className="type-card-title">Trip</h3>
         {!editing && (
           <Button
             type="button"

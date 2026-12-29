@@ -1,5 +1,5 @@
 /**
- * The small pieces every tab of the Search Insights page draws: a number
+ * The small pieces every tab of the Search insights page draws: a number
  * tile, a time shown both as "3 hours ago" and as the exact UTC time, a card
  * with a title, and the table styling. Colour is never the only signal: every tone has a word.
  */
@@ -27,7 +27,7 @@ export {
   CHART_TOOLTIP_ITEM,
 } from '@/components/admin/shared/chartTheme';
 
-export const TABLE_CLASS = 'w-full text-xs';
+export const TABLE_CLASS = 'w-full text-sm';
 export const TH_CLASS = 'pb-1 pr-3 text-left font-medium text-muted-foreground';
 export const TD_CLASS = 'py-2 pr-3 align-top border-b border-border/60';
 /**
@@ -86,16 +86,16 @@ export function Breakable({ text }) {
  */
 export function Tile({ label, value, note = null, tone = null, testId }) {
   return (
-    <div className="flex h-full min-w-0 flex-col rounded-xl border p-4" data-testid={testId}>
+    <div className="flex h-full min-w-0 flex-col rounded-xl border p-4 md:p-6" data-testid={testId}>
       <span
         className={`text-2xl font-semibold leading-8 tabular-nums ${tone ? TONE_TEXT[tone] : ''}`}
       >
         {value}
       </span>
-      <span className="truncate text-xs font-medium text-muted-foreground" title={label}>
+      <span className="truncate text-sm font-medium text-muted-foreground" title={label}>
         {label}
       </span>
-      {note ? <span className="mt-0.5 text-xs text-muted-foreground">{note}</span> : null}
+      {note ? <span className="mt-0.5 text-sm text-muted-foreground">{note}</span> : null}
     </div>
   );
 }
@@ -130,7 +130,7 @@ export function Section({ title, about, info = null, children }) {
 export function ChipRow({ label, options, value, onChange }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
-      <span className="mr-1 text-xs text-muted-foreground">{label}:</span>
+      <span className="mr-1 text-sm text-muted-foreground">{label}:</span>
       {options.map((option) => {
         const pressed = value === option.value;
         return (
@@ -139,7 +139,7 @@ export function ChipRow({ label, options, value, onChange }) {
             type="button"
             aria-pressed={pressed}
             onClick={() => onChange(option.value)}
-            className={`rounded-full border px-3 py-0.5 text-xs transition-colors ${
+            className={`rounded-full border px-3 py-0.5 text-sm transition-colors ${
               pressed
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border text-muted-foreground hover:text-foreground'

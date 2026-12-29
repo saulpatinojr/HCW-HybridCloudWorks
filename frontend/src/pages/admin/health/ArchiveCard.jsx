@@ -79,7 +79,7 @@ function ArchiveStatus({ status, starting, onDryRun }) {
           {yearState(status.archived, status.archiveContainerExists)}
         </Badge>
       </Row>
-      <p className="text-xs text-muted-foreground" data-testid="archive-readiness">
+      <p className="text-sm text-muted-foreground" data-testid="archive-readiness">
         {status.jobBuilt === false
           ? 'The job that writes an archive is not built yet, so nothing starts whatever the switch says. '
           : ''}
@@ -90,7 +90,7 @@ function ArchiveStatus({ status, starting, onDryRun }) {
       {status.jobBuilt === false ? null : <ArchiveProgress status={status} />}
       <ReportBody latest={status.latest} ownerAccepted={status.classification?.ownerAccepted} />
       {status.reports ? (
-        <p className="text-xs text-muted-foreground" data-testid="archive-report-home">
+        <p className="text-sm text-muted-foreground" data-testid="archive-report-home">
           Reports are kept in the private{' '}
           <span className="font-mono">{status.reports.container}</span> storage container, under{' '}
           <span className="font-mono">{status.reports.prefix}</span>, and one older than{' '}
@@ -112,7 +112,7 @@ function ArchiveStatus({ status, starting, onDryRun }) {
           href={ARCHIVE_RUNBOOK_URL}
           target="_blank"
           rel="noreferrer"
-          className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+          className="text-sm font-medium text-primary underline-offset-2 hover:underline"
         >
           How to read this report
         </a>

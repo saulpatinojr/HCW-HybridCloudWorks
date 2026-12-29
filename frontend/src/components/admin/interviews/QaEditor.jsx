@@ -87,7 +87,7 @@ export default function QaEditor({ doc, saving, onSave, onDirty }) {
   const flagged = items.filter((item) => item.needsReview).length;
 
   return (
-    <Card role="region" aria-labelledby="interview-qa" className="space-y-4 p-4">
+    <Card role="region" aria-labelledby="interview-qa" className="space-y-4 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionHeading
           as="h2"
@@ -112,10 +112,10 @@ export default function QaEditor({ doc, saving, onSave, onDirty }) {
             <li
               key={index}
               data-testid="qa-item"
-              className={`space-y-2 rounded-xl border p-4 ${item.needsReview ? 'border-warn-border' : ''}`}
+              className={`space-y-2 rounded-xl border p-4 md:p-6 ${item.needsReview ? 'border-warn-border' : ''}`}
             >
               {item.needsReview && (
-                <div className="flex flex-wrap items-center gap-2 rounded bg-warn-soft p-2 text-sm text-warn">
+                <div className="flex flex-wrap items-center gap-2 rounded-md bg-warn-soft p-2 text-sm text-warn">
                   <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span id={`qa-flag-${index}`}>
                     Check this answer: some of its words are not in what the guest said.
@@ -129,7 +129,7 @@ export default function QaEditor({ doc, saving, onSave, onDirty }) {
                   </Button>
                 </div>
               )}
-              <label className="block text-sm font-medium" htmlFor={`qa-q-${index}`}>
+              <label className="block font-semibold text-base" htmlFor={`qa-q-${index}`}>
                 Question {n}
               </label>
               <Input
@@ -138,7 +138,7 @@ export default function QaEditor({ doc, saving, onSave, onDirty }) {
                 maxLength={LIMITS.MAX_SHORT}
                 onChange={(event) => patch(index, { q: event.target.value })}
               />
-              <label className="block text-sm font-medium" htmlFor={`qa-a-${index}`}>
+              <label className="block font-semibold text-base" htmlFor={`qa-a-${index}`}>
                 Answer {n}
               </label>
               <Textarea
@@ -149,7 +149,7 @@ export default function QaEditor({ doc, saving, onSave, onDirty }) {
                 maxLength={LIMITS.MAX_ANSWER}
                 onChange={(event) => patch(index, { a: event.target.value })}
               />
-              <label className="block text-sm font-medium" htmlFor={`qa-p-${index}`}>
+              <label className="block font-semibold text-base" htmlFor={`qa-p-${index}`}>
                 Pull quote {n} (optional, the guest&apos;s exact words)
               </label>
               <Input

@@ -1,5 +1,5 @@
 /**
- * Live Pages: the button that cleans an old status label off published pieces.
+ * Live pages: the button that cleans an old status label off published pieces.
  *
  * Content records carry two ways of saying where a piece is: the newer status
  * the site goes by, and an older `Status` field. A piece that went live long
@@ -49,10 +49,10 @@ function CleanupRow({ row }) {
     <li className="flex items-start justify-between gap-3 py-2 text-sm">
       <span className="min-w-0 flex-1 break-words" data-testid="cleanup-row-title">
         {row.title}
-        {row.type && <span className="ml-2 text-xs text-muted-foreground">{row.type}</span>}
+        {row.type && <span className="ml-2 text-sm text-muted-foreground">{row.type}</span>}
       </span>
       <span
-        className="max-w-[40%] shrink-0 truncate pt-0.5 text-right text-xs text-muted-foreground"
+        className="max-w-[40%] shrink-0 truncate pt-0.5 text-right text-sm text-muted-foreground"
         title={row.legacyStatus}
       >
         {row.outcome ? `${row.legacyStatus}: ${row.outcome}` : row.legacyStatus}
@@ -74,10 +74,10 @@ function CleanupAnswer({ phase, answer }) {
   return (
     <div className="min-w-0 space-y-2 text-sm">
       {phase === 'checked' && (
-        <p className="mb-0 text-xs text-muted-foreground">{alreadyCleanText(answer)}</p>
+        <p className="mb-0 text-sm text-muted-foreground">{alreadyCleanText(answer)}</p>
       )}
       {answer?.capReached && (
-        <p className={`mb-0 rounded-md border px-3 py-2 text-xs ${toneClasses('warn').box}`}>
+        <p className={`mb-0 rounded-md border px-3 py-2 text-sm ${toneClasses('warn').box}`}>
           More pieces may be left than one run takes. Run the check again afterwards for the rest.
         </p>
       )}

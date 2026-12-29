@@ -38,12 +38,12 @@ function AlertRow({
       key={alert.id}
       ref={ref}
       {...linkedProps}
-      className={`rounded-xl border p-4 ${linkedClassName}`}
+      className={`rounded-xl border p-4 md:p-6 ${linkedClassName}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium">{name}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {alert.source || 'unknown source'} ·{' '}
             {formatTimestamp(alert.updatedAt || alert.firstSeenAt)}
           </p>
@@ -119,7 +119,7 @@ export function WorkflowAlertsCard({
     <Card>
       <SignalCardHeader
         icon={<AlertTriangle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
-        title="Workflow Alerts"
+        title="Workflow alerts"
         status={status}
       />
       <CardContent>

@@ -24,7 +24,7 @@ export default function BrainContextPanel({ contentId }) {
   if (!enabled || !contentId) return null;
   return (
     <aside
-      className="my-4 rounded-xl border bg-muted/30 p-4"
+      className="my-4 rounded-xl border bg-muted/30 p-4 md:p-6"
       aria-label="Linked Second Brain research"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">

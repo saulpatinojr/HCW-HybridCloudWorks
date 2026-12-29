@@ -2,7 +2,7 @@
  * "Draft a piece" — start a draft in the Pipeline for a record on this Page
  * (#1886). Asks for a working title, creates the draft through the Drafts
  * route with the record attached, and opens it on the Drafts page, where the
- * usual Pipeline takes over: write, Send to In Review, approve, schedule,
+ * usual Pipeline takes over: write, Send for review, approve, schedule,
  * publish.
  *
  * One draft per click: the button is disabled while the request is in flight,

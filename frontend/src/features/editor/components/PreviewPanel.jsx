@@ -4,7 +4,6 @@ import remarkGfm from 'remark-gfm';
 import { ModuleContainer } from '@/components/modules/InlineModules';
 import EditorDiffView from '@/components/admin/EditorDiffView';
 import { Button } from '@/components/ui/button';
-import { CardSize } from '@/components/ui/card';
 import { useEditor } from '../context/EditorContext';
 import { canPairModules, isHeadingOnlyTextSegment } from '@/lib/modulePairing';
 import { ARTICLE_PROSE_CLASS, HEADING_PROSE_CLASS } from '@/lib/articleStyles';
@@ -135,11 +134,9 @@ function SectionPreview({ section, moduleItems, moduleOffset, onEditModule }) {
   return (
     // The preview shows the public look, so a card inside it keeps the
     // public site's size, not the admin's (#2054).
-    <CardSize size="site">
-      <div data-anchor-id={anchorId || undefined} className="mb-6">
-        {buildPreviewRows(renderParts, moduleItems, onEditModule)}
-      </div>
-    </CardSize>
+    <div data-anchor-id={anchorId || undefined} className="mb-6">
+      {buildPreviewRows(renderParts, moduleItems, onEditModule)}
+    </div>
   );
 }
 
@@ -231,11 +228,11 @@ export function PreviewPanel() {
     <div className="flex flex-col h-full">
       {/* Panel header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-border shrink-0">
-        <span className="text-xs text-muted-foreground">Preview</span>
+        <span className="text-sm text-muted-foreground">Preview</span>
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 px-2 text-xs"
+
           onClick={() => setShowFull((v) => !v)}
         >
           {showFull ? 'Current section' : 'Full draft'}

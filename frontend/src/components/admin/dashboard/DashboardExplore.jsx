@@ -13,7 +13,6 @@
  */
 import React, { useState } from 'react';
 import { Link } from 'react-router';
-import { Compass } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -31,12 +30,12 @@ import { isPlainClick } from '@/components/admin/shell/clicks';
 function ExploreBlade({ group, onChosen }) {
   const BladeIcon = group.icon;
   return (
-    <section aria-label={group.label} className="rounded-xl border border-border p-4">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
+    <section aria-label={group.label} className="rounded-xl border border-border p-4 md:p-6">
+      <h3 className="type-card-title flex items-center gap-2">
         <BladeIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
         {group.label}
       </h3>
-      <p className="mt-1 mb-3 text-xs text-muted-foreground">{group.description}</p>
+      <p className="mt-1 mb-3 text-sm text-muted-foreground">{group.description}</p>
       <ul className="m-0 list-none space-y-1 p-0">
         {group.items.map((item) => {
           const Icon = item.icon;
@@ -57,7 +56,7 @@ function ExploreBlade({ group, onChosen }) {
                 />
                 <span className="min-w-0">
                   <span className="font-medium">{item.label}</span>
-                  <span className="block text-xs text-muted-foreground">{item.description}</span>
+                  <span className="block text-sm text-muted-foreground">{item.description}</span>
                 </span>
               </Link>
             </li>
@@ -80,15 +79,14 @@ export default function DashboardExplore({ role }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Compass className="mr-2 h-4 w-4" aria-hidden="true" />
-          Explore
-        </Button>
+        <Button variant="outline">What each page is for</Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[85dvh] max-w-3xl flex-col gap-4">
         <DialogHeader>
-          <DialogTitle>Explore ContentForge</DialogTitle>
-          <DialogDescription>What each part of the menu is for.</DialogDescription>
+          <DialogTitle>What each page is for</DialogTitle>
+          <DialogDescription>
+            The groups of the menu, and what you do on each page.
+          </DialogDescription>
         </DialogHeader>
         <div className="grid min-h-0 grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2">
           {groups.map((group) => (

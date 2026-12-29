@@ -97,7 +97,7 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
       className={cn(accent.className, !server.enabled && 'border-dashed bg-muted/50')}
       style={accent.style}
     >
-      <CardContent className="pt-4">
+      <CardContent className="pt-6">
         <div className="flex items-start gap-3">
           {organisationLogo(server.id) ? (
             <OrganisationLogo name={server.id} size="sm" />
@@ -111,20 +111,20 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
               <span className="font-semibold text-sm">{server.name}</span>
               {badge}
               {Array.isArray(server.allowedTools) ? (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   {server.tools?.length > 0
                     ? `${server.allowedTools.length} of ${server.tools.length} tools allowed`
                     : `${server.allowedTools.length} tools allowed`}
                 </span>
               ) : (
                 server.tools?.length > 0 && (
-                  <span className="text-xs text-muted-foreground">{server.tools.length} tools</span>
+                  <span className="text-sm text-muted-foreground">{server.tools.length} tools</span>
                 )
               )}
             </div>
-            <p className="mb-0 mt-0.5 truncate text-xs text-muted-foreground">{server.url}</p>
+            <p className="mb-0 mt-0.5 truncate text-sm text-muted-foreground">{server.url}</p>
             {server.description && (
-              <p id={aboutId} className="mb-0 mt-0.5 text-xs text-muted-foreground">
+              <p id={aboutId} className="mb-0 mt-0.5 text-sm text-muted-foreground">
                 {server.description}
               </p>
             )}
@@ -135,21 +135,21 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
               <Button
                 size="sm"
                 variant="outline"
-                className="h-7 text-xs px-2"
+
                 onClick={handleSync}
                 disabled={syncing}
               >
                 {syncing ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="h-3 w-3 mr-1" />
+                  <RefreshCw className="h-4 w-4 mr-1" />
                 )}
-                Sync Tools
+                Sync tools
               </Button>
               <Button
-                size="sm"
+                size="icon-sm"
                 variant="ghost"
-                className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground"
                 onClick={() => navigate(`/admin/ai-engine/docs/${server.id}`)}
                 title="View setup instructions"
                 aria-label={`View docs for ${server.name}`}
@@ -158,13 +158,13 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
               </Button>
               {isCustom && (
                 <Button
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
-                  className="h-7 w-7 p-0 text-bad hover:text-bad"
+                  className="text-bad hover:text-bad"
                   onClick={() => onRemove(server.id)}
                   title="Remove server"
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2 className="h-4 w-4" />
                 </Button>
               )}
             </div>
@@ -173,17 +173,17 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
 
         {server.tools?.length > 0 && (
           <button
-            className="flex items-center gap-1 text-xs text-muted-foreground mt-2 hover:text-foreground transition-colors"
+            className="flex items-center gap-1 text-sm text-muted-foreground mt-2 hover:text-foreground transition-colors"
             onClick={() => setExpanded((p) => !p)}
           >
-            {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             {server.tools.length} tools available
           </button>
         )}
         {expanded && server.tools?.length > 0 && (
           <div className="mt-2 space-y-1 max-h-40 overflow-y-auto">
             {server.tools.map((t) => (
-              <div key={t.name} className="px-2 py-1 bg-muted rounded text-xs">
+              <div key={t.name} className="px-2 py-1 bg-muted rounded-md text-sm">
                 <span className="font-mono font-medium text-foreground">{t.name}</span>
                 {t.description && (
                   <span className="text-muted-foreground ml-2">{t.description}</span>
@@ -195,10 +195,10 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
 
         {oauth && <McpOAuthPanel server={server} />}
         {server.notes && (
-          <p className="mb-0 mt-2 text-xs italic text-muted-foreground">{server.notes}</p>
+          <p className="mb-0 mt-2 text-sm italic text-muted-foreground">{server.notes}</p>
         )}
         {showError && (
-          <div className="mt-2 p-2 bg-bad-soft rounded text-xs text-bad">{server.lastError}</div>
+          <div className="mt-2 p-2 bg-bad-soft rounded-md text-sm text-bad">{server.lastError}</div>
         )}
       </CardContent>
     </Card>
@@ -219,7 +219,7 @@ export function AddServerForm({ onAdd }) {
       await onAdd({ ...form, transport: 'http', enabled: false, order: 99 });
       setForm({ name: '', url: '', apiKeyEnvVar: '', description: '' });
       setOpen(false);
-      toast({ title: 'Server added', description: 'Click Sync Tools to fetch its tool list.' });
+      toast({ title: 'Server added', description: 'Click Sync tools to fetch its tool list.' });
     } catch (err) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
     } finally {
@@ -231,7 +231,7 @@ export function AddServerForm({ onAdd }) {
     <div>
       {!open ? (
         <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" /> Add MCP Server
+          <Plus className="h-4 w-4 mr-2" /> Add MCP server
         </Button>
       ) : (
         <Card>
@@ -243,12 +243,10 @@ export function AddServerForm({ onAdd }) {
             <form onSubmit={handleSubmit} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <Label htmlFor="mcp-add-name" className="text-xs">
-                    Name *
-                  </Label>
+                  <Label htmlFor="mcp-add-name">Name *</Label>
                   <Input
                     id="mcp-add-name"
-                    className="h-8 text-xs mt-1"
+                    className="mt-1"
                     placeholder="My Search Server"
                     value={form.name}
                     onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
@@ -256,12 +254,10 @@ export function AddServerForm({ onAdd }) {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="mcp-add-url" className="text-xs">
-                    Server URL *
-                  </Label>
+                  <Label htmlFor="mcp-add-url">Server URL *</Label>
                   <Input
                     id="mcp-add-url"
-                    className="h-8 text-xs mt-1"
+                    className="mt-1"
                     placeholder="https://my-mcp.example.com/mcp"
                     value={form.url}
                     onChange={(e) => setForm((p) => ({ ...p, url: e.target.value }))}
@@ -269,24 +265,20 @@ export function AddServerForm({ onAdd }) {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="mcp-add-env" className="text-xs">
-                    API Key Env Var
-                  </Label>
+                  <Label htmlFor="mcp-add-env">API key env var</Label>
                   <Input
                     id="mcp-add-env"
-                    className="h-8 text-xs mt-1"
+                    className="mt-1"
                     placeholder="MY_SERVER_API_KEY"
                     value={form.apiKeyEnvVar}
                     onChange={(e) => setForm((p) => ({ ...p, apiKeyEnvVar: e.target.value }))}
                   />
                 </div>
                 <div>
-                  <Label htmlFor="mcp-add-description" className="text-xs">
-                    Description
-                  </Label>
+                  <Label htmlFor="mcp-add-description">Description</Label>
                   <Input
                     id="mcp-add-description"
-                    className="h-8 text-xs mt-1"
+                    className="mt-1"
                     placeholder="Optional description"
                     value={form.description}
                     onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
@@ -295,7 +287,7 @@ export function AddServerForm({ onAdd }) {
               </div>
               <div className="flex gap-2">
                 <Button type="submit" size="sm" disabled={saving}>
-                  {saving && <Loader2 className="h-3 w-3 mr-1 animate-spin" />} Save
+                  {saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Save
                 </Button>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
                   Cancel
@@ -364,7 +356,7 @@ export default function McpTab({ servers }) {
       {/* The grey "Transport" box that sat under this heading is behind its
           question mark now (#1951). */}
       <div className="min-w-0 space-y-1">
-        <SectionHeading as="h2" title="MCP Servers" className="text-lg">
+        <SectionHeading as="h2" title="MCP servers" className="text-lg">
           <p className="mb-2">
             Every tool call goes through the site’s server (the Azure Functions API), so no key
             reaches the browser. API keys come from the server’s settings or Key Vault; sign-in
@@ -372,7 +364,7 @@ export default function McpTab({ servers }) {
           </p>
           <p className="mb-0">
             A server that signs in with OAuth shows <em>Connect</em>: sign in at the provider once
-            and the server keeps and renews the token. <em>Sync Tools</em> fetches a server’s tool
+            and the server keeps and renews the token. <em>Sync tools</em> fetches a server’s tool
             list.
           </p>
         </SectionHeading>

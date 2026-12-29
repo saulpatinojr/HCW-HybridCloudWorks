@@ -6,7 +6,7 @@
  *
  * Remove takes the file off this record only. The file stays in the vault.
  *
- * A vault file's name opens its document in the Doc Vault, for a reader whose
+ * A vault file's name opens its document in the Doc vault, for a reader whose
  * role can open the vault. The name itself is read from the vault's list, which
  * is read each time the screen is opened (`shownEntry`), so a document renamed there is shown under its new
  * name; the name kept on the record is shown while the list cannot say.
@@ -40,11 +40,11 @@ const GONE = {
   id: 'gone',
   label: 'Not in the vault',
   tone: 'warn',
-  help: 'The file was moved to Trash or deleted in the Doc Vault. Put it back there, or remove it here.',
+  help: 'The file was moved to Trash or deleted in the Doc vault. Put it back there, or remove it here.',
 };
 
 const TYPE_SELECT =
-  'h-8 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'h-8 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 function IconButton({ label, icon: Icon, className = '', ...props }) {
   return (
@@ -63,7 +63,7 @@ function IconButton({ label, icon: Icon, className = '', ...props }) {
 }
 
 /**
- * May this reader open the Doc Vault? It needs the publisher role. No role at
+ * May this reader open the Doc vault? It needs the publisher role. No role at
  * all (nothing above says who is signed in) hides nothing: the vault answers
  * for itself, as its own page does.
  */
@@ -73,7 +73,7 @@ function useCanOpenVault() {
 }
 
 /**
- * A vault file's name: a link to its document in the Doc Vault, in a new tab
+ * A vault file's name: a link to its document in the Doc vault, in a new tab
  * so what is typed in this record stays. Plain text when the file is gone
  * from the vault, or when the reader's role cannot open the vault.
  */
@@ -86,10 +86,10 @@ function VaultFileName({ file, gone }) {
       target="_blank"
       rel="noreferrer"
       className="break-words font-medium underline decoration-dotted underline-offset-4"
-      title="Open this document in the Doc Vault (new tab)"
+      title="Open this document in the Doc vault (new tab)"
     >
       {file.name}
-      <span className="sr-only"> (opens its document in the Doc Vault, in a new tab)</span>
+      <span className="sr-only"> (opens its document in the Doc vault, in a new tab)</span>
     </AdminLink>
   );
 }
@@ -113,11 +113,11 @@ function ScanLine({ state }) {
   return (
     <span
       role="status"
-      className={`flex basis-full items-center gap-1 text-xs ${
+      className={`flex basis-full items-center gap-1 text-sm ${
         state.status === 'failed' ? 'text-warn' : 'text-muted-foreground'
       }`}
     >
-      {reading && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+      {reading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
       {reading ? 'Reading the document…' : state.words}
     </span>
   );
@@ -135,7 +135,7 @@ function FileRow({ file, kept, gone, busy, scan, onType, onView, onDownload, onR
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-2 text-sm">
       <span className="min-w-0 flex-1 basis-48">
         <FileName file={file} gone={gone} />{' '}
-        <span className="text-xs text-muted-foreground">{facts.join(' · ')}</span>{' '}
+        <span className="text-sm text-muted-foreground">{facts.join(' · ')}</span>{' '}
         {gone && <StatusBadge size="xs" status={GONE} />}
       </span>
       <span className="flex flex-wrap items-center gap-1">
@@ -284,7 +284,7 @@ export default function FileShelf({
       {groups.length === 0 && <p className="mb-0 text-sm text-muted-foreground">{empty}</p>}
       {groups.map(({ type, files: rows }) => (
         <div key={type.id} className="space-y-1">
-          <h4 className="text-xs font-semibold text-muted-foreground">
+          <h4 className="text-base font-semibold text-muted-foreground">
             {type.label} ({rows.length})
           </h4>
           <ul className="space-y-1" aria-label={type.label}>

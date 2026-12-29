@@ -7,16 +7,13 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { CardSize } from '@/components/ui/card';
 import ReviewBoardShell, { TAB_PANEL, TextareaCard } from './ReviewBoardShell';
 import ArchitectureReviewBoard from './ArchitectureReviewBoard';
 import FrameworkReviewBoard from './FrameworkReviewBoard';
 import { ScheduleCard } from './blog-review/BlogReviewHeader';
 
-const admin = (ui) => render(<CardSize size="admin">{ui}</CardSize>);
-
 const shell = (props = {}) =>
-  admin(
+  render(
     <ReviewBoardShell
       title="A made-up title"
       summary="A made-up summary"
@@ -77,7 +74,7 @@ describe('the scrolling tab panel leaves room for the focus ring (#2054)', () =>
 
 describe('card headings on the boards use the shared CardHeading', () => {
   it('draws a text box card with the shared heading row and no stray space under its hint', () => {
-    admin(
+    render(
       <TextareaCard title="Made-up list" value="" onChange={vi.fn()} ariaLabel="List" help="Hint" />
     );
     const heading = screen.getByText('Made-up list');
@@ -87,7 +84,7 @@ describe('card headings on the boards use the shared CardHeading', () => {
   });
 
   it('has the text box named its hint, so a screen reader reads the hint with the box', () => {
-    admin(
+    render(
       <TextareaCard title="Made-up list" value="" onChange={vi.fn()} ariaLabel="List" help="Hint" />
     );
     const box = screen.getByRole('textbox', { name: 'List' });
@@ -96,20 +93,20 @@ describe('card headings on the boards use the shared CardHeading', () => {
   });
 
   it('names no description on a text box card that has no hint', () => {
-    admin(<TextareaCard title="Made-up list" value="" onChange={vi.fn()} ariaLabel="List" />);
+    render(<TextareaCard title="Made-up list" value="" onChange={vi.fn()} ariaLabel="List" />);
     expect(screen.getByRole('textbox', { name: 'List' })).not.toHaveAttribute('aria-describedby');
   });
 
   it('puts the hotspots Add button in the heading row as its action', () => {
-    admin(<ArchitectureReviewBoard blog={{ id: 'a1' }} onSave={vi.fn()} onPublish={vi.fn()} />);
-    const title = screen.getByText('Interactive Hotspots');
+    render(<ArchitectureReviewBoard blog={{ id: 'a1' }} onSave={vi.fn()} onPublish={vi.fn()} />);
+    const title = screen.getByText('Interactive hotspots');
     const row = title.closest('.pb-4');
     expect(within(row).getByRole('button', { name: /add/i })).toBeInTheDocument();
     expect(screen.getByText('No hotspots defined yet.')).toHaveClass('last:mb-0');
   });
 
   it('gives the diagram source card the shared heading and no stray space under its hint', () => {
-    admin(<ArchitectureReviewBoard blog={{ id: 'a1' }} onSave={vi.fn()} onPublish={vi.fn()} />);
+    render(<ArchitectureReviewBoard blog={{ id: 'a1' }} onSave={vi.fn()} onPublish={vi.fn()} />);
     expect(screen.getByText('Diagram source (.drawio)').closest('.pb-4')).not.toBeNull();
     expect(screen.getByText(/Upload the diagram's source file/)).toHaveClass('last:mb-0');
   });
@@ -117,7 +114,7 @@ describe('card headings on the boards use the shared CardHeading', () => {
 
 describe('the Infrastructure box fits its card (#2054, item 17)', () => {
   it('lays the card out as a column, the box taking only the height under the heading', () => {
-    admin(<ArchitectureReviewBoard blog={{ id: 'a1' }} onSave={vi.fn()} onPublish={vi.fn()} />);
+    render(<ArchitectureReviewBoard blog={{ id: 'a1' }} onSave={vi.fn()} onPublish={vi.fn()} />);
     openTab('Infrastructure');
     const box = screen.getByRole('textbox', { name: 'Terraform code' });
     const content = box.parentElement;
@@ -129,21 +126,21 @@ describe('the Infrastructure box fits its card (#2054, item 17)', () => {
 
 describe('framework preview card', () => {
   it('has no extra 16px under the chart', () => {
-    admin(
+    render(
       <FrameworkReviewBoard
         blog={{ id: 'f1', type: 'framework' }}
         onSave={vi.fn()}
         onPublish={vi.fn()}
       />
     );
-    const card = screen.getByText('Framework Preview').closest('.rounded-xl');
+    const card = screen.getByText('Framework preview').closest('.rounded-xl');
     expect(card.querySelector('.h-62\\.5')).not.toHaveClass('mb-4');
   });
 });
 
 describe('the blog board schedule card', () => {
   it('uses the shared heading and ends without a stray 16px', () => {
-    admin(
+    render(
       <ScheduleCard
         state={{
           instantPublish: true,
@@ -157,7 +154,7 @@ describe('the blog board schedule card', () => {
         onSave={vi.fn()}
       />
     );
-    const title = screen.getByText('Publish Queue Schedule');
+    const title = screen.getByText('Publish queue schedule');
     expect(title.closest('.pb-4')).not.toBeNull();
     const card = title.closest('.rounded-xl');
     const paragraphs = card.querySelectorAll('p');

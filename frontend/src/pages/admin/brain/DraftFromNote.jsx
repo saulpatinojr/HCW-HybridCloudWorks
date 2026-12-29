@@ -38,7 +38,7 @@ export default function DraftFromNote({ item, form, version, dirty }) {
     }
   }
   return (
-    <details className="rounded-xl border p-4">
+    <details className="rounded-xl border p-4 md:p-6">
       <summary className="cursor-pointer font-medium">
         Create an article draft from this note
       </summary>
@@ -46,18 +46,18 @@ export default function DraftFromNote({ item, form, version, dirty }) {
         Review the exact title and text below. The new draft follows the existing editorial
         workflow.
       </p>
-      <label className="block text-sm">
+      <label className="block text-base">
         Draft title
         <input
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="site-field"
           value={title ?? form.title}
           onChange={(e) => setTitle(e.target.value)}
         />
       </label>
-      <label className="my-3 block text-sm">
+      <label className="my-3 block text-base">
         Draft text
         <textarea
-          className="min-h-40 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="site-field min-h-40"
           value={body ?? form.body}
           onChange={(e) => setBody(e.target.value)}
         />

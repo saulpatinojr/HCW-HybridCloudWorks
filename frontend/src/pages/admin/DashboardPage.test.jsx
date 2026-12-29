@@ -3,10 +3,10 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, useLocation } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
-import { toneClasses } from '@/lib/status';
-import DashboardPage, { PIPELINE_STAGES, kpiTotal } from './DashboardPage';
+import DashboardPage from './DashboardPage';
 
 const postJSON = vi.fn();
+const getJSON = vi.fn();
 
 vi.mock('@/hooks/useAuthReady', () => ({
   useAuthReady: () => ({ authReady: true }),
@@ -14,6 +14,7 @@ vi.mock('@/hooks/useAuthReady', () => ({
 
 vi.mock('@/lib/api', () => ({
   postJSON: (...args) => postJSON(...args),
+  getJSON: (...args) => getJSON(...args),
 }));
 
 const SNAPSHOT = {
@@ -47,7 +48,10 @@ const DECISIONS = {
     },
   ],
   counts: { all: 1, frameworks: 0, queues: 1, pipelines: 0, governance: 0, other: 0 },
-  sources: [],
+  sources: [
+    { id: 'workflow-alerts', label: 'Open workflow alerts', category: 'governance' },
+    { id: 'unresolved-secrets', label: 'Settings', category: 'governance' },
+  ],
   errors: [],
 };
 
@@ -75,252 +79,188 @@ function renderDashboard(role = 'super_admin') {
   );
 }
 
+/** One place's link: "To review: 6". */
+const place = (name) => screen.getByRole('link', { name });
+
 /** The router's location as the probe prints it. */
 const currentLocation = () => screen.getByTestId('location').textContent;
 
-/** Each drawn stage's label, read from its accessible name, in the order drawn. */
-const drawnStages = () =>
-  within(screen.getByTestId('pipeline'))
-    .getAllByTestId('pipeline-stage')
-    .map((stage) => stage.getAttribute('aria-label').split(':')[0]);
+beforeEach(() => {
+  postJSON.mockReset();
+  postJSON.mockImplementation(answer);
+  getJSON.mockReset();
+  getJSON.mockResolvedValue({ items: [] });
+});
 
-describe('DashboardPage', () => {
-  beforeEach(() => {
-    postJSON.mockReset();
-    postJSON.mockImplementation(answer);
-  });
-
-  it('renders backend snapshot totals and the decisions waiting', async () => {
-    renderDashboard();
-    expect(await screen.findByText('6 items waiting for you')).toBeInTheDocument();
-    await waitFor(() => expect(postJSON).toHaveBeenCalledWith('getAdminDashboardSnapshot', {}));
-    expect(screen.getAllByText('Blogs').length).toBeGreaterThan(0);
-    expect(screen.getByText('Rejected')).toBeInTheDocument();
-    expect(screen.getAllByText('12').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('9').length).toBeGreaterThan(0);
-    expect(await screen.findByText('Queued article')).toBeInTheDocument();
-    // 14 pieces live across the four published buckets.
-    expect(screen.getByRole('link', { name: '14 pieces live' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '8 in editor' })).toBeInTheDocument();
-  });
-
-  it('links every number in the header to the list it counts', async () => {
-    renderDashboard();
-    // Fails if a header count goes back to plain text, or points somewhere
-    // that does not list what it counts.
-    expect(await screen.findByRole('link', { name: '6 items waiting for you' })).toHaveAttribute(
-      'href',
-      '/admin/review-queue?status=needs_review'
+describe('Home', () => {
+  it('opens with how many things wait and how long the oldest has', async () => {
+    const waiting = (id, waitingSince) => ({ ...DECISIONS.items[0], id, title: id, waitingSince });
+    const twoDaysAgo = new Date(Date.now() - 2 * 86400000 - 60000).toISOString();
+    postJSON.mockImplementation((route) =>
+      Promise.resolve(
+        route === 'getDecisionCenter'
+          ? {
+              ...DECISIONS,
+              items: [waiting('One', new Date().toISOString()), waiting('Two', twoDaysAgo)],
+              counts: { all: 2, queues: 2 },
+            }
+          : SNAPSHOT
+      )
     );
-    expect(screen.getByRole('link', { name: '14 pieces live' })).toHaveAttribute(
-      'href',
-      '/admin/live-pages'
-    );
-    expect(screen.getByRole('link', { name: '8 in editor' })).toHaveAttribute(
-      'href',
-      '/admin/editor'
-    );
-    expect(screen.getByRole('link', { name: '9 rejected' })).toHaveAttribute(
-      'href',
-      '/admin/review-queue?status=rejected'
-    );
+    renderDashboard();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Two things are waiting for you' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('The oldest came in 2 days ago.')).toBeInTheDocument();
+    expect(document.title).toBe('Home · Admin');
   });
 
-  it('shows the Decision Center where the newest-five list was, each item opening at its stage', async () => {
+  it('says you are all caught up only when the read says nothing waits', async () => {
+    postJSON.mockImplementation((route) =>
+      Promise.resolve(
+        route === 'getDecisionCenter' ? { ...DECISIONS, items: [], counts: { all: 0 } } : SNAPSHOT
+      )
+    );
     renderDashboard();
-    const row = (await screen.findByText('Queued article')).closest('a');
-    expect(postJSON).toHaveBeenCalledWith('getDecisionCenter', {});
-    expect(row).toHaveAttribute('href', '/admin/review-queue/content-1?source=content');
-    expect(within(row).getByText('Blog · Review · Azure')).toBeInTheDocument();
-    const tabs = screen.getByRole('tablist', { name: 'Decisions by area' });
-    expect(within(tabs).getAllByRole('tab')).toHaveLength(6);
+    expect(screen.queryByText(/all caught up/)).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'You’re all caught up' })
+    ).toBeInTheDocument();
   });
 
-  it('opens each pipeline stage at its own page, the Review Queue on the view its count is', async () => {
+  it('never says all caught up over a source that could not be read', async () => {
+    const sources = [{ id: 'reminders', label: 'Reminders', category: 'other', error: 'Down.' }];
+    postJSON.mockImplementation((route) =>
+      Promise.resolve(
+        route === 'getDecisionCenter'
+          ? { ...DECISIONS, items: [], counts: { all: 0 }, sources }
+          : SNAPSHOT
+      )
+    );
     renderDashboard();
-    await screen.findByText('6 items waiting for you');
-    for (const stage of PIPELINE_STAGES) {
-      const link = screen.getByRole('link', { name: new RegExp(`^${stage.label}: `) });
-      expect(link, stage.id).toHaveAttribute('href', stage.to);
-    }
-    // The Review Queue opens on its default view, needs_review, which is the
-    // needsReview counter the badge shows (in_review included since #1014).
-    expect(PIPELINE_STAGES.find((s) => s.id === 'review').to).toBe('/admin/review-queue');
+    expect(await screen.findByText(/something may be waiting/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument();
+    expect(screen.queryByText(/all caught up/)).not.toBeInTheDocument();
   });
 
-  it('shows ONE pipeline graphic, with six stages from New Content to Live Pages (ADR 0033)', async () => {
+  it('puts what waits first, then where everything is, then the site today', async () => {
     renderDashboard();
-    await screen.findByText('6 items waiting for you');
-    expect(PIPELINE_STAGES.map((s) => s.label)).toEqual([
-      'New Content',
-      'Drafts',
-      'Review Queue',
-      'Editor',
-      'Publish',
-      'Live Pages',
+    await screen.findByText('Queued article');
+    await screen.findByRole('link', { name: 'To review: 6' });
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Waiting for you',
+      'Where everything is',
+      'The site today',
     ]);
-    // The quick-action row that duplicated the pipeline is gone: the Review
-    // Queue is linked once in the pipeline and once in the Explore card, and
-    // nowhere describes itself as "Triage incoming".
-    expect(screen.queryByText('Triage incoming')).not.toBeInTheDocument();
-    expect(screen.queryByText('Polish drafts')).not.toBeInTheDocument();
-    // The Card renders no data-slot attribute, so the old
-    // `closest('[data-slot="card"], div')` only ever found the nearest div
-    // and could not fail. The graphic is the ordered list under the section
-    // heading, one item per stage, in order.
-    expect(screen.getByRole('heading', { name: 'The pipeline' })).toBeInTheDocument();
-    const pipeline = screen.getByTestId('pipeline');
-    expect(pipeline.tagName).toBe('OL');
-    const stages = within(pipeline).getAllByTestId('pipeline-stage');
-    expect(stages.map((stage) => stage.getAttribute('aria-label').split(':')[0])).toEqual(
-      PIPELINE_STAGES.map((s) => s.label)
+    expect(screen.getByRole('link', { name: 'Review: Queued article' })).toHaveAttribute(
+      'href',
+      '/admin/review-queue/content-1?source=content'
     );
-    const review = screen.getByRole('link', { name: /^Review Queue: .*6 items$/ });
-    expect(within(review).getByText('6')).toBeInTheDocument();
-    const live = screen.getByRole('link', { name: /^Live Pages: .*14 items$/ });
-    expect(live).toHaveAttribute('href', '/admin/live-pages');
   });
 
-  it('shows the Publish stage its count: ready to publish and not live', async () => {
-    // Fails if the stage loses its countKey, or the count is read from a
-    // stats bucket rather than the snapshot's readyToPublish.
+  it('counts each place once and opens the list it counts', async () => {
     renderDashboard();
-    await screen.findByText('6 items waiting for you');
-    const publish = screen.getByRole('link', { name: /^Publish: .*2 items$/ });
-    expect(publish).toHaveAttribute('href', '/admin/publish');
-    expect(within(publish).getByText('2')).toBeInTheDocument();
-  });
-
-  it('lets every stage description wrap to two lines rather than cutting it to one', async () => {
-    renderDashboard();
-    await screen.findByText('6 items waiting for you');
-    const descriptions = screen.getAllByTestId('pipeline-stage-description');
-    expect(descriptions).toHaveLength(6);
-    for (const description of descriptions) {
-      expect(description).toHaveClass('line-clamp-2');
-      expect(description).not.toHaveClass('truncate');
+    await screen.findByRole('link', { name: 'To review: 6' });
+    for (const [name, href] of [
+      ['To review: 6', '/admin/review-queue?status=needs_review'],
+      ['In the Editor: 8', '/admin/editor'],
+      ['Ready to publish: 2', '/admin/publish'],
+      ['Live: 14', '/admin/live-pages'],
+      ['Rejected: 9', '/admin/review-queue?status=rejected'],
+    ]) {
+      expect(place(name), name).toHaveAttribute('href', href);
     }
+    expect(place('See every article')).toHaveAttribute('href', '/admin/editor');
+    expect(
+      screen.getByText(/What you reject is deleted after about eight days/)
+    ).toBeInTheDocument();
   });
 
-  it('says what each type tile counts and opens the list its note counts', async () => {
+  it('says nothing about deleting when nothing is rejected', async () => {
+    postJSON.mockImplementation((route) =>
+      Promise.resolve(
+        route === 'getDecisionCenter'
+          ? DECISIONS
+          : { ...SNAPSHOT, stats: { ...SNAPSHOT.stats, rejected: 0 } }
+      )
+    );
     renderDashboard();
-    await screen.findByText('6 items waiting for you');
-    // The known mismatch: the Blogs tile showed the total across every stage
-    // and opened the queue on its needs-review default without saying so.
-    const blogs = screen.getByRole('link', { name: /^Blogs: 12 across every stage, 3 waiting/ });
-    expect(blogs).toHaveAttribute(
+    await screen.findByRole('link', { name: 'Rejected: 0' });
+    expect(screen.queryByText(/What you reject/)).not.toBeInTheDocument();
+  });
+
+  it('says what each kind’s number is and opens the list its note counts', async () => {
+    renderDashboard();
+    await screen.findByRole('link', { name: 'To review: 6' });
+    const kinds = within(screen.getByRole('list', { name: 'By kind' }));
+    expect(kinds.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Blogs 12, 3 to review',
+      'Architecture 7, 2 to review',
+      'Frameworks 6, 1 to review',
+      'Coder Corner 3',
+    ]);
+    expect(kinds.getByRole('link', { name: '3 to review in Blogs' })).toHaveAttribute(
       'href',
       '/admin/review-queue?contentType=blog&status=needs_review'
     );
-    expect(within(blogs).getByText('12')).toBeInTheDocument();
-    expect(within(blogs).getByText('3 to review')).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: /^Architecture: 7 across every stage, 2 waiting/ })
-    ).toHaveAttribute('href', '/admin/review-queue?contentType=architecture&status=needs_review');
-    expect(
-      screen.getByRole('link', { name: /^Frameworks: 6 across every stage, 1 waiting/ })
-    ).toHaveAttribute('href', '/admin/frameworks?status=needs_review');
-    expect(
-      screen.getByRole('link', { name: /^Coder Corner: 3 across every stage, 0 waiting/ })
-    ).toHaveAttribute('href', '/admin/coder-corner?status=needs_review');
-    const rejected = screen.getByRole('link', { name: /^Rejected: 9\./ });
-    expect(rejected).toHaveAttribute('href', '/admin/review-queue?status=rejected');
-    expect(within(rejected).getByText('Auto-deletes in 24h')).toBeInTheDocument();
-    // One tile shape: five tiles, each with its note line, filled or held.
-    const tiles = screen.getAllByTestId('stat-tile');
-    expect(tiles).toHaveLength(5);
-    for (const tile of tiles) expect(within(tile).getAllByTestId('stat-tile-note')).toHaveLength(1);
-  });
-
-  it('draws the Rejected tile in red while something is rejected', async () => {
-    renderDashboard();
-    const rejected = await screen.findByRole('link', { name: /^Rejected: 9\./ });
-    expect(rejected.querySelector('svg')).toHaveClass(toneClasses('bad').text);
-    expect(within(rejected).getByText('Auto-deletes in 24h')).toHaveClass(toneClasses('bad').text);
-  });
-
-  it('draws the Rejected tile in grey when nothing is rejected', async () => {
-    const nothingRejected = { ...SNAPSHOT, stats: { ...SNAPSHOT.stats, rejected: 0 } };
-    postJSON.mockImplementation((route) =>
-      Promise.resolve(route === 'getDecisionCenter' ? DECISIONS : nothingRejected)
+    expect(kinds.getByRole('link', { name: '1 to review in Frameworks' })).toHaveAttribute(
+      'href',
+      '/admin/frameworks?status=needs_review'
     );
-    renderDashboard();
-    const rejected = await screen.findByRole('link', { name: /^Rejected: 0\./ });
-    const icon = rejected.querySelector('svg');
-    expect(icon).toHaveClass(toneClasses('neutral').text);
-    expect(icon).not.toHaveClass(toneClasses('bad').text);
-    // With nothing to delete there is no warning under the figure.
-    expect(within(rejected).queryByText('Auto-deletes in 24h')).not.toBeInTheDocument();
-    expect(rejected.innerHTML).not.toContain(toneClasses('bad').text);
   });
 
-  it('explains every menu group in a card the Explore button opens, and not on the page', async () => {
+  it('shows a viewer the counts as words, not as links that would refuse them (AP-F4)', async () => {
+    renderDashboard('viewer');
+    const places = await screen.findByRole('region', { name: 'Where everything is' });
+    expect(within(places).getByText('To review')).toBeInTheDocument();
+    expect(within(places).queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('does not offer an editor a link to Publish, which the menu does not offer either', async () => {
+    renderDashboard('editor');
+    await screen.findByRole('link', { name: 'To review: 6' });
+    expect(screen.queryByRole('link', { name: /^Ready to publish/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Ready to publish')).toBeInTheDocument();
+  });
+
+  it('explains every menu group in a card a button opens, and not on the page', async () => {
     renderDashboard();
-    await screen.findByText('6 items waiting for you');
-    // Off the page until asked for: it is a first-visit aid.
-    expect(screen.queryByText('Explore ContentForge')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
-    const explore = await screen.findByRole('dialog', { name: 'Explore ContentForge' });
+    await screen.findByText('Queued article');
+    expect(screen.queryByText('Amplify')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'What each page is for' }));
+    const explore = within(await screen.findByRole('dialog', { name: 'What each page is for' }));
     for (const label of ['Pipeline', 'Enhanced', 'Creative', 'Amplify', 'Spotlight', 'Platform']) {
-      expect(within(explore).getByText(label)).toBeInTheDocument();
+      expect(explore.getByText(label)).toBeInTheDocument();
     }
-    expect(within(explore).getByRole('link', { name: /Ambassador/ })).toHaveAttribute(
+    expect(explore.getByRole('link', { name: /Ambassador/ })).toHaveAttribute(
       'href',
       '/admin/ambassador'
     );
   });
 
-  it('closes the Explore card when a Page is chosen from it, and goes there', async () => {
+  it('closes that card when a page is chosen from it, and keeps it on a Ctrl-click', async () => {
     renderDashboard();
-    await screen.findByText('6 items waiting for you');
-    fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
-    const explore = await screen.findByRole('dialog', { name: 'Explore ContentForge' });
-    fireEvent.click(within(explore).getByRole('link', { name: /Ambassador/ }));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Explore ContentForge' })).not.toBeInTheDocument()
-    );
-    expect(screen.getByTestId('location')).toHaveTextContent('/admin/ambassador');
-  });
-
-  it('keeps the Explore card open on a Ctrl-click, which opens the Page in a new browser tab', async () => {
-    renderDashboard();
-    await screen.findByText('6 items waiting for you');
-    fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
-    const explore = await screen.findByRole('dialog', { name: 'Explore ContentForge' });
+    await screen.findByText('Queued article');
+    fireEvent.click(screen.getByRole('button', { name: 'What each page is for' }));
+    const explore = await screen.findByRole('dialog', { name: 'What each page is for' });
     fireEvent.click(within(explore).getByRole('link', { name: /Ambassador/ }), { ctrlKey: true });
-    expect(screen.getByRole('dialog', { name: 'Explore ContentForge' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'What each page is for' })).toBeInTheDocument();
+    fireEvent.click(within(explore).getByRole('link', { name: /Ambassador/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(currentLocation()).toBe('/admin/ambassador');
   });
 
-  it('keeps each section’s hint off the page, in the info card beside its heading', async () => {
-    renderDashboard();
-    await screen.findByText('6 items waiting for you');
-    for (const [section, hint] of [
-      ['The pipeline', /Every piece of content moves left to right/],
-      ['Content by type', /Each type's total across every stage/],
-    ]) {
-      expect(screen.queryByText(hint)).not.toBeInTheDocument();
-      const button = screen.getByRole('button', { name: `About ${section}` });
-      fireEvent.click(button);
-      expect(screen.getByText(hint)).toBeInTheDocument();
-      fireEvent.click(button);
-      expect(screen.queryByText(hint)).not.toBeInTheDocument();
-    }
-  });
-
-  it('cuts the Explore card to the signed-in role and gates Recount for a viewer (AP-F4)', async () => {
+  it('cuts that card to the signed-in role and gates counting again for a viewer (AP-F4)', async () => {
     renderDashboard('viewer');
-    await screen.findByText('6 items waiting for you');
-    // recalculateDashboardStats is an editor write: the button says so and
-    // does nothing, rather than answering with a 403.
-    const recount = screen.getByRole('button', { name: /Recount/ });
+    const recount = await screen.findByRole('button', { name: /Count again/ });
     expect(recount).toHaveAttribute('aria-disabled', 'true');
     expect(recount).toHaveAccessibleDescription('Recounting needs the editor role.');
     postJSON.mockClear();
     fireEvent.click(recount);
     expect(postJSON).not.toHaveBeenCalledWith('recalculateDashboardStats', {});
 
-    fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
-    const explore = within(await screen.findByRole('dialog', { name: 'Explore ContentForge' }));
+    fireEvent.click(screen.getByRole('button', { name: 'What each page is for' }));
+    const explore = within(await screen.findByRole('dialog', { name: 'What each page is for' }));
     // Health is the one page after Home a viewer can open, so Platform is
     // the one card; a group with nothing in it is not drawn.
     expect(explore.getByText('Platform')).toBeInTheDocument();
@@ -328,215 +268,124 @@ describe('DashboardPage', () => {
     for (const label of ['Pipeline', 'Enhanced', 'Creative', 'Amplify', 'Spotlight']) {
       expect(explore.queryByText(label)).not.toBeInTheDocument();
     }
-    expect(explore.queryByRole('link', { name: /Publish/ })).not.toBeInTheDocument();
   });
 
-  it('gates New Content for a viewer, whose click stays on the dashboard (AP-F4)', async () => {
+  it('gates Add new content for a viewer, whose click stays on Home (AP-F4)', async () => {
     renderDashboard('viewer');
-    await screen.findByText('6 items waiting for you');
-    const newContent = screen.getByRole('button', { name: /New Content/ });
-    expect(newContent).toHaveAttribute('aria-disabled', 'true');
-    expect(newContent).toHaveAccessibleDescription('Creating content needs the editor role.');
-    fireEvent.click(newContent);
+    const add = await screen.findByRole('button', { name: 'Add new content' });
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+    expect(add).toHaveAccessibleDescription('Adding content needs the editor role.');
+    fireEvent.click(add);
     expect(currentLocation()).toBe('/admin');
   });
 
-  it('opens the New Content page from New Content for an editor', async () => {
+  it('opens the New content page for an editor', async () => {
     renderDashboard('editor');
-    await screen.findByText('6 items waiting for you');
-    const newContent = screen.getByRole('button', { name: /New Content/ });
-    expect(newContent).not.toHaveAttribute('aria-disabled');
-    fireEvent.click(newContent);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add new content' }));
     expect(currentLocation()).toBe('/admin/new-content');
   });
 
-  it('draws no pipeline for a viewer, who can open none of its stages (AP-F4)', async () => {
-    renderDashboard('viewer');
-    await screen.findByText('6 items waiting for you');
-    expect(screen.queryByTestId('pipeline-card')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'The pipeline' })).not.toBeInTheDocument();
-    expect(screen.queryAllByTestId('pipeline-stage')).toHaveLength(0);
-  });
-
-  it('draws every stage for a publisher, with a connector between each pair', async () => {
-    renderDashboard('publisher');
-    await screen.findByText('6 items waiting for you');
-    expect(drawnStages()).toEqual(PIPELINE_STAGES.map((s) => s.label));
-    expect(screen.getAllByTestId('pipeline-connector')).toHaveLength(PIPELINE_STAGES.length - 1);
-  });
-
-  it('draws every stage card in the same grey: the number and name tell them apart', async () => {
-    renderDashboard('publisher');
-    await screen.findByText('6 items waiting for you');
-    const looks = new Set(screen.getAllByTestId('pipeline-stage').map((card) => card.className));
-    expect(looks.size).toBe(1);
-    const [look] = looks;
-    expect(look).toContain('border-border');
-    expect(look).toContain('bg-card');
-    for (const stage of PIPELINE_STAGES) expect(stage).not.toHaveProperty('color');
-  });
-
-  it('numbers an editor’s stages from the ones drawn, with no connector after the last', async () => {
-    renderDashboard('editor');
-    await screen.findByText('6 items waiting for you');
-    // Publish is the publisher's page, so it is the one stage an editor loses.
-    expect(drawnStages()).toEqual([
-      'New Content',
-      'Drafts',
-      'Review Queue',
-      'Editor',
-      'Live Pages',
-    ]);
-    expect(screen.getAllByTestId('pipeline-connector')).toHaveLength(4);
-    const live = screen.getByRole('link', { name: /^Live Pages: / });
-    expect(within(live).getByText('5')).toBeInTheDocument();
-    expect(live.closest('li').querySelector('[data-testid="pipeline-connector"]')).toBeNull();
-  });
-
-  it('keeps a viewer on the dashboard when a header count is clicked, and says why (AP-F4)', async () => {
-    renderDashboard('viewer');
-    await screen.findByText('6 items waiting for you');
-    const queue = screen.getByRole('link', { name: '6 items waiting for you' });
-    expect(queue).toHaveAttribute('aria-disabled', 'true');
-    expect(queue).toHaveAccessibleDescription('Opening the review queue needs the editor role.');
-    fireEvent.click(queue);
-    expect(currentLocation()).toBe('/admin');
-    for (const name of ['14 pieces live', '8 in editor', '9 rejected']) {
-      const link = screen.getByRole('link', { name });
-      expect(link, name).toHaveAttribute('aria-disabled', 'true');
-      expect(link, name).toHaveAccessibleDescription('Opening these lists needs the editor role.');
-      fireEvent.click(link);
-      expect(currentLocation(), name).toBe('/admin');
-    }
-    // The line carries the reason once, not once per link.
-    expect(screen.getAllByText('Opening these lists needs the editor role.')).toHaveLength(1);
-  });
-
-  it('opens the list a header count names for an editor', async () => {
-    renderDashboard('editor');
-    await screen.findByText('6 items waiting for you');
-    expect(screen.queryByText(/needs the editor role/)).not.toBeInTheDocument();
-    const live = screen.getByRole('link', { name: '14 pieces live' });
-    expect(live).not.toHaveAttribute('aria-disabled');
-    fireEvent.click(live);
-    expect(currentLocation()).toBe('/admin/live-pages');
-  });
-
-  it('recounts through the backend and re-reads the snapshot', async () => {
+  it('counts again through the backend and re-reads the snapshot', async () => {
     renderDashboard();
-    await screen.findByText('6 items waiting for you');
+    const recount = await screen.findByRole('button', { name: /Count again/ });
     postJSON.mockClear();
-    postJSON.mockImplementation(answer);
-    screen.getByRole('button', { name: /Recount/ }).click();
+    fireEvent.click(recount);
     await waitFor(() => expect(postJSON).toHaveBeenCalledWith('recalculateDashboardStats', {}));
     await waitFor(() => expect(postJSON).toHaveBeenCalledWith('getAdminDashboardSnapshot', {}));
   });
 });
 
-describe('DashboardPage when the snapshot read fails (AP-F5, #929)', () => {
-  beforeEach(() => {
-    postJSON.mockReset();
-  });
+describe('Home when the counts cannot be read (AP-F5, #929)', () => {
+  const down = (message) => (route) =>
+    route === 'getAdminDashboardSnapshot' ? Promise.reject(new Error(message)) : answer(route);
 
-  it('shows an error state with a way to try again, never "all caught up"', async () => {
-    postJSON.mockImplementation((route) =>
-      route === 'getAdminDashboardSnapshot'
-        ? Promise.reject(new Error('503 from the API'))
-        : answer(route)
-    );
+  it('says so with a way to try again, and still shows what waits', async () => {
+    postJSON.mockImplementation(down('503 from the API'));
     renderDashboard();
-
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('The dashboard could not be loaded');
+    expect(alert).toHaveTextContent('Your articles could not be counted');
     expect(alert).toHaveTextContent('503 from the API');
-    expect(screen.queryByText(/all caught up/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/pieces live/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'By kind' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Queued article')).toBeInTheDocument();
 
-    // Try again re-reads; with the backend back the dashboard renders.
     postJSON.mockImplementation(answer);
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
-    expect(await screen.findByText('6 items waiting for you')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'To review: 6' })).toBeInTheDocument();
   });
 
-  it('keeps the last numbers and marks them stale when a later read fails', async () => {
-    postJSON.mockImplementation(answer);
+  it('keeps the last counts and says they are from before when a later read fails', async () => {
     renderDashboard();
-    expect(await screen.findByText('6 items waiting for you')).toBeInTheDocument();
+    const recount = await screen.findByRole('button', { name: /Count again/ });
+    postJSON.mockImplementation(down('timed out'));
+    fireEvent.click(recount);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('timed out');
+    expect(alert).toHaveTextContent('These counts are from before.');
+    expect(screen.getByRole('link', { name: 'To review: 6' })).toBeInTheDocument();
+  });
 
-    // Recount: the recalculation succeeds and the re-read fails.
+  it('shows no count of what waits when that read fails', async () => {
     postJSON.mockImplementation((route) =>
-      route === 'getAdminDashboardSnapshot' ? Promise.reject(new Error('timed out')) : answer(route)
+      route === 'getDecisionCenter' ? Promise.reject(new Error('no answer')) : answer(route)
     );
-    fireEvent.click(screen.getByRole('button', { name: /recount/i }));
-
-    expect(await screen.findByText('Numbers may be stale')).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('timed out');
-    expect(screen.getByText('6 items waiting for you')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^retry$/i })).toBeInTheDocument();
+    renderDashboard();
+    expect(await screen.findByText('The decisions waiting could not be read')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument();
+    expect(screen.getByText('The alerts could not be read just now.')).toBeInTheDocument();
+    expect(screen.queryByText('Everything is working.')).not.toBeInTheDocument();
   });
 });
 
-/**
- * The strip at the top: four cards, each a Pipeline stage's count with a ring
- * showing it as a share of every piece in the four stages.
- */
-describe('the dashboard’s four-card strip', () => {
-  beforeEach(() => {
-    postJSON.mockReset();
-    postJSON.mockImplementation(answer);
-  });
+describe('The site today', () => {
+  const today = async () => within(await screen.findByRole('region', { name: 'The site today' }));
 
-  it('shows each stage’s count out of every piece counted once, and opens the stage’s page', async () => {
+  it('says everything is working, what goes live next, and your role', async () => {
+    const start = new Date(Date.now() + 5 * 86400000).toISOString();
+    getJSON.mockResolvedValue({
+      items: [
+        { status: 'published', title: 'Out already', start },
+        { status: 'scheduled', title: 'Later one', start: '2999-01-01T00:00:00.000Z' },
+        { status: 'scheduled', title: 'Landing zones without the jargon', start },
+      ],
+    });
     renderDashboard();
-    const strip = within(await screen.findByRole('region', { name: 'Pipeline totals' }));
-    // SNAPSHOT: 6 to review, 8 in progress, 14 published: 28 pieces. The 2
-    // ready to publish are among the 8 in progress, so they are not added again.
-    const expected = [
-      ['To Review: 6 of 28 pieces', '/admin/review-queue'],
-      ['In Editing: 8 of 28 pieces', '/admin/editor'],
-      ['To Publish: 2 of 28 pieces', '/admin/publish'],
-      ['Now Live: 14 of 28 pieces', '/admin/live-pages'],
-    ];
-    for (const [name, href] of expected) {
-      expect(strip.getByRole('link', { name })).toHaveAttribute('href', href);
-    }
-    expect(strip.getAllByTestId('kpi-card')).toHaveLength(4);
+    const box = await today();
+    expect(await box.findByText('Everything is working.')).toBeInTheDocument();
     expect(
-      strip.getAllByTestId('kpi-ring').map((ring) => ring.getAttribute('data-fraction'))
-    ).toEqual(['0.21', '0.29', '0.07', '0.50']);
+      await box.findByRole('link', { name: 'Landing zones without the jargon' })
+    ).toHaveAttribute('href', '/admin/calendar');
+    expect(box.queryByText(/Out already|Later one/)).not.toBeInTheDocument();
+    expect(box.getByText('Your role: Super admin.')).toBeInTheDocument();
+    expect(getJSON.mock.calls[0][0]).toMatch(/^cms\/calendar\?from=.*&kinds=content$/);
   });
 
-  it('does not count a piece that is ready to publish twice', () => {
-    // One approved piece: it is in progress AND ready to publish. One piece, not two.
-    expect(kpiTotal({ queue: 0, editor: 1, publish: 1, live: 0 })).toBe(1);
-    expect(kpiTotal({ queue: 6, editor: 8, publish: 2, live: 14 })).toBe(28);
-  });
-
-  it('lays the cards out as one equal-height row of four', async () => {
+  it('points at the alerts when one is open', async () => {
+    const alert = { ...DECISIONS.items[0], id: 'a', kind: 'alert', category: 'governance' };
+    postJSON.mockImplementation((route) =>
+      Promise.resolve(route === 'getDecisionCenter' ? { ...DECISIONS, items: [alert] } : SNAPSHOT)
+    );
     renderDashboard();
-    const strip = await screen.findByRole('region', { name: 'Pipeline totals' });
-    const grid = strip.firstElementChild;
-    expect(grid.className).toContain('auto-rows-fr');
-    expect(grid.className).toContain('lg:grid-cols-4');
-    for (const card of within(strip).getAllByTestId('kpi-card')) {
-      expect(card.className).toMatch(/(^|\s)h-full(\s|$)/);
-    }
+    const box = await today();
+    expect(await box.findByText('One thing needs a look.')).toBeInTheDocument();
+    expect(box.getByRole('link', { name: 'See every check' })).toHaveAttribute(
+      'href',
+      '/admin/health?tab=alerts'
+    );
   });
 
-  it('does not offer an editor a link to Publish, which the menu does not offer either (AP-F4)', async () => {
-    renderDashboard('editor');
-    const strip = within(await screen.findByRole('region', { name: 'Pipeline totals' }));
-    expect(strip.queryByRole('link', { name: /^To Publish/ })).not.toBeInTheDocument();
-    expect(strip.getByRole('group', { name: 'To Publish: 2 of 28 pieces' })).toBeInTheDocument();
-    expect(strip.getByRole('link', { name: /^To Review/ })).toBeInTheDocument();
-  });
-
-  it('keeps every label to three words at most', async () => {
+  it('never says everything is working when an alert source is missing', async () => {
+    postJSON.mockImplementation((route) =>
+      Promise.resolve(route === 'getDecisionCenter' ? { ...DECISIONS, sources: [] } : SNAPSHOT)
+    );
     renderDashboard();
-    const strip = within(await screen.findByRole('region', { name: 'Pipeline totals' }));
-    for (const card of strip.getAllByTestId('kpi-card')) {
-      const [label] = card.getAttribute('aria-label').split(':');
-      expect(label.split(/\s+/).length, label).toBeLessThanOrEqual(3);
-    }
+    const box = await today();
+    expect(await box.findByText('Not every alert could be read just now.')).toBeInTheDocument();
+  });
+
+  it('does not read the calendar for a viewer', async () => {
+    renderDashboard('viewer');
+    const box = await today();
+    await box.findByText('Everything is working.');
+    expect(getJSON).not.toHaveBeenCalled();
   });
 });

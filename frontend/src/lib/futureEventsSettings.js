@@ -1,5 +1,5 @@
 /**
- * The settings of Speaking → Future Events: what each may be, its words and
+ * The settings of Speaking → Events to apply to: what each may be, its words and
  * what it is until the owner picks. The server's list
  * (functions/src/lib/admin-integrations/future-events-settings.js) decides
  * what may be saved; futureEventsSettings.test.js fails when the two differ.

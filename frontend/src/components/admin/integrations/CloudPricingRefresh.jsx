@@ -94,7 +94,7 @@ export default function CloudPricingRefresh({ onRefreshed }) {
         {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         {running ? status || 'Refreshing…' : 'Refresh now'}
       </Button>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Rebuilds the cache for every region from the three providers&rsquo; price lists. The public
         page reads the new prices within fifteen minutes; the test above reads them at once.
       </p>

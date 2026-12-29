@@ -3,7 +3,7 @@
  * `reload`, shared by useSecretStatus (cms/secrets) and
  * useCredentialRegister (cms/credentials).
  *
- * Race-safety, as the Newsletter Hub hardened it in #555:
+ * Race-safety, as the Newsletter hub hardened it in #555:
  *   - every load takes a generation number, and only the newest may write
  *     state, so a slow first load cannot land over a Refresh;
  *   - unmounting bumps the generation, so nothing writes after the tab closes;

@@ -31,22 +31,22 @@ export default function WorkspaceHome({
           ['Topics & projects loaded', collections.length],
           ['Index status', status.indexing?.status || 'Not started'],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border bg-card p-4">
-            <p className="mb-0 text-xs text-muted-foreground">{label}</p>
+          <div key={label} className="rounded-xl border bg-card p-4 md:p-6">
+            <p className="mb-0 text-sm text-muted-foreground">{label}</p>
             <p className="mb-0 mt-2 text-2xl font-semibold">{value}</p>
           </div>
         ))}
       </div>
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Resume your work</h2>
+        <h2 className="type-section-title">Resume your work</h2>
         <Button variant="ghost" size="sm" onClick={onRefresh}>
           <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
           Refresh
         </Button>
       </div>
       {children}
-      <section className="space-y-3 rounded-xl border p-4">
-        <h2 className="font-semibold">Connected content & Obsidian</h2>
+      <section className="space-y-3 rounded-xl border p-4 md:p-6">
+        <h2 className="type-section-title">Connected content & Obsidian</h2>
         <p className="text-sm text-muted-foreground">
           Search index: {status.indexing?.count || 0} records processed
           {status.indexing?.completedAt
@@ -85,7 +85,7 @@ export default function WorkspaceHome({
             with the same name. HCW API address is already filled in. These are identifiers, not
             secrets.
           </p>
-          <dl className="space-y-2 break-all text-xs">
+          <dl className="space-y-2 break-all text-sm">
             {connectionValues(status).map(([name, value]) => (
               <div key={name} className="flex flex-wrap items-center gap-2">
                 <dt className="font-medium">{name}</dt>

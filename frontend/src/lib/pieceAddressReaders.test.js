@@ -34,7 +34,7 @@ function landingUrlBefore1991(doc = {}) {
   return publicPath ? `${SITE_ORIGIN}${publicPath}` : '';
 }
 
-/** The Social Hub's chosen piece before #1991 (socialView.js getSelectedContentUrl). */
+/** The Social hub's chosen piece before #1991 (socialView.js getSelectedContentUrl). */
 function socialUrlBefore1991(doc) {
   const path = doc.curatedSubpagePath || doc.slugPageUrl || '';
   return path ? `${SITE_ORIGIN}${path}` : '';
@@ -104,7 +104,7 @@ describe('the editor’s destination is the one rule (#1991)', () => {
   });
 });
 
-describe('the Social Hub’s chosen piece is the one rule (#1991)', () => {
+describe('the Social hub’s chosen piece is the one rule (#1991)', () => {
   it.each(WELL_KEPT)('%o', (piece) => {
     expect(getSelectedContentUrl(piece)).toBe(getLiveUrl(piece));
   });

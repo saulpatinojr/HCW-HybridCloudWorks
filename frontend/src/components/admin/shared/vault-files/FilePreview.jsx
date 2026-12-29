@@ -87,7 +87,7 @@ function PdfFrame({ url, name }) {
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1 text-sm underline"
       >
-        Open in a new tab <ExternalLink className="h-3 w-3" aria-hidden="true" />
+        Open in a new tab <ExternalLink className="h-4 w-4" aria-hidden="true" />
       </a>
     </div>
   );
@@ -124,7 +124,7 @@ function Drawn({ file, show, state }) {
       aria-label={`Text of ${file.name}`}
       value={state.text}
       rows={16}
-      className="w-full rounded-md border border-input bg-muted/30 p-2 font-mono text-xs"
+      className="site-field font-mono"
     />
   );
 }
@@ -144,7 +144,7 @@ export default function FilePreview({ file, read, onDownload }) {
       {format?.show ? (
         <Drawn file={file} show={format.show} state={state} />
       ) : (
-        <p className="mb-0 rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+        <p className="mb-0 rounded-xl bg-low p-4 text-muted-foreground md:p-6">
           {format ? `${kindLabel(kindOf(file))} files` : 'Files of this kind'} cannot be shown on
           the page. Download it to open it in its own program.
         </p>

@@ -1,5 +1,5 @@
 /**
- * useCaptionEngine — which AI writes the Social Hub's captions, and what the
+ * useCaptionEngine — which AI writes the Social hub's captions, and what the
  * local model (Agentic AI, ADR 0052) has done for one piece of content.
  *
  * Cloud AI answers at once. Agentic AI runs on the owner's own computer, so a

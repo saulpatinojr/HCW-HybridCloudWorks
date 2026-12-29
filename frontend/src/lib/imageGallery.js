@@ -1,5 +1,5 @@
 /**
- * The Image Gallery's data layer (ADR 0033 Creative slice): the listing
+ * The Image gallery's data layer (ADR 0033 Creative slice): the listing
  * call with its server-side search, filters, sort and paging; the folder,
  * bulk, import and usage calls; and the pure helpers the page and its tests
  * share. The derived-option helpers from #602 stay here too: they are pure

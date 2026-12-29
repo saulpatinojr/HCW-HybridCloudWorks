@@ -108,7 +108,7 @@ export default function SourceField({
   };
 
   return (
-    <fieldset className="space-y-4 rounded-xl border p-4">
+    <fieldset className="space-y-4 rounded-xl border p-4 md:p-6">
       <legend className="mb-0 px-1 text-sm font-semibold">Where the interview comes from</legend>
       <div className="grid gap-2 md:grid-cols-3">
         {CHOICES.map(([value, label, hint]) => (
@@ -127,10 +127,13 @@ export default function SourceField({
               onChange={() => onChange({ source: value })}
             />
             <div>
-              <label htmlFor={`${id}-choice-${value}`} className="block cursor-pointer font-medium">
+              <label
+                htmlFor={`${id}-choice-${value}`}
+                className="block cursor-pointer font-semibold"
+              >
                 {label}
               </label>
-              <p id={`${id}-choice-${value}-hint`} className="mb-0 text-xs text-muted-foreground">
+              <p id={`${id}-choice-${value}-hint`} className="mb-0 text-sm text-muted-foreground">
                 {hint}
               </p>
             </div>
@@ -144,7 +147,7 @@ export default function SourceField({
 
       {form.source === 'url' && (
         <div className="space-y-1">
-          <label htmlFor={`${id}-url`} className="text-sm font-medium">
+          <label htmlFor={`${id}-url`} className="font-semibold text-base">
             Recording link
           </label>
           <Input
@@ -160,7 +163,7 @@ export default function SourceField({
 
       {form.source === 'file' && (
         <div className="space-y-1">
-          <label htmlFor={`${id}-file`} className="text-sm font-medium">
+          <label htmlFor={`${id}-file`} className="font-semibold text-base">
             Recording file
           </label>
           <input
@@ -172,12 +175,12 @@ export default function SourceField({
             onChange={(event) => chooseFile(event.target.files?.[0] || null)}
           />
           {audio?.reading && (
-            <p role="status" className="last:mb-0 text-xs text-muted-foreground">
+            <p role="status" className="last:mb-0 text-sm text-muted-foreground">
               Reading the recording’s length…
             </p>
           )}
           {audioReady(audio) && audio.durationSec && (
-            <p className="last:mb-0 text-xs text-muted-foreground">
+            <p className="last:mb-0 text-sm text-muted-foreground">
               Length: {formatDuration(audio.durationSec)}. Size:{' '}
               {(audio.file.size / (1024 * 1024)).toFixed(1)} MB.
             </p>

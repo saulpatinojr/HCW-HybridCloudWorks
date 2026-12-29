@@ -153,7 +153,7 @@ function EvidenceGroups({ groups, groupBy, collapsed, onToggle, gridProps }) {
             aria-labelledby={`${bodyId}-heading`}
             data-testid="evidence-group"
           >
-            <h3 id={`${bodyId}-heading`} className="text-sm font-semibold">
+            <h3 id={`${bodyId}-heading`} className="type-card-title">
               <button
                 type="button"
                 className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-accent"
@@ -167,7 +167,7 @@ function EvidenceGroups({ groups, groupBy, collapsed, onToggle, gridProps }) {
                   <ChevronRight className="h-4 w-4 shrink-0" />
                 )}
                 {group.label}
-                <span className="text-xs font-normal text-muted-foreground">
+                <span className="text-sm font-normal text-muted-foreground">
                   · {group.items.length} item{group.items.length === 1 ? '' : 's'}
                 </span>
               </button>
@@ -207,16 +207,16 @@ function GuideProgram({ program, refreshKey, onAdd, onOpenProgram }) {
         >
           {program.name}
         </RecordLink>
-        {state && <span className="text-xs font-normal text-muted-foreground"> · {state}</span>}
+        {state && <span className="text-sm font-normal text-muted-foreground"> · {state}</span>}
       </p>
-      {readiness.error && <p className="text-xs text-destructive">{readiness.error}</p>}
+      {readiness.error && <p className="text-sm text-destructive">{readiness.error}</p>}
       {/* The guide asks for no period, so it shows the same default window the
           score uses. This line says which dates, once the server sends them. */}
       <ScoredPeriod readiness={readiness.data} askedPeriod="" />
       {rows.length > 0 && (
         <ul className="space-y-1">
           {rows.map((row) => (
-            <li key={row.id} className="flex flex-wrap items-center gap-2 text-xs">
+            <li key={row.id} className="flex flex-wrap items-center gap-2 text-sm">
               <StatusBadge
                 size="xs"
                 status={{
@@ -233,11 +233,11 @@ function GuideProgram({ program, refreshKey, onAdd, onOpenProgram }) {
                   type="button"
                   size="sm"
                   variant="ghost"
-                  className="h-6 px-2 text-xs"
+
                   aria-label={`Add evidence for ${program.name}: ${row.label}`}
                   onClick={() => onAdd(guidePrefill(program, row))}
                 >
-                  <Plus className="mr-1 h-3 w-3" /> Add
+                  <Plus className="mr-1 h-4 w-4" /> Add
                 </Button>
               )}
             </li>
@@ -255,10 +255,10 @@ function NeedsGuide({ programs, refreshKey, onAdd, onOpenProgram }) {
   return (
     <section
       aria-labelledby="evidence-guide-heading"
-      className="rounded-xl border border-border p-4"
+      className="rounded-xl border border-border p-4 md:p-6"
       data-testid="evidence-guide"
     >
-      <h3 id="evidence-guide-heading" className="text-sm font-semibold">
+      <h3 id="evidence-guide-heading" className="type-card-title">
         <button
           type="button"
           className="flex items-center gap-2"
@@ -272,7 +272,7 @@ function NeedsGuide({ programs, refreshKey, onAdd, onOpenProgram }) {
       </h3>
       {open &&
         (enabled.length === 0 ? (
-          <p className="mb-0 mt-2 text-xs text-muted-foreground">
+          <p className="mb-0 mt-2 text-sm text-muted-foreground">
             No enabled program; enable one on Settings.
           </p>
         ) : (

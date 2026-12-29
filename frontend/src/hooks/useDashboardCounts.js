@@ -9,7 +9,7 @@
  * call `refresh()` after a write that moves content.
  *
  * The buckets come from functions/src/lib/triggers/dashboard-stats.js:
- *   needsReview  draft / ingested / inspected / in_review  → Review Queue badge
+ *   needsReview  draft / ingested / inspected / in_review  → Review queue badge
  *   inProgress   everything else not live                  → Editor badge
  *   published    Live === true                              → live pages
  *

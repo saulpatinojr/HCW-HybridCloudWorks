@@ -17,7 +17,7 @@ const JOINING_OPTIONS = [
 function JoiningFields({ joining, onChange, available }) {
   if (!available) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         How a program is joined can be set here after the next server deploy.
       </p>
     );
@@ -50,9 +50,9 @@ export default function MembershipEditor({ joining, tiers, onJoining, onTiers, a
     onTiers(tiers.map((tier, i) => (i === index ? { ...tier, ...patch } : tier)));
   return (
     <fieldset className="space-y-3 rounded-md border border-border p-3">
-      <legend className="px-1 text-xs font-medium">Membership and tiers</legend>
+      <legend className="px-1 text-sm font-medium">Membership and tiers</legend>
       <JoiningFields joining={joining} onChange={onJoining} available={available} />
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Tiers are for a program that gives points. The points on this year&apos;s evidence are added
         up, and the count starts again each January. While a program has tiers, the minimum count of
         each requirement below is read as points, so change a tier and its requirement together.

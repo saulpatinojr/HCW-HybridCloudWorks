@@ -106,7 +106,7 @@ describe('AlertsTab', () => {
       fireEvent.click(screen.getByRole('button', { name: `About ${name}` }));
       expect(screen.getByRole('group', { name: `About ${name}` })).toHaveTextContent(says);
     }
-    expect(screen.getByRole('link', { name: 'Platform Settings, Reminders' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Platform settings, Reminders' })).toHaveAttribute(
       'href',
       REMINDERS_HREF
     );

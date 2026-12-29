@@ -1,11 +1,11 @@
 /**
- * Social Hub (route `/admin/social-hub`) — schedule HCW articles to LinkedIn, X,
+ * Social hub (route `/admin/social-hub`) — schedule HCW articles to LinkedIn, X,
  * Facebook, Instagram, Threads and YouTube through Publer, and see what went
  * out.
  *
  * Until #575 this was one 1,551-line component holding the Publer client, the
  * view helpers and four tabs' worth of JSX. It now has a tab per duty, at the
- * Newsletter Hub's standard (components/admin/social):
+ * Newsletter hub's standard (components/admin/social):
  *
  *   Compose    pick a published page, choose accounts, write the caption and
  *              schedule it — or publish it now
@@ -33,7 +33,6 @@
 
 import React from 'react';
 import { useSearchParams } from 'react-router';
-import { Share2 } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -65,7 +64,7 @@ const PANELS = {
 export const HEADER_STATUS = Object.freeze({
   loading: { system: 'unknown', text: 'Checking Publer…' },
   ready: { system: 'healthy', text: 'Publer connected' },
-  not_configured: { system: 'critical', text: 'Publer not connected — see Accounts' },
+  not_configured: { system: 'critical', text: 'Publer is not connected. See Accounts.' },
   error: { system: 'offline', text: 'Publer could not be reached' },
 });
 
@@ -94,7 +93,6 @@ export default function SocialHubPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={Share2}
         help={HELP}
         status={
           <>

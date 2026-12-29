@@ -102,7 +102,7 @@ export const DIRECTORY = Object.freeze([
     id: 'linkie',
     category: 'productivity',
     summary: 'Link-in-bio profile pages.',
-    powers: 'The Link Hub, which keeps the public link pages current.',
+    powers: 'The Link hub, which keeps the public link pages current.',
     docsUrl: null,
   },
   {
@@ -110,7 +110,7 @@ export const DIRECTORY = Object.freeze([
     category: 'productivity',
     summary: 'Voice recorder with cloud transcripts and summaries.',
     powers:
-      'Reading recordings, transcripts and summaries into the Recording Hub, and turning uploads and interviews into text.',
+      'Reading recordings, transcripts and summaries into the Recording hub, and turning uploads and interviews into text.',
     docsUrl: null,
   },
   {
@@ -125,7 +125,7 @@ export const DIRECTORY = Object.freeze([
     category: 'productivity',
     summary: 'A directory of community conferences and their calls for speakers.',
     powers:
-      'The Future Events tab of Speaking: events taking talk proposals now, with your status, costs, notes and a rough acceptance estimate.',
+      'The Events to apply to tab of Speaking: events taking talk proposals now, with your status, costs, notes and a rough acceptance estimate.',
     docsUrl: 'https://api.communitydays.org/v1/fields.md',
   },
   {
@@ -160,7 +160,7 @@ export const DIRECTORY = Object.freeze([
     id: 'gemini',
     category: 'ai',
     summary: "Google's language models.",
-    powers: 'Only the tasks you choose it for on the AI Engine page. Nothing uses it by itself.',
+    powers: 'Only the tasks you choose it for on the AI engine page. Nothing uses it by itself.',
     docsUrl: 'https://ai.google.dev/gemini-api/docs',
   },
   {
@@ -169,7 +169,7 @@ export const DIRECTORY = Object.freeze([
     summary:
       'The Claude family of language models, and Claude Code, which works on the repositories.',
     powers:
-      'The first choice for drafting, summarising and grading content, for the scripts of podcasts and classes, and for the checks that read official web pages (Deep review, Source grounding, reference search). Writing short notes about a stored Doc Vault file when the owner presses “Write notes with AI”: Claude is asked first there, with Microsoft Foundry as the backup. Separately, answering @claude comments on GitHub in five repositories.',
+      'The first choice for drafting, summarising and grading content, for the scripts of podcasts and classes, and for the checks that read official web pages (Deep review, Source grounding, reference search). Writing short notes about a stored Doc vault file when the owner presses “Write notes with AI”: Claude is asked first there, with Microsoft Foundry as the backup. Separately, answering @claude comments on GitHub in five repositories.',
     docsUrl: 'https://docs.anthropic.com',
   },
   {
@@ -192,7 +192,7 @@ export const DIRECTORY = Object.freeze([
     category: 'ai',
     summary: 'OpenAI models hosted in this site’s own Azure subscription, reached without a key.',
     powers:
-      'The backup for drafting, summarising and grading content when Claude cannot. The only provider for private work: answering questions from private notes in Second Brain, the Draft writer, and reading a Doc Vault document the owner adds to a form to suggest values for its fields. Also the backup for “Write notes with AI” on a stored Doc Vault file, when the Claude API cannot serve.',
+      'The backup for drafting, summarising and grading content when Claude cannot. The only provider for private work: answering questions from private notes in Second Brain, the Draft writer, and reading a Doc vault document the owner adds to a form to suggest values for its fields. Also the backup for “Write notes with AI” on a stored Doc vault file, when the Claude API cannot serve.',
     docsUrl: 'https://learn.microsoft.com/azure/foundry/foundry-models/how-to/configure-entra-id',
   },
   {
@@ -225,7 +225,7 @@ export const DIRECTORY = Object.freeze([
     category: 'ai',
     summary: 'A service that reads a web page and returns what is on it.',
     powers:
-      'Finding new articles on blog listing pages, and web reading tools for the AI Engine’s assistant.',
+      'Finding new articles on blog listing pages, and web reading tools for the AI engine’s assistant.',
     docsUrl: 'https://docs.firecrawl.dev',
   },
   {
@@ -310,7 +310,7 @@ export const DIRECTORY = Object.freeze([
     id: 'hostinger',
     category: 'cloud',
     summary: 'The hosting company the lab host is rented from.',
-    powers: 'Tools the AI Engine’s assistant can use on the hosting account.',
+    powers: 'Tools the AI engine’s assistant can use on the hosting account.',
     docsUrl: null,
   },
   {

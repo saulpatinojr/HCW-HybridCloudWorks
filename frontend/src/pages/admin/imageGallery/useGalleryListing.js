@@ -1,5 +1,5 @@
 /**
- * The Image Gallery's listing state (split out of ImageGalleryPage.jsx for
+ * The Image gallery's listing state (split out of ImageGalleryPage.jsx for
  * PR #841): the filters, the debounced search, the one read per (filters,
  * generation) against GET cms/images, the persisted folders, and the filter
  * options derived from what came back.

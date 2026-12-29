@@ -113,7 +113,7 @@ export default function DraftFromRecordingButton({ recording, recordLabel }) {
             <DialogHeader>
               <DialogTitle>Draft with AI from {recordLabel}</DialogTitle>
               <DialogDescription>
-                The AI Engine writes a new draft from this recording&apos;s transcript, marked as
+                The AI engine writes a new draft from this recording&apos;s transcript, marked as
                 started from the recording. It opens in the Editor, and goes through the Pipeline as
                 usual: review, schedule, publish.
               </DialogDescription>
@@ -122,7 +122,7 @@ export default function DraftFromRecordingButton({ recording, recordLabel }) {
               <Label htmlFor={selectId}>Content type</Label>
               <select
                 id={selectId}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="site-field"
                 value={contentType}
                 onChange={(event) => setContentType(event.target.value)}
                 disabled={busy}
@@ -136,7 +136,7 @@ export default function DraftFromRecordingButton({ recording, recordLabel }) {
             </div>
             {/* Always present, so a screen reader announces the text when it
                 appears rather than missing a region inserted with it. */}
-            <p className="text-xs text-muted-foreground" role="status">
+            <p className="text-sm text-muted-foreground" role="status">
               {busy ? 'Writing the draft; this can take up to a minute.' : ''}
             </p>
             {error && (

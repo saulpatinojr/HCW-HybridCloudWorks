@@ -20,7 +20,7 @@ export function calendarRoute(from, to, kinds) {
 
 /**
  * @param {{ view: string, cursor: Date, kinds?: string[], enabled?: boolean }} args
- *   `kinds` narrows the SERVER read (the Newsletter Hub embeds the calendar
+ *   `kinds` narrows the SERVER read (the Newsletter hub embeds the calendar
  *   filtered to its own kind); the toolbar's filters narrow client-side.
  *   `refreshToken` is any value that changes when something outside the grid
  *   changed what it shows (the alerts panel): a new value reads again, through

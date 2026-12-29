@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardSize } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Eye, Code, DollarSign, Layers, FileText, Plus, Trash2, MousePointer } from 'lucide-react';
 import InteractiveDiagram from '@/components/widgets/InteractiveDiagram';
 import DiagramSourcePanel from '@/components/admin/architecture/DiagramSourcePanel';
@@ -78,7 +78,7 @@ function HotspotCoordinates({ spot, onChange }) {
     <div className="grid grid-cols-2 gap-2">
       {COORDINATES.map(([axis, label]) => (
         <div key={axis}>
-          <label htmlFor={`hotspot-${spot.id}-${axis}`} className="text-xs text-muted-foreground">
+          <label htmlFor={`hotspot-${spot.id}-${axis}`} className="text-muted-foreground text-base">
             {label}
           </label>
           <Input
@@ -86,7 +86,6 @@ function HotspotCoordinates({ spot, onChange }) {
             id={`hotspot-${spot.id}-${axis}`}
             value={spot[axis]}
             onChange={(e) => onChange(axis, Number(e.target.value))}
-            className="h-6 text-xs"
           />
         </div>
       ))}
@@ -128,7 +127,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
       id: Date.now(),
       x: 50,
       y: 50,
-      label: 'New Component',
+      label: 'New component',
       description: 'Description of this component',
       link: '',
     };
@@ -174,7 +173,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
       <Card className="bg-card/50">
         <CardHeading
           icon={Eye}
-          title="Blueprint Diagram"
+          title="Blueprint diagram"
           titleClassName="text-sm font-semibold"
           iconClassName="h-4 w-4"
         />
@@ -183,13 +182,11 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
             <div className="border border-dashed border-border rounded-lg overflow-hidden bg-muted/20">
               {/* A preview of the public diagram, so a card it draws keeps the
                   public site's size, not the admin's (#2054). */}
-              <CardSize size="site">
-                <InteractiveDiagram imageUrl={formData.diagramUrl} hotspots={previewHotspots} />
-              </CardSize>
+              <InteractiveDiagram imageUrl={formData.diagramUrl} hotspots={previewHotspots} />
             </div>
           ) : (
             <div className="aspect-video bg-muted/20 rounded-lg flex items-center justify-center border border-dashed border-border">
-              <p className="mb-0 text-xs text-muted-foreground">No diagram URL</p>
+              <p className="mb-0 text-sm text-muted-foreground">No diagram URL</p>
             </div>
           )}
 
@@ -200,7 +197,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
             id="arch-diagram-url"
             value={formData.diagramUrl}
             onChange={(e) => handleChange('diagramUrl', e.target.value)}
-            className="mt-4 text-xs font-mono"
+            className="mt-4 font-mono"
             placeholder="https://..."
           />
         </CardContent>
@@ -217,38 +214,38 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
       <Card className="bg-card/50">
         <CardHeading
           icon={MousePointer}
-          title="Interactive Hotspots"
+          title="Interactive hotspots"
           titleClassName="text-sm font-semibold"
           iconClassName="h-4 w-4"
           actions={
-            <Button size="xs" variant="outline" onClick={addHotspot} className="h-6">
-              <Plus className="h-3 w-3 mr-1" /> Add
+            <Button size="xs" variant="outline" onClick={addHotspot}>
+              <Plus className="h-4 w-4 mr-1" /> Add
             </Button>
           }
         />
         <CardContent className="space-y-4">
           {formData.hotspots.length === 0 && (
-            <p className="last:mb-0 text-xs text-muted-foreground italic">
+            <p className="last:mb-0 text-sm text-muted-foreground italic">
               No hotspots defined yet.
             </p>
           )}
           {formData.hotspots.map((spot, index) => (
             <div
               key={spot.id}
-              className="p-3 bg-background/50 rounded border border-border space-y-2"
+              className="p-3 bg-background/50 rounded-md border border-border space-y-2"
             >
               <div className="flex justify-between items-center">
-                <span className="text-xs font-semibold bg-muted text-muted-foreground px-2 rounded">
+                <span className="text-sm font-semibold bg-muted text-muted-foreground px-2 rounded-md">
                   #{index + 1}
                 </span>
                 <Button
-                  size="icon"
+                  size="icon-sm"
                   variant="ghost"
-                  className="h-5 w-5 text-destructive"
+                  className="h-5 text-destructive"
                   onClick={() => removeHotspot(spot.id)}
                   aria-label={`Remove hotspot ${index + 1}`}
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
               <Input
@@ -256,7 +253,6 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
                 onChange={(e) => updateHotspot(spot.id, 'label', e.target.value)}
                 placeholder="Label"
                 aria-label={`Hotspot ${index + 1} label`}
-                className="h-7 text-xs"
               />
               {spot.shapeId ? (
                 // Position is derived from the diagram, so there is nothing
@@ -276,7 +272,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
                 onChange={(e) => updateHotspot(spot.id, 'description', e.target.value)}
                 placeholder="Description..."
                 aria-label={`Hotspot ${index + 1} description`}
-                className="text-xs min-h-15"
+                className="min-h-15"
               />
             </div>
           ))}
@@ -292,7 +288,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
         <CardContent className="space-y-4">
           <MetadataSelect
             id="cloudProvider"
-            label="Cloud Provider"
+            label="Cloud provider"
             value={formData.cloudProvider}
             onChange={(value) => handleChange('cloudProvider', value)}
             options={['AWS', 'Azure', 'GCP']}
@@ -305,14 +301,14 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
             options={['Low', 'Medium', 'High']}
           />
           <div>
-            <label htmlFor="category" className="text-xs font-medium text-muted-foreground">
+            <label htmlFor="category" className="font-semibold text-muted-foreground text-base">
               Category
             </label>
             <Input
               id="category"
               value={formData.category}
               onChange={(e) => handleChange('category', e.target.value)}
-              className="mt-1 h-8"
+              className="mt-1"
             />
           </div>
           <ArticleTopicSelect
@@ -344,7 +340,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
               id="arch-overview"
               value={formData.overviewHtml}
               onChange={(e) => handleChange('overviewHtml', e.target.value)}
-              className="w-full h-full min-h-100 rounded-[15px] border-none resize-none p-4 font-mono text-sm"
+              className="w-full h-full min-h-100 rounded-[23px] border-none resize-none p-4 font-mono"
               placeholder="HTML Overview..."
             />
           </CardContent>
@@ -353,14 +349,14 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
     },
     {
       value: 'landing',
-      label: 'Landing Panes',
+      label: 'Landing panes',
       icon: Eye,
       content: (
         <>
           <Card>
-            <CardContent className="pt-4">
-              <label htmlFor="arch-promise" className="text-sm font-medium">
-                Hero Promise (One-Line Summary)
+            <CardContent className="pt-6">
+              <label htmlFor="arch-promise" className="font-semibold text-base">
+                Hero promise (one-line summary)
               </label>
               <Input
                 id="arch-promise"
@@ -394,12 +390,12 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
                   }
                 }}
                 aria-label="Key services as JSON"
-                className="min-h-37.5 font-mono text-xs"
+                className="min-h-37.5 font-mono"
               />
             </CardContent>
           </Card>
           <TextareaCard
-            title="Security and Best Practices"
+            title="Security and best practices"
             value={(Array.isArray(formData.practices) ? formData.practices : []).join('\n')}
             onChange={(value) => handleChange('practices', value.split('\n'))}
             ariaLabel="Security and best practices, one per line"
@@ -421,12 +417,12 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
     },
     {
       value: 'techspecs',
-      label: 'Tech Specs',
+      label: 'Tech specs',
       icon: Layers,
       content: (
         <>
           <TextareaCard
-            title="Key Components"
+            title="Key components"
             value={(formData.technicalSpecs?.components || []).join('\n')}
             onChange={(value) =>
               handleNestedChange('technicalSpecs', 'components', value.split('\n'))
@@ -437,7 +433,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
             help="One component per line"
           />
           <TextareaCard
-            title="Architecture Patterns"
+            title="Architecture patterns"
             value={(formData.technicalSpecs?.patterns || []).join('\n')}
             onChange={(value) =>
               handleNestedChange('technicalSpecs', 'patterns', value.split('\n'))
@@ -451,14 +447,14 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
     },
     {
       value: 'cost',
-      label: 'Cost Analysis',
+      label: 'Cost analysis',
       icon: DollarSign,
       content: (
         <>
           <Card>
-            <CardContent className="pt-4">
-              <label htmlFor="estimatedCost" className="text-sm font-medium">
-                Estimated Monthly Cost
+            <CardContent className="pt-6">
+              <label htmlFor="estimatedCost" className="font-semibold text-base">
+                Estimated monthly cost
               </label>
               <Input
                 id="estimatedCost"
@@ -472,7 +468,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
             </CardContent>
           </Card>
           <Card>
-            <CardHeading title="Cost Breakdown (JSON)" titleClassName="text-sm" />
+            <CardHeading title="Cost breakdown (JSON)" titleClassName="text-sm" />
             <CardContent>
               <Textarea
                 value={JSON.stringify(formData.costAnalysis?.breakdown || [], null, 2)}
@@ -485,7 +481,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
                   }
                 }}
                 aria-label="Cost breakdown as JSON"
-                className="min-h-50 font-mono text-xs"
+                className="min-h-50 font-mono"
               />
             </CardContent>
           </Card>
@@ -512,7 +508,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
               value={formData.terraformCode}
               onChange={(e) => handleChange('terraformCode', e.target.value)}
               aria-label="Terraform code"
-              className="w-full h-full min-h-100 rounded-t-none rounded-b-[15px] border-none resize-none p-4 font-mono text-sm bg-muted text-foreground"
+              className="w-full h-full min-h-100 rounded-t-none rounded-b-[15px] border-none resize-none p-4 font-mono bg-muted text-foreground"
               placeholder="# Resource definitions..."
               spellCheck={false}
             />

@@ -72,8 +72,8 @@ function SpeakerProfile() {
   const { speakerId, loading } = useSpeakerId();
   return (
     <Card>
-      <CardContent className="pt-4 space-y-3">
-        <h3 className="font-semibold text-sm">Sessionize profile</h3>
+      <CardContent className="pt-6 space-y-3">
+        <h3 className="type-card-title">Sessionize profile</h3>
         {loading ? (
           <TabLoading>Loading the speaker ID…</TabLoading>
         ) : (
@@ -100,7 +100,7 @@ function SpeakerProfile() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 underline"
           >
-            Open Sessionize <ExternalLink className="h-3 w-3" />
+            Open Sessionize <ExternalLink className="h-4 w-4" />
           </a>
         </p>
       </CardContent>
@@ -148,7 +148,7 @@ function PublicProfileCard() {
       await saveIntegrationSettings({ speakerProfile: profilePayload(form) });
       toast({
         title: 'Speaker profile saved',
-        description: 'Publish a snapshot to make it public.',
+        description: 'Press Publish to make it public.',
       });
     } catch (err) {
       toast({ title: 'Save failed', description: err?.message, variant: 'destructive' });
@@ -160,11 +160,10 @@ function PublicProfileCard() {
 
   return (
     <Card className="md:col-span-2">
-      <CardContent className="pt-4 space-y-3">
+      <CardContent className="pt-6 space-y-3">
         <SectionHeading title="Speaker profile">
-          Reused by every event: the bio, headshot and links the public speaking section shows and
-          the Ambassador Page quotes in applications. It is saved beside the speaker ID, and a
-          publish copies it into the public snapshot.
+          Your bio, headshot and links, used for every event, on the public Speaking page and in
+          Ambassador applications. Visitors see a change after you publish.
         </SectionHeading>
         {loading ? (
           <TabLoading>Loading the speaker profile…</TabLoading>
@@ -173,7 +172,7 @@ function PublicProfileCard() {
             <div className="space-y-1">
               <label
                 htmlFor="speaker-profile-name"
-                className="text-xs font-medium text-muted-foreground"
+                className="font-semibold text-muted-foreground text-base"
               >
                 Display name
               </label>
@@ -187,7 +186,7 @@ function PublicProfileCard() {
             <div className="space-y-1">
               <label
                 htmlFor="speaker-profile-headshot"
-                className="text-xs font-medium text-muted-foreground"
+                className="font-semibold text-muted-foreground text-base"
               >
                 Headshot URL
               </label>
@@ -203,7 +202,7 @@ function PublicProfileCard() {
             <div className="space-y-1 md:col-span-2">
               <label
                 htmlFor="speaker-profile-bio"
-                className="text-xs font-medium text-muted-foreground"
+                className="font-semibold text-muted-foreground text-base"
               >
                 Bio
               </label>
@@ -216,16 +215,16 @@ function PublicProfileCard() {
               />
             </div>
             <fieldset className="md:col-span-2 space-y-2 rounded-md border border-border p-3">
-              <legend className="px-1 text-xs font-medium text-muted-foreground">Links</legend>
+              <legend className="px-1 text-sm font-medium text-muted-foreground">Links</legend>
               {form.links.length === 0 && (
-                <p className="text-xs text-muted-foreground">None yet.</p>
+                <p className="text-sm text-muted-foreground">None yet.</p>
               )}
               {form.links.map((link, index) => (
                 <div key={index} className="grid gap-2 md:grid-cols-[1fr_2fr_auto] items-end">
                   <div className="space-y-1">
                     <label
                       htmlFor={`speaker-link-${index}-label`}
-                      className="text-xs font-medium text-muted-foreground"
+                      className="font-semibold text-muted-foreground text-base"
                     >
                       Label
                     </label>
@@ -239,7 +238,7 @@ function PublicProfileCard() {
                   <div className="space-y-1">
                     <label
                       htmlFor={`speaker-link-${index}-url`}
-                      className="text-xs font-medium text-muted-foreground"
+                      className="font-semibold text-muted-foreground text-base"
                     >
                       URL
                     </label>
@@ -256,7 +255,7 @@ function PublicProfileCard() {
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="h-8 px-2 text-destructive"
+                    className="text-destructive"
                     aria-label={`Remove link ${index + 1}`}
                     onClick={() => set('links')(form.links.filter((_, i) => i !== index))}
                   >
@@ -293,14 +292,11 @@ function PublicProfileCard() {
 function DisplayRules() {
   return (
     <Card>
-      <CardContent className="pt-4 space-y-2 text-sm">
+      <CardContent className="pt-6 space-y-2 text-sm">
         {/* Was "Display rules for the public page" (#1951: three words at most). */}
-        <h3 className="font-semibold">Display rules</h3>
+        <h3 className="type-card-title">Display rules</h3>
         <ul className="list-disc space-y-1 pl-4">
-          <li>
-            Sessionize is fetched live — ID, name, and date are always taken from the API and saved
-            through the Azure API when you click Save.
-          </li>
+          <li>The ID, name and date come from Sessionize and are saved when you press Save.</li>
           <li>
             Any field you leave blank on an override falls back to the Sessionize value on the
             public site.

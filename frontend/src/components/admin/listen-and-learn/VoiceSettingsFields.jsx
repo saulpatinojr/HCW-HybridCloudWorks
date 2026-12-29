@@ -56,7 +56,7 @@ export default function VoiceSettingsFields({ value, onChange, catalog, idPrefix
   const waiting = notReady(catalog);
   const listing = useVoiceList(!waiting);
   const player = usePreviewPlayer();
-  if (waiting) return <p className="last:mb-0 text-xs text-muted-foreground">{waiting}</p>;
+  if (waiting) return <p className="last:mb-0 text-sm text-muted-foreground">{waiting}</p>;
 
   const voice = ownVoices(value);
   const { speakers } = voice;
@@ -67,19 +67,19 @@ export default function VoiceSettingsFields({ value, onChange, catalog, idPrefix
 
   return (
     <div className="space-y-3">
-      <p className="last:mb-0 text-xs text-muted-foreground">
+      <p className="last:mb-0 text-sm text-muted-foreground">
         Leave a voice empty to use the one chosen for Learning under{' '}
         <a href={AUDIO_SETTINGS_HREF} className={LINK}>
           Settings → Audio
         </a>
         . The model is chosen under{' '}
         <a href={tabHref('routing')} className={LINK}>
-          AI Engine → Tasks
+          AI engine → Tasks
         </a>
         .
       </p>
       {problem ? (
-        <p role="alert" className="last:mb-0 text-xs text-destructive">
+        <p role="alert" className="last:mb-0 text-sm text-destructive">
           ElevenLabs voices: {problem}
         </p>
       ) : null}
@@ -115,7 +115,7 @@ export default function VoiceSettingsFields({ value, onChange, catalog, idPrefix
         </AdminField>
       </div>
       {same ? (
-        <p className="last:mb-0 text-xs text-warn">
+        <p className="last:mb-0 text-sm text-warn">
           Maya and Elena have the same voice, so a listener cannot tell the hosts apart.
         </p>
       ) : null}

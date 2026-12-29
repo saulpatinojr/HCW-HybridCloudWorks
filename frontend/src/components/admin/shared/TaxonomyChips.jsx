@@ -40,7 +40,7 @@ export default function TaxonomyChips({
     <span className={`inline-flex flex-wrap items-center gap-2 ${className}`}>
       {showKind && (
         <span className={CHIP} title={`Kind: ${labelFor(taxonomy.kinds, kind)}`} data-kind={kind}>
-          <Shapes className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <Shapes className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="min-w-0 truncate">{labelFor(taxonomy.kinds, kind)}</span>
         </span>
       )}
@@ -50,7 +50,7 @@ export default function TaxonomyChips({
           title={`Idea origin: ${labelFor(taxonomy.ideaOrigins, origin)}`}
           data-idea-origin={origin}
         >
-          <Lightbulb className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <Lightbulb className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="min-w-0 truncate">{labelFor(taxonomy.ideaOrigins, origin)}</span>
         </span>
       )}

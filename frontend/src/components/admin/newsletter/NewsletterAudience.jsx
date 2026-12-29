@@ -138,8 +138,8 @@ function AddSubscriberDialog({ onClose, onAdded }) {
             />
           </div>
           <fieldset className="space-y-2">
-            <legend className="text-xs font-medium">How</legend>
-            <label className="flex items-start gap-2 text-sm">
+            <legend className="text-sm font-medium">How</legend>
+            <label className="flex items-start gap-2 text-base">
               <input
                 type="radio"
                 name="audience-add-mode"
@@ -152,7 +152,7 @@ function AddSubscriberDialog({ onClose, onAdded }) {
                 <strong>Send a confirmation link.</strong> Nothing is added until they open it.
               </span>
             </label>
-            <label className="flex items-start gap-2 text-sm">
+            <label className="flex items-start gap-2 text-base">
               <input
                 type="radio"
                 name="audience-add-mode"
@@ -306,12 +306,12 @@ function ContactsTable({ contacts, busyIds, onToggle, onRemove }) {
     <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full min-w-[40rem] text-left text-sm">
         <thead>
-          <tr className="border-b border-border text-xs text-muted-foreground">
-            <th className="py-2 pl-3 pr-3 font-medium">Email</th>
-            <th className="py-2 pr-3 font-medium">Name</th>
-            <th className="py-2 pr-3 font-medium">Joined</th>
-            <th className="py-2 pr-3 font-medium">Status</th>
-            <th className="py-2 pr-3 text-right font-medium">Actions</th>
+          <tr className="border-b border-border text-sm text-muted-foreground">
+            <th className="py-3 pl-3 pr-4 font-semibold">Email</th>
+            <th className="py-3 pr-4 font-semibold">Name</th>
+            <th className="py-3 pr-4 font-semibold">Joined</th>
+            <th className="py-3 pr-4 font-semibold">Status</th>
+            <th className="py-3 pr-4 text-right font-semibold">Actions</th>
           </tr>
         </thead>
         <tbody className="[&_td:first-child]:pl-3 [&_td:last-child]:pr-3">
@@ -344,7 +344,7 @@ function AudienceToolbar({
   return (
     <div className="flex flex-wrap items-end justify-between gap-2">
       <div className="w-full max-w-sm space-y-1">
-        <label htmlFor="audience-search" className="text-xs font-medium">
+        <label htmlFor="audience-search" className="font-semibold text-base">
           Search by email
         </label>
         <Input
@@ -355,7 +355,7 @@ function AudienceToolbar({
           maxLength={100}
           aria-describedby="audience-search-hint"
         />
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <label className="flex items-center gap-2 text-muted-foreground text-base">
           <input
             type="checkbox"
             className="h-4 w-4"
@@ -364,7 +364,7 @@ function AudienceToolbar({
           />
           Search the whole list (slower: every page is read)
         </label>
-        <p id="audience-search-hint" className="mb-0 text-xs text-muted-foreground">
+        <p id="audience-search-hint" className="mb-0 text-sm text-muted-foreground">
           {wholeList
             ? 'Every match across the list is shown.'
             : 'Searches the contacts loaded in each page, not the whole list. Use Load more to look further.'}
@@ -524,7 +524,7 @@ export default function NewsletterAudience() {
       {actionError && <Notice>{actionError}</Notice>}
       {list.error && <Notice>{list.error}</Notice>}
       {list.page.truncated && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground">
           The list is longer than the server searches in one go, so some matches may be missing.
         </p>
       )}

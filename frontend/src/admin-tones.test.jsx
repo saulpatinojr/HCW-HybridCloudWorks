@@ -248,7 +248,7 @@ describe('the calendar: the kind filter shows on and off by more than a shade', 
 });
 
 describe('Drafts: a stage takes its tone from what it is waiting for', () => {
-  it('reads In Review as waiting, Live as done, and the rest as grey', () => {
+  it('reads In review as waiting, Live as done, and the rest as grey', () => {
     expect(STAGE_TONE).toEqual({
       draft: 'neutral',
       new: 'neutral',
@@ -344,7 +344,7 @@ describe('Health: a code finding’s level and a grade each read as a tone', () 
   });
 });
 
-describe('the Review Queue: a countdown is a warning, with a clock and words', () => {
+describe('the Review queue: a countdown is a warning, with a clock and words', () => {
   it('marks an item waiting to be removed', () => {
     const { container } = render(
       getDecayBadge({ softDeletedAt: new Date().toISOString(), contentStatus: 'rejected' })
@@ -362,7 +362,7 @@ describe('the Review Queue: a countdown is a warning, with a clock and words', (
     );
     const chip = container.firstChild;
     expect(chip).toHaveAttribute('data-tone', 'warn');
-    expect(chip.textContent).toMatch(/^soft-delete in /);
+    expect(chip.textContent).toMatch(/^moves to the bin in /);
     expect(chip.querySelector('svg')).toBeInTheDocument();
   });
 });

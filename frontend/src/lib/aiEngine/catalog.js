@@ -1,5 +1,5 @@
 /**
- * AI Engine — the model catalogue as the page reads it (ADR 0034 slice 2,
+ * AI engine — the model catalogue as the page reads it (ADR 0034 slice 2,
  * #857). Pure helpers over the document `GET cms/ai-model-catalog` answers;
  * the reads and writes are in config.js.
  *

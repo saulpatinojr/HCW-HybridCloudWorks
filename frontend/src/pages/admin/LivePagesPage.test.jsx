@@ -225,7 +225,7 @@ describe('LivePagesPage', () => {
   // that goes missing fails here.
   it.each([
     ['About Published URLs', /Draft, staged, or unpublished items do not appear here/],
-    ['About legacy pages', /older records from the retired blogs collection/],
+    ['About the old blog', /older pages from the site.s first blog/],
   ])('keeps the explanation behind "%s"', async (name, says) => {
     getJSON.mockResolvedValue({ items: [liveItem(1)] });
     renderPage();
@@ -245,11 +245,11 @@ describe('LivePagesPage', () => {
     // A button inside a label is read out as part of the box's name by a
     // screen reader. The test environment does not work a name out that
     // way, so this checks where the button is drawn.
-    const button = screen.getByRole('button', { name: 'About legacy pages' });
+    const button = screen.getByRole('button', { name: 'About the old blog' });
     expect(button.closest('label')).toBeNull();
     fireEvent.click(button);
     expect(
-      screen.getByRole('checkbox', { name: 'Include legacy `blogs` pages' })
+      screen.getByRole('checkbox', { name: 'Include pages from the old blog' })
     ).not.toBeChecked();
     expect(fetchPublicContentList).not.toHaveBeenCalled();
   });
@@ -365,7 +365,7 @@ describe('LivePagesPage', () => {
     renderPage();
     expect(await screen.findByText('From Content')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /legacy/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /old blog/i }));
     expect(await screen.findByText('From Legacy')).toBeInTheDocument();
     expect(screen.getByText('From Content')).toBeInTheDocument();
     const complaints = console.error.mock.calls.map((call) => call.join(' '));

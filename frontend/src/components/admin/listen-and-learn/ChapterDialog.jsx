@@ -63,7 +63,7 @@ function estimateLine(text, estimate) {
   if (estimate === null)
     return 'The estimate could not be read; the run will still state its spend.';
   if (estimate.estimatedCostUsd === null) {
-    return 'No speech provider is configured — the chapter will have text only';
+    return 'No speech provider is set up, so the chapter will have text only';
   }
   return [
     `About ${estimate.bytes.toLocaleString()} bytes`,
@@ -108,12 +108,12 @@ function ChapterForm({ book, onCreate, onClose }) {
       {error && (
         <div
           role="alert"
-          className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive"
         >
           <LinkedSentence>{error}</LinkedSentence>
         </div>
       )}
-      <fieldset className="flex flex-wrap gap-3 text-xs">
+      <fieldset className="flex flex-wrap gap-3 text-sm">
         <legend className="sr-only">Where the text comes from</legend>
         {[
           ['text', 'Pasted text'],
@@ -136,7 +136,7 @@ function ChapterForm({ book, onCreate, onClose }) {
           </Link>
         )}
       </fieldset>
-      <label htmlFor="chapter-title" className="block space-y-1 text-xs font-medium">
+      <label htmlFor="chapter-title" className="block space-y-1 font-semibold text-base">
         <span>Title</span>
         <Input
           id="chapter-title"
@@ -147,7 +147,7 @@ function ChapterForm({ book, onCreate, onClose }) {
         />
       </label>
       {mode === 'text' ? (
-        <label htmlFor="chapter-text" className="block space-y-1 text-xs font-medium">
+        <label htmlFor="chapter-text" className="block space-y-1 font-semibold text-base">
           <span>Text to read</span>
           <Textarea
             id="chapter-text"
@@ -156,12 +156,12 @@ function ChapterForm({ book, onCreate, onClose }) {
             onChange={(e) => setText(e.target.value)}
             maxLength={60000}
           />
-          <span className="block text-xs font-normal text-muted-foreground" aria-live="polite">
+          <span className="block text-sm font-normal text-muted-foreground" aria-live="polite">
             {estimateLine(text, estimate)}
           </span>
         </label>
       ) : (
-        <label htmlFor="chapter-content" className="block space-y-1 text-xs font-medium">
+        <label htmlFor="chapter-content" className="block space-y-1 font-semibold text-base">
           <span>Content item id</span>
           <Input
             id="chapter-content"
@@ -171,7 +171,7 @@ function ChapterForm({ book, onCreate, onClose }) {
           />
         </label>
       )}
-      <label className="inline-flex items-center gap-2 text-xs">
+      <label className="inline-flex items-center gap-2 text-base">
         <input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} />
         Read it now (otherwise use Regenerate on the chapter later)
       </label>

@@ -42,7 +42,7 @@ function DeleteRecordingButton({ busy, working, onClick }) {
         </Button>
       </RoleGate>
       {working && (
-        <p id={waitId} className="mb-0 text-xs text-muted-foreground">
+        <p id={waitId} className="mb-0 text-sm text-muted-foreground">
           The recording can be deleted once the step working on it has finished.
         </p>
       )}
@@ -112,7 +112,7 @@ export default function StatusPanel({
   };
 
   return (
-    <Card role="region" aria-labelledby="interview-status" className="space-y-4 p-4">
+    <Card role="region" aria-labelledby="interview-status" className="space-y-4 p-4 md:p-6">
       <SectionHeading
         as="h2"
         id="interview-status"
@@ -131,7 +131,7 @@ export default function StatusPanel({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 underline"
           >
-            Open the live page (new tab) <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            Open the live page (new tab) <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
         </p>
       )}

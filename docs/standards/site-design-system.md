@@ -9,7 +9,8 @@ pages in soft layers, midnight blue only where the reader acts, a menu that
 floats beside the page, and nine provider themes that can be told apart by
 their pages and not only by their logos.
 
-The admin portal's sizes, menu and wording have their own page,
+What is the admin portal's own (what marks it as Admin, its menu, rows and
+wording) has its own page,
 [Admin design system](admin-design-system.md). Spacing, screen sizes and
 accessibility are the same for both, and this page has them.
 
@@ -120,8 +121,8 @@ which do not change. What each theme adds is its own side bar and corners:
   profiles at the right edge. On a phone the row wraps. The page's own space
   below is all there is above it.
 - The open place has a filled mark and bold words, never colour alone.
-- The admin portal has the same side bar and phone tabs in its own size, with
-  its own menu in them.
+- The admin portal has the same side bar and phone tabs with its own menu in
+  them, filled with midnight blue and marked with the word Admin.
 
 *From:* Material 3's navigation rail and navigation bar, and Apple's tab bar
 for what stays within reach on a phone.
@@ -136,8 +137,8 @@ There is one scale. Every margin, padding and gap is one of these:
 | 4px | `1` | Between an icon and its count, between lines that belong together |
 | 8px | `2` | Between an icon and its label, between a label and its field |
 | 12px | `3` | Inside a button or field, between rows of a short list |
-| 16px | `4` | Inside an admin card, between cards, the page edge on a phone |
-| 24px | `6` | Inside a public card, between groups in a form |
+| 16px | `4` | Inside a card on a phone, between cards, the page edge on a phone |
+| 24px | `6` | Inside a card, between groups in a form |
 | 32px | `8` | The page edge on a tablet or desktop, between blocks in a tool |
 | 40px | `10` | Inside a large panel |
 | 48px | `12` | Between sections on a phone |
@@ -150,7 +151,7 @@ between components, 32 and up between the parts of a page.
 
 **Not on the scale:** 6, 10, 14, 20, 28, 36, 56 and 112px (`1.5`, `2.5`,
 `3.5`, `5`, `7`, `9`, `14`, `28`). Take the nearest step. When two are equally
-near, take the larger one. In an admin card, 20px becomes 16px.
+near, take the larger one.
 
 *From:* Carbon's spacing steps 01 to 12. Atlassian's scale is the same apart
 from 6 and 20px, and Fluent's adds more in-between steps. Those are left out,
@@ -220,16 +221,13 @@ page is in that provider's font.
 | Class | Size, phone then 768px | Use it for |
 |---|---|---|
 | `type-display` | 36, then 60px | The one headline on Home and on each provider's front page |
-| `type-page-title` | 36, then 48px | The title of every other public page. One a page, always the `<h1>` |
+| `type-page-title` | 36, then 48px | The title of every other page. One a page, always the `<h1>` |
 | `type-lead` | 18, then 20px | The one paragraph under a page title |
 | `type-section-title` | 24, then 30px | The title of a section |
 | `type-card-title` | 18, then 20px | The title of a card or a group |
 | `text-base` | 16px | Text that is read: articles, descriptions |
 | `text-sm` | 14px | Controls, tables, secondary text |
-| `text-xs` | 13px, and 12px in the admin portal | Tags, dates. Nothing is smaller, apart from the words on the Second Brain map, which can be zoomed and have a size setting of their own |
-
-An admin page has its own smaller title, 24px, because the space is for the
-data.
+| `text-xs` | 13px | Tags, dates. Nothing is smaller, apart from the words on the Second Brain map, which can be zoomed and have a size setting of their own |
 
 - **Never set a size in pixels** (`text-[11px]`). A size in pixels ignores the
   text size a reader has chosen in their browser.
@@ -265,7 +263,7 @@ The corners belong to the theme, so a class gives the right one on every page.
 | `rounded-full` | Pills, avatars, dots | |
 
 A corner inside another is the smaller of the two, so the curves run side by
-side. In the admin portal these are 16, 12, 8, 6 and 20px.
+side.
 
 ## Pages and their parts
 
@@ -317,8 +315,8 @@ none on a phone (`styles/pages.css`), and its text is at most 760px wide.
   and fields from `components/ui` already are. Add `touch-target` to any other
   button or link that stands by itself. Under a mouse the control keeps its
   normal size, so a dense table stays dense.
-- **On the public site a button or field is 48px tall**, 56px for the one main
-  action of a page. In the admin portal it is 40px.
+- **A button or field is 48px tall**, 56px for the one main action of a page,
+  and 44px for a button in a row of the admin portal.
 - **Under a mouse nothing is under 24px.**
 - **The edge of a field uses `border-input`**, which is dark enough to see (at
   least 3 to 1 against the page). `border-border` is for cards and dividers.

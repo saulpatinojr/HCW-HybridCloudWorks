@@ -3,7 +3,7 @@
  * it is named and grouped, and what identifies it.
  *
  * A stored entry is one of three things (functions/src/lib/ambassador/
- * fields.js cleanFiles): a reference to a file in the Doc Vault (`vault`,
+ * fields.js cleanFiles): a reference to a file in the Doc vault (`vault`,
  * since 2026-12-23), a private upload from before that (`container` and
  * `path`), or a link (`url`).
  */
@@ -12,7 +12,7 @@ import { FILE_KINDS, kindFromName } from '@/pages/admin/docVault/attachmentsMode
 
 /**
  * What a paper can be, in the order the groups are drawn. `category` is the
- * Doc Vault category a new file of this type is filed under; `name` is what
+ * Doc vault category a new file of this type is filed under; `name` is what
  * its file name often says.
  */
 export const DOCUMENT_TYPES = Object.freeze([

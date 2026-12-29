@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { selectableModelsFor } from '@/lib/aiEngine/catalog';
 import { MAX_CHAIN, PROVIDER_DEFAULT, providerLabel } from './selectionModel';
 
-const SELECT_CLASS = 'h-7 min-w-36 rounded-md border border-input bg-transparent px-2 text-xs';
+const SELECT_CLASS = 'h-7 min-w-36 rounded-md border border-input bg-transparent px-2 text-sm';
 
 function ChainRow({ task, label, index, step, choices, models, providers, disabled, onChange }) {
   const providerId = `chain-${task}-${index}-provider`;
@@ -20,8 +20,8 @@ function ChainRow({ task, label, index, step, choices, models, providers, disabl
   const unlisted = Boolean(step.model) && !models.includes(step.model);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ArrowRight className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
-      <label htmlFor={providerId} className="text-xs text-muted-foreground">
+      <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+      <label htmlFor={providerId} className="text-muted-foreground text-base">
         Step {index + 1}
       </label>
       <select
@@ -37,7 +37,7 @@ function ChainRow({ task, label, index, step, choices, models, providers, disabl
           </option>
         ))}
       </select>
-      <label htmlFor={modelId} className="text-xs text-muted-foreground">
+      <label htmlFor={modelId} className="text-muted-foreground text-base">
         Model
       </label>
       <select
@@ -59,7 +59,7 @@ function ChainRow({ task, label, index, step, choices, models, providers, disabl
         type="button"
         variant="ghost"
         size="sm"
-        className="h-7 px-2"
+
         disabled={disabled}
         aria-label={`Remove step ${index + 1} for ${label}`}
         onClick={() => onChange({ type: 'remove', index })}
@@ -97,7 +97,7 @@ export default function TaskChainEditor({
   return (
     <div className="space-y-2 pl-2" data-testid={`chain-editor-${task}`}>
       {chain.length === 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           No step yet. Add one, or the task falls to the Priority list.
         </p>
       )}
@@ -121,14 +121,14 @@ export default function TaskChainEditor({
             type="button"
             variant="outline"
             size="sm"
-            className="h-7 gap-1 text-xs"
+            className="gap-1"
             disabled={disabled}
             onClick={() => onChain({ type: 'add', provider: unused[0] })}
           >
-            <Plus className="h-3 w-3" /> Add step
+            <Plus className="h-4 w-4" /> Add step
           </Button>
         )}
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Switch
             checked={thenGlobal}
             disabled={disabled}

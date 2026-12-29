@@ -97,13 +97,13 @@ function VoiceRow({ voice, player }) {
         <p className={voice.usable ? 'font-medium' : 'font-medium text-muted-foreground'}>
           {voice.name}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {[TYPE_LABELS[voice.type] ?? voice.type, traits, voice.labels?.description]
             .filter(Boolean)
             .join(' · ')}
         </p>
         {voice.usable ? null : (
-          <p className="text-xs text-warn">{`Not available: ${voice.unavailableReason}`}</p>
+          <p className="text-sm text-warn">{`Not available: ${voice.unavailableReason}`}</p>
         )}
       </div>
       <PlayButton voice={voice} player={player} label={voice.name} />
@@ -114,7 +114,7 @@ function VoiceRow({ voice, player }) {
 function ListState({ configured, voices }) {
   if (!configured) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Seed the ElevenLabs key first; the voices are the account&apos;s own list.
       </p>
     );
@@ -146,15 +146,15 @@ function ListNotes({ list, usableCount }) {
   if (!list) return null;
   return (
     <>
-      {list.voicesError ? <p className="text-xs text-warn">{list.voicesError}</p> : null}
+      {list.voicesError ? <p className="text-sm text-warn">{list.voicesError}</p> : null}
       {list.subscriptionError ? (
-        <p className="text-xs text-warn">
+        <p className="text-sm text-warn">
           The plan could not be read, so Voice Library voices are shown as unavailable:{' '}
           {list.subscriptionError}
         </p>
       ) : null}
       {!list.voicesError && list.voices?.length > 0 && usableCount === 0 ? (
-        <p className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs">
+        <p className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-sm">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
           <span>
             None of these voices can be used through the API on this plan. Make one of your own
@@ -163,7 +163,7 @@ function ListNotes({ list, usableCount }) {
         </p>
       ) : null}
       {list.truncated ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Only the first 500 voices of each kind are listed.
         </p>
       ) : null}
@@ -194,7 +194,7 @@ export default function PodcastVoices({ setting, configured, voiceList }) {
   return (
     <section
       aria-labelledby="podcast-voices-heading"
-      className="space-y-3 rounded-xl border border-border p-4"
+      className="space-y-3 rounded-xl border border-border p-4 md:p-6"
     >
       <div className="space-y-1">
         <SectionHeading
@@ -206,7 +206,7 @@ export default function PodcastVoices({ setting, configured, voiceList }) {
           Choose a voice for each host by ear, then Save. Episodes and the live check use the saved
           pair; there is no default. {voices.list?.rule ?? ''}
         </SectionHeading>
-        <p className="mb-0 text-xs font-medium">
+        <p className="mb-0 text-sm font-medium">
           Previews are ElevenLabs&apos;s samples and cost no credits.
         </p>
       </div>
@@ -252,17 +252,17 @@ export default function PodcastVoices({ setting, configured, voiceList }) {
             ))}
           </div>
           {same ? (
-            <p className="text-xs text-destructive">
+            <p className="text-sm text-destructive">
               Maya and Elena need different voices, so a listener can tell the hosts apart.
             </p>
           ) : null}
           <SaveRow saving={setting.saving} disabled={!complete || same} />
         </form>
       ) : null}
-      {player.error ? <p className="text-xs text-destructive">Preview: {player.error}</p> : null}
+      {player.error ? <p className="text-sm text-destructive">Preview: {player.error}</p> : null}
       {all.length > 0 ? (
         <div className="space-y-1">
-          <p className="text-xs font-medium">
+          <p className="text-sm font-medium">
             {`All voices: ${usable.length} usable, ${all.length - usable.length} not available on this plan`}
           </p>
           <ul

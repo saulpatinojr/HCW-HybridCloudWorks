@@ -1,7 +1,7 @@
 /**
  * Audio: the podcast feeds card keeps the main feed and the provider rows
  * together on the way to a save, the Listen & Learn voice card says where the
- * model is chosen (AI Engine → Tasks, ADR 0034 slice 5) and loads nothing,
+ * model is chosen (AI engine → Tasks, ADR 0034 slice 5) and loads nothing,
  * and each card loads and fails on its own. The podcast voice card
  * (ElevenLabs, 2026-09-26) has its own tests in ElevenLabsCard.test.jsx, and
  * its Podcast voices picker (#725) in PodcastVoices.test.jsx; here it is one
@@ -180,8 +180,8 @@ describe('ListenAndLearnVoiceCard', () => {
     render(<ListenAndLearnVoiceCard />);
     expect(screen.getByText('Listen & Learn voice')).toBeTruthy();
     const note = screen.getByTestId('listen-and-learn-voice-note');
-    expect(note.textContent).toContain('The model is chosen under AI Engine → Tasks');
-    expect(screen.getByRole('link', { name: 'AI Engine → Tasks' }).getAttribute('href')).toBe(
+    expect(note.textContent).toContain('The model is chosen under AI engine → Tasks');
+    expect(screen.getByRole('link', { name: 'AI engine → Tasks' }).getAttribute('href')).toBe(
       '/admin/ai-engine?tab=routing'
     );
     expect(screen.queryByRole('radio')).toBeNull();

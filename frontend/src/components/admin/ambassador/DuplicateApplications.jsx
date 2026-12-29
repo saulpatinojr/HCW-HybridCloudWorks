@@ -43,7 +43,7 @@ function KeepChoice({ applications, keepId, onKeep, problem }) {
           />
           <label htmlFor={`keep-${a.id}`} className="min-w-0">
             <span className="block break-words font-medium">{a.title || 'Untitled'}</span>
-            <span className="block text-xs text-muted-foreground">{facts(a)}</span>
+            <span className="block text-sm text-muted-foreground">{facts(a)}</span>
           </label>
         </div>
       ))}

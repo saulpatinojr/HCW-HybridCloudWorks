@@ -56,12 +56,12 @@ function PushRow({ item, canWrite, posts, loading, error, profileNotice, pushing
             {title}
           </AdminLink>
         </p>
-        <p className="mb-0 text-xs text-muted-foreground truncate" title={url || undefined}>
+        <p className="mb-0 text-sm text-muted-foreground truncate" title={url || undefined}>
           {url || 'No public URL'}
         </p>
       </div>
       {url && (
-        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" asChild>
+        <Button variant="ghost" size="icon-sm" className="shrink-0" asChild>
           <a href={url} target="_blank" rel="noopener noreferrer">
             <ExternalLink className="h-4 w-4" />
           </a>
@@ -94,8 +94,8 @@ export default function PushContent({
 }) {
   return (
     <div className="min-w-0 space-y-3">
-      <h3 className="text-sm font-semibold">Push Published Content</h3>
-      <p className="text-xs text-muted-foreground">
+      <h3 className="type-card-title">Push published content</h3>
+      <p className="text-sm text-muted-foreground">
         Add the public URL of a recently published page as a Linkie post.
       </p>
       {recentContent.length === 0 && (

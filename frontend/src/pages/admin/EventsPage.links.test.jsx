@@ -1,7 +1,7 @@
 /**
  * /admin/events (#2228), events and talks as one system: an event's profile
  * (sponsor, map position, colour), its talks on Speaking and the sessions
- * from the Session Catalog given there, "I am speaking at this event" making
+ * from the Session catalog given there, "I am speaking at this event" making
  * the talk as the event is saved, and the notes that ask for the details
  * until the owner presses Done. Every value is made up.
  */
@@ -168,7 +168,7 @@ describe('Events and talks as one system', () => {
     fireEvent.change(within(form).getByLabelText('Map position'), {
       target: { value: '1.5, 2.5' },
     });
-    fireEvent.change(within(form).getByLabelText('Colour on the Calendar'), {
+    fireEvent.change(within(form).getByLabelText('Colour on the calendar'), {
       target: { value: 'amber' },
     });
     fireEvent.click(within(form).getByLabelText('I am speaking at this event'));

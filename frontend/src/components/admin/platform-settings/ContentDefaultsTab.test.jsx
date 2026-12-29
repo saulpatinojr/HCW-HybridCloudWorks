@@ -229,11 +229,11 @@ describe('the Content defaults tab', () => {
     expect(screen.getByLabelText('Multi').value).toBe('/images/default-heroes/multi.png');
   });
 
-  it('links to the Newsletter Hub settings rather than repeating them', async () => {
+  it('links to the Newsletter hub settings rather than repeating them', async () => {
     renderTab();
     await screen.findByText('Default covers');
-    expect(screen.getByText(/Newsletter settings live in Newsletter Hub → Settings/)).toBeTruthy();
-    const link = screen.getByRole('link', { name: /Open Newsletter Hub settings/ });
+    expect(screen.getByText(/Newsletter settings live in Newsletter hub → Settings/)).toBeTruthy();
+    const link = screen.getByRole('link', { name: /Open Newsletter hub settings/ });
     expect(link.getAttribute('href')).toBe(NEWSLETTER_SETTINGS_PATH);
     expect(NEWSLETTER_SETTINGS_PATH).toBe('/admin/newsletter-hub?tab=settings');
     expect(getJSON).not.toHaveBeenCalledWith(settingRoute('newsletter-settings'));

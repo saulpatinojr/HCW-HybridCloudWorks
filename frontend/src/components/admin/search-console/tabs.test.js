@@ -1,5 +1,5 @@
 /**
- * Search Insights' tab list, which the page and the admin shell's Tabs
+ * Search insights' tab list, which the page and the admin shell's Tabs
  * sidebar both read (#1951). Moving it out of lib/searchConsole.js must not
  * move any link: every `?tab=` value still opens the same tab, and the
  * library still passes the same list on.
@@ -27,7 +27,7 @@ const LINKS = Object.freeze([
   [null, 'performance'],
 ]);
 
-describe('the Search Insights tab list', () => {
+describe('the Search insights tab list', () => {
   it('keeps every tab, in order, with its id and label', () => {
     expect(TABS.map((tab) => [tab.id, tab.label])).toEqual([
       ['performance', 'Performance'],

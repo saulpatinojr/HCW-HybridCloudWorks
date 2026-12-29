@@ -54,7 +54,7 @@ function ContentSelect({ picked, choices, onPick }) {
         aria-describedby={choices.length === 0 ? 'cal-content-hint' : undefined}
         value={picked}
         onChange={(event) => onPick(event.target.value)}
-        className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+        className="site-field"
       >
         <option value="">Choose approved content…</option>
         {choices.map((row) => (
@@ -64,8 +64,8 @@ function ContentSelect({ picked, choices, onPick }) {
         ))}
       </select>
       {choices.length === 0 && (
-        <p id="cal-content-hint" className="text-xs text-muted-foreground">
-          Nothing is approved and unscheduled. Approve content on the Review Queue first.
+        <p id="cal-content-hint" className="text-sm text-muted-foreground">
+          Nothing is approved and unscheduled. Approve content on the Review queue first.
         </p>
       )}
     </div>
@@ -77,7 +77,7 @@ function SlotWarning({ items }) {
   return (
     <p
       role="status"
-      className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs text-warn"
+      className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-sm text-warn"
     >
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>

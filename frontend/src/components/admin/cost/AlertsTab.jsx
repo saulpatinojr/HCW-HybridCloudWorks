@@ -56,12 +56,12 @@ function Signal({ signal }) {
       <Link
         to={signal.href}
         data-tone={look.tone}
-        className={`flex items-start gap-2 rounded-xl border p-4 text-sm hover:underline ${look.className}`}
+        className={`flex items-start gap-2 rounded-xl border p-4 md:p-6 text-sm hover:underline ${look.className}`}
       >
         <look.Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0">
           <span className="font-medium">{signal.title}</span>
-          <span className="block text-xs">
+          <span className="block text-sm">
             {word}
             {signal.detail ? ` · ${signal.detail}` : ''}
           </span>
@@ -132,9 +132,7 @@ export function settingsOf(draft) {
 function NumberField({ id, label, field, draft, saving, edit, ...limits }) {
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className="text-xs text-muted-foreground">
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
         type="number"
@@ -212,9 +210,7 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
             disabled={saving}
             onCheckedChange={(telegram) => edit({ telegram })}
           />
-          <Label htmlFor="cost-telegram" className="text-sm">
-            Send new warnings and criticals to Telegram
-          </Label>
+          <Label htmlFor="cost-telegram">Send new warnings and criticals to Telegram</Label>
         </div>
         <div className="flex items-center gap-2">
           <Switch
@@ -224,17 +220,15 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
             disabled={saving}
             onCheckedChange={(monthlyDigest) => edit({ monthlyDigest })}
           />
-          <Label htmlFor="cost-digest" className="text-sm">
-            Send last month&apos;s closing figures on the 1st
-          </Label>
+          <Label htmlFor="cost-digest">Send last month&apos;s closing figures on the 1st</Label>
         </div>
       </div>
       {/* Both switches send to Telegram, so both name this line. */}
-      <p id="cost-telegram-hint" className="text-xs text-muted-foreground">
+      <p id="cost-telegram-hint" className="text-sm text-muted-foreground">
         Telegram messages go out through the same bot as the reminders sheet; test it or re-pair
         your phone under{' '}
         <Link to={REMINDERS_HREF} className="underline">
-          Platform Settings, Reminders
+          Platform settings, Reminders
         </Link>
         .
       </p>
@@ -248,12 +242,12 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
           Save settings
         </Button>
         {state.phase === 'saved' ? (
-          <span role="status" className="text-xs text-ok">
+          <span role="status" className="text-sm text-ok">
             Saved. The next check uses these.
           </span>
         ) : null}
         {state.phase === 'failed' ? (
-          <span role="alert" className="text-xs text-destructive">
+          <span role="alert" className="text-sm text-destructive">
             {state.message}
           </span>
         ) : null}

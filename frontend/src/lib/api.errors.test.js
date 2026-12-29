@@ -2,7 +2,7 @@
  * What a failed request tells the caller (#498).
  *
  * Several handlers answer `{ error: <label>, message: <why> }`, and the client
- * used to throw only `error`. The Social Hub caption button therefore showed
+ * used to throw only `error`. The Social hub caption button therefore showed
  * "Failed to generate caption" and nothing else while the sentence naming the
  * real cause — a provider with no key, a rejected credential — sat one line
  * away and was discarded. That is the same shape that cost #358 two days on

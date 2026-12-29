@@ -29,7 +29,7 @@ function SortableHead({ column, sort, onSort }) {
         <Arrow
           aria-hidden="true"
           className={cn(
-            'h-3 w-3 shrink-0',
+            'h-4 w-4 shrink-0',
             dir
               ? 'text-foreground'
               : 'opacity-0 group-hover:opacity-50 group-focus-visible:opacity-50'

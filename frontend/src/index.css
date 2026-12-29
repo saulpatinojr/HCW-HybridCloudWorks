@@ -191,10 +191,9 @@
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
 
-  /* The admin portal's icon rail (docs/standards/admin-design-system.md). */
-  --color-rail: var(--admin-rail);
-  --color-rail-foreground: var(--admin-rail-foreground);
-  --color-rail-muted: var(--admin-rail-muted);
+  /* The menu's own fill: pale on the site, midnight blue in the admin portal. */
+  --color-rail: var(--rail);
+  --color-on-rail: var(--on-rail);
   --color-scrim: var(--admin-scrim);
 
   /* Status colours, used only where
@@ -457,7 +456,7 @@
 
 /* Accordion animation keyframes (used by Radix tabs/accordion). */
 @theme {
-  /* The smallest text on the public site is 13px. Admin sets 12px (below). */
+  /* The smallest text, on the site and in the admin portal: 13px. */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.25rem;
 
@@ -489,7 +488,7 @@
  */
 @layer base {
   :root {
-    /* The words on a button: 16px on the site, 14px in Admin's denser rows. */
+    /* The words on a button. */
     --text-button: 1rem;
     --background: 220 33.3% 98.2%; /* #f9fafc */
     --foreground: 231.4 12.3% 11.2%; /* #191a20 */
@@ -523,6 +522,7 @@
     --r-rail: 32px;
     --h-control: 3rem;
     --h-control-lg: 3.5rem;
+    --h-control-sm: 2.25rem;
     --px-control: 1.5rem;
     /* Provider brand colors (HSL components) - used by SVGs and inline styles */
     --azure-blue: 199 100% 47%; /* #00A4EF */
@@ -633,22 +633,19 @@
 /*
  * The admin portal (docs/standards/admin-design-system.md).
  *
- * The admin shell sets `data-admin` on <html> while it is on screen
- * (pages/admin/AdminLayout.jsx) and takes it off when it leaves, so these
- * values apply to every admin Page and to the dialogs and toasts Radix draws
- * at the end of <body>, and never to the public site.
+ * The sign-in gate sets `data-admin` on <html> while the portal is on screen
+ * (hooks/useAdminPalette.js) and takes it off when it leaves, so these values
+ * apply to every admin Page and to the dialogs and toasts Radix draws at the
+ * end of <body>, and never to the public site.
  *
- * The colours are HCW's own, the same as on its public pages, so the portal
- * and the site are one look. They are written out again here because a
- * provider's page may have been open before, and because the tests work each
- * pair's contrast out from this block. What differs is the size: the portal
- * is dense, so its controls, corners and small text are a step down.
+ * The portal is the site's own look: the same colours, sizes, corners and
+ * text. One thing is different, so nobody takes one for the other: its frame
+ * (the side bar, the phone's top bar and tabs, the sign-in screen) is filled
+ * with midnight blue. The site's colours are written out again below because
+ * a provider's page may have been open before, and because the tests work
+ * each pair's contrast out from this block.
  */
 :root {
-  --admin-rail: var(--rail);
-  --admin-rail-foreground: var(--on-rail);
-  --admin-rail-muted: var(--ink-2); /* idle labels: 6.3:1 on the rail */
-
   /*
    * The scrim: the dimmed layer behind a box the portal draws over the page
    * by hand (the Recording Hub's Route box, the "Delete this certification?"
@@ -715,18 +712,14 @@
 }
 
 :root[data-admin] {
-  /* The portal's own sizes: a step down from the site's, for its data. */
-  --text-button: 0.875rem;
-  --r-card: 16px;
-  --r-in: 12px;
-  --r-field: 8px;
-  --r-small: 6px;
-  --r-btn: 20px;
-  --h-control: 2.5rem;
-  --h-control-lg: 2.75rem;
-  --px-control: 1rem;
-  --text-xs: 0.75rem;
-  --text-xs--line-height: 1rem;
+  /* The frame. Words on it are 10.9:1. */
+  --rail: #232b4c;
+  --on-rail: #dde4f9;
+  --pill: #b9c7f3;
+  --on-pill: #191a20;
+
+  /* A button in a row or beside a title is 44px, as on the site's own rows. */
+  --h-control-sm: 2.75rem;
 
   --background: 220 33.3% 98.2%; /* #f9fafc, the canvas */
   --foreground: 231.4 12.3% 11.2%; /* #191a20 */
@@ -757,6 +750,12 @@
 }
 
 :root.dark[data-admin] {
+  /* A lighter midnight, so the frame stands out from a near-black page. */
+  --rail: #3d497b;
+  --on-rail: #eef2ff;
+  --pill: #dde4f9;
+  --on-pill: #191a20;
+
   --background: 220 7.7% 7.6%; /* #121315, the canvas */
   --foreground: 216 29.4% 96.7%; /* #f4f6f9 */
 
@@ -2501,6 +2500,25 @@
   select,
   textarea {
     min-height: 2.75rem;
+    font-size: 1rem;
+  }
+}
+
+/* ============================================================
+   A field in the admin portal is the site's field: 48px tall, white,
+   16px text. Outside any layer for the same reason as above: the
+   forms were written with many small heights and greys, and this is
+   the one place that says what a field looks like.
+   ============================================================ */
+:root[data-admin] {
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
+    select,
+    textarea
+  ) {
+    min-height: 3rem;
+    border-radius: var(--r-field);
+    background-color: hsl(var(--card));
     font-size: 1rem;
   }
 }

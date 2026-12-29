@@ -47,11 +47,11 @@ export default function AlsoAttached({ rows, onToggle, busy = false }) {
       aria-labelledby="workspace-also-attached"
       aria-describedby="workspace-also-attached-hint"
     >
-      <h4 id="workspace-also-attached" className="text-sm font-medium">
+      <h4 id="workspace-also-attached" className="text-base font-semibold">
         {ALSO_ATTACHED}
       </h4>
       {/* The group names this line, so it is read on the way into the tick boxes. */}
-      <p id="workspace-also-attached-hint" className="mt-1 text-xs text-muted-foreground">
+      <p id="workspace-also-attached-hint" className="mt-1 text-sm text-muted-foreground">
         Attached to this application, but not listed under a requirement above. Untick one to detach
         it.
       </p>
@@ -67,7 +67,7 @@ export default function AlsoAttached({ rows, onToggle, busy = false }) {
             />
             <label htmlFor={`also-attached-${id}`} className="min-w-0 break-words">
               {item?.title || REMOVED_TITLE}{' '}
-              <span className="text-xs text-muted-foreground">· {details(item, reason)}</span>
+              <span className="text-sm text-muted-foreground">· {details(item, reason)}</span>
             </label>
           </li>
         ))}

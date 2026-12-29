@@ -5,7 +5,7 @@
  * It lives at page level, above the tabs, so switching tabs never refetches.
  * And every read — the first, a refresh after a smoke action, a refresh after
  * answering an alert, a "Try again" — goes through one generation counter, as
- * the Newsletter Hub hardened it in #555 (and as the Integrations Hub's
+ * the Newsletter hub hardened it in #555 (and as the Integrations Hub's
  * `useSecretStatus` does):
  *
  * - a slow first load that resolves after a newer refresh is dropped instead

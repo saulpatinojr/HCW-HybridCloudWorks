@@ -72,7 +72,7 @@ export default function ChapterPlayer({
           onEnded?.();
         }}
       />
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {meta.length > 0 && <span>{meta.join(' · ')}</span>}
         {download && src && (
           <a
@@ -80,7 +80,7 @@ export default function ChapterPlayer({
             download
             className="inline-flex items-center gap-1 underline-offset-2 hover:text-foreground hover:underline"
           >
-            <Download className="h-3 w-3" aria-hidden="true" />
+            <Download className="h-4 w-4" aria-hidden="true" />
             Download MP3
           </a>
         )}

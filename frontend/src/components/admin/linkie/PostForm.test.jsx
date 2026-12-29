@@ -159,12 +159,12 @@ describe('the post’s address, picked from the live pieces', () => {
   it('replaces an address that was typed before, and changes no other field', async () => {
     render(<Harness initial={{ ...EMPTY_POST_FORM, url: 'https://example.com/typed-first' }} />);
     const provider = screen.getByLabelText('Provider').value;
-    const account = screen.getByLabelText('Account Name').value;
+    const account = screen.getByLabelText('Account name').value;
     await pick('Example Piece');
     await closed();
     expect(urlField()).toHaveValue('https://example.com/example-piece');
     expect(screen.getByLabelText('Provider')).toHaveValue(provider);
-    expect(screen.getByLabelText('Account Name')).toHaveValue(account);
+    expect(screen.getByLabelText('Account name')).toHaveValue(account);
   });
 
   it('can still be typed into after a pick, and so can the caption', async () => {
@@ -203,7 +203,7 @@ describe('the post’s address, picked from the live pieces', () => {
     await waitFor(() => expect(button).toHaveFocus());
 
     fireEvent.change(urlField(), { target: { value: 'https://example.com/pasted-by-hand' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Post' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add post' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0][0].url).toBe('https://example.com/pasted-by-hand');
   });
@@ -218,7 +218,7 @@ describe('the post’s address, picked from the live pieces', () => {
     await closed();
     expect(onSubmit).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Post' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add post' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
       url: 'https://example.com/example-piece',
@@ -256,7 +256,7 @@ describe('a second pick', () => {
     await closed();
     expect(urlField()).toHaveValue('https://example.com/second-piece');
     expect(captionField()).toHaveValue('Second Example Piece');
-    fireEvent.click(screen.getByRole('button', { name: 'Add Post' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add post' }));
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
       url: 'https://example.com/second-piece',
       text: 'Second Example Piece',
@@ -503,7 +503,7 @@ describe('after a post has been added and the form is empty again', () => {
     await pick('Example Piece');
     await closed();
     expect(captionField()).toHaveValue('Example Piece');
-    fireEvent.click(screen.getByRole('button', { name: 'Add Post' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add post' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(urlField()).toHaveValue('');
     expect(captionField()).toHaveValue('');
@@ -520,7 +520,7 @@ describe('after a post has been added and the form is empty again', () => {
     render(<Harness resetAfterAdd />);
     await pick('Example Piece');
     await closed();
-    fireEvent.click(screen.getByRole('button', { name: 'Add Post' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add post' }));
     await pick('Second Example Piece');
     await closed();
     expect(captionField()).toHaveValue('Second Example Piece');
@@ -534,9 +534,9 @@ describe('after a post has been added and the form is empty again', () => {
     render(<Harness resetAfterAdd onSubmit={onSubmit} />);
     await pick('Example Piece');
     await closed();
-    fireEvent.click(screen.getByRole('button', { name: 'Add Post' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add post' }));
     fireEvent.change(urlField(), { target: { value: 'https://example.com/typed' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Post' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add post' }));
     expect(onSubmit.mock.calls[1][0].pickedCaption).toBeUndefined();
   });
 });
@@ -695,8 +695,8 @@ describe('what a Linkie post is, one press away (#1951)', () => {
   it('opens on its heading; why the caption holds the headline is behind its question mark', () => {
     render(<Harness />);
     expect(screen.queryByText(/A Linkie post has no title/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'About Add a Post' }));
-    expect(screen.getByRole('group', { name: 'About Add a Post' })).toHaveTextContent(
+    fireEvent.click(screen.getByRole('button', { name: 'About Add a post' }));
+    expect(screen.getByRole('group', { name: 'About Add a post' })).toHaveTextContent(
       /A Linkie post has no title\. Its caption is the nearest field/
     );
   });

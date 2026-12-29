@@ -7,7 +7,6 @@
 import React, { useState } from 'react';
 import { Blocks } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { CardSize } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -25,9 +24,7 @@ import { blockFromForm, didYouKnowForm, emptyBlockForm } from './blockForm';
 function BlockPreview({ block }) {
   return (
     <section aria-label="Block preview" className="rounded-md border bg-background p-3">
-      <CardSize size="site">
-        <ModuleContainer type={block.type} data={block} align="all" />
-      </CardSize>
+      <ModuleContainer type={block.type} data={block} align="all" />
     </section>
   );
 }
@@ -100,7 +97,7 @@ export default function AddBlockButton({ body, textareaRef, cursorIn, onChange }
             {!missing && <BlockPreview block={block} />}
           </div>
           <DialogFooter className="items-center gap-2">
-            <p role="status" className="mb-0 text-xs text-muted-foreground">
+            <p role="status" className="mb-0 text-sm text-muted-foreground">
               {note}
             </p>
             <Button type="button" onClick={add} disabled={Boolean(note)}>

@@ -42,7 +42,6 @@ function FieldInput({ field, form, setModuleFormField, label, placeholder }) {
       value={form[field]}
       onChange={(e) => setModuleFormField(field, e.target.value)}
       placeholder={placeholder}
-      className="text-sm"
     />
   );
 }
@@ -53,7 +52,7 @@ function HintedContent({ hint, label, className, placeholder, form, setModuleFor
   const hintId = `${useId()}-hint`;
   return (
     <div className="space-y-2">
-      <p id={hintId} className="text-xs text-muted-foreground">
+      <p id={hintId} className="text-sm text-muted-foreground">
         {hint}
       </p>
       <FieldTextarea
@@ -165,7 +164,7 @@ function PictureInputs({ form, setModuleFormField, imageCandidates }) {
             onDrop={handleImageUrlDrop}
             onDragOver={(event) => event.preventDefault()}
             placeholder="https://example.com/image.png"
-            className="text-sm"
+
             autoComplete="off"
             spellCheck={false}
           />
@@ -180,8 +179,8 @@ function PictureInputs({ form, setModuleFormField, imageCandidates }) {
             Paste URL
           </Button>
         </div>
-        <p id={imageHintId} className="text-xs text-muted-foreground">
-          External image URLs stay external. They are not copied into the Image Gallery unless you
+        <p id={imageHintId} className="text-sm text-muted-foreground">
+          External image URLs stay external. They are not copied into the Image gallery unless you
           manually upload them there.
         </p>
       </div>
@@ -199,7 +198,7 @@ function PictureInputs({ form, setModuleFormField, imageCandidates }) {
             <button
               key={img.id}
               type="button"
-              className={`rounded border overflow-hidden transition-all ${
+              className={`rounded-md border overflow-hidden transition-all ${
                 imageUrl === img.imageUrl
                   ? 'ring-2 ring-primary'
                   : 'border-border hover:border-primary/50'
@@ -231,11 +230,11 @@ function VideoInputs({ form, setModuleFormField }) {
         value={form.videoUrl}
         onChange={(e) => setModuleFormField('videoUrl', String(e.target.value || '').trim())}
         placeholder="https://www.youtube.com/watch?v=..."
-        className="text-sm"
+
         autoComplete="off"
         spellCheck={false}
       />
-      <p id={videoHintId} className="text-xs text-muted-foreground">
+      <p id={videoHintId} className="text-sm text-muted-foreground">
         YouTube only. Click plays; double-click toggles 50% screen size in the published article.
       </p>
       <FieldInput
@@ -258,7 +257,7 @@ function SpacerInputs({ form, setModuleFormField }) {
           type="button"
           variant={form.content === key ? 'default' : 'outline'}
           size="sm"
-          className="h-7 text-xs"
+
           onClick={() => setModuleFormField('content', key)}
         >
           {label}

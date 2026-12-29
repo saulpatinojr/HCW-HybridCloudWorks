@@ -1,5 +1,5 @@
 /**
- * The owner's choices for Future Events (owner request 2026-12-23): which
+ * The owner's choices for Events to apply to (owner request 2026-12-23): which
  * view the list opens with, and the rules it follows. One copy, held by the
  * page, so the tab's pull-downs and the Settings tab change the same values.
  *
@@ -52,7 +52,8 @@ function writeBrowserCopy(text) {
 
 const NONE = Object.freeze({});
 const loadSettings = async () => knownSettings((await readIntegrationSettings())?.futureEvents);
-const describeRead = (err) => `The saved Future Events settings could not be read: ${err?.message}`;
+const describeRead = (err) =>
+  `The settings of Events to apply to could not be read: ${err?.message}`;
 
 /** A server from before these settings, or before the newest of them, refuses what it does not know. */
 const isOldServer = (err) =>

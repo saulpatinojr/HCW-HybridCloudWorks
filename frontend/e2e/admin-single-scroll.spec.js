@@ -16,8 +16,8 @@ import { test, expect } from './fixtures/entra.js';
  *   267 pixels taller than the screen and really scrolled.
  *
  * Headless Chromium hides scroll bars unless told not to, and a hidden bar
- * takes no width, so this file draws them. The rail and the Tabs sidebar may
- * scroll on their own; they are side columns. Every name is made up.
+ * takes no width, so this file draws them. The side bar may scroll on
+ * its own on a short screen. Every name is made up.
  */
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
@@ -29,7 +29,7 @@ const scrollers = (page) =>
     for (const el of document.querySelectorAll('body *')) {
       if (!/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
       if (el.scrollHeight <= el.clientHeight) continue;
-      if (el.closest('nav')) continue; // the rail's and the Tabs sidebar's lists
+      if (el.closest('nav')) continue; // the side bar
       if (el.tagName === 'TEXTAREA') continue; // a text box scrolls its own text
       boxes.push(el.id ? `#${el.id}` : el.tagName.toLowerCase());
     }

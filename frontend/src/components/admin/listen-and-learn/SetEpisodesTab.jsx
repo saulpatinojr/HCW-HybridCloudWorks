@@ -65,7 +65,7 @@ export function ReviewTab({ hub }) {
               onKeepCurrent={(episode) => patchChapter(episode.id, { clearError: true })}
               emptyLabel={
                 episodes.length > 0
-                  ? 'Every chapter in this book is published or archived — see the Library.'
+                  ? 'Every chapter in this book is published or archived. See the Library.'
                   : 'No chapters in this book yet.'
               }
             />

@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures/entra.js';
 
 /**
- * The Doc Vault's layout in a real browser (owner request 2026-12-23): the
+ * The Doc vault's layout in a real browser (owner request 2026-12-23): the
  * categories as a rail, the documents as rows with their actions, and a
  * document that opens in place of the list and gives the list back.
  *

@@ -49,7 +49,7 @@ describe('StageOneCard', () => {
 
   it('reads the "differs" warning with the provider pull-down, only while it is drawn', () => {
     const { rerender } = render(<StageOneCard {...props} />);
-    const provider = screen.getByLabelText('Cloud Provider');
+    const provider = screen.getByLabelText('Cloud provider');
     expect(provider).not.toHaveAttribute('aria-describedby');
     rerender(
       <StageOneCard {...props} provider="aws" inferredProvider="azure" hasProviderMismatch />
@@ -109,7 +109,7 @@ describe('StageTwoCard', () => {
   it('reads what Submit does with the Submit button', () => {
     render(<StageTwoCard {...props} />);
     expect(screen.getByRole('button', { name: 'Submit' })).toHaveAccessibleDescription(
-      /^Submit generates AI title/
+      /^Submit has the AI write a title/
     );
   });
 
@@ -180,9 +180,9 @@ describe('StageThreeCard', () => {
 
   it('reads the lines under the prompt pull-downs and the Generate button out with them', () => {
     const { container, rerender } = render(<StageThreeCard {...props} />);
-    const library = screen.getByRole('group', { name: 'Prompt Library' });
+    const library = screen.getByRole('group', { name: 'Prompt library' });
     expect(library).toHaveAccessibleDescription(
-      'Select a saved Prompt Set and Prompt Name for this page.'
+      'Select a saved Prompt set and Prompt name for this page.'
     );
     expect(library).toContainElement(screen.getByLabelText('Prompt name'));
     expect(screen.getByRole('button', { name: 'Generate' })).toHaveAccessibleDescription(
@@ -190,8 +190,8 @@ describe('StageThreeCard', () => {
     );
     expectDescriptionsResolve(container);
     rerender(<StageThreeCard {...props} promptLibraryError="Made-up refusal" />);
-    expect(screen.getByRole('group', { name: 'Prompt Library' })).toHaveAccessibleDescription(
-      'Select a saved Prompt Set and Prompt Name for this page. Made-up refusal'
+    expect(screen.getByRole('group', { name: 'Prompt library' })).toHaveAccessibleDescription(
+      'Select a saved Prompt set and Prompt name for this page. Made-up refusal'
     );
     expectDescriptionsResolve(container);
   });
@@ -210,14 +210,14 @@ describe('StageThreeCard', () => {
     render(
       <StageThreeCard
         {...props}
-        generationPromptLogs={{ hero: { slotLabel: 'Hero Image', prompt: 'An example prompt.' } }}
+        generationPromptLogs={{ hero: { slotLabel: 'Hero image', prompt: 'An example prompt.' } }}
       />
     );
     const says = /exact instructions that were sent for each picture the last time/;
     expect(screen.queryByText(says)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'About Generation Prompt Payloads' }));
+    fireEvent.click(screen.getByRole('button', { name: 'About Generation prompt payloads' }));
     expect(
-      screen.getByRole('group', { name: 'About Generation Prompt Payloads' }).textContent
+      screen.getByRole('group', { name: 'About Generation prompt payloads' }).textContent
     ).toMatch(says);
   });
 
@@ -226,12 +226,12 @@ describe('StageThreeCard', () => {
     render(
       <StageThreeCard
         {...props}
-        generatedSlots={[{ key: 'hero', label: 'Hero Image' }]}
+        generatedSlots={[{ key: 'hero', label: 'Hero image' }]}
         generatedImages={{ hero: '/m/hero.png' }}
         selectedGenerated={{ hero: true }}
       />
     );
-    expect(screen.getByRole('link', { name: /Hero Image/ }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: /Hero image/ }).getAttribute('href')).toBe(
       '/m/hero.png'
     );
   });
@@ -247,7 +247,7 @@ describe('the page chrome', () => {
         readinessTotal={10}
       />
     );
-    expect(screen.getByText(/3\/10/)).toBeInTheDocument();
+    expect(screen.getByText('3 of 10 checks passed')).toBeInTheDocument();
   });
 
   it('renders the selection summary with the publish target', () => {

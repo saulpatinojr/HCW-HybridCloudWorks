@@ -52,7 +52,7 @@ export default function PrePublishModal({
             All pre-publish checks passed: hero image, title, summary, body length, and slug.
           </p>
         ) : (
-          <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4">
+          <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 md:p-6">
             <p className="text-sm font-medium text-destructive mb-2">
               Fix these before publishing:
             </p>
@@ -65,14 +65,14 @@ export default function PrePublishModal({
         )}
 
         {failures.length === 0 && (
-          <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+          <label className="flex items-center gap-2 cursor-pointer select-none text-base">
             <input
               type="checkbox"
               checked={autoPostSocial}
               onChange={(e) => onAutoPostSocialChange(e.target.checked)}
-              className="h-4 w-4 rounded border-input"
+              className="h-4 w-4 rounded-md border-input"
             />
-            Auto-post to Social — open Social Hub compose after publish
+            Write a social post after publishing
           </label>
         )}
 
@@ -94,7 +94,7 @@ export default function PrePublishModal({
                 onPublishNow(item);
               }}
             >
-              Publish Now
+              Publish now
             </Button>
           )}
         </div>

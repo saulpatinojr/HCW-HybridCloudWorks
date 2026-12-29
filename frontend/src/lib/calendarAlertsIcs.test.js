@@ -19,7 +19,7 @@ const alert = (over = {}) => ({
   dueDate: '2026-10-30',
   dueTime: null,
   link: 'https://www.example.com/program/application/',
-  note: 'Text is ready to paste in the Doc Vault note: Example Program application',
+  note: 'Text is ready to paste in the Doc vault note: Example Program application',
   state: 'open',
   ...over,
 });
@@ -100,7 +100,7 @@ describe('buildIcs', () => {
   it('puts the note and the link in the description, and a URL only for an https link', () => {
     const text = unfold(buildIcs([alert()], NOW));
     expect(text).toContain(
-      'DESCRIPTION:Text is ready to paste in the Doc Vault note: Example Program application\\nhttps://www.example.com/program/application/'
+      'DESCRIPTION:Text is ready to paste in the Doc vault note: Example Program application\\nhttps://www.example.com/program/application/'
     );
     const portal = buildIcs([alert({ link: '/admin/health', note: '' })], NOW);
     expect(portal).toContain('DESCRIPTION:/admin/health');

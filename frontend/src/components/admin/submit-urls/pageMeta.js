@@ -131,10 +131,10 @@ function frameworkSourcesCheck(contentType, frameworkSourceUrls) {
   const notFramework = contentType !== 'framework';
   return {
     key: 'framework-sources',
-    label: 'Framework source URLs captured',
+    label: 'Framework sources added',
     done: notFramework || parseLineItems(frameworkSourceUrls).filter(isValidHttpUrl).length > 0,
     hint: notFramework
-      ? 'Not required for non-framework content types.'
+      ? 'Only a framework needs these.'
       : 'Provide one or more official documentation URLs (one per line).',
   };
 }
@@ -144,11 +144,11 @@ function landingZoneCheck(contentType, resolvedBlogLandingProvider) {
   const notBlog = contentType !== 'blog';
   return {
     key: 'landing-zone',
-    label: 'Blog landing zone selected',
+    label: 'Blog home chosen',
     done: notBlog || Boolean(resolvedBlogLandingProvider),
     hint: notBlog
-      ? 'Not required for non-blog content types.'
-      : `Target landing zone: /${(resolvedBlogLandingProvider || 'provider').toLowerCase()}/blog`,
+      ? 'Only a blog post needs this.'
+      : `It will live under /${(resolvedBlogLandingProvider || 'provider').toLowerCase()}/blog`,
   };
 }
 
@@ -160,7 +160,7 @@ function schemaSectionsCheck(sectionBlocks, normalizedContent) {
   const missing = required.filter((section) => !section.present).map((section) => section.title);
   return {
     key: 'schema-sections',
-    label: 'Required section blocks present',
+    label: 'Required sections added',
     done: missing.length === 0,
     hint: missing.join(', ') || 'All required sections are present.',
   };

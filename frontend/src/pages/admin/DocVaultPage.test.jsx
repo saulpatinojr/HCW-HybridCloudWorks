@@ -236,7 +236,7 @@ const viewer = () => screen.findByLabelText('Document text');
 describe('the page', () => {
   it('opens with the registry title and the private banner, word for word', async () => {
     renderPage();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Doc Vault' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Doc vault' })).toBeTruthy();
     expect(screen.getByRole('note').textContent).toBe(
       'Private. Only signed-in admins see this. Nothing here is shown on the public site unless you tick it Public on a certification.'
     );
@@ -321,7 +321,7 @@ describe('the page', () => {
 
   it('asks nothing of the server for a linked document when the role cannot open the vault', async () => {
     renderPage({ role: 'editor', search: '?document=doc-2' });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Doc Vault' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Doc vault' })).toBeTruthy();
     expect(getJSON).not.toHaveBeenCalled();
   });
 
@@ -1280,10 +1280,10 @@ describe('delete, Trash, put back and delete for good', () => {
 describe('before the container exists, and the role', () => {
   it('tells the owner the one step that fixes it, and tries again on request', async () => {
     getJSON.mockRejectedValueOnce(
-      refusal(503, 'NOT_PROVISIONED', 'The Doc Vault has no storage yet.')
+      refusal(503, 'NOT_PROVISIONED', 'The Doc vault has no storage yet.')
     );
     renderPage();
-    expect(await screen.findByText('The Doc Vault has no storage yet')).toBeTruthy();
+    expect(await screen.findByText('The Doc vault has no storage yet')).toBeTruthy();
     expect(screen.getByText(/docs\/runbooks\/doc-vault\.md/)).toBeTruthy();
     // The private line stays up in every state.
     expect(
@@ -1293,7 +1293,7 @@ describe('before the container exists, and the role', () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
     expect(await list()).toBeTruthy();
-    expect(screen.queryByText('The Doc Vault has no storage yet')).toBeNull();
+    expect(screen.queryByText('The Doc vault has no storage yet')).toBeNull();
   });
 
   it('shows a failed list in words, with the way to try again', async () => {
@@ -1308,7 +1308,7 @@ describe('before the container exists, and the role', () => {
     'tells a %s it is for publishers, and asks the API for nothing',
     async (role) => {
       renderPage({ role });
-      expect(await screen.findByText('The Doc Vault is for publishers and above')).toBeTruthy();
+      expect(await screen.findByText('The Doc vault is for publishers and above')).toBeTruthy();
       expect(getJSON).not.toHaveBeenCalled();
       expect(screen.queryByRole('button', { name: /Paste a document/ })).toBeNull();
     }

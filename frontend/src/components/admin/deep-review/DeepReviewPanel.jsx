@@ -59,14 +59,14 @@ function SourceLink({ url }) {
       className="inline-flex items-center gap-1 break-all underline-offset-2 hover:underline"
     >
       {url}
-      <ExternalLink className="h-3 w-3 shrink-0" />
+      <ExternalLink className="h-4 w-4 shrink-0" />
     </a>
   );
 }
 
 function Finding({ finding }) {
   return (
-    <li className="space-y-1 rounded-md border border-border p-2 text-xs">
+    <li className="space-y-1 rounded-md border border-border p-2 text-sm">
       <p className="mb-0 flex flex-wrap items-center gap-2">
         <Badge variant={SEVERITY_TONE[finding.severity] || 'outline'} className="px-2 py-0 text-xs">
           {finding.severity}
@@ -95,7 +95,7 @@ function Finding({ finding }) {
 function Claims({ claims }) {
   if (!claims.length) return null;
   return (
-    <details className="text-xs">
+    <details className="text-sm">
       <summary className="cursor-pointer font-medium">Claims ({claims.length})</summary>
       <ul className="mt-2 space-y-2" aria-label="Checked claims">
         {claims.map((claim) => {
@@ -128,7 +128,7 @@ function Claims({ claims }) {
 function Sources({ sources }) {
   if (!sources.length) return null;
   return (
-    <details className="text-xs">
+    <details className="text-sm">
       <summary className="cursor-pointer font-medium">Pages ({sources.length})</summary>
       <ul className="mt-2 space-y-1" aria-label="Documentation pages">
         {sources.map((source) => (
@@ -152,13 +152,13 @@ function Result({ review, stale }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={info.tone}>{info.label}</Badge>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           {claimsLine(review.summary)} · {findingsLine(review.summary, findings)}
         </span>
       </div>
-      <p className="mb-0 text-xs">{info.help}</p>
+      <p className="mb-0 text-sm">{info.help}</p>
       {stale && (
-        <p className="mb-0 flex items-start gap-2 text-xs text-warn">
+        <p className="mb-0 flex items-start gap-2 text-sm text-warn">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           The draft has changed since this review. Run it again to review what is there now.
         </p>
@@ -172,7 +172,7 @@ function Result({ review, stale }) {
       )}
       <Claims claims={claims} />
       <Sources sources={sources} />
-      <p className="mb-0 text-xs text-muted-foreground">
+      <p className="mb-0 text-sm text-muted-foreground">
         Reviewed {when(review.finishedAt) || 'earlier'}
         {usage.models?.length ? ` · ${usage.models.join(', ')}` : ''}
         {usage.costUsd !== undefined ? ` · ${formatCost(usage.costUsd)}` : ''}
@@ -252,13 +252,13 @@ function OutOfCredit() {
 function FailedNote({ review }) {
   if (isOutOfCredit(review?.error)) {
     return (
-      <p className="mb-0 text-xs text-destructive">
+      <p className="mb-0 text-sm text-destructive">
         <OutOfCredit />
       </p>
     );
   }
   return (
-    <p className="mb-0 text-xs text-destructive">
+    <p className="mb-0 text-sm text-destructive">
       The last review did not finish
       <LinkedSentence>{review?.error ? `: ${review.error}` : '.'}</LinkedSentence> A failed review
       blocks publishing; run it again.
@@ -323,7 +323,7 @@ export default function DeepReviewPanel({ contentId, review, text, dirty = false
       </CardHeading>
       <CardContent className="space-y-3">
         {error && !(isOutOfCredit(error) && isOutOfCredit(review?.error)) && (
-          <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {isOutOfCredit(error) ? <OutOfCredit /> : <LinkedSentence>{error}</LinkedSentence>}
           </div>
         )}
@@ -336,7 +336,7 @@ export default function DeepReviewPanel({ contentId, review, text, dirty = false
             )}
             {state === 'none' ? 'Run Deep review' : 'Run again'}
           </Button>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {statusText({ progress, state, running, dirty })}
           </span>
         </div>

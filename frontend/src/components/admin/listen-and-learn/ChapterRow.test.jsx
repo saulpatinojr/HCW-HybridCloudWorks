@@ -170,7 +170,7 @@ describe('ChapterRow', () => {
     renderRow({ chapter: { kind: 'recording' } });
     expect(screen.getByText('Recording')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Regenerate/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Remake in Recording Hub' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Remake in Recording hub' })).toHaveAttribute(
       'href',
       '/admin/recording-hub?tab=recordings'
     );

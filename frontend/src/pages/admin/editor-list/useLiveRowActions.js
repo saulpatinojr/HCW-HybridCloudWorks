@@ -17,7 +17,7 @@ export function useLiveRowActions({ onArchived }) {
   const actionError = localActionError || Object.values(transitions.errors).find(Boolean) || '';
 
   /**
-   * Recall an item from the Editor board to the Review Queue, noting in the
+   * Recall an item from the Editor board to the Review queue, noting in the
    * review the status it left.
    */
   const doUnpublish = async (item) => {

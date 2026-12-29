@@ -21,8 +21,8 @@ import {
 function PublishedUrlCard({ displayUrl }) {
   return (
     <Card>
-      <CardContent className="p-4">
-        <p className="mb-0 text-xs font-medium text-muted-foreground">
+      <CardContent className="p-4 md:p-6">
+        <p className="mb-0 text-sm font-medium text-muted-foreground">
           Published URL:{' '}
           {displayUrl ? (
             <ExternalAnchor href={displayUrl} maxLength={60} />
@@ -64,7 +64,7 @@ function MissingSetNote({ plan, navigate }) {
         className={LINK_BUTTON_CLASS}
         onClick={() => navigate('/admin/image-prompts')}
       >
-        Assign one on Image Prompts
+        Assign one on Image prompts
       </button>
       .
     </>
@@ -92,28 +92,23 @@ function PipelineTriggersCard({
 }) {
   return (
     <Card>
-      <CardHeading title="Pipeline Triggers" titleClassName="text-sm" />
+      <CardHeading title="Pipeline triggers" titleClassName="text-sm" />
       <CardContent className="space-y-4">
         <Button onClick={onInspect} variant="outline" size="sm" className="w-full gap-2">
           <Wand2 className="h-4 w-4" />
-          {blog.inspectTrigger ? 'Inspecting (Click to Retry)...' : 'Re-Inspect with AI'}
+          {blog.inspectTrigger ? 'Inspecting (click to retry)...' : 'Re-Inspect with AI'}
         </Button>
 
         <div className="space-y-2">
-          <Label
-            htmlFor="ai-cover-prompt-override"
-            className="text-xs font-medium text-muted-foreground"
-          >
-            AI Image Prompt Override
-          </Label>
+          <Label htmlFor="ai-cover-prompt-override">AI image prompt override</Label>
           <Textarea
             id="ai-cover-prompt-override"
             value={state.imagePrompt}
             onChange={(e) => patch({ imagePrompt: e.target.value })}
             placeholder="Leave empty to use the assigned image set; type a prompt to use it verbatim."
-            className="text-xs min-h-20"
+            className="min-h-20"
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             <CoverPlanNote
               imagePrompt={state.imagePrompt}
               plan={state.coverPromptPlan}
@@ -128,10 +123,10 @@ function PipelineTriggersCard({
             disabled={isCoverGenerating}
           >
             <ImageIcon className="h-4 w-4" />
-            {isCoverGenerating ? 'Generating...' : 'Generate AI Cover'}
+            {isCoverGenerating ? 'Generating...' : 'Generate AI cover'}
           </Button>
           {state.coverTriggerMessage && (
-            <p className="last:mb-0 text-xs text-muted-foreground">{state.coverTriggerMessage}</p>
+            <p className="last:mb-0 text-sm text-muted-foreground">{state.coverTriggerMessage}</p>
           )}
         </div>
       </CardContent>
@@ -142,7 +137,7 @@ function PipelineTriggersCard({
 function ReviewNotesCard({ notes, onChange }) {
   return (
     <Card>
-      <CardHeading title="Review Notes" titleClassName="text-sm" />
+      <CardHeading title="Review notes" titleClassName="text-sm" />
       <CardContent>
         <Textarea
           aria-label="Review notes"
@@ -174,7 +169,7 @@ function EditorButton({ canOpenEditor, onClick }) {
       className="w-full gap-2"
     >
       <PenSquare className="h-4 w-4" />
-      {canOpenEditor ? 'Open in Editor' : 'Open in Editor (Fallback)'}
+      {canOpenEditor ? 'Open in Editor' : 'Open in editor (fallback)'}
     </Button>
   );
 }
@@ -192,7 +187,7 @@ function WorkflowActionsCard({ blogId, view, actions, navigate }) {
     <Card>
       <CardHeading title="Workflow Actions" titleClassName="text-sm" />
       <CardContent className="space-y-2">
-        {transitionError && <p className="text-xs text-destructive mb-2">{transitionError}</p>}
+        {transitionError && <p className="text-sm text-destructive mb-2">{transitionError}</p>}
 
         {flags.showTransitions && (
           <>
@@ -204,7 +199,7 @@ function WorkflowActionsCard({ blogId, view, actions, navigate }) {
                 busy={transitioning === 'recalling'}
                 icon={Newspaper}
               >
-                Recall to Review Queue
+                Recall to Review queue
               </WorkflowButton>
             ) : (
               <WorkflowButton
@@ -213,7 +208,7 @@ function WorkflowActionsCard({ blogId, view, actions, navigate }) {
                 busy={transitioning === 'approving'}
                 icon={Newspaper}
               >
-                Send to Publish Queue
+                Send to Publish queue
               </WorkflowButton>
             )}
             <WorkflowButton
@@ -230,7 +225,7 @@ function WorkflowActionsCard({ blogId, view, actions, navigate }) {
 
         {flags.showPublishPane && (
           <Button onClick={() => navigate('/admin/publish')} className="w-full gap-2">
-            Go to Publish Pane
+            Go to Publish
           </Button>
         )}
 
@@ -242,7 +237,7 @@ function WorkflowActionsCard({ blogId, view, actions, navigate }) {
         {flags.showPublishedNavigation && (
           <>
             <Button onClick={() => navigate('/admin/publish')} className="w-full gap-2">
-              Go to Publish Pane
+              Go to Publish
             </Button>
             <Button
               variant="outline"
@@ -255,7 +250,7 @@ function WorkflowActionsCard({ blogId, view, actions, navigate }) {
         )}
 
         {flags.needsProvider && (
-          <p className="mt-2 last:mb-0 text-xs text-bad">
+          <p className="mt-2 last:mb-0 text-sm text-bad">
             Select a Cloud Provider to enable publish actions.
           </p>
         )}
@@ -268,15 +263,15 @@ const DOCUMENT_INFO_ROWS = Object.freeze([
   { label: 'ID', read: (blog) => blog.id },
   { label: 'Created', read: (blog) => formatPostDate(blog['Created At']) },
   { label: 'Scraped', read: (blog) => blog.scrapedMethod || 'N/A' },
-  { label: 'Word Count', read: (blog) => blog.wordCount || 'N/A' },
-  { label: 'AI Model', read: (blog) => blog.analysisModel || 'N/A' },
+  { label: 'Word count', read: (blog) => blog.wordCount || 'N/A' },
+  { label: 'AI model', read: (blog) => blog.analysisModel || 'N/A' },
 ]);
 
 function DocumentInfoCard({ blog }) {
   return (
     <Card>
-      <CardHeading title="Document Info" titleClassName="text-sm" />
-      <CardContent className="text-xs space-y-1 text-muted-foreground">
+      <CardHeading title="Document info" titleClassName="text-sm" />
+      <CardContent className="text-sm space-y-1 text-muted-foreground">
         {DOCUMENT_INFO_ROWS.map(({ label, read }) => (
           <p key={label} className="last:mb-0">
             <strong>{label}:</strong> {read(blog)}
@@ -295,18 +290,18 @@ function DocumentInfoCard({ blog }) {
 function DebugToolsCard({ blog, onReset }) {
   return (
     <Card className="border-bad-border">
-      <CardHeading title="Debug Tools" titleClassName="text-xs text-bad font-semibold" />
+      <CardHeading title="Debug tools" titleClassName="text-sm text-bad font-semibold" />
       <CardContent className="space-y-4">
         <div className="flex gap-2">
-          <Button variant="destructive" size="sm" onClick={onReset} className="text-xs h-7">
-            Force Reset Status
+          <Button variant="destructive" size="sm" onClick={onReset}>
+            Reset the status
           </Button>
         </div>
-        <details className="text-xs text-muted-foreground">
+        <details className="text-sm text-muted-foreground">
           <summary className="cursor-pointer hover:text-foreground">
-            View Raw Content Record
+            View raw content record
           </summary>
-          <pre className="mt-2 p-2 bg-muted rounded overflow-auto max-h-60">
+          <pre className="mt-2 p-2 bg-muted rounded-md overflow-auto max-h-60">
             {JSON.stringify(blog, null, 2)}
           </pre>
         </details>

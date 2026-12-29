@@ -1,5 +1,5 @@
 /**
- * Everything the Recording Hub reads and writes, in one place (#576).
+ * Everything the Recording hub reads and writes, in one place (#576).
  *
  * The hub is organised by duty now, and two of those duties are two views of
  * one list: approving a transcript on **Transcripts** is what queues its
@@ -20,7 +20,7 @@
  *    asks for it, not on mount: it is a Podbean read (cached server-side for
  *    fifteen minutes), and four of the five tabs never show it.
  *
- * Race-safe the way #555 hardened the Newsletter Hub:
+ * Race-safe the way #555 hardened the Newsletter hub:
  *
  *  - every transcript read carries a generation, so a reload that resolves
  *    after a newer one paints nothing rather than restoring rows a review has

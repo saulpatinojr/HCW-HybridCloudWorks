@@ -1,5 +1,5 @@
 /**
- * The certification editor's image link, picked from the Image Gallery
+ * The certification editor's image link, picked from the Image gallery
  * instead of pasted (#1951). What must hold: a pick fills Image URL with the
  * link as the gallery stores it; the picked value is checked on save exactly
  * as a typed one is, and saved; the editor stays open behind the picker and
@@ -70,7 +70,7 @@ beforeEach(() => {
   loadGalleryItems.mockReset().mockResolvedValue([IMAGE, ODD]);
 });
 
-describe('the image link, picked from the Image Gallery', () => {
+describe('the image link, picked from the Image gallery', () => {
   it('fills Image URL with the link as the gallery stores it, and leaves the editor open', async () => {
     const { onClose } = openEditor();
     expect(imageField()).toHaveValue('');
@@ -79,7 +79,7 @@ describe('the image link, picked from the Image Gallery', () => {
     await pickerClosed();
 
     expect(imageField()).toHaveValue(STORED);
-    expect(screen.getByRole('dialog', { name: 'Add Certification' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Add certification' })).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     await waitFor(() => expect(button).toHaveFocus());
     // Picking saved nothing.
@@ -139,7 +139,7 @@ describe('the image link, picked from the Image Gallery', () => {
     await openPicker();
     fireEvent.keyDown(screen.getByRole('dialog', { name: LABEL }), { key: 'Escape' });
     await pickerClosed();
-    expect(screen.getByRole('dialog', { name: 'Add Certification' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Add certification' })).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
 

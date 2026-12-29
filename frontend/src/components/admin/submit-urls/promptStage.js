@@ -21,12 +21,12 @@ export function assignedStatus(setName, promptName) {
 }
 
 export function noAssignmentStatus(pagePath) {
-  return `No Prompt Set assigned to ${pagePath} yet.`;
+  return `No Prompt set assigned to ${pagePath} yet.`;
 }
 
-export const NO_SETS_STATUS = 'No saved Prompt Sets found yet.';
+export const NO_SETS_STATUS = 'No saved Prompt sets found yet.';
 
-export const NO_TARGET_STATUS = 'Select a provider/page target to load saved prompts.';
+export const NO_TARGET_STATUS = 'Choose a provider and a page to see the saved prompts.';
 
 /**
  * Load the prompts for a chosen set and prompt into the Stage 3 fields.
@@ -138,7 +138,7 @@ export async function loadPromptLibrary(state, isCancelled) {
 }
 
 /**
- * The operator picked a different Prompt Set.
+ * The operator picked a different Prompt set.
  *
  * The assignment is saved immediately rather than on a separate Save press —
  * including when the set is cleared, which persists the empty assignment.
@@ -166,13 +166,13 @@ export async function selectPromptSet(state, setName) {
     state.setPromptLibraryStatus(assignedStatus(setName, ''));
     await state.savePageAssignment(state.promptLibraryPagePath, setName, '');
   } catch (err) {
-    state.setPromptLibraryError(err?.message || 'Failed to load Prompt Set.');
+    state.setPromptLibraryError(err?.message || 'Failed to load Prompt set.');
   } finally {
     state.setPromptLibraryLoading(false);
   }
 }
 
-/** The operator picked a different Prompt Name within the chosen set. */
+/** The operator picked a different Prompt name within the chosen set. */
 export async function selectPromptName(state, promptName) {
   state.setSelectedPromptName(promptName);
   state.setPromptLibraryError('');
@@ -189,7 +189,7 @@ export async function selectPromptName(state, promptName) {
     );
     state.setPromptLibraryStatus(assignedStatus(state.selectedPromptSet, promptName));
   } catch (err) {
-    state.setPromptLibraryError(err?.message || 'Failed to load Prompt Name.');
+    state.setPromptLibraryError(err?.message || 'Failed to load Prompt name.');
   } finally {
     state.setPromptLibraryLoading(false);
   }

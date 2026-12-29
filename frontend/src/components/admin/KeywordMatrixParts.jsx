@@ -34,17 +34,17 @@ export function deleteCopy(pending) {
 
 export function LiveTester({ testInput, setTestInput, testResult }) {
   return (
-    <div className="p-4 rounded-xl bg-muted border border-border">
+    <div className="p-4 md:p-6 rounded-xl bg-muted border border-border">
       <p className="text-sm font-semibold mb-2">Live test</p>
       <textarea
         aria-label="Live test text"
         value={testInput}
         onChange={(e) => setTestInput(e.target.value)}
         placeholder="Paste an article title, summary, or comma-separated tags here to see what the matrix would do."
-        className="w-full h-20 px-3 py-2 rounded-lg border border-input bg-card text-sm"
+        className="site-field"
       />
       {testInput && (
-        <div className="mt-3 space-y-2 text-xs">
+        <div className="mt-3 space-y-2 text-sm">
           <div>
             <span className="font-mono text-muted-foreground">canonical →</span>{' '}
             {testResult.canonical.length > 0 ? (
@@ -85,7 +85,7 @@ export function MatrixTable({ headers, colSpan, emptyText, isEmpty, children }) 
   return (
     <div className="border border-border rounded-lg overflow-hidden">
       <table className="w-full text-sm">
-        <thead className="bg-muted text-xs">
+        <thead className="bg-muted text-sm">
           <tr>{headers}</tr>
         </thead>
         <tbody>
@@ -114,10 +114,10 @@ export function RowActions({ onEdit, onDelete, deleteLabel, className }) {
         size="sm"
         variant="destructive"
         onClick={onDelete}
-        className="px-2"
+
         aria-label={deleteLabel}
       >
-        <Trash2 className="h-3 w-3" aria-hidden="true" />
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
       </Button>
     </td>
   );

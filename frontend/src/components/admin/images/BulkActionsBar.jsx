@@ -15,7 +15,7 @@ import { COMMON_PROVIDERS, SLOT_OPTIONS, tagToggleIntent, uniqueTags } from '@/l
 import { bulkUsageWords } from './imageDetails/imageDetailsFields';
 
 const selectClass =
-  'rounded-md border border-input bg-background px-2 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring';
+  'rounded-md border border-input bg-background px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring';
 
 /** Filled when every selected image has the tag, tinted when some do, plain otherwise. */
 function tagChipClass(onAll, onSome) {
@@ -54,7 +54,7 @@ export default function BulkActionsBar({
     setNewTag('');
   };
   const preview = (
-    <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border p-2 text-xs">
+    <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border p-2 text-sm">
       {selectedItems.map((item) => (
         <li key={item.id} className="truncate">
           {item.title}
@@ -68,7 +68,7 @@ export default function BulkActionsBar({
 
   return (
     <div
-      className="sticky top-2 z-20 space-y-3 rounded-xl border border-primary/40 bg-card p-3 shadow-md"
+      className="sticky top-2 z-20 space-y-3 rounded-xl border border-primary/40 bg-card p-4 md:p-6 shadow-md"
       role="region"
       aria-label={`${count} selected`}
     >
@@ -78,19 +78,13 @@ export default function BulkActionsBar({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-7 text-xs"
+
           onClick={onSelectAll}
         >
           Select all on page
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 gap-1 text-xs"
-          onClick={onClear}
-        >
-          <X className="h-3 w-3" aria-hidden="true" /> Clear
+        <Button type="button" variant="ghost" size="sm" className="gap-1" onClick={onClear}>
+          <X className="h-4 w-4" aria-hidden="true" /> Clear
         </Button>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {(anyArchived || anyTrashed) && (
@@ -98,7 +92,7 @@ export default function BulkActionsBar({
               type="button"
               size="sm"
               variant="outline"
-              className="h-7 gap-1 text-xs"
+              className="gap-1"
               disabled={busy}
               onClick={() => onBulk('restore')}
             >
@@ -110,7 +104,7 @@ export default function BulkActionsBar({
               type="button"
               size="sm"
               variant="outline"
-              className="h-7 gap-1 text-xs"
+              className="gap-1"
               disabled={busy}
               onClick={() => onBulk('archive')}
             >
@@ -122,7 +116,7 @@ export default function BulkActionsBar({
               type="button"
               size="sm"
               variant="outline"
-              className="h-7 gap-1 text-xs"
+              className="gap-1"
               disabled={busy}
               onClick={() => setConfirm('trash')}
             >
@@ -133,7 +127,7 @@ export default function BulkActionsBar({
             type="button"
             size="sm"
             variant="destructive"
-            className="h-7 gap-1 text-xs"
+            className="gap-1"
             disabled={busy}
             onClick={() => setConfirm('delete')}
           >
@@ -144,8 +138,8 @@ export default function BulkActionsBar({
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <div className="space-y-2">
-          <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-            <Tag className="h-3 w-3" aria-hidden="true" /> Tags — click to add to every selected
+          <p className="flex items-center gap-1 text-sm font-medium text-muted-foreground">
+            <Tag className="h-4 w-4" aria-hidden="true" /> Tags — click to add to every selected
             image; click again when all have it to remove
           </p>
           <div className="flex flex-wrap gap-1">
@@ -173,7 +167,7 @@ export default function BulkActionsBar({
               );
             })}
             {tags.length === 0 && (
-              <span className="text-xs text-muted-foreground">No tags yet.</span>
+              <span className="text-sm text-muted-foreground">No tags yet.</span>
             )}
           </div>
           <div className="flex gap-1">
@@ -183,12 +177,11 @@ export default function BulkActionsBar({
               onKeyDown={(e) => e.key === 'Enter' && addTag()}
               placeholder="New tag"
               aria-label="New tag for selected images"
-              className="h-7 text-xs"
             />
             <Button
               type="button"
               size="sm"
-              className="h-7 text-xs"
+
               onClick={addTag}
               disabled={busy || !newTag.trim()}
             >
@@ -200,9 +193,9 @@ export default function BulkActionsBar({
         <div className="space-y-2">
           <label
             htmlFor="bulk-folder"
-            className="flex items-center gap-1 text-xs font-medium text-muted-foreground"
+            className="flex items-center gap-1 font-semibold text-muted-foreground text-base"
           >
-            <FolderInput className="h-3 w-3" aria-hidden="true" /> Move to folder
+            <FolderInput className="h-4 w-4" aria-hidden="true" /> Move to folder
           </label>
           <div className="flex gap-1">
             <select
@@ -221,7 +214,7 @@ export default function BulkActionsBar({
             <Button
               type="button"
               size="sm"
-              className="h-7 text-xs"
+
               disabled={busy || !folder}
               onClick={() => onBulk('move', { folder })}
             >
@@ -231,7 +224,7 @@ export default function BulkActionsBar({
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-medium text-muted-foreground">Set provider / slot</p>
+          <p className="text-sm font-medium text-muted-foreground">Set provider / slot</p>
           <div className="flex flex-wrap gap-1">
             <select
               value={provider}
@@ -262,7 +255,7 @@ export default function BulkActionsBar({
             <Button
               type="button"
               size="sm"
-              className="h-7 text-xs"
+
               disabled={busy || (!provider && !slot)}
               onClick={() => {
                 const fields = {};

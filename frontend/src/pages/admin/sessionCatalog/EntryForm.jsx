@@ -1,5 +1,5 @@
 /**
- * The Session Catalog's add-and-edit form (#2161). Lists are typed one item
+ * The Session catalog's add-and-edit form (#2161). Lists are typed one item
  * per line; references and co-speakers as "a | b" per line. The server checks
  * every value again and answers a sentence naming the field when one is
  * refused. The catalog id is chosen once, when the entry is made.
@@ -80,7 +80,7 @@ function Tracks({ form, set }) {
       <legend className="text-sm font-medium">Session focus (tracks)</legend>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {TRACKS.map((track) => (
-          <label key={track} className="flex items-center gap-1 text-sm">
+          <label key={track} className="flex items-center gap-1 text-base">
             <input
               type="checkbox"
               checked={form.tracks.includes(track)}
@@ -101,7 +101,7 @@ function Speaker({ form, set }) {
     ['name', 'Name'],
     ['displayEmail', 'Display email'],
     ['titleCompany', 'Title and company'],
-    ['headshotRef', 'Headshot (a link or an Image Gallery path)'],
+    ['headshotRef', 'Headshot (a link or an Image gallery path)'],
   ];
   return (
     <fieldset className="space-y-2 rounded-lg border border-border p-3">
@@ -137,7 +137,7 @@ export default function EntryForm({ mode, form, onChange, onSubmit, onCancel, bu
   return (
     <form
       onSubmit={submit}
-      className="space-y-4 rounded-xl border border-border bg-card p-4"
+      className="space-y-4 rounded-xl border border-border bg-card p-4 md:p-6"
       aria-label={mode === 'new' ? 'New catalog entry' : 'Edit catalog entry'}
     >
       <Row id={titleId} label="Title">

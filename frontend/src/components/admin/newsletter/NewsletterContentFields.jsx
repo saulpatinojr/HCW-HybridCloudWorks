@@ -78,16 +78,16 @@ function SectionRow({ row, title, index, count, bounds, onRow, onMove }) {
         checked={row.enabled}
         onChange={(event) => onRow(index, { enabled: event.target.checked })}
       />
-      <label htmlFor={boxId} className="min-w-0 flex-1 text-sm font-medium">
+      <label htmlFor={boxId} className="min-w-0 flex-1 font-semibold text-base">
         {title}
       </label>
-      <span aria-hidden="true" className="text-xs text-muted-foreground">
+      <span aria-hidden="true" className="text-sm text-muted-foreground">
         Most items
       </span>
       <Input
         id={itemsId}
         type="number"
-        className="h-8 w-20"
+        className="w-20"
         min={bounds.min}
         max={bounds.max}
         aria-label={`Most items in ${title}`}
@@ -98,8 +98,8 @@ function SectionRow({ row, title, index, count, bounds, onRow, onMove }) {
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0"
+          size="icon-sm"
+
           aria-label={`Move ${title} up`}
           disabled={index === 0}
           onClick={() => onMove(index, -1)}
@@ -109,8 +109,8 @@ function SectionRow({ row, title, index, count, bounds, onRow, onMove }) {
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0"
+          size="icon-sm"
+
           aria-label={`Move ${title} down`}
           disabled={index === count - 1}
           onClick={() => onMove(index, 1)}
@@ -188,7 +188,7 @@ export default function NewsletterContentFields({ value, options, onChange }) {
     // pushed the Settings tab 400px past a phone's edge (#1951).
     <fieldset
       aria-labelledby="nl-content-legend"
-      className="min-w-0 space-y-4 rounded-xl border p-4"
+      className="min-w-0 space-y-4 rounded-xl border p-4 md:p-6"
     >
       <legend className="px-1 text-sm font-semibold">
         <span className="flex items-center gap-2">
@@ -219,7 +219,7 @@ export default function NewsletterContentFields({ value, options, onChange }) {
           value={value.windowDays}
           onChange={(event) => onChange({ windowDays: asNumber(event.target.value) })}
         />
-        <p id="nl-window-hint" className="mb-0 text-xs text-muted-foreground">
+        <p id="nl-window-hint" className="mb-0 text-sm text-muted-foreground">
           How far back to look for new items ({opts.windowDays.min} to {opts.windowDays.max} days).
         </p>
       </div>

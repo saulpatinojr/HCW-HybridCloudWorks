@@ -51,7 +51,7 @@ export default function AgenticEnginePicker({ status, busyIds, run, showEngines 
     run(`engine:${task}`, () => setAgenticEngine(task, engine), { done: showEngines });
   return (
     <section className="space-y-2" aria-label="Engine per task">
-      <h4 className="mb-0 text-sm font-semibold">Which engine writes each task</h4>
+      <h4 className="text-base font-semibold mb-0">Which engine writes each task</h4>
       {status?.engineReadable === false ? (
         <p className="text-sm text-bad" role="status">
           The engine setting could not be read, so it cannot be shown or changed. Those tasks are
@@ -69,7 +69,7 @@ export default function AgenticEnginePicker({ status, busyIds, run, showEngines 
           />
         ))}
       </ul>
-      <p id={ENGINE_HINT_ID} className="mb-0 text-xs text-muted-foreground">
+      <p id={ENGINE_HINT_ID} className="mb-0 text-sm text-muted-foreground">
         Under Agentic AI a task waits for the worker computer, however long that takes, and never
         moves to a cloud model on its own. Its answer is always a draft. While social captions are
         on Agentic AI, auto-posting writes a caption draft instead of scheduling a post.

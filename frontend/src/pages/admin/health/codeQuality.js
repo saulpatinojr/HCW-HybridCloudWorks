@@ -1,5 +1,5 @@
 /**
- * The Code and Security tab's pure half (#569): reading the summary that
+ * The Code and security tab's pure half (#569): reading the summary that
  * `GET cms/code-quality` answers, and the report lines built from it.
  *
  * The route answers counts, rule keys, levels, categories, file paths and
@@ -92,7 +92,7 @@ function successReportLines(data) {
   const rules = (Array.isArray(data.topRules) ? data.topRules : []).slice(0, 5);
   const note = truncatedNote(data.truncated);
   return [
-    '### Code and Security — Qlty',
+    '### Code and security — Qlty',
     '',
     `- As of: ${data.fetchedAt || data.cachedAt || 'unknown'}`,
     `- Grades: ${readTiles(data.metrics).map(tileText).join(', ')}`,
@@ -107,15 +107,15 @@ function successReportLines(data) {
 }
 
 /**
- * The report's Code and Security section: the summary when the tab's read
+ * The report's Code and security section: the summary when the tab's read
  * landed in this session, and one line saying so when it did not.
  */
 export function codeQualityReportLines(data) {
-  if (data?.ok !== true) return ['Code and Security: not loaded in this session.'];
+  if (data?.ok !== true) return ['Code and security: not loaded in this session.'];
   return successReportLines(data);
 }
 
-/** The diagnostics report with the Code and Security section appended. */
+/** The diagnostics report with the Code and security section appended. */
 export function withCodeQuality(report, data) {
   return [report, '', ...codeQualityReportLines(data)].join('\n');
 }

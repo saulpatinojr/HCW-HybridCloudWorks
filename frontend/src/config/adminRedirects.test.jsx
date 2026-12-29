@@ -82,7 +82,7 @@ describe('the admin redirects', () => {
       '/admin/search-console?tab=indexing#not-indexed',
       '/admin/search-insights?tab=indexing#not-indexed',
     ],
-    // The third, Link Hub: its links carry a tab and a profile.
+    // The third, Link hub: its links carry a tab and a profile.
     [
       '/admin/linkie-hub?tab=analytics&profile=p1#clicks',
       '/admin/link-hub?tab=analytics&profile=p1#clicks',

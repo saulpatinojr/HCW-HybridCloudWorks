@@ -408,7 +408,7 @@ describe('the image', () => {
     return gallery().findByRole('button', { name: /Use image/ });
   }
 
-  it('is picked from the Image Gallery in a dialog of its own, shown, and goes with the block as the gallery stores it', async () => {
+  it('is picked from the Image gallery in a dialog of its own, shown, and goes with the block as the gallery stores it', async () => {
     const { onAdd } = renderDialog();
     fillBlock();
     const useImage = await openGallery();

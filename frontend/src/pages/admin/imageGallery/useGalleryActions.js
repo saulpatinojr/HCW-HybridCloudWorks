@@ -1,5 +1,5 @@
 /**
- * What the Image Gallery does to images (split out of ImageGalleryPage.jsx
+ * What the Image gallery does to images (split out of ImageGalleryPage.jsx
  * for PR #841): bulk actions that patch each selected image against its own
  * document (POST cms/images/bulk), the per-image save and permanent delete,
  * copy, reuse, folders, and the one status sentence each of them leaves.
@@ -123,7 +123,7 @@ export default function useGalleryActions({ listing, selection, navigate }) {
     }
   };
 
-  /** Start new content with this image, through New Content's reuseImage parameter. */
+  /** Start new content with this image, through New content's reuseImage parameter. */
   const reuse = (item) => {
     if (item?.imageUrl)
       navigate(`/admin/new-content?reuseImage=${encodeURIComponent(item.imageUrl)}`);

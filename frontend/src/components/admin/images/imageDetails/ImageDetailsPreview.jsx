@@ -46,14 +46,14 @@ function StorageStatusBadge({ storageHealth }) {
   if (storageHealth.status === 'healthy') {
     return (
       <Badge variant="outline" className={`gap-1 text-xs ${toneClasses('good')}`}>
-        <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Storage healthy
+        <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Storage healthy
       </Badge>
     );
   }
   if (storageHealth.status === 'missing') {
     return (
       <Badge variant="destructive" className="gap-1 text-xs">
-        <AlertTriangle className="h-3 w-3" aria-hidden="true" /> Missing blob in storage
+        <AlertTriangle className="h-4 w-4" aria-hidden="true" /> Missing blob in storage
       </Badge>
     );
   }
@@ -105,7 +105,7 @@ export default function ImageDetailsPreview({
       )}
       {/* Why Edit / Crop is switched off. The button names this line. */}
       {onEdit && editBlocked && (
-        <p id={editBlockedId} className="text-xs text-muted-foreground">
+        <p id={editBlockedId} className="text-sm text-muted-foreground">
           {editBlocked}
         </p>
       )}
@@ -120,7 +120,7 @@ export default function ImageDetailsPreview({
             disabled={!item.imageUrl || Boolean(editBlocked)}
             aria-describedby={editBlocked ? editBlockedId : undefined}
           >
-            <Crop className="h-4 w-4" aria-hidden="true" /> Edit / Crop
+            <Crop className="h-4 w-4" aria-hidden="true" /> Edit / crop
           </Button>
         )}
         {onReplaceFile && (

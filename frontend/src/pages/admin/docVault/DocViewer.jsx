@@ -69,7 +69,7 @@ function RelatedLink({ href }) {
   }
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
-      Related link <ExternalLink className="h-3 w-3" aria-hidden="true" />
+      Related link <ExternalLink className="h-4 w-4" aria-hidden="true" />
       <span className="sr-only">(opens in a new tab)</span>
     </a>
   );
@@ -86,7 +86,7 @@ function Facts({ shown, isPreview, newest }) {
     !isPreview && newest?.createdAt ? `first added ${formatWhen(newest.createdAt)}` : '',
     shown.restoredFromVersion ? `restored from version ${shown.restoredFromVersion}` : '',
   ].filter(Boolean);
-  return <p className="text-xs text-muted-foreground">{parts.join(' · ')}</p>;
+  return <p className="text-sm text-muted-foreground">{parts.join(' · ')}</p>;
 }
 
 /** The text with its two Copy buttons and its two downloads. `version` is set for an earlier one. */
@@ -115,7 +115,7 @@ function TextOf({ shown, version }) {
           Copy as plain text
         </CopyButton>
       </div>
-      <p id={copyHintId} className="text-xs text-muted-foreground">
+      <p id={copyHintId} className="text-sm text-muted-foreground">
         Copy gives the text exactly as saved. Copy as plain text drops the markdown marks (headings,
         bold, link syntax) for a form or an email.
       </p>
@@ -128,7 +128,7 @@ function TextOf({ shown, version }) {
         value={shown.body}
         rows={textRows(shown.body)}
         spellCheck={false}
-        className="w-full resize-y bg-muted/30 text-sm leading-relaxed"
+        className="w-full resize-y leading-relaxed"
       />
     </div>
   );
@@ -151,10 +151,10 @@ export function HistoryList({
   return (
     <Card aria-labelledby="doc-history-heading" role="region">
       <CardHeader className="pb-2">
-        <CardTitle id="doc-history-heading" className="flex items-center gap-2 text-base">
+        <CardTitle id="doc-history-heading" className="type-card-title flex items-center gap-2">
           <History className="h-4 w-4" aria-hidden="true" /> History
         </CardTitle>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           The newest {KEPT_VERSIONS} versions are kept, this one included. Restoring an earlier one
           makes it the newest and keeps the text it replaces.
         </p>
@@ -164,7 +164,7 @@ export function HistoryList({
           <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
             <span>
               <strong>Version {doc.version}</strong> (newest)
-              <span className="block text-xs text-muted-foreground">
+              <span className="block text-sm text-muted-foreground">
                 {formatWhen(doc.updatedAt, { withTime: true })} · {formatBytes(doc.bodyBytes)}
               </span>
             </span>
@@ -187,7 +187,7 @@ export function HistoryList({
             >
               <span>
                 <strong>Version {entry.version}</strong>
-                <span className="block text-xs text-muted-foreground">
+                <span className="block text-sm text-muted-foreground">
                   {formatWhen(entry.savedAt, { withTime: true })} · {formatBytes(entry.bodyBytes)} ·{' '}
                   {entry.source === 'uploaded' ? 'uploaded' : 'pasted or typed'}
                   {entry.restoredFromVersion ? ` · restored from ${entry.restoredFromVersion}` : ''}
@@ -224,7 +224,7 @@ export function HistoryList({
             </li>
           ))}
           {earlier.length === 0 && (
-            <li className="text-xs text-muted-foreground">
+            <li className="text-sm text-muted-foreground">
               No earlier versions yet. Saving a change, or adding a document with this title and
               category again, keeps the text it replaces here.
             </li>
@@ -274,7 +274,7 @@ export default function DocViewer({
     <div className="space-y-4">
       <Card aria-labelledby="doc-title" role="region">
         <CardHeader className="space-y-2 pb-3">
-          <CardTitle id="doc-title" className="flex items-start gap-2 text-xl leading-snug">
+          <CardTitle id="doc-title" className="type-card-title flex items-start gap-2">
             <FileText className="mt-1 h-5 w-5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 break-words">{shown.title}</span>
           </CardTitle>
@@ -283,7 +283,7 @@ export default function DocViewer({
               {shown.category}
             </span>
             {(shown.tags ?? []).map((tag) => (
-              <span key={tag} className="rounded bg-muted px-2 py-0.5 text-xs">
+              <span key={tag} className="rounded-md bg-muted px-2 py-0.5 text-sm">
                 {tag}
               </span>
             ))}

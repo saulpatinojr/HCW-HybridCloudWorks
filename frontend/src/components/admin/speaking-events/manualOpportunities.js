@@ -1,5 +1,5 @@
 /**
- * The owner's own speaking events, as rows of the "Future Events" tab
+ * The owner's own speaking events, as rows of the "Events to apply to" tab
  * (owner request 2026-11-25, docs/runbooks/future-events-manual-entries-2026-11-25.md).
  *
  * WHERE THEY COME FROM. Not a new read. The Speaking hub already reads every
@@ -73,7 +73,7 @@ function storedStatus(entry) {
   return SPEAKING_STATUSES.includes(status) ? status : '';
 }
 
-/** One stored entry as a Future Events row. */
+/** One stored entry as a row of Events to apply to. */
 export function manualRow(entry) {
   const docId = entry._docId ?? entry.id;
   const day = dayOrNull(entry.date);
@@ -158,7 +158,7 @@ function isShownByFeed(row, feed) {
 const isOver = (row, today) => Boolean(row.endDate) && row.endDate < today;
 
 /**
- * The manual entries that belong on Future Events, as rows.
+ * The manual entries that belong on Events to apply to, as rows.
  *
  * @param {object[]} manualEntries - the hub's `rows.manualEntries`
  * @param {{ events?: object[], saved?: object[] }} feed - the Community Days answer

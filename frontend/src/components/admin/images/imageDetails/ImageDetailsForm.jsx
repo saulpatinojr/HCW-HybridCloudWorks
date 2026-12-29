@@ -41,7 +41,7 @@ export function ImageDetailsFields({ fields, setField, folders }) {
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {FIELD_SPECS.map((spec) => (
         <div key={spec.key} className={spec.span ? 'sm:col-span-2' : undefined}>
-          <label htmlFor={spec.id} className="text-xs font-medium">
+          <label htmlFor={spec.id} className="font-semibold text-base">
             {spec.label}
           </label>
           <FieldControl

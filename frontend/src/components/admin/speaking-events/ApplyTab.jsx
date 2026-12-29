@@ -1,5 +1,5 @@
 /**
- * Future Events (#1823, ADR 0045): community events whose call for
+ * Events to apply to (#1823, ADR 0045): community events whose call for
  * speakers (the period when an event accepts talk proposals) is open, read
  * by the server from the Community Days directory, with what the owner has
  * recorded for each: a status, costs, notes, and a rough estimate of the
@@ -110,7 +110,7 @@ import { allOverlaps, firstMonth, marksForMonth } from './applyCalendarModel';
 
 export const KEYS_HREF = integrationsTabHref('keys');
 export const CARD_HREF = `${integrationsTabHref('services')}&group=content`;
-/** Where the estimate's switch is: the AI Engine page's AI Services tab, under its feature switches. */
+/** Where the estimate's switch is: the AI engine page's AI services tab, under its feature switches. */
 export const AI_SWITCHES_HREF = aiEngineTabHref('services');
 /** The server's code for "the estimate is switched off" (functions community-days/handlers.js). */
 export const SWITCHED_OFF_CODE = 'ESTIMATE_SWITCHED_OFF';
@@ -127,7 +127,7 @@ function NoKey() {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-start gap-3 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm"
+      className="flex flex-wrap items-start gap-3 rounded-xl border border-warn-border bg-warn-soft p-4 md:p-6 text-sm"
     >
       <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
       <div className="min-w-0 flex-1 space-y-1">
@@ -156,13 +156,13 @@ function NoKey() {
 function Estimate({ estimate }) {
   if (!estimate) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         No estimate yet. Press Estimate to ask for one.
       </p>
     );
   }
   return (
-    <div className="space-y-1 text-xs">
+    <div className="space-y-1 text-sm">
       <p>
         <span className="text-base font-semibold" data-testid="estimate-percent">
           {estimate.percent}%
@@ -225,12 +225,10 @@ function NoteEditor({ event, note, busy, onSave, onClose, onClear }) {
     >
       <div className="flex flex-wrap gap-3">
         <div>
-          <Label className="text-xs" htmlFor={`${id}-status`}>
-            Your status
-          </Label>
+          <Label htmlFor={`${id}-status`}>Your status</Label>
           <select
             id={`${id}-status`}
-            className="mt-1 block h-8 w-40 rounded-md border border-input bg-background px-2 text-xs"
+            className="site-field mt-1 w-40"
             value={form.status}
             onChange={(e) => setForm({ ...form, status: e.target.value })}
           >
@@ -243,12 +241,10 @@ function NoteEditor({ event, note, busy, onSave, onClose, onClear }) {
         </div>
         {COST_FIELDS.map((field) => (
           <div key={field.id}>
-            <Label className="text-xs" htmlFor={`${id}-${field.id}`}>
-              {field.label}
-            </Label>
+            <Label htmlFor={`${id}-${field.id}`}>{field.label}</Label>
             <Input
               id={`${id}-${field.id}`}
-              className="mt-1 h-8 w-28 text-xs"
+              className="mt-1 w-28"
               inputMode="decimal"
               placeholder="0"
               value={form.costs[field.id]}
@@ -258,36 +254,34 @@ function NoteEditor({ event, note, busy, onSave, onClose, onClear }) {
             />
           </div>
         ))}
-        <div className="self-end pb-1 text-xs" aria-live="polite">
+        <div className="self-end pb-1 text-sm" aria-live="polite">
           Total: <span className="font-semibold">{total === null ? '—' : total}</span>
           <span className="text-muted-foreground"> (your own figures, no currency)</span>
         </div>
       </div>
       <div>
-        <Label className="text-xs" htmlFor={`${id}-notes`}>
-          Notes
-        </Label>
+        <Label htmlFor={`${id}-notes`}>Notes</Label>
         <textarea
           id={`${id}-notes`}
-          className="mt-1 block min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="site-field mt-1 min-h-20"
           maxLength={4000}
           value={form.notes}
           onChange={(e) => setForm({ ...form, notes: e.target.value })}
         />
       </div>
       {invalid && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {invalid}
         </p>
       )}
       {changedElsewhere && (
-        <p role="alert" className="text-xs text-warn">
+        <p role="alert" className="text-sm text-warn">
           {CHANGED_ELSEWHERE}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={busy}>
-          {busy && <Loader2 className="mr-1 h-3 w-3 animate-spin" />} Save
+          {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />} Save
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onClose} disabled={busy}>
           Cancel
@@ -316,7 +310,7 @@ function RowFacts({ event, today, warnDays }) {
   const callUrl = httpUrl(event.callUrl);
   const off = event.cancelled || event.postponed;
   return (
-    <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[8rem_1fr]">
+    <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[8rem_1fr]">
       <dt className="text-muted-foreground">Where</dt>
       <dd>{locationLine(event)}</dd>
       <dt className="text-muted-foreground">When</dt>
@@ -372,17 +366,17 @@ function RowActions({ event, busy, estimating, canEstimate, onEdit, onEstimate }
       <Button
         size="sm"
         variant="outline"
-        className="h-7 text-xs"
+
         onClick={onEdit}
         disabled={busy}
         aria-label={`${editLabel} for ${event.title}`}
       >
-        <Pencil className="mr-1 h-3 w-3" /> {editLabel}
+        <Pencil className="mr-1 h-4 w-4" /> {editLabel}
       </Button>
       <Button
         size="sm"
         variant="outline"
-        className="h-7 text-xs"
+
         onClick={onEstimate}
         disabled={busy || !canEstimate || event.cancelled}
         aria-label={`${estimateLabel} the chance of acceptance at ${event.title}`}
@@ -393,9 +387,9 @@ function RowActions({ event, busy, estimating, canEstimate, onEdit, onEstimate }
         }
       >
         {estimating ? (
-          <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+          <Loader2 className="mr-1 h-4 w-4 animate-spin" />
         ) : (
-          <Sparkles className="mr-1 h-3 w-3" />
+          <Sparkles className="mr-1 h-4 w-4" />
         )}
         {estimateLabel}
       </Button>
@@ -418,7 +412,7 @@ function EventRow({
   const { note } = event;
   const busy = apply.busyIds.has(event.id);
   return (
-    <li className="space-y-2 rounded-xl border border-border p-4" data-event={event.id}>
+    <li className="space-y-2 rounded-xl border border-border p-4 md:p-6" data-event={event.id}>
       <RowHeader event={event} badge={applyStatusInfo(note?.status)} />
       <RowFacts event={event} today={today} warnDays={warnDays} />
       <Overlap overlap={overlap} />
@@ -491,7 +485,10 @@ function SavedRow({ note, overlap, apply, editing, setEditing, askClear, childre
   const busy = apply.busyIds.has(note.eventId);
   const clear = () => askClear({ id: note.eventId, title, note });
   return (
-    <li className="space-y-1 rounded-xl border border-border p-3 text-xs" data-event={note.eventId}>
+    <li
+      className="space-y-1 rounded-xl border border-border p-4 md:p-6 text-sm"
+      data-event={note.eventId}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0 break-words text-sm font-medium">
           {page ? (
@@ -527,22 +524,22 @@ function SavedRow({ note, overlap, apply, editing, setEditing, askClear, childre
           <Button
             size="sm"
             variant="outline"
-            className="h-7 text-xs"
+
             onClick={() => setEditing(note.eventId)}
             disabled={busy}
             aria-label={`Edit status, costs and notes for ${title}`}
           >
-            <Pencil className="mr-1 h-3 w-3" /> Edit status, costs and notes
+            <Pencil className="mr-1 h-4 w-4" /> Edit status, costs and notes
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+            className="text-destructive hover:text-destructive"
             onClick={clear}
             disabled={busy}
             aria-label={`Clear what is saved for ${title}`}
           >
-            <X className="mr-1 h-3 w-3" /> Clear
+            <X className="mr-1 h-4 w-4" /> Clear
           </Button>
         </div>
       )}
@@ -563,12 +560,12 @@ function ListNotices({ list }) {
         </div>
       )}
       {list.notice && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground">
           {list.notice}
         </p>
       )}
       {list.truncated && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground">
           The directory lists more events than this page reads at once ({list.total ?? 'many'}); the
           soonest are shown.
         </p>
@@ -584,15 +581,15 @@ function ListNotices({ list }) {
 function Intro({ fetchedAt }) {
   return (
     <div className="min-w-0 space-y-1 text-sm text-muted-foreground">
-      <InfoHeading as="h2" className="text-base text-foreground" title="Future Events">
+      <InfoHeading as="h2" className="text-base text-foreground" title="Events to apply to">
         Community events with an open call for speakers, read from the Community Days directory.
         Record a status, your costs and notes for each, and see where its dates meet talks you
         already have. Speaking events you added yourself are listed here too, marked “Added by you”.
         Those you mark Declined or Not going move to a section of their own.
       </InfoHeading>
       {fetchedAt && (
-        <p className="text-xs last:mb-0">
-          <CalendarClock className="mr-1 inline h-3 w-3" aria-hidden="true" />
+        <p className="text-sm last:mb-0">
+          <CalendarClock className="mr-1 inline h-4 w-4" aria-hidden="true" />
           List read {new Date(fetchedAt).toLocaleString()}. It is read again when it is six hours
           old, or when you press Refresh.
         </p>
@@ -782,7 +779,7 @@ export default function ApplyTab({ data, editor = null, settings }) {
             <>
               {' '}
               <Link to={AI_SWITCHES_HREF} className="underline">
-                Open AI Engine → AI Services
+                Open AI engine → AI services
               </Link>
             </>
           )}
@@ -843,7 +840,7 @@ export default function ApplyTab({ data, editor = null, settings }) {
           <div className="order-1 min-w-0 space-y-2 lg:order-2">
             <ApplyCalendar month={shownMonth} onMonth={setMonth} marks={marks} today={today} />
             {talksNotReady(data) && (
-              <p role="status" className="text-xs text-muted-foreground">
+              <p role="status" className="text-sm text-muted-foreground">
                 Your own talks are still loading, or could not be read, so clashes with them may be
                 missing.
               </p>

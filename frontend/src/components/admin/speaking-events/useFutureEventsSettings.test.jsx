@@ -1,4 +1,4 @@
-/** The owner's Future Events choices: kept on the server, with this browser's copy behind it. */
+/** The owner's Events to apply to choices: kept on the server, with this browser's copy behind it. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { FUTURE_EVENTS_DEFAULTS } from '@/lib/futureEventsSettings';

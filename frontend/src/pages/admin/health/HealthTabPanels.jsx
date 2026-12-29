@@ -56,7 +56,7 @@ export function PulseStrip({ pulse, hub, now, error, causes = [] }) {
         <HeartPulse className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="text-muted-foreground">Pulse</span>
         <StatusBadge system={beat} size="xs" />
-        <span className="min-w-0 text-xs text-muted-foreground">
+        <span className="min-w-0 text-sm text-muted-foreground">
           {line}
           {error ? ` The stored results could not be re-read: ${error}` : ''}
         </span>
@@ -67,7 +67,7 @@ export function PulseStrip({ pulse, hub, now, error, causes = [] }) {
       </span>
       {causes.length ? (
         <div
-          className="flex w-full flex-wrap gap-x-3 gap-y-1 border-t border-border/60 pt-2 text-xs"
+          className="flex w-full flex-wrap gap-x-3 gap-y-1 border-t border-border/60 pt-2 text-sm"
           data-testid="hub-causes"
         >
           <span className="text-muted-foreground">
@@ -93,7 +93,7 @@ export function PulseStrip({ pulse, hub, now, error, causes = [] }) {
  * The snapshot's loading line or its error, or null once it has landed.
  */
 export function SnapshotNotice({ ops }) {
-  if (ops.loading) return <TabLoading>Reading the ops-health snapshot…</TabLoading>;
+  if (ops.loading) return <TabLoading>Reading the checks…</TabLoading>;
   if (ops.error) return <TabError message={ops.error} onRetry={ops.refresh} />;
   return null;
 }
@@ -179,7 +179,7 @@ const LABS_CHECK = PROBES.find((probe) => probe.id === 'labs-noop');
 function LastLabsRun({ labs, last }) {
   if (labs || !last.checkedAt) return null;
   return (
-    <p className="text-xs text-muted-foreground" data-testid="labs-last-run">
+    <p className="text-sm text-muted-foreground" data-testid="labs-last-run">
       Authenticated probe last run {formatTimestamp(last.checkedAt)}: {last.summary}
     </p>
   );
@@ -324,7 +324,7 @@ export function ChecksTab({
       />
 
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold">The detail behind the session checks</h2>
+        <h2 className="type-section-title">The detail behind the session checks</h2>
         <SmokeActionsCard
           runningAction={smoke.runningAction}
           actionInfoOpen={smoke.actionInfoOpen}
@@ -365,8 +365,8 @@ export function ReportTab({ report, settling, copyReport }) {
               <ClipboardCopy className="mr-2 h-4 w-4" aria-hidden="true" /> Copy report
             </Button>
             {settling ? (
-              <p className="flex items-center gap-1 text-xs text-muted-foreground" role="status">
-                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Checks still running
+              <p className="flex items-center gap-1 text-sm text-muted-foreground" role="status">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Checks still running
                 — the report is not final
               </p>
             ) : null}
@@ -374,14 +374,14 @@ export function ReportTab({ report, settling, copyReport }) {
         }
       >
         What Copy report puts on the clipboard: the checks on the Checks tab as they stand, every
-        probe&apos;s last status, and the Code and Security and Security findings summaries if those
+        probe&apos;s last status, and the Code and security and Security findings summaries if those
         tabs were read: claim names, booleans, statuses, job ids, Qlty and Aikido counts, and the
         names of Aikido&apos;s top rules. Keep it private: it is not for a public issue or pull
         request. Print this page for a paper copy.
       </CardHeading>
       <CardContent className="pt-0">
         <pre
-          className="max-h-105 overflow-auto whitespace-pre-wrap wrap-break-word rounded-xl border border-border bg-muted/60 p-4 font-mono text-xs print:max-h-none"
+          className="max-h-105 overflow-auto whitespace-pre-wrap wrap-break-word rounded-xl border border-border bg-muted/60 p-4 md:p-6 font-mono text-xs print:max-h-none"
           aria-label="Diagnostics report"
         >
           {report}

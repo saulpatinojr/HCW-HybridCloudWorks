@@ -4,7 +4,6 @@
  */
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { CardSize } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -19,7 +18,7 @@ import PreviewGuard from '@/components/admin/shared/PreviewGuard';
 function Version({ label, version }) {
   return (
     <section aria-label={label} className="min-w-0 space-y-1">
-      <h3 className="mb-0 text-sm font-semibold">{label}</h3>
+      <h3 className="type-card-title mb-0">{label}</h3>
       <div className="overflow-auto rounded-md border bg-background p-4 lg:max-h-[55vh]">
         <p className="mb-2 text-xl font-semibold [overflow-wrap:anywhere]">{version.title}</p>
         {version.subtitle && (
@@ -31,9 +30,7 @@ function Version({ label, version }) {
           </p>
         )}
         <PreviewGuard body={version.body}>
-          <CardSize size="site">
-            <BlogArticleBody body={version.body || ''} />
-          </CardSize>
+          <BlogArticleBody body={version.body || ''} />
         </PreviewGuard>
       </div>
     </section>

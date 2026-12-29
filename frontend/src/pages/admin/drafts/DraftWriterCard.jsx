@@ -102,7 +102,7 @@ function RequestForm({ draft, story, dirty, busy, onStory, onRun }) {
           Cancel
         </Button>
         {dirty && (
-          <span id={saveFirstId} className="text-xs text-muted-foreground">
+          <span id={saveFirstId} className="text-sm text-muted-foreground">
             {SAVE_FIRST}
           </span>
         )}

@@ -36,7 +36,7 @@ describe('the Events form and its hints', () => {
   it('describes the colour pull-down by its hint', () => {
     draw();
     expect(
-      screen.getByRole('combobox', { name: 'Colour on the Calendar' })
+      screen.getByRole('combobox', { name: 'Colour on the calendar' })
     ).toHaveAccessibleDescription('The event and its reminders show in this colour.');
   });
 

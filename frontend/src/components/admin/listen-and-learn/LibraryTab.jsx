@@ -107,7 +107,7 @@ export default function LibraryTab({ hub }) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by title, author, exam, tag…"
           aria-label="Search the library"
-          className="h-9 w-64"
+          className="w-64"
         />
         <label htmlFor="library-kind" className="sr-only">
           Kind
@@ -122,7 +122,7 @@ export default function LibraryTab({ hub }) {
           <option value="book">Books</option>
           <option value="course">Courses</option>
         </select>
-        <label className="inline-flex items-center gap-2 text-xs">
+        <label className="inline-flex items-center gap-2 text-base">
           <input
             type="checkbox"
             checked={includeArchived}

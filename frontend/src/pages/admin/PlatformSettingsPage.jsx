@@ -1,7 +1,7 @@
 /**
- * Platform Settings Hub (route `/admin/platform-settings`) — the `admin_config`
+ * Platform settings Hub (route `/admin/platform-settings`) — the `admin_config`
  * documents the pipeline reads on every run, one tab per concern (#571), at
- * the Newsletter Hub's level of separation (components/admin/platform-settings):
+ * the Newsletter hub's level of separation (components/admin/platform-settings):
  *
  *   All settings       the index: every setting document, where it is stored,
  *                      where it is edited, and a deep link (ADR 0033 Platform)
@@ -19,19 +19,16 @@
  * own loading and error states, so a failure in one never blanks another.
  * Tabs deep-link with `?tab=`; an id this page does not know lands on the
  * index rather than on a blank page. The tab list and that rule are in
- * platform-settings/tabs.js, which the admin shell's Tabs sidebar reads too
- * (#1951): while the sidebar is on screen the tab bar below is hidden at the
- * same width, and on a phone the tab bar stays.
+ * platform-settings/tabs.js.
  *
  * Settings stay where the thing they configure is seen working — the Audio
- * tab, the Newsletter Hub, AI Engine, Integrations — and the index is the map.
+ * tab, the Newsletter hub, AI engine, Integrations — and the index is the map.
  * There is no single provider here, so the header names none: Publer is named
  * where it is used, on Social automation.
  */
 
 import React from 'react';
 import { useSearchParams } from 'react-router';
-import { SlidersHorizontal } from 'lucide-react';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import AllSettingsTab from '@/components/admin/platform-settings/AllSettingsTab';
 import PlatformTab from '@/components/admin/platform-settings/PlatformTab';
@@ -65,7 +62,7 @@ const PANELS = Object.freeze({
 const HELP = [
   'All settings is the map: every configuration document the platform reads, where it is stored, where it is edited, and a link. Nothing is edited on that tab.',
   'Content defaults, Content types & origins, Social automation and Audio each edit one group of documents. A save is checked against the exact shape the code reads, replaces the document whole, and is listed under Change history.',
-  'Settings that belong to another hub — newsletter, AI Engine, Sessionize, gallery folders, Plaud, Labs — are edited there and listed here, so the index is complete without moving them.',
+  'Settings for the newsletter, AI engine, Sessionize, gallery folders, Plaud and Labs are changed on their own pages and listed here.',
   'Scheduled tasks lists every job in the estate that runs on a clock (GitHub Actions, the Function App, the lab host and the daily Claude session), with its schedule in plain words and a link to where it lives. Nothing is edited there.',
   'Change history lists every save with who made it and what it recorded (counts and choices, never contents), including the Sessionize speaker id saved on Integrations.',
 ];
@@ -76,11 +73,7 @@ export default function PlatformSettingsPage() {
   const ActiveTab = PANELS[active];
   return (
     <div className="space-y-6">
-      <PageHeader
-        icon={SlidersHorizontal}
-        description="Documents the pipeline reads on every run. Each save is checked against the exact shape the code expects before it is stored, replaces the document whole, and is listed under Change history."
-        help={HELP}
-      />
+      <PageHeader help={HELP} />
 
       <HubTabs
         tabs={TABS}

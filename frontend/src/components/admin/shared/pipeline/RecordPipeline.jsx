@@ -9,10 +9,10 @@
  * and React passes a submit up through the component tree, portal or not.
  *
  * `actions` adds a Page's own way to start a piece beside "Draft a piece"
- * (the Recording Hub's "Draft with AI", which also lands in the Pipeline
+ * (the Recording hub's "Draft with AI", which also lands in the Pipeline
  * with the same reference), so the box stays the one place a record's
  * pieces are started and listed. `renderNote(pieces)` adds a line of the
- * Page's own above the list, given what the list read (the Recording Hub's
+ * Page's own above the list, given what the list read (the Recording hub's
  * link to a draft made before the list existed).
  */
 import React from 'react';
@@ -45,7 +45,7 @@ export default function RecordPipeline({
       aria-label="In the pipeline"
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold text-foreground">In the pipeline</h4>
+        <h4 className="text-base font-semibold text-foreground">In the pipeline</h4>
         <div className="flex flex-wrap gap-2">
           <SendToPipelineButton
             originRef={originRef}
@@ -55,7 +55,7 @@ export default function RecordPipeline({
           {actions}
         </div>
       </div>
-      <p className="mb-2 text-xs text-muted-foreground">{intro}</p>
+      <p className="mb-2 text-sm text-muted-foreground">{intro}</p>
       {renderNote?.(pieces)}
       <PipelinePieces pieces={pieces} emptyText={emptyText} />
     </section>

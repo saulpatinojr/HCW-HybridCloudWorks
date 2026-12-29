@@ -1,12 +1,12 @@
 /**
  * "Is this piece live?" is asked in the browser (isLivePiece, lib/nextSteps.js:
  * the program's "File as evidence" button and the Pipeline's next-step link;
- * isLiveRecord, lib/livePages.js: Live Pages, the Link Hub and the Social
+ * isLiveRecord, lib/livePages.js: Live pages, the Link hub and the Social
  * Hub) and by the server's import, which decides (isLiveContent). All are the
  * public site's rule (isPublicDocument, #1897, #1992): a piece is live when a
  * visitor can open it. They must give the same answer for every shape a
  * content document can have, or the button offers a filing the import
- * refuses (reviews of #1891), or Live Pages lists a page a visitor cannot
+ * refuses (reviews of #1891), or Live pages lists a page a visitor cannot
  * open.
  */
 import { describe, it, expect } from 'vitest';

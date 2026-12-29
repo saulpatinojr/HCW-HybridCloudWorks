@@ -1,5 +1,5 @@
 /**
- * The Doc Vault's "Download .docx": a Word file laid out from the blocks
+ * The Doc vault's "Download .docx": a Word file laid out from the blocks
  * docBlocks.js reads. docExport.js is the module the page loads, and loads
  * this one with it; the docx library itself is loaded only when a file is made.
  */

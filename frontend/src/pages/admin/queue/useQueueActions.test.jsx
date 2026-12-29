@@ -307,7 +307,7 @@ describe('bulk soft-delete of rejected items', () => {
     });
 
     expect(postJSON).toHaveBeenCalledTimes(2);
-    expect(result.current.bulkDeleteMessage).toMatch(/Soft-deleted 140 rejected items/);
+    expect(result.current.bulkDeleteMessage).toMatch(/Moved 140 rejected items to the bin/);
     expect(state.items).toEqual([]);
   });
 

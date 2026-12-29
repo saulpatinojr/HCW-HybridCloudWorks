@@ -15,7 +15,7 @@ export default function Transcript({ transcript }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+        className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         {open ? (
           <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -27,7 +27,7 @@ export default function Transcript({ transcript }) {
       {open && (
         <div className="mt-2 max-h-96 space-y-2 overflow-y-auto pr-2">
           {transcript.map((turn, i) => (
-            <p key={`${turn.speaker}-${i}`} className="last:mb-0 text-xs text-muted-foreground">
+            <p key={`${turn.speaker}-${i}`} className="last:mb-0 text-sm text-muted-foreground">
               <span className="font-semibold text-foreground">{turn.speaker}: </span>
               {turn.text}
             </p>

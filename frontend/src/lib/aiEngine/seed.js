@@ -1,5 +1,5 @@
 /**
- * AI Engine — the default provider and MCP server documents, and the seed
+ * AI engine — the default provider and MCP server documents, and the seed
  * that writes them through the config API on first admin page load.
  * Imported through `@/lib/aiEngine`, which re-exports it.
  */
@@ -210,7 +210,7 @@ export const DEFAULT_MCP_SERVERS = [
     status: 'untested',
     order: 1,
     notes:
-      'OAuth auth. To connect: go to Recording Hub → Settings, press Connect, follow the OAuth flow, and paste your access token. Token is stored server-side in Cosmos DB — never in the browser. Docs: https://docs.plaud.ai/documentation/plaud_app/mcp',
+      'OAuth auth. To connect: go to Recording hub → Settings, press Connect, follow the OAuth flow, and paste your access token. Token is stored server-side in Cosmos DB — never in the browser. Docs: https://docs.plaud.ai/documentation/plaud_app/mcp',
   },
   {
     id: 'firecrawl',
@@ -342,7 +342,7 @@ export const DEFAULT_MCP_SERVERS = [
     status: 'untested',
     order: 12,
     notes:
-      'Uses PUBLER_API_KEY (the same key as the Social Hub), bound to mcp.publer.com only. Only the read and session tools are allowed; the API refuses the tools that create, schedule, publish, edit, delete or upload. Switching it on or off, and changing the allowed tools, needs super_admin. Sync lists tools even with a bad key; get_publer_user is the key check.',
+      'Uses PUBLER_API_KEY (the same key as the Social hub), bound to mcp.publer.com only. Only the read and session tools are allowed; the API refuses the tools that create, schedule, publish, edit, delete or upload. Switching it on or off, and changing the allowed tools, needs super_admin. Sync lists tools even with a bad key; get_publer_user is the key check.',
   },
 ];
 
@@ -542,7 +542,7 @@ export async function seedAiEngineIfEmpty() {
     ),
     // The model lists are the catalogue's (#857), never patched from here; a
     // pin the catalogue no longer lists shows on the card as "not listed".
-    // ─ MCP Servers ───────────────────────────────────────────────
+    // ─ MCP servers ───────────────────────────────────────────────
     ...seedCollectionWrites('mcp-servers', servers, DEFAULT_MCP_SERVERS, DEPRECATED_MCP_SERVERS),
     ...serverEndpointWrites(servers),
   ];

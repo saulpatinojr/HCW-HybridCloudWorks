@@ -26,7 +26,7 @@
  */
 import React from 'react';
 import { useSearchParams } from 'react-router';
-import { Loader2, Wallet } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import HubTabs from '@/components/admin/HubTabs';
@@ -96,11 +96,7 @@ export default function CostPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        icon={Wallet}
-        description="What the platform costs this month and what it is on course to cost by the end of it: Azure against its budgets, AI usage and credits left, and the subscriptions paid outside Azure, with alerts before anything runs over."
-        help={HELP}
-      />
+      <PageHeader help={HELP} />
       <HubTabs
         tabs={TABS}
         active={activeTab}

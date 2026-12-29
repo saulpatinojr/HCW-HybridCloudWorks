@@ -68,8 +68,8 @@ export default function CalendarToolbar({
           </Button>
           <Button
             variant="outline"
-            size="icon"
-            className="h-8 w-8"
+            size="icon-sm"
+
             onClick={() => onStep(-1)}
             aria-label={`Previous ${view}`}
           >
@@ -77,14 +77,14 @@ export default function CalendarToolbar({
           </Button>
           <Button
             variant="outline"
-            size="icon"
-            className="h-8 w-8"
+            size="icon-sm"
+
             onClick={() => onStep(1)}
             aria-label={`Next ${view}`}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
-          <h2 className="ml-2 text-base font-semibold" aria-live="polite">
+          <h2 className="type-section-title ml-2" aria-live="polite">
             {rangeLabel(view, cursor)}
           </h2>
         </div>
@@ -100,7 +100,7 @@ export default function CalendarToolbar({
                 type="button"
                 onClick={() => onView(id)}
                 aria-pressed={view === id}
-                className={`rounded px-3 py-1 text-xs font-medium ${
+                className={`rounded-md px-3 py-1 text-sm font-medium ${
                   view === id
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -127,7 +127,7 @@ export default function CalendarToolbar({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
         {showKindFilter && (
           <div role="group" aria-label="Kinds" className="flex flex-wrap gap-1">
             {kinds.map((kind) => {
@@ -147,9 +147,9 @@ export default function CalendarToolbar({
                   }
                   className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${kindFilterLook(kind, filters.kinds)}`}
                 >
-                  <Icon className="h-3 w-3" aria-hidden="true" />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                   {meta.label}
-                  {chosen && <Check className="h-3 w-3" data-mark="chosen" aria-hidden="true" />}
+                  {chosen && <Check className="h-4 w-4" data-mark="chosen" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -169,7 +169,7 @@ export default function CalendarToolbar({
           <select
             value={filters.status}
             onChange={(event) => onFilters({ ...filters, status: event.target.value })}
-            className="h-7 rounded-md border border-input bg-background px-2 text-xs"
+            className="site-field"
           >
             <option value="">Any</option>
             {statusOptions(kinds).map((status) => (
@@ -184,7 +184,7 @@ export default function CalendarToolbar({
           <select
             value={filters.channel}
             onChange={(event) => onFilters({ ...filters, channel: event.target.value })}
-            className="h-7 rounded-md border border-input bg-background px-2 text-xs"
+            className="site-field"
           >
             <option value="">Any</option>
             {channels.map((channel) => (

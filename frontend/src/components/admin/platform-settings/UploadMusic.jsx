@@ -86,7 +86,7 @@ function ChoosePart({ opened, limits, busy, send, close }) {
       <p
         id="intro-part-note"
         role={problem ? 'alert' : undefined}
-        className={`mb-0 text-xs ${problem ? 'text-warn' : 'text-muted-foreground'}`}
+        className={`mb-0 text-sm ${problem ? 'text-warn' : 'text-muted-foreground'}`}
       >
         {note}
       </p>
@@ -151,7 +151,10 @@ export default function UploadMusic({ limits, busy, act }) {
       return intro;
     });
   return (
-    <section aria-label="Your own music" className="space-y-3 rounded-xl border border-border p-4">
+    <section
+      aria-label="Your own music"
+      className="space-y-3 rounded-xl border border-border p-4 md:p-6"
+    >
       <div className="flex flex-wrap items-center gap-3">
         <input
           ref={input}
@@ -184,7 +187,7 @@ export default function UploadMusic({ limits, busy, act }) {
           )}
           {file.opening ? 'Opening…' : 'Upload music'}
         </Button>
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-sm text-muted-foreground">
           Use only music you made or have a licence to publish.
         </p>
       </div>

@@ -13,7 +13,7 @@
  *
  * Only this site's own bucket. `blogs`, `covers` and `certifications` are served as they were
  * copied. The folders in COPIED_PRIVATE went to private storage, and are served from a copy under
- * `covers` once "Bring back old pictures" on the Image Gallery has made it. Talk pictures stay in
+ * `covers` once "Bring back old pictures" on the Image gallery has made it. Talk pictures stay in
  * the private `speakerevents` container, and the server hands out only the ones on its own list
  * (functions/src/lib/gallery/talk-pictures.js). Whether a file is there is not known here, so
  * whatever draws one hides a picture that fails to load. The server holds the same rules in

@@ -57,9 +57,7 @@ function IssuerOptions({ options, current, onPick }) {
   return (
     <ul className="absolute z-50 mt-1 w-full max-h-60 overflow-auto rounded-md border border-border bg-card shadow-lg text-sm">
       {options.length === 0 && (
-        <li className="px-3 py-2 text-muted-foreground italic">
-          No issuers yet — type to add one.
-        </li>
+        <li className="px-3 py-2 text-muted-foreground italic">No issuers yet. Type to add one.</li>
       )}
       {options.map((n) => (
         <li key={n}>
@@ -75,7 +73,7 @@ function IssuerOptions({ options, current, onPick }) {
           >
             {/* The chosen issuer has a tick as well as the bold, grey row. */}
             {current === n && (
-              <Check className="mr-2 inline h-3 w-3" data-mark="chosen" aria-hidden="true" />
+              <Check className="mr-2 inline h-4 w-4" data-mark="chosen" aria-hidden="true" />
             )}
             {n}
           </button>
@@ -96,10 +94,10 @@ export function IssuerField({ form, set, allCerts }) {
   // its id, so with the same id this label named the filter, not this box.
   return (
     <div>
-      <Label htmlFor="cert-editor-issuer" className="text-xs flex items-center gap-2">
+      <Label htmlFor="cert-editor-issuer" className="flex items-center gap-2">
         Issuer
         {issuerMatch && (
-          <BrandChip name={issuerMatch.name} className="px-2 py-0.5 text-xs">
+          <BrandChip name={issuerMatch.name} className="px-2 py-0.5 text-sm">
             {issuerMatch.name}
           </BrandChip>
         )}
@@ -136,7 +134,7 @@ export function IssuerField({ form, set, allCerts }) {
         )}
       </div>
       {vendorMeta.path && (
-        <p id="cert-editor-issuer-hint" className="text-xs text-muted-foreground mt-1">
+        <p id="cert-editor-issuer-hint" className="text-sm text-muted-foreground mt-1">
           Will appear on <span className="font-mono">{vendorMeta.path}</span>
         </p>
       )}
@@ -152,7 +150,7 @@ function ImagePreview({ imageUrl }) {
           src={resolveMediaUrl(imageUrl)}
           alt="Preview"
           referrerPolicy="no-referrer"
-          className="h-16 w-16 rounded object-contain bg-muted"
+          className="h-16 w-16 rounded-md object-contain bg-muted"
           onError={(e) => {
             e.currentTarget.style.display = 'none';
             e.currentTarget.nextElementSibling?.classList.remove('hidden');
@@ -160,7 +158,7 @@ function ImagePreview({ imageUrl }) {
         />
       ) : null}
       <div
-        className={`h-16 w-16 rounded bg-muted flex items-center justify-center ${
+        className={`h-16 w-16 rounded-md bg-muted flex items-center justify-center ${
           imageUrl ? 'hidden' : ''
         }`}
       >
@@ -173,7 +171,7 @@ function ImagePreview({ imageUrl }) {
 function UploadStatus({ uploading }) {
   return (
     <div className="flex-1 min-w-0">
-      <p className="text-xs font-medium flex items-center gap-2">
+      <p className="text-sm font-medium flex items-center gap-2">
         {uploading ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -186,7 +184,7 @@ function UploadStatus({ uploading }) {
           </>
         )}
       </p>
-      <p className="text-xs text-muted-foreground mt-0.5">
+      <p className="text-sm text-muted-foreground mt-0.5">
         {IMAGE_RULES.formats} · max {IMAGE_RULES.maxLabel}. Uploaded through the Azure API to Blob
         Storage and saved as the Image URL on save.
       </p>
@@ -201,7 +199,7 @@ export function BadgeImageField({ imageUrl, uploading, onFile, onClear }) {
 
   return (
     <div className="col-span-2">
-      <Label className="text-xs">Badge image</Label>
+      <Label>Badge image</Label>
       <div
         role="button"
         tabIndex={0}
@@ -243,9 +241,9 @@ export function BadgeImageField({ imageUrl, uploading, onFile, onClear }) {
         {imageUrl && (
           <Button
             type="button"
-            size="sm"
+            size="icon-sm"
             variant="ghost"
-            className="h-7 w-7 p-0"
+
             onClick={(e) => {
               e.stopPropagation();
               onClear();
@@ -303,8 +301,8 @@ function SiblingLadder({ siblings, order }) {
   const rows = ladderWindow(siblings, order);
   return (
     <div className="mt-2 p-2 rounded-md bg-muted border border-border">
-      <p className="text-xs text-muted-foreground mb-1">Nearby on the Certifications page ladder</p>
-      <ul className="space-y-0.5 text-xs">
+      <p className="text-sm text-muted-foreground mb-1">Nearby on the Certifications page ladder</p>
+      <ul className="space-y-0.5 text-sm">
         {rows.map((s) => {
           const conflict = s.order === Number(order);
           return (
@@ -320,7 +318,7 @@ function SiblingLadder({ siblings, order }) {
                 {s.code ? ` (${s.code})` : ''}
                 <span className="text-muted-foreground"> · {s.issuer}</span>
               </span>
-              {conflict && <span className="text-xs">same number</span>}
+              {conflict && <span className="text-sm">same number</span>}
             </li>
           );
         })}
@@ -333,7 +331,7 @@ export function DisplayOrderField({ form, set, allCerts, docId, error }) {
   const siblings = useMemo(() => siblingsOf(allCerts, docId), [allCerts, docId]);
   return (
     <div className="col-span-2">
-      <Label className="text-xs flex items-center justify-between" htmlFor="cert-display-order">
+      <Label className="flex items-center justify-between" htmlFor="cert-display-order">
         <span>
           Display order{' '}
           <span className="text-muted-foreground">across every issuer; 0 is first</span>
@@ -341,7 +339,7 @@ export function DisplayOrderField({ form, set, allCerts, docId, error }) {
         <button
           type="button"
           onClick={() => set('display_order', nextFreeOrder(siblings))}
-          className="text-xs font-semibold text-foreground underline underline-offset-2"
+          className="text-sm font-semibold text-foreground underline underline-offset-2"
         >
           Suggest next
         </button>
@@ -357,7 +355,7 @@ export function DisplayOrderField({ form, set, allCerts, docId, error }) {
         aria-describedby={error ? 'cert-display-order-error' : undefined}
       />
       {error && (
-        <p id="cert-display-order-error" className="mt-1 text-xs text-bad" role="alert">
+        <p id="cert-display-order-error" className="mt-1 text-sm text-bad" role="alert">
           {error}
         </p>
       )}
@@ -369,7 +367,7 @@ export function DisplayOrderField({ form, set, allCerts, docId, error }) {
 /** A tick box and its words. `describedBy` is the id of a line under it that says more. */
 function Flag({ checked, onChange, describedBy, children }) {
   return (
-    <label className="flex items-center gap-2 text-xs">
+    <label className="flex items-center gap-2 text-base">
       <input
         type="checkbox"
         checked={checked}
@@ -391,7 +389,7 @@ export function VisibilityFlags({ form, set }) {
       >
         Show on Certifications page
       </Flag>
-      <p id="cert-editor-display-hint" className="text-xs text-muted-foreground -mt-1">
+      <p id="cert-editor-display-hint" className="text-sm text-muted-foreground -mt-1">
         New certifications default to visible; hide only when you want them excluded from About.
       </p>
       <Flag checked={form.featured} onChange={(v) => set('featured', v)}>

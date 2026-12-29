@@ -108,7 +108,7 @@ function panelsFor(service) {
 function LooseKeysNote({ count, onOpenKeys }) {
   if (!count) return null;
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       {count} more key{count === 1 ? '' : 's'} in this group belong to no single service.{' '}
       <button
         type="button"

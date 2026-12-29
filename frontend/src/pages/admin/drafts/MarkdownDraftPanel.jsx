@@ -43,7 +43,7 @@ function ResultList({ lines, summary, onDismiss }) {
             <span className="font-medium">{line.name}</span>{' '}
             <span className={TONE_CLASS[line.tone]}>{line.text}</span>
             {line.warnings.map((warning) => (
-              <span key={warning} className="block text-xs text-muted-foreground">
+              <span key={warning} className="block text-sm text-muted-foreground">
                 {warning}
               </span>
             ))}
@@ -119,7 +119,7 @@ export default function MarkdownDraftPanel({ uploads }) {
               onChange={(event) => setFiles(Array.from(event.target.files || []))}
               className="block w-full text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-2 file:text-sm"
             />
-            <p id={`${fileId}-hint`} className="last:mb-0 text-xs text-muted-foreground">
+            <p id={`${fileId}-hint`} className="last:mb-0 text-sm text-muted-foreground">
               Saved as coming from your vault. Files go in one at a time, each at most{' '}
               {MAX_MARKDOWN_FILE_BYTES / 1024} KB. A file whose article is already here is left
               alone, and a file with a problem does not stop the others.
@@ -138,7 +138,7 @@ export default function MarkdownDraftPanel({ uploads }) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor={pasteId}>Or paste one draft (front matter first)</Label>
+            <Label htmlFor={pasteId}>Or paste one draft</Label>
             <Textarea
               aria-describedby={`${pasteId}-hint`}
               id={pasteId}
@@ -147,10 +147,10 @@ export default function MarkdownDraftPanel({ uploads }) {
               disabled={running}
               rows={6}
               spellCheck={false}
-              className="font-mono text-xs"
+              className="font-mono"
               placeholder={'---\ntitle: My article\ntags: [azure]\n---\n\nThe article…'}
             />
-            <p id={`${pasteId}-hint`} className="last:mb-0 text-xs text-muted-foreground">
+            <p id={`${pasteId}-hint`} className="last:mb-0 text-sm text-muted-foreground">
               Saved as pasted text.
             </p>
             <Button

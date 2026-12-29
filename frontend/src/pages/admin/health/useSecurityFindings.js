@@ -5,7 +5,7 @@
  * so it is read the first time the tab is opened and on Refresh, never on
  * page load. The read itself (newest wins; a failure empties what was shown;
  * "not configured" is an answer, not an error) is written once in
- * useServerSummary, which the Code and Security tab shares.
+ * useServerSummary, which the Code and security tab shares.
  */
 
 import useServerSummary from './useServerSummary';

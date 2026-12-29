@@ -61,7 +61,7 @@ test('Blogs exposes source settings, gallery defaults and manual intake within t
   await page.getByLabel('Source name').fill('Kiro engineering');
   await page.getByLabel('Enabled for intake').uncheck();
   await page.getByRole('button', { name: 'Choose default image' }).click();
-  await page.getByRole('button', { name: 'Add Image', exact: true }).click();
+  await page.getByRole('button', { name: 'Add image', exact: true }).click();
   await expect(page.getByLabel('Fallback image URL')).toHaveValue(
     '/api/public/media/covers/default.png'
   );

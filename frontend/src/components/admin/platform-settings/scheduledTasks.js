@@ -1,5 +1,5 @@
 /**
- * Every scheduled task in the estate, for Platform Settings → Scheduled tasks.
+ * Every scheduled task in the estate, for Platform settings → Scheduled tasks.
  *
  * Four places run things on a clock, and nothing listed them together:
  *
@@ -322,7 +322,7 @@ export const SCHEDULED_TASKS = Object.freeze([
   timer(
     ['syncSearchConsole', 'Sync Search Console', '0 10 0,12 * * *', 'schedulers.js'],
     'Refreshes what Google knows about each public page, the search traffic and the sitemaps.',
-    'Fresh figures on the Search Insights page.'
+    'Fresh figures on the Search insights page.'
   ),
   timer(
     ['cleanupTempStorage', 'Clean temporary storage', '0 0 0 * * *', 'schedulers.js'],
@@ -400,8 +400,8 @@ export const SCHEDULED_TASKS = Object.freeze([
   ),
   timer(
     ['probeAiProviders', 'Test AI providers', '0 15 6 * * 1', 'schedulers.js'],
-    'Runs the AI Engine’s Test against every provider with a key, and refreshes the list of models each one offers.',
-    'Results on the AI Engine provider cards.'
+    'Runs the AI engine’s Test against every provider with a key, and refreshes the list of models each one offers.',
+    'Results on the AI engine provider cards.'
   ),
   timer(
     ['buildWeeklyNewsletter', 'Build the weekly newsletter', '0 0 13 * * 1', 'schedulers.js'],

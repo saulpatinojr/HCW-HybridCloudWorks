@@ -1,7 +1,7 @@
 /**
  * The technologies a record can name, and the rules a form keeps them by.
  *
- * A talk (the Speaking Page) and a program (the Ambassador Page) can each
+ * A talk (the Speaking Page) and a program (the Ambassador page) can each
  * say which technologies they are about, as tick boxes from one list. The
  * list and its rules are written here once, so the two forms cannot drift
  * apart. They were the talk form's own until a program gained the field

@@ -1,5 +1,5 @@
 /**
- * One row of Live Pages: a live page's title, badges and URL, with Open
+ * One row of Live pages: a live page's title, badges and URL, with Open
  * Editor, Archive and Open Live Page. A page whose record holds no web
  * address says so in place of the URL and has no Open Live Page (#1976).
  * Its own module so the page's truncation tests can stand a trivial element
@@ -91,7 +91,7 @@ export default function LivePageRow({ item, archiving, archiveBlockedReason, onA
   return (
     <div
       data-testid="live-page-row"
-      className="flex flex-col gap-3 rounded-xl border p-4 lg:flex-row lg:items-center"
+      className="flex flex-col gap-3 rounded-xl border p-4 md:p-6 lg:flex-row lg:items-center"
     >
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium" title={getTitle(item)}>
@@ -138,7 +138,7 @@ export default function LivePageRow({ item, archiving, archiveBlockedReason, onA
           <Button size="sm" asChild>
             <a href={safeUrl(liveUrl)} target="_blank" rel="noreferrer">
               <ExternalLink className="mr-2 h-4 w-4" />
-              Open Live Page
+              Open live page
             </a>
           </Button>
         )}

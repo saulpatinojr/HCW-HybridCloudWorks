@@ -107,12 +107,12 @@ function MapToolbar({ view, onTidy, fullscreen, expanded, onExpand, onFullScreen
     <div className="flex flex-wrap items-center gap-2 border-b p-3">
       <label className="relative min-w-48 flex-1">
         <Search
-          className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+          className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
           aria-hidden
         />
         <span className="sr-only">Find in map</span>
         <input
-          className="h-9 w-full rounded-md border border-input bg-background pl-10 pr-3 text-sm"
+          className="site-field pl-12"
           value={view.query}
           onChange={(e) => view.setQuery(e.target.value)}
           placeholder="Find an idea, title, or tag…"
@@ -136,15 +136,15 @@ function MapToolbar({ view, onTidy, fullscreen, expanded, onExpand, onFullScreen
         ))}
       </div>
       <MapAppearance value={appearance} palette={view.palette} onChange={changeAppearance} />
-      <Button variant="outline" size="sm" className="h-9" onClick={onTidy}>
+      <Button variant="outline" size="sm" onClick={onTidy}>
         <Orbit className="mr-2 h-4 w-4" aria-hidden="true" />
         Tidy layout
       </Button>
       {!fullscreen && (
         <Button
           variant="outline"
-          size="icon"
-          className="h-9 w-9"
+          size="icon-sm"
+
           aria-label={expanded ? 'Compact canvas' : 'Expand canvas'}
           title={expanded ? 'Compact canvas' : 'Expand canvas'}
           onClick={onExpand}
@@ -153,7 +153,7 @@ function MapToolbar({ view, onTidy, fullscreen, expanded, onExpand, onFullScreen
         </Button>
       )}
       {!fullscreen && (
-        <Button ref={buttonRef} variant="outline" size="sm" className="h-9" onClick={onFullScreen}>
+        <Button ref={buttonRef} variant="outline" size="sm" onClick={onFullScreen}>
           <Expand className="mr-2 h-4 w-4" aria-hidden="true" />
           Full screen
         </Button>

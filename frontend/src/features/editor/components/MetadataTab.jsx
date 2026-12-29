@@ -28,7 +28,7 @@ function CollapsibleSection({ title, defaultOpen = false, children }) {
           inner corner: 12px less the 1px border. */}
       <button
         type="button"
-        className="w-full flex items-center gap-2 rounded-[15px] px-4 py-3 text-xs font-medium text-left hover:bg-muted/40 transition-colors"
+        className="w-full flex items-center gap-2 rounded-[23px] px-4 py-3 text-sm font-medium text-left hover:bg-muted/40 transition-colors"
         onClick={() => setOpen((v) => !v)}
       >
         {open ? (
@@ -91,7 +91,7 @@ export function MetadataTab() {
       )}
 
       {/* Article info */}
-      <div className="rounded-xl border border-border px-4 py-3 text-xs space-y-1 text-muted-foreground">
+      <div className="rounded-xl border border-border px-4 py-3 text-sm space-y-1 text-muted-foreground">
         <div className="flex items-center gap-2">
           {currentTarget && (
             <Badge variant="secondary" className="capitalize text-xs">
@@ -105,11 +105,11 @@ export function MetadataTab() {
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto h-6 px-2 text-xs"
+            className="ml-auto"
             onClick={() => setHistoryOpen(true)}
             disabled={!blog?.id}
           >
-            <History className="h-3 w-3 mr-1" aria-hidden="true" />
+            <History className="h-4 w-4 mr-1" aria-hidden="true" />
             History
           </Button>
         </div>
@@ -120,7 +120,7 @@ export function MetadataTab() {
             rel="noreferrer"
             className="flex items-start gap-1 hover:text-foreground transition-colors"
           >
-            <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" />
+            <ExternalLink className="mt-0.5 h-4 w-4 shrink-0" />
             {/* The whole address, on as many lines as it needs: it may break
                 anywhere, because an address has few places a line can end. */}
             <span className="min-w-0 break-all">{destinationUrl}</span>
@@ -134,7 +134,7 @@ export function MetadataTab() {
             title={blog.sourceUrl}
             className="flex items-center gap-1 hover:text-foreground transition-colors truncate"
           >
-            <ExternalLink className="h-3 w-3 shrink-0" />
+            <ExternalLink className="h-4 w-4 shrink-0" />
             <span className="truncate">Source: {blog.sourceUrl}</span>
           </a>
         )}
@@ -143,20 +143,20 @@ export function MetadataTab() {
       {/* Title */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label htmlFor="metadata-title" className="text-xs font-medium">
+          <label htmlFor="metadata-title" className="font-semibold text-base">
             Title
           </label>
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-xs text-muted-foreground"
+            className="text-muted-foreground"
             onClick={generateTitle}
             disabled={generatingTitle}
           >
             {generatingTitle ? (
-              <Loader2 className="h-3 w-3 animate-spin mr-1" />
+              <Loader2 className="h-4 w-4 animate-spin mr-1" />
             ) : (
-              <Bot className="h-3 w-3 mr-1" />
+              <Bot className="h-4 w-4 mr-1" />
             )}
             AI
           </Button>
@@ -166,14 +166,13 @@ export function MetadataTab() {
           value={title}
           onChange={(e) => setField('title', e.target.value)}
           placeholder="Article title"
-          className="text-sm"
         />
       </div>
 
       {/* Author + Date */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
-          <label htmlFor="metadata-author" className="text-xs font-medium">
+          <label htmlFor="metadata-author" className="font-semibold text-base">
             Author
           </label>
           <Input
@@ -181,26 +180,24 @@ export function MetadataTab() {
             value={authorName}
             onChange={(e) => setField('authorName', e.target.value)}
             placeholder="Author name"
-            className="text-sm"
           />
         </div>
         <div className="space-y-2">
-          <label htmlFor="metadata-published-date" className="text-xs font-medium">
-            Published Date
+          <label htmlFor="metadata-published-date" className="font-semibold text-base">
+            Published date
           </label>
           <Input
             type="date"
             id="metadata-published-date"
             value={publishedDate}
             onChange={(e) => setField('publishedDate', e.target.value)}
-            className="text-sm"
           />
         </div>
       </div>
 
       {/* Tags */}
       <div className="space-y-2">
-        <label htmlFor="metadata-tags" className="text-xs font-medium">
+        <label htmlFor="metadata-tags" className="font-semibold text-base">
           Tags
         </label>
         <Input
@@ -208,10 +205,10 @@ export function MetadataTab() {
           value={tags}
           onChange={(e) => setField('tags', e.target.value)}
           placeholder="aws, kubernetes, terraform"
-          className="text-sm"
+
           aria-describedby={tagsHintId}
         />
-        <p id={tagsHintId} className="text-xs text-muted-foreground">
+        <p id={tagsHintId} className="text-sm text-muted-foreground">
           Comma-separated
         </p>
       </div>
@@ -219,20 +216,20 @@ export function MetadataTab() {
       {/* Summary — collapsible with AI button */}
       <CollapsibleSection title="Summary" defaultOpen>
         <div className="flex items-center justify-between mb-2">
-          <span id={summaryHintId} className="text-xs text-muted-foreground">
+          <span id={summaryHintId} className="text-sm text-muted-foreground">
             Used in article previews and cards
           </span>
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-xs text-muted-foreground"
+            className="text-muted-foreground"
             onClick={generateSummary}
             disabled={generatingSummary}
           >
             {generatingSummary ? (
-              <Loader2 className="h-3 w-3 animate-spin mr-1" />
+              <Loader2 className="h-4 w-4 animate-spin mr-1" />
             ) : (
-              <Bot className="h-3 w-3 mr-1" />
+              <Bot className="h-4 w-4 mr-1" />
             )}
             AI
           </Button>
@@ -242,14 +239,14 @@ export function MetadataTab() {
           onChange={(e) => setField('summary', e.target.value)}
           aria-label="Summary"
           aria-describedby={summaryHintId}
-          className="min-h-[80px] text-sm"
+          className="min-h-[80px]"
           placeholder="One to three sentences summarizing the article..."
         />
       </CollapsibleSection>
 
       {/* Sidebar content — collapsible */}
-      <CollapsibleSection title="Sidebar Content">
-        <p id={sidebarHintId} className="text-xs text-muted-foreground">
+      <CollapsibleSection title="Sidebar content">
+        <p id={sidebarHintId} className="text-sm text-muted-foreground">
           Optional markdown displayed in the article sidebar.
         </p>
         <Textarea
@@ -257,7 +254,7 @@ export function MetadataTab() {
           onChange={(e) => setField('sidebarContent', e.target.value)}
           aria-label="Sidebar content"
           aria-describedby={sidebarHintId}
-          className="min-h-[80px] text-sm font-mono"
+          className="min-h-[80px] font-mono"
           placeholder={'## Related\n- [Link](url)'}
         />
       </CollapsibleSection>
@@ -265,10 +262,10 @@ export function MetadataTab() {
       {/* Scraped images — collapsible */}
       <CollapsibleSection title={`Publish image order (${orderedImages.length})`} defaultOpen>
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Drag to reorder. The first image becomes the hero image when you save.
           </p>
-          <Button asChild variant="outline" size="sm" className="h-7 shrink-0 text-xs">
+          <Button asChild variant="outline" size="sm" className="shrink-0">
             <a href="/admin/image-gallery" target="_blank" rel="noreferrer">
               <Images className="h-4 w-4 mr-1" />
               Open Gallery
@@ -285,7 +282,7 @@ export function MetadataTab() {
           provider={blog?.['Cloud Provider'] || blog?.cloudProvider || ''}
           onSelect={(item) => attachOrderedImage(item.imageUrl)}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Reordering and removals are stored with the next draft save or publish action.
         </p>
       </CollapsibleSection>
@@ -294,7 +291,7 @@ export function MetadataTab() {
 
       {scrapedImages.length > 0 && (
         <CollapsibleSection title={`Scraped images (${scrapedImages.length})`}>
-          <p className="text-xs text-muted-foreground mb-2">
+          <p className="text-sm text-muted-foreground mb-2">
             Click an image to copy its URL for use in a picture module.
           </p>
           <div className="grid grid-cols-4 gap-2">
@@ -302,7 +299,7 @@ export function MetadataTab() {
               <button
                 key={img.id}
                 type="button"
-                className="rounded border border-border overflow-hidden hover:border-primary/60 transition-colors"
+                className="rounded-md border border-border overflow-hidden hover:border-primary/60 transition-colors"
                 onClick={() => navigator.clipboard?.writeText(img.imageUrl)}
                 title={img.label}
               >

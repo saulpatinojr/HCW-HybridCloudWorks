@@ -130,7 +130,7 @@ describe('saving', () => {
   it('is a dialog, refuses a save without a name and says so beside the field', async () => {
     render(<CertEditor cert={{}} allCerts={[]} onClose={vi.fn()} onSaved={vi.fn()} />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Add Certification/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Add certification/ })).toBeInTheDocument();
     // The issuer list offers the registry even when no cert carries it yet
     // (owner request 2026-10-05: Anthropic), so it is picked, not typed.
     fireEvent.click(screen.getByRole('button', { name: 'Show all issuers' }));

@@ -109,7 +109,7 @@ export function alertsStatus(alerts) {
 function renderPublishingHint(publishingOps) {
   if (!publishingOps) {
     return (
-      <p className="text-xs text-muted-foreground pb-1">
+      <p className="text-sm text-muted-foreground pb-1">
         The scheduler records every run here, every 15 minutes, nothing due included. No values
         means no run is recorded in the latest digest — the scheduler is off or has not run today.
         The Watchdog rows below still report overdue items.
@@ -124,7 +124,7 @@ function renderPublishingHint(publishingOps) {
   const ranClean = publishingOps.status !== 'failed' && !publishingOps.error;
   if (ranClean && !publishingOps.due && !publishingOps.failed) {
     return (
-      <p className="text-xs text-muted-foreground pb-1" data-testid="publishing-nothing-due">
+      <p className="text-sm text-muted-foreground pb-1" data-testid="publishing-nothing-due">
         Nothing was due: these counts belong to the scheduler alone, items in Approved with a
         publish time that has come. Drafts, reviews and background jobs are counted on the other
         cards.
@@ -153,7 +153,7 @@ function renderPublishingRun(publishingOps) {
         <Badge variant={variant}>{status || 'not recorded'}</Badge>
       </div>
       {publishingOps.error ? (
-        <p className="rounded border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
+        <p className="rounded-md border border-destructive/40 bg-destructive/5 p-2 text-sm text-destructive">
           {publishingOps.error}
         </p>
       ) : null}
@@ -177,7 +177,7 @@ function UnresolvedRows({ readiness }) {
     <>
       <div className="flex items-center justify-between gap-3">
         <span>Unresolved, not expected</span>
-        <span className="flex items-center gap-2 text-right text-xs">
+        <span className="flex items-center gap-2 text-right text-sm">
           {unexpected.length ? (
             <span className="font-mono text-muted-foreground">{unexpected.join(', ')}</span>
           ) : null}
@@ -202,7 +202,7 @@ function UnresolvedRows({ readiness }) {
             </span>
             <Badge variant="outline">{expected.length}</Badge>
           </div>
-          <ul className="space-y-1 text-xs">
+          <ul className="space-y-1 text-sm">
             {expected.map((name) => (
               <li key={name}>
                 <span className="font-mono">{name}</span>
@@ -219,11 +219,11 @@ function UnresolvedRows({ readiness }) {
 export function PipelineReadinessCard({ readiness, digestForDisplay, judge }) {
   return (
     <Card className="flex h-full flex-col">
-      <SignalCardHeader title="Pipeline Readiness" status={readinessStatus(readiness)} />
+      <SignalCardHeader title="Pipeline readiness" status={readinessStatus(readiness)} />
       <CardContent className="flex flex-1 flex-col gap-2 text-sm">
         <div className="flex items-center justify-between gap-3">
           <span>Runtime config</span>
-          <span className="text-right text-xs text-muted-foreground">
+          <span className="text-right text-sm text-muted-foreground">
             {readiness.configGeneration
               ? `${readiness.configGeneration} · ${readiness.configWriter}`
               : 'Generation not reported'}
@@ -231,23 +231,23 @@ export function PipelineReadinessCard({ readiness, digestForDisplay, judge }) {
         </div>
         <UnresolvedRows readiness={readiness} />
         <div className="flex items-center justify-between">
-          <span>Published Entries</span>
+          <span>Published entries</span>
           <Badge variant="outline">{readiness.publishedItems}</Badge>
         </div>
         <div className="flex items-center justify-between">
-          <span>RSS-sourced Entries</span>
+          <span>RSS-sourced entries</span>
           <Badge variant="outline">{readiness.rssSources}</Badge>
         </div>
         <div className="flex items-center justify-between">
-          <span>Missing Slug Signals</span>
+          <span>Missing slug signals</span>
           <Badge variant={readiness.missingSlugCount > 0 ? 'destructive' : 'secondary'}>
             {readiness.missingSlugCount}
           </Badge>
         </div>
         <div className="flex items-center justify-between">
-          <span>Reviewer Digest</span>
+          <span>Reviewer digest</span>
           {digestForDisplay?.digestDate ? (
-            <span className="text-xs text-right">
+            <span className="text-sm text-right">
               <Badge variant="secondary">{digestForDisplay.digestDate}</Badge>
               <span className="block text-muted-foreground mt-0.5">
                 {digestForDisplay.totalQueued ?? '—'} queued ·{' '}
@@ -259,7 +259,7 @@ export function PipelineReadinessCard({ readiness, digestForDisplay, judge }) {
           )}
         </div>
         <ResolveBox
-          about="Pipeline Readiness"
+          about="Pipeline readiness"
           guides={readinessGuides({ readiness, digest: digestForDisplay }, judge)}
         />
         <CheckedFooter at={readiness.lastCheckedAt} />
@@ -294,41 +294,41 @@ export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestFor
     <Card className="flex h-full flex-col">
       <SignalCardHeader
         icon={<Workflow className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
-        title="Publishing Operations"
+        title="Publishing operations"
         status={verdict.status}
       />
       <CardContent className="flex flex-1 flex-col gap-3 text-sm">
         {renderPublishingHint(publishingOps)}
         {renderPublishingRun(publishingOps)}
-        <p className="text-xs text-muted-foreground" data-testid="scheduler-verdict">
+        <p className="text-sm text-muted-foreground" data-testid="scheduler-verdict">
           {verdict.summary}
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3 border rounded-xl">
-            <p className="text-muted-foreground text-xs">Due</p>
+          <div className="p-4 md:p-6 border rounded-xl">
+            <p className="text-muted-foreground text-sm">Due</p>
             <p className="text-xl font-semibold">{metrics.due}</p>
           </div>
-          <div className="p-3 border rounded-xl">
-            <p className="text-muted-foreground text-xs">Published</p>
+          <div className="p-4 md:p-6 border rounded-xl">
+            <p className="text-muted-foreground text-sm">Published</p>
             <p className={`text-xl font-semibold ${countTone(metrics.published, 'ok')}`}>
               {metrics.published}
             </p>
           </div>
-          <div className="p-3 border rounded-xl">
-            <p className="text-muted-foreground text-xs">Skipped</p>
+          <div className="p-4 md:p-6 border rounded-xl">
+            <p className="text-muted-foreground text-sm">Skipped</p>
             <p className={`text-xl font-semibold ${countTone(metrics.skipped, 'warn')}`}>
               {metrics.skipped}
             </p>
           </div>
-          <div className="p-3 border rounded-xl">
-            <p className="text-muted-foreground text-xs">Failed</p>
+          <div className="p-4 md:p-6 border rounded-xl">
+            <p className="text-muted-foreground text-sm">Failed</p>
             <p className={`text-xl font-semibold ${countTone(metrics.failed, 'bad')}`}>
               {metrics.failed}
             </p>
           </div>
         </div>
         <div className="flex items-center justify-between">
-          <span>Overdue Scheduled</span>
+          <span>Overdue scheduled</span>
           <Badge variant={getBadgeVariantByCount(metrics.overdue, 'destructive')}>
             {metrics.overdue}
           </Badge>
@@ -345,7 +345,7 @@ export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestFor
             {metrics.stagedTooLongBounded ? '+' : ''}
           </Badge>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {/* publishingOps.lastRunAt is written by every scheduler run (#1010);
               publishingWatchdog.lastRunAt (every 6h) stands in while none is
               recorded in this digest. */}
@@ -354,7 +354,7 @@ export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestFor
           {getDigestDocLabel(digestForDisplay?.digestDate)}
         </p>
         <ResolveBox
-          about="Publishing Operations"
+          about="Publishing operations"
           guides={publishingGuides({ publishingWatchdog }, judge)}
         />
         <CheckedFooter at={digestForDisplay?.lastCheckedAt} />
@@ -367,7 +367,7 @@ export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestFor
 function JobsStrip({ jobs }) {
   if (jobs.unavailable) {
     return (
-      <p className="text-xs text-warn" data-testid="jobs-unavailable">
+      <p className="text-sm text-warn" data-testid="jobs-unavailable">
         The jobs container did not answer, so the jobs of the last day could not be counted.
       </p>
     );
@@ -386,15 +386,15 @@ function JobsStrip({ jobs }) {
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {tiles.map(([label, count, status]) => (
-          <div key={label} className="p-3 border rounded-xl">
-            <p className="text-muted-foreground text-xs">{label}</p>
+          <div key={label} className="p-4 md:p-6 border rounded-xl">
+            <p className="text-muted-foreground text-sm">{label}</p>
             <p className="text-xl font-semibold">{count || 0}</p>
             <StatusBadge system={status} size="xs" />
           </div>
         ))}
       </div>
       {jobs.other ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {jobs.other} in other states (cancelled or unknown).
         </p>
       ) : null}
@@ -422,7 +422,7 @@ function NightlyExportSection({ backups }) {
         <span className="font-medium">Nightly export</span>
         <StatusBadge system={verdict.status} size="xs" />
       </div>
-      <p className="text-xs text-muted-foreground" data-testid="nightly-export-summary">
+      <p className="text-sm text-muted-foreground" data-testid="nightly-export-summary">
         {verdict.summary}
       </p>
       {last ? (
@@ -489,55 +489,55 @@ export function OperationalSignalsCard({ signals, backups = null, judge }) {
     <Card className="flex h-full flex-col">
       <SignalCardHeader
         icon={<AlertTriangle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
-        title="Operational Signals"
+        title="Operational signals"
         status={worstStatus([signalsStatus(signals), exportHeaderStatus(backups)])}
       />
       <CardContent className="flex flex-1 flex-col gap-3 text-sm">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3 border rounded-xl">
-            <p className="text-muted-foreground text-xs">Queue SLA Breaches</p>
+          <div className="p-4 md:p-6 border rounded-xl">
+            <p className="text-muted-foreground text-sm">Queue SLA breaches</p>
             <p className="text-xl font-semibold">{signals.queueBreachCount || 0}</p>
             <StatusBadge system={countStatus(signals.queueBreachCount)} size="xs" />
           </div>
-          <div className="p-3 border rounded-xl">
-            <p className="text-muted-foreground text-xs">Oldest Waiting to Go Live</p>
+          <div className="p-4 md:p-6 border rounded-xl">
+            <p className="text-muted-foreground text-sm">Oldest waiting to go live</p>
             <p className="text-xl font-semibold" data-testid="oldest-staged-age">
               {signals.oldestStagedHours === null
                 ? 'no recorded time'
                 : formatHours(signals.oldestStagedHours)}
             </p>
             {Number.isFinite(signals.stagedWaitingCount) ? (
-              <p className="text-muted-foreground text-xs" data-testid="staged-waiting-count">
+              <p className="text-muted-foreground text-sm" data-testid="staged-waiting-count">
                 {signals.stagedWaitingCount} approved or published, not live, not scheduled
               </p>
             ) : null}
             <StatusBadge system={stagedAgeStatus(signals.oldestStagedHours)} size="xs" />
           </div>
-          <div className="p-3 border rounded-xl">
-            <p className="text-muted-foreground text-xs">Open Alert Age</p>
+          <div className="p-4 md:p-6 border rounded-xl">
+            <p className="text-muted-foreground text-sm">Open alert age</p>
             <p className="text-xl font-semibold">{formatHours(signals.openAlertAgeHours)}</p>
             <StatusBadge system={alertAgeStatus(signals.openAlertAgeHours)} size="xs" />
           </div>
-          <div className="p-3 border rounded-xl">
-            <p className="text-muted-foreground text-xs">Orphaned Images</p>
+          <div className="p-4 md:p-6 border rounded-xl">
+            <p className="text-muted-foreground text-sm">Orphaned images</p>
             <p className="text-xl font-semibold">{signals.orphanedGeneratedImages || 0}</p>
             <StatusBadge system={countStatus(signals.orphanedGeneratedImages)} size="xs" />
           </div>
         </div>
         <div className="flex items-center justify-between">
-          <span>Publish Failure Alerts</span>
+          <span>Publish failure alerts</span>
           <Badge variant={getBadgeVariantByCount(signals.publishFailureCount || 0, 'destructive')}>
             {signals.publishFailureCount || 0}
           </Badge>
         </div>
         <div className="flex items-center justify-between">
-          <span>Last Scheduler Success</span>
+          <span>Last scheduler success</span>
           <Badge variant="outline">{formatTimestamp(signals.lastSchedulerSuccessAt)}</Badge>
         </div>
         {signals?.jobs24h ? <JobsStrip jobs={signals.jobs24h} /> : null}
         <NightlyExportSection backups={backups} />
         {signals?.failedJobsUnavailable ? (
-          <p className="text-xs text-warn" data-testid="failed-jobs-unavailable">
+          <p className="text-sm text-warn" data-testid="failed-jobs-unavailable">
             The failed-jobs read did not answer, so no failed job can be listed here. That is not
             the same as none; check again, and the Cosmos DB probe on Checks.
           </p>
@@ -545,14 +545,14 @@ export function OperationalSignalsCard({ signals, backups = null, judge }) {
         {(signals?.failedJobs || []).length > 0 && (
           <div className="space-y-2 pt-2 border-t" data-testid="failed-jobs-section">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-destructive">Failed Platform Jobs</span>
+              <span className="font-medium text-destructive">Failed platform jobs</span>
               <Badge variant="destructive">{signals.failedJobs.length}</Badge>
             </div>
             <div className="space-y-2">
               {signals.failedJobs.map((job) => (
                 <div
                   key={job.id}
-                  className="rounded border border-destructive/40 bg-destructive/5 p-2 text-xs"
+                  className="rounded-md border border-destructive/40 bg-destructive/5 p-2 text-sm"
                   data-testid={`failed-job-${job.id}`}
                 >
                   <div className="flex items-center justify-between font-mono font-medium">
@@ -572,7 +572,7 @@ export function OperationalSignalsCard({ signals, backups = null, judge }) {
           </div>
         )}
         <ResolveBox
-          about="Operational Signals"
+          about="Operational signals"
           guides={signalGuides({ operationalSignals: signals }, judge)}
         />
         <CheckedFooter at={signals.lastCheckedAt} />

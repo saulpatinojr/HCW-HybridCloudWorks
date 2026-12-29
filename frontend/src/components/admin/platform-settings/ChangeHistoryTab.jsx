@@ -124,7 +124,7 @@ function useHistory(setting, authReady) {
 
 function SummaryChips({ summary }) {
   const pairs = Object.entries(summary ?? {});
-  if (pairs.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
+  if (pairs.length === 0) return <span className="text-sm text-muted-foreground">—</span>;
   return (
     <ul className="flex flex-wrap gap-2" aria-label="Summary">
       {pairs.map(([key, value]) => (
@@ -143,7 +143,7 @@ function HistoryTable({ entries }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-border text-xs text-muted-foreground">
+        <thead className="border-b border-border text-sm text-muted-foreground">
           <ColumnHeads
             labels={['When', 'Who', 'Setting', 'Summary']}
             cellClassName="py-2 pr-4 font-medium"
@@ -153,14 +153,14 @@ function HistoryTable({ entries }) {
         <tbody>
           {entries.map((entry) => (
             <tr key={entry.id} className="border-b border-border/60 align-top last:border-0">
-              <td className="whitespace-nowrap py-2 pr-4">
+              <td className="whitespace-nowrap py-3 pr-4">
                 <time dateTime={entry.at ?? undefined}>{formatWhen(entry.at)}</time>
               </td>
-              <td className="py-2 pr-4 font-mono text-xs">{entry.actor || 'unknown'}</td>
-              <td className="whitespace-nowrap py-2 pr-4">
+              <td className="py-3 pr-4 font-mono text-xs">{entry.actor || 'unknown'}</td>
+              <td className="whitespace-nowrap py-3 pr-4">
                 {SETTING_LABELS[entry.setting] ?? entry.setting ?? 'unknown'}
               </td>
-              <td className="py-2">
+              <td className="py-3">
                 <SummaryChips summary={entry.summary} />
               </td>
             </tr>
@@ -183,7 +183,7 @@ function HistoryBody({ history, filtered }) {
     return (
       <div
         role="alert"
-        className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
+        className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 md:p-6 text-sm"
       >
         {history.error}
       </div>
@@ -194,7 +194,7 @@ function HistoryBody({ history, filtered }) {
       <p className="py-4 text-sm text-muted-foreground">
         {filtered
           ? 'No changes recorded for this setting yet.'
-          : 'No settings changes recorded yet. Each save from this hub, the Newsletter Hub or the Sessionize speaker id on Integrations is listed here.'}
+          : 'No settings changes recorded yet. Each save from this hub, the Newsletter hub or the Sessionize speaker id on Integrations is listed here.'}
       </p>
     );
   }
@@ -202,7 +202,7 @@ function HistoryBody({ history, filtered }) {
     <div className="space-y-3">
       <HistoryTable entries={history.entries} />
       {history.moreError ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {history.moreError}
         </p>
       ) : null}

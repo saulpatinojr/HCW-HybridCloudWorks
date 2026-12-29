@@ -1,8 +1,8 @@
 /**
- * Sources (#573): where rows come from. Sessionize — when it was last read,
- * what a sync would change, and "Sync from Sessionize" — "Import .ics", which
- * adds talks from a calendar file (#2162), and manual entries,
- * the stored-only rows no Sessionize event matches, with "Manual Entry".
+ * Sources (#573): where talks come from. Sessionize, with when it was last
+ * read and what an update would change; "Import .ics", which adds talks from a
+ * calendar file (#2162); and the talks added by hand, which Sessionize does
+ * not list. The page's own header holds Add a talk and Update from Sessionize.
  *
  * The sync's rules and the manual entry form are the one-scroll page's,
  * unchanged. What is new is saying, before a sync, which events it would
@@ -11,19 +11,9 @@
  */
 
 import React, { useMemo } from 'react';
-import { Button } from '@/components/ui/button';
-import { Download, Loader2, Plus } from 'lucide-react';
-import EventForm from './EventForm';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
-import { ManualEntriesTable, TableGroupHeading } from './EventTables';
-import {
-  Dismissible,
-  EditorNotices,
-  ReadsStatus,
-  RefreshButton,
-  allLanded,
-  refreshAll,
-} from './TabParts';
+import { TalkRows } from './EventTables';
+import { Dismissible, EditorNotices, ReadsStatus, RefreshButton, refreshAll } from './TabParts';
 import { canListRows } from './SessionsTab';
 import { syncDifferences } from './eventModel';
 import DuplicatePrompts from './DuplicatePrompts';
@@ -37,9 +27,8 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 function SyncResult({ result, onDismiss }) {
   return (
     <Dismissible tone="success" onDismiss={onDismiss}>
-      Sync complete — <strong>{result.created}</strong> new row
-      {result.created !== 1 ? 's' : ''} created, <strong>{result.patched}</strong> existing row
-      {result.patched !== 1 ? 's' : ''} filled in (empty fields only),{' '}
+      Updated from Sessionize: <strong>{result.created}</strong> new,{' '}
+      <strong>{result.patched}</strong> filled in where a field was empty,{' '}
       <strong>{result.skipped}</strong> already complete.
     </Dismissible>
   );
@@ -49,11 +38,11 @@ function NameList({ title, events }) {
   if (events.length === 0) return null;
   return (
     <div>
-      <p className="mb-0 text-xs font-medium text-muted-foreground">{title}</p>
+      <p className="mb-0 text-sm font-medium text-muted-foreground">{title}</p>
       <ul className="mt-1 list-disc pl-4 text-sm">
         {events.map((se) => (
           <li key={se.id} className="break-words">
-            {se.name} <span className="text-xs text-muted-foreground">#{se.id}</span>
+            {se.name} <span className="text-sm text-muted-foreground">#{se.id}</span>
           </li>
         ))}
       </ul>
@@ -68,34 +57,34 @@ function SessionizeSource({ sessionize, stored }) {
     // Nothing to compare against: the sync button is disabled above, and the
     // stored rows are all listed as manual entries below until Sessionize answers.
     return (
-      <section className="space-y-3 rounded-xl border border-border p-4">
-        <TableGroupHeading>Sessionize</TableGroupHeading>
+      <section className="space-y-3 rounded-xl border border-border p-4 md:p-6">
+        <h2 className="type-section-title m-0 text-ink">Sessionize</h2>
         <p className="text-sm text-muted-foreground last:mb-0">
-          Sessionize could not be read, so this page cannot say what a sync would change. Every
-          stored row is listed below meanwhile.
+          Sessionize could not be read, so this page cannot say what an update would change. Every
+          talk kept here is listed below meanwhile.
         </p>
       </section>
     );
   }
   return (
-    <section className="space-y-3 rounded-xl border border-border p-4">
-      <TableGroupHeading>Sessionize</TableGroupHeading>
+    <section className="space-y-3 rounded-xl border border-border p-4 md:p-6">
+      <h2 className="type-section-title m-0 text-ink">Sessionize</h2>
       <p className="text-sm text-muted-foreground">
-        {plural(sessionize.data.length, 'event')} read live from Sessionize
+        {plural(sessionize.data.length, 'event')} read from Sessionize
         {readAt ? ` at ${readAt}` : ''}.
       </p>
       {toCreate.length === 0 && toPatch.length === 0 ? (
         <p className="text-sm last:mb-0">
-          Stored records match Sessionize: a sync would change nothing.
+          Everything matches Sessionize. An update would change nothing.
         </p>
       ) : (
         <div className="space-y-3">
           <p className="text-sm">
-            A sync would create {plural(toCreate.length, 'record')} and fill empty fields on{' '}
-            {plural(toPatch.length, 'record')}.
+            An update would add {plural(toCreate.length, 'talk')} and fill empty fields on{' '}
+            {plural(toPatch.length, 'talk')}. It never changes what you wrote.
           </p>
           <NameList title="New in Sessionize" events={toCreate} />
-          <NameList title="Stored, with empty fields Sessionize can fill" events={toPatch} />
+          <NameList title="Kept here, with empty fields Sessionize can fill" events={toPatch} />
         </div>
       )}
     </section>
@@ -110,7 +99,7 @@ function ManualDuplicates({ entries, stored, editor, percent }) {
 }
 
 function ManualSource({ rows, stored, editor, sessionizeDown, percent }) {
-  const title = sessionizeDown ? 'Stored rows' : 'Manual entries';
+  const title = sessionizeDown ? 'Talks kept here' : 'Added by hand';
   return (
     <section className="space-y-3">
       {/* Was "Manual Entries — Stored Only" (#1951: three words at most);
@@ -122,8 +111,8 @@ function ManualSource({ rows, stored, editor, sessionizeDown, percent }) {
         aside={` (${rows.manualEntries.length})`}
       >
         {sessionizeDown
-          ? 'Every stored row, listed here while Sessionize cannot be read.'
-          : 'Stored rows that no Sessionize event matches: talks you added yourself with Manual Entry. They are kept only on this site.'}
+          ? 'Every talk kept on this site, listed here while Sessionize cannot be read.'
+          : 'Talks you added yourself, which Sessionize does not list. They are kept only on this site.'}
       </SectionHeading>
       <ManualDuplicates
         entries={rows.manualEntries}
@@ -132,42 +121,23 @@ function ManualSource({ rows, stored, editor, sessionizeDown, percent }) {
         percent={percent}
       />
       {rows.manualEntries.length > 0 ? (
-        <ManualEntriesTable rows={rows.manualEntries} editor={editor} />
+        <TalkRows label={title} rows={rows.manualEntries} editor={editor} />
       ) : (
         <p className="text-sm text-muted-foreground last:mb-0">
-          No manual entries. Add one for a session Sessionize does not list.
+          None yet. Press Add a talk for one Sessionize does not list.
         </p>
       )}
     </section>
   );
 }
 
-function SourcesToolbar({ reads, sync, editor, icsImport }) {
+/** What only this tab offers; adding a talk and updating are the page's own buttons. */
+function SourcesToolbar({ reads, sync, icsImport }) {
   const busy = reads.some((read) => read.pending);
   return (
-    <div className="flex flex-wrap justify-end gap-2">
-      <RefreshButton onClick={() => refreshAll(reads)} busy={busy} disabled={sync.syncing} />
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={sync.sync}
-        // Gate on the reads having landed, not on rows existing: an empty store
-        // is exactly when the first sync has everything to create.
-        disabled={busy || sync.syncing || !allLanded(reads)}
-        title="Create stored records for any new Sessionize events — existing records are never touched"
-      >
-        {sync.syncing ? (
-          <Loader2 className="h-4 w-4 animate-spin mr-1" />
-        ) : (
-          <Download className="h-4 w-4 mr-1" />
-        )}
-        Sync from Sessionize
-      </Button>
+    <div className="flex flex-wrap justify-end gap-3">
       <IcsImportButton icsImport={icsImport} disabled={busy || sync.syncing} />
-      <Button size="sm" onClick={editor.openManual}>
-        <Plus className="h-4 w-4 mr-1" />
-        Manual Entry
-      </Button>
+      <RefreshButton onClick={() => refreshAll(reads)} busy={busy} disabled={sync.syncing} />
     </div>
   );
 }
@@ -178,12 +148,11 @@ export default function SourcesTab({ data, editor, sync, settings }) {
   const icsImport = useIcsImport(stored);
   return (
     <div className="space-y-4">
-      <SourcesToolbar reads={reads} sync={sync} editor={editor} icsImport={icsImport} />
+      <SourcesToolbar reads={reads} sync={sync} icsImport={icsImport} />
       <IcsImportNotices icsImport={icsImport} />
       {sync.error && <Dismissible onDismiss={sync.dismissError}>{sync.error}</Dismissible>}
       {sync.result && <SyncResult result={sync.result} onDismiss={sync.dismissResult} />}
       <EditorNotices editor={editor} />
-      {editor.isOpen && <EventForm editor={editor} />}
       <ReadsStatus reads={reads} label="sources" />
       {canListRows(sessionize, stored) && (
         <div className="space-y-4">

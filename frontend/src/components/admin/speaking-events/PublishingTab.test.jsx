@@ -20,16 +20,14 @@ const stored = { data: [], loaded: true, loading: false, error: '', pending: fal
 describe('PublishingTab', () => {
   it('reads what a publish writes out with the Publish snapshot button', () => {
     const { container } = render(<PublishingTab data={{ stored }} />);
-    expect(screen.getByRole('button', { name: 'Publish snapshot' })).toHaveAccessibleDescription(
-      /Publish snapshot writes the certifications and speaking events snapshots/
+    expect(screen.getByRole('button', { name: 'Publish' })).toHaveAccessibleDescription(
+      /Publish updates your talks and certifications on the public site/
     );
     expectDescriptionsResolve(container);
   });
 
   it('names no line on the button where a page gives it none', () => {
     render(<PublishSnapshotButton />);
-    expect(screen.getByRole('button', { name: 'Publish snapshot' })).not.toHaveAttribute(
-      'aria-describedby'
-    );
+    expect(screen.getByRole('button', { name: 'Publish' })).not.toHaveAttribute('aria-describedby');
   });
 });

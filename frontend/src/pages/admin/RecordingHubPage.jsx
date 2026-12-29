@@ -1,11 +1,11 @@
 /**
- * Recording Hub (route `/admin/recording-hub`) — the podcast pipeline, from a
+ * Recording hub (route `/admin/recording-hub`) — the podcast pipeline, from a
  * recording to a published episode.
  *
  * Until #576 this had one tab per PROVIDER: Podcast, and Plaud with three
  * sub-tabs of its own. That made "where do I approve a transcript" depend on
  * which service produced it, and put the OAuth setup two clicks inside a
- * working tab. It is a tab per duty now, at the Newsletter Hub's standard
+ * working tab. It is a tab per duty now, at the Newsletter hub's standard
  * (components/admin/recording-hub):
  *
  *   Recordings    the live Plaud library, what is stored, and the two ways to
@@ -34,7 +34,7 @@
 import React from 'react';
 import { toneClasses } from '@/lib/status';
 import { useSearchParams } from 'react-router';
-import { Radio, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
@@ -104,7 +104,6 @@ export default function RecordingHubPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={Radio}
         help={HELP}
         status={
           <>
@@ -117,16 +116,16 @@ export default function RecordingHubPage() {
       {hub.connection === CONNECTION.unknown && (
         <p
           role="status"
-          className={`text-xs ${toneClasses('warn').text} flex items-center gap-2 flex-wrap`}
+          className={`text-sm ${toneClasses('warn').text} flex items-center gap-2 flex-wrap`}
         >
           Could not check the Plaud connection; the Library may still work.
           <Button
             size="sm"
             variant="outline"
-            className="h-6 text-xs px-2"
+
             onClick={hub.recheckConnection}
           >
-            <RefreshCw className="h-3 w-3 mr-1" /> Check again
+            <RefreshCw className="h-4 w-4 mr-1" /> Check again
           </Button>
         </p>
       )}

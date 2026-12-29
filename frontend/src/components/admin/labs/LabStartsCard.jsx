@@ -71,7 +71,7 @@ function CopyForLetter({ sentence }) {
   return (
     <div className="space-y-2">
       <p
-        className="rounded-md border border-border bg-muted/40 p-3 text-xs select-all"
+        className="rounded-md border border-border bg-muted/40 p-3 text-sm select-all"
         data-testid="lab-starts-sentence"
       >
         {sentence}
@@ -85,7 +85,7 @@ function CopyForLetter({ sentence }) {
           )}
           Copy as text for a letter
         </Button>
-        <span className="text-xs text-muted-foreground" role="status">
+        <span className="text-sm text-muted-foreground" role="status">
           {state === 'copied' ? 'Copied.' : null}
           {state === 'failed'
             ? 'The clipboard is not available here. Select the sentence above and copy it.'
@@ -100,7 +100,7 @@ function Stat({ id, label, value }) {
   return (
     <div className="rounded-md border border-border p-3" data-stat={id}>
       <p className="mb-0 text-lg font-semibold leading-none">{value}</p>
-      <p className="mb-0 mt-1 text-xs text-muted-foreground">{label}</p>
+      <p className="mb-0 mt-1 text-sm text-muted-foreground">{label}</p>
     </div>
   );
 }
@@ -115,15 +115,15 @@ const COLUMNS = [
 function PerLabTable({ rows }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-xs" data-testid="lab-starts-table">
+      <table className="w-full text-left text-sm" data-testid="lab-starts-table">
         <caption className="sr-only">Lab sessions started, by lab</caption>
         <thead>
           <tr className="border-b border-border text-muted-foreground">
-            <th scope="col" className="py-1 pr-3 font-medium">
+            <th scope="col" className="py-3 pr-4 font-semibold">
               Lab
             </th>
             {COLUMNS.map(([key, label]) => (
-              <th key={key} scope="col" className="px-2 py-1 text-right font-medium">
+              <th key={key} scope="col" className="px-2 py-3 text-right font-semibold">
                 {label}
               </th>
             ))}
@@ -132,11 +132,11 @@ function PerLabTable({ rows }) {
         <tbody>
           {rows.map((row) => (
             <tr key={row.labId} className="border-b border-border/60" data-lab={row.labId}>
-              <th scope="row" className="py-1 pr-3 font-normal">
+              <th scope="row" className="py-3 pr-4 font-normal">
                 {row.title}
               </th>
               {COLUMNS.map(([key]) => (
-                <td key={key} className="px-2 py-1 text-right">
+                <td key={key} className="px-2 py-3 text-right">
                   {row[key]}
                 </td>
               ))}
@@ -153,7 +153,7 @@ export default function LabStartsCard() {
   const view = describeLabStarts(read);
 
   return (
-    <Card className="space-y-4 p-4" data-testid="lab-starts-card">
+    <Card className="space-y-4 p-4 md:p-6" data-testid="lab-starts-card">
       <SectionHeading as="h2" title="Lab sessions started">
         Lab sessions the website has started for visitors. Counts only: the counter keeps nothing
         about who started one. Only signed-in admin accounts at editor level or above see this card.
@@ -179,7 +179,7 @@ export default function LabStartsCard() {
             ))}
           </div>
 
-          <p className="text-xs" data-testid="lab-starts-since">
+          <p className="text-sm" data-testid="lab-starts-since">
             Counting since {view.sinceText}. Nothing earlier was recorded: a visitor session&apos;s
             record is deleted about two hours after it was last updated, so there is no history to
             count from. The last 7 and 30 days include today. Days are UTC days (up to{' '}
@@ -187,14 +187,14 @@ export default function LabStartsCard() {
           </p>
 
           {view.rows.length === 0 ? (
-            <p className="text-xs text-muted-foreground" data-testid="lab-starts-empty">
+            <p className="text-sm text-muted-foreground" data-testid="lab-starts-empty">
               No lab session has been started yet, so there is nothing to break down by lab.
             </p>
           ) : (
             <PerLabTable rows={view.rows} />
           )}
 
-          <ul className="list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
+          <ul className="list-disc space-y-0.5 pl-4 text-sm text-muted-foreground">
             <li>
               It counts sessions the site created, not people: someone who starts two sessions
               counts twice, because the counter keeps nothing that identifies a person. A session

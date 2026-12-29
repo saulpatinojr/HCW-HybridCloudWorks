@@ -3,7 +3,7 @@
  * Qlty put at file-complexity 73 once Library and Upload became one file).
  *
  * "Script this" queues a job whose transcript appears on the Transcripts tab.
- * "Make an audio class" makes a draft lesson in the Audio Library.
+ * "Make an audio class" makes a draft lesson in the Audio library.
  * "Create Content" stores a copy of the recording and hands its id back; the
  * tab then opens that copy under Stored recordings, whose "In the pipeline"
  * box starts a piece (#1951 phase 4). The routing box that used to open from
@@ -157,7 +157,7 @@ export function PlaudRecordingCard({
 
   return (
     <Card className="transition-all hover:shadow-sm">
-      <CardContent className="p-4">
+      <CardContent className="p-4 md:p-6">
         {/* Below 1024px wide the buttons go on a line of their own under the
             title, so they never run off a phone's edge (#1951). */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
@@ -170,18 +170,18 @@ export function PlaudRecordingCard({
                 className="mb-0 font-semibold text-sm truncate"
                 title={recording.name || undefined}
               >
-                {recording.name || 'Untitled Recording'}
+                {recording.name || 'Untitled recording'}
               </p>
               <div className="flex flex-wrap items-center gap-2 mt-0.5">
                 {recording.start_at && (
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <CalendarDays className="h-3 w-3" />
+                  <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                    <CalendarDays className="h-4 w-4" />
                     {fmtDate(recording.start_at || recording.created_at)}
                   </span>
                 )}
                 {recording.duration > 0 && (
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Clock className="h-3 w-3" />
+                  <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                    <Clock className="h-4 w-4" />
                     {fmtDuration(recording.duration)}
                   </span>
                 )}
@@ -192,7 +192,7 @@ export function PlaudRecordingCard({
             <Button
               size="sm"
               variant="outline"
-              className="h-7 text-xs px-2"
+
               onClick={fetchTranscript}
               disabled={loadingTx}
             >
@@ -212,16 +212,16 @@ export function PlaudRecordingCard({
             />
             <Button
               size="sm"
-              className="h-7 text-xs px-2"
+
               onClick={handleCreateContent}
               disabled={routing}
             >
               {routing ? (
-                <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                <Loader2 className="h-4 w-4 animate-spin mr-1" />
               ) : (
-                <Zap className="h-3 w-3 mr-1" />
+                <Zap className="h-4 w-4 mr-1" />
               )}
-              Create Content
+              Create content
             </Button>
           </div>
         </div>
@@ -229,16 +229,16 @@ export function PlaudRecordingCard({
         {/* AI Note preview (loads in background) */}
         {showTranscript && (
           <button
-            className="text-xs mt-2 text-foreground underline underline-offset-2"
+            className="text-sm mt-2 text-foreground underline underline-offset-2"
             onClick={fetchNote}
           >
             Load AI summary & action items →
           </button>
         )}
-        {loadingNote && <p className="text-xs text-muted-foreground mt-2">Loading AI notes…</p>}
+        {loadingNote && <p className="text-sm text-muted-foreground mt-2">Loading AI notes…</p>}
         {note && (
-          <div className="mt-3 p-2 bg-muted rounded text-xs leading-relaxed text-foreground max-h-36 overflow-y-auto">
-            <strong className="block mb-1">AI Notes</strong>
+          <div className="mt-3 p-2 bg-muted rounded-md text-sm leading-relaxed text-foreground max-h-36 overflow-y-auto">
+            <strong className="block mb-1">AI notes</strong>
             <pre className="whitespace-pre-wrap font-sans">{note}</pre>
           </div>
         )}
@@ -247,12 +247,12 @@ export function PlaudRecordingCard({
         {expanded && (
           <div className="mt-3">
             {loadingTx && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3 w-3 animate-spin" /> Loading transcript…
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" /> Loading transcript…
               </div>
             )}
             {transcript && (
-              <div className="p-2 bg-muted rounded text-xs leading-relaxed max-h-48 overflow-y-auto whitespace-pre-wrap font-mono border">
+              <div className="p-2 bg-muted rounded-md text-xs leading-relaxed max-h-48 overflow-y-auto whitespace-pre-wrap font-mono border">
                 {transcript}
               </div>
             )}

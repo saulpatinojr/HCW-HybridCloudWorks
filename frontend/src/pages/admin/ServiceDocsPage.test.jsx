@@ -26,7 +26,7 @@ describe('ServiceDocsPage', () => {
     expect(screen.getByText('Documentation not found')).toBeInTheDocument();
     expect(screen.getByText('unknown-service-xyz')).toBeInTheDocument();
 
-    const backButton = screen.getByRole('button', { name: /Back to AI Engine/i });
+    const backButton = screen.getByRole('button', { name: /Back to AI engine/i });
     fireEvent.click(backButton);
     expect(mockNavigate).toHaveBeenCalledWith('/admin/ai-engine');
   });

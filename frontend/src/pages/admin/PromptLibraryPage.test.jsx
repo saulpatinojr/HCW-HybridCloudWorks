@@ -78,7 +78,7 @@ beforeEach(() => {
 describe('the Prompt Library', () => {
   it('shows all four kinds of prompt, and only reads', async () => {
     open();
-    expect(screen.getByRole('heading', { level: 1, name: 'Prompt Library' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Prompt library' })).toBeInTheDocument();
     expect(await screen.findByText('Image alt text')).toBeInTheDocument();
     expect(promptOf('Prompt of Clouds')).toBe('A tidy cloud.');
     expect(screen.getByText('Plain')).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe('the Prompt Library', () => {
       'href',
       '/admin/forge-studio?tab=voice'
     );
-    expect(screen.getByRole('link', { name: /AI Engine/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /AI engine/ })).toHaveAttribute(
       'href',
       '/admin/ai-engine?tab=routing'
     );

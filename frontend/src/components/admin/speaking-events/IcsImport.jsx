@@ -58,7 +58,7 @@ export function IcsImportNotices({ icsImport }) {
           public site), {plural(result.updated ?? 0, 'talk')} updated
           {result.skipped ? `, ${plural(result.skipped, 'event')} skipped` : ''}.
           {Array.isArray(result.problems) && result.problems.length > 0 && (
-            <span className="block text-xs">{result.problems.join(' ')}</span>
+            <span className="block text-sm">{result.problems.join(' ')}</span>
           )}
         </Dismissible>
       )}

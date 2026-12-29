@@ -1,5 +1,5 @@
 /**
- * What the Code and Security tab renders for each state the hook can be in.
+ * What the Code and security tab renders for each state the hook can be in.
  * The hook's ordering is tested in useCodeQuality.test.jsx; this is the view.
  */
 import React from 'react';

@@ -1,7 +1,7 @@
 /**
  * The one rule three surfaces share (#577).
  *
- * The Live Pages report, the Social Hub's composer and the Link Hub's push
+ * The Live pages report, the Social hub's composer and the Link hub's push
  * list each carried their own copy of this, with a comment in two of them
  * claiming they matched LivePagesPage. `isLiveRecord` genuinely did, byte for
  * byte. `getLiveUrl` did not — see the module header.
@@ -19,7 +19,7 @@ import {
   wholeAddress,
 } from './livePages';
 
-describe('hasAnyAddressValue, what Live Pages lists by (#1976)', () => {
+describe('hasAnyAddressValue, what Live pages lists by (#1976)', () => {
   it('is true for anything an address could come from, web address or not', () => {
     for (const item of [
       { slugPageUrl: 'https://example.com/a' },
@@ -78,7 +78,7 @@ describe('isLiveRecord', () => {
 
   it("is the public site's rule: a bare `published` is live, an unknown `published_*` and a draft are not (#1992)", () => {
     // The public site serves a `published` piece whatever its flag says, so
-    // a visitor can open it and Live Pages lists it.
+    // a visitor can open it and Live pages lists it.
     expect(isLiveRecord({ contentStatus: 'published', Live: true })).toBe(true);
     expect(isLiveRecord({ contentStatus: 'published', Live: false })).toBe(true);
     // A status the public site does not admit, without the flag, is not.

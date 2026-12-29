@@ -90,7 +90,7 @@ function SourceBox({ id, onSent, readDuration }) {
   };
 
   return (
-    <Card role="region" aria-labelledby="interview-source" className="space-y-4 p-4">
+    <Card role="region" aria-labelledby="interview-source" className="space-y-4 p-4 md:p-6">
       <SectionHeading as="h2" id="interview-source" className="text-base" title="Add a source" />
       <p className="last:mb-0 text-sm text-muted-foreground">
         This interview has no recording and no transcript yet.
@@ -201,7 +201,7 @@ function DetailsBox({ doc, saving, onSave, onDirty }) {
   };
 
   return (
-    <Card role="region" aria-labelledby="interview-details" className="space-y-4 p-4">
+    <Card role="region" aria-labelledby="interview-details" className="space-y-4 p-4 md:p-6">
       <SectionHeading
         as="h2"
         id="interview-details"

@@ -71,7 +71,7 @@ function CertStatusBadges({ cert, isExpired, isExpiringSoon }) {
     <>
       {cert.featured && (
         <Badge variant="outline" className="gap-1 border-muted-foreground text-xs">
-          <Star className="h-3 w-3" aria-hidden="true" />
+          <Star className="h-4 w-4" aria-hidden="true" />
           Featured
         </Badge>
       )}
@@ -108,11 +108,11 @@ function VerifyButton({ cert }) {
     return (
       <span
         role="img"
-        className="inline-flex h-7 items-center justify-center rounded border border-border px-2 text-muted-foreground"
+        className="inline-flex h-7 items-center justify-center rounded-md border border-border px-2 text-muted-foreground"
         title="Verification unavailable"
         aria-label="Verification unavailable"
       >
-        <CheckSquare className="h-3 w-3" aria-hidden="true" />
+        <CheckSquare className="h-4 w-4" aria-hidden="true" />
       </span>
     );
   }
@@ -120,11 +120,11 @@ function VerifyButton({ cert }) {
     <Button
       size="sm"
       variant="outline"
-      className="h-7 px-2"
+
       onClick={() => openSafely(verifyUrl)}
       title="Verify"
     >
-      <ExternalLink className="h-3 w-3" />
+      <ExternalLink className="h-4 w-4" />
     </Button>
   );
 }
@@ -136,11 +136,11 @@ function LearnButton({ cert, issuer }) {
     <Button
       size="sm"
       variant="outline"
-      className="h-7 px-2"
+
       onClick={() => openSafely(url)}
       title="Open provider Learn page"
     >
-      <GraduationCap className="h-3 w-3" />
+      <GraduationCap className="h-4 w-4" />
     </Button>
   );
 }
@@ -149,41 +149,41 @@ export function CertActionButtons({ cert, issuer, busy, actions }) {
   const { onEdit, onToggleDisplay, onToggleFeatured, onDelete } = actions;
   return (
     <div className="flex gap-1 mt-2">
-      <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => onEdit(cert)}>
-        <Pencil className="h-3 w-3 mr-1" />
+      <Button size="sm" variant="outline" onClick={() => onEdit(cert)}>
+        <Pencil className="h-4 w-4 mr-1" />
         Edit
       </Button>
       <Button
         size="sm"
         variant="outline"
-        className="h-7 px-2"
+
         onClick={() => onToggleDisplay(cert)}
         disabled={busy}
         title={cert.display ? 'Hide from Certifications page' : 'Show on Certifications page'}
       >
-        {cert.display ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+        {cert.display ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </Button>
       <Button
         size="sm"
         variant="outline"
-        className="h-7 px-2"
+
         onClick={() => onToggleFeatured(cert)}
         disabled={busy}
         title={cert.featured ? 'Unfeature' : 'Feature'}
       >
-        {cert.featured ? <StarOff className="h-3 w-3" /> : <Star className="h-3 w-3" />}
+        {cert.featured ? <StarOff className="h-4 w-4" /> : <Star className="h-4 w-4" />}
       </Button>
       <VerifyButton cert={cert} />
       <LearnButton cert={cert} issuer={issuer} />
       <Button
         size="sm"
         variant="outline"
-        className="h-7 px-2 text-bad hover:bg-bad-soft hover:text-bad"
+        className="text-bad hover:bg-bad-soft hover:text-bad"
         onClick={() => onDelete(cert)}
         disabled={busy}
         title="Delete"
       >
-        <Trash2 className="h-3 w-3" />
+        <Trash2 className="h-4 w-4" />
       </Button>
     </div>
   );
@@ -195,12 +195,12 @@ export default function CertCard({ cert, nowMs, busy = false, actions, children 
 
   return (
     <Card className={getCertCardClassName(cert)} data-testid="cert-card">
-      <CardContent className="p-4 flex gap-3">
+      <CardContent className="p-4 md:p-6 flex gap-3">
         <CertImage
           key={cert._docId || cert.id}
           urls={resolveImages(cert)}
           alt={cert.name}
-          className="h-16 w-16 rounded object-contain bg-muted shrink-0"
+          className="h-16 w-16 rounded-md object-contain bg-muted shrink-0"
         />
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
@@ -208,8 +208,8 @@ export default function CertCard({ cert, nowMs, busy = false, actions, children 
               <p className="mb-0 font-semibold text-sm truncate" title={cert.name || undefined}>
                 {cert.name || '(untitled)'}
               </p>
-              <p className="mb-0 text-xs text-muted-foreground truncate flex items-center gap-2">
-                <BrandChip name={issuer} className="px-2 py-0.5 text-xs">
+              <p className="mb-0 text-sm text-muted-foreground truncate flex items-center gap-2">
+                <BrandChip name={issuer} className="px-2 py-0.5 text-sm">
                   {issuer}
                 </BrandChip>
               </p>
@@ -218,7 +218,7 @@ export default function CertCard({ cert, nowMs, busy = false, actions, children 
               <CertStatusBadges cert={cert} isExpired={isExpired} isExpiringSoon={isExpiringSoon} />
             </div>
           </div>
-          <p className="mb-0 text-xs text-muted-foreground mt-1">
+          <p className="mb-0 text-sm text-muted-foreground mt-1">
             {certDateValue(cert)}
             {cert.display_order !== null && cert.display_order !== undefined && (
               <> · order {cert.display_order}</>

@@ -8,7 +8,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import DecisionCenter from './DecisionCenter';
+import DecisionCenter, { useDecisions } from './DecisionCenter';
 
 const postJSON = vi.fn();
 vi.mock('@/lib/api', () => ({ postJSON: (...args) => postJSON(...args) }));
@@ -71,7 +71,7 @@ const ANSWER = {
   items: ITEMS,
   counts: { all: 3, frameworks: 0, queues: 1, pipelines: 1, governance: 1, other: 0 },
   sources: [
-    source({ id: 'review-queue', label: 'Review Queue', category: 'queues', count: 1 }),
+    source({ id: 'review-queue', label: 'Review queue', category: 'queues', count: 1 }),
     source({ id: 'frameworks', label: 'Frameworks awaiting review', category: 'frameworks' }),
     source({
       id: 'podcast-transcripts',
@@ -94,6 +94,11 @@ function Where() {
   return <output data-testid="where">{`${location.pathname}${location.search}`}</output>;
 }
 
+/** Home reads the decisions and hands them down; this stands in for it. */
+function Home() {
+  return <DecisionCenter load={useDecisions()} now={() => NOW} />;
+}
+
 function Detail() {
   const navigate = useNavigate();
   return (
@@ -107,7 +112,7 @@ function renderAt(path = '/admin') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/admin" element={<DecisionCenter now={() => NOW} />} />
+        <Route path="/admin" element={<Home />} />
         <Route path="/admin/*" element={<Detail />} />
       </Routes>
       <Where />
@@ -115,13 +120,16 @@ function renderAt(path = '/admin') {
   );
 }
 
-const tablist = () => within(screen.getByRole('tablist', { name: 'Decisions by area' }));
-const selectedTab = () =>
-  tablist()
-    .getAllByRole('tab')
-    .find((tab) => tab.getAttribute('aria-selected') === 'true');
-const rows = () =>
-  within(screen.getByRole('list', { name: 'Decisions waiting' })).getAllByRole('link');
+const chips = () => within(screen.getByRole('group', { name: 'Show' }));
+const chip = (name) => chips().getByRole('button', { name });
+const chosen = () => chips().getByRole('button', { pressed: true });
+const list = () => within(screen.getByRole('list', { name: 'Waiting for you' }));
+const titles = () =>
+  list()
+    .getAllByRole('heading', { level: 3 })
+    .map((heading) => heading.textContent);
+const row = (title) => screen.getByRole('heading', { name: title }).closest('li');
+const buttons = () => list().getAllByRole('link');
 
 beforeEach(() => {
   postJSON.mockReset();
@@ -129,40 +137,40 @@ beforeEach(() => {
 });
 
 describe('DecisionCenter', () => {
-  it('reads getDecisionCenter and shows six tabs with their counts', async () => {
+  it('reads getDecisionCenter and offers a chip for each kind that holds something', async () => {
     renderAt();
     await screen.findByText('Sent from Drafts');
     expect(postJSON).toHaveBeenCalledWith('getDecisionCenter', {});
     expect(
-      tablist()
-        .getAllByRole('tab')
-        .map((tab) => tab.textContent)
-    ).toEqual([
-      'Needs a Decision3',
-      'Frameworks0',
-      'Queues1',
-      'Pipelines1',
-      'Governance1',
-      'Other Actions0',
-    ]);
-    expect(selectedTab()).toHaveTextContent('Needs a Decision');
+      chips()
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual(['Everything 3', 'Queues 1', 'Pipelines 1', 'Governance 1']);
+    expect(chosen()).toHaveTextContent('Everything');
   });
 
-  it('lists everything newest first, each row with its kind, stage, wait and priority', async () => {
+  it('offers no chips when everything waiting is of one kind', async () => {
+    postJSON.mockResolvedValue({ ...ANSWER, items: [ITEMS[0]], counts: { all: 1, queues: 1 } });
     renderAt();
     await screen.findByText('Sent from Drafts');
-    const links = rows();
-    expect(links.map((link) => link.querySelector('p').textContent)).toEqual([
-      'Sent from Drafts',
-      'Episode one',
-      'scheduled publish failures',
+    expect(screen.queryByRole('group', { name: 'Show' })).not.toBeInTheDocument();
+  });
+
+  it('lists everything newest first, each row with its kind, stage, wait, priority and one button', async () => {
+    renderAt();
+    await screen.findByText('Sent from Drafts');
+    expect(titles()).toEqual(['Sent from Drafts', 'Episode one', 'scheduled publish failures']);
+    expect(row('Sent from Drafts')).toHaveTextContent('Blog, Review, waiting 3 hours');
+    expect(row('Episode one')).toHaveTextContent(
+      'Podcast transcript, Awaiting approval, waiting 2 days'
+    );
+    expect(row('scheduled publish failures')).toHaveTextContent('High');
+    expect(row('Sent from Drafts')).not.toHaveTextContent('High');
+    expect(buttons().map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Review: Sent from Drafts',
+      'Review: Episode one',
+      'Open: scheduled publish failures',
     ]);
-    expect(links[0]).toHaveTextContent('Blog · Review');
-    expect(links[0]).toHaveTextContent('waiting 3h');
-    expect(links[1]).toHaveTextContent('Podcast transcript · Awaiting approval');
-    expect(links[1]).toHaveTextContent('waiting 2d');
-    expect(links[2]).toHaveTextContent('High');
-    expect(links[0]).not.toHaveTextContent('High');
   });
 
   it('links each row through itemLinks: a content item by its stage, the rest by their deep link', async () => {
@@ -177,7 +185,7 @@ describe('DecisionCenter', () => {
     });
     renderAt();
     await screen.findByText('Sent from Drafts');
-    expect(rows().map((link) => link.getAttribute('href'))).toEqual([
+    expect(buttons().map((link) => link.getAttribute('href'))).toEqual([
       '/admin/editor/sent-1',
       '/admin/recording-hub?tab=transcripts&transcript=t1',
       '/admin',
@@ -197,22 +205,22 @@ describe('DecisionCenter', () => {
     });
     postJSON.mockResolvedValue({ ...ANSWER, items: [deploy] });
     renderAt();
-    const link = (await screen.findByText(deploy.title)).closest('a');
+    const link = await screen.findByRole('link', { name: /^Open: Server changes/ });
     expect(link).toHaveAttribute('href', deploy.href);
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(link).toHaveTextContent('Server deploy · Run the deploy');
+    expect(row(deploy.title)).toHaveTextContent('Server deploy, Run the deploy');
     expect(link).toHaveAccessibleName(/opens GitHub in a new tab/);
   });
 
   it('keeps the selected tab in the address, and Back from an item returns to it', async () => {
     renderAt();
     await screen.findByText('Sent from Drafts');
-    fireEvent.click(tablist().getByRole('tab', { name: /Pipelines/ }));
+    fireEvent.click(chip(/Pipelines/));
     expect(screen.getByTestId('where')).toHaveTextContent('/admin?decisions=pipelines');
-    expect(rows().map((link) => link.querySelector('p').textContent)).toEqual(['Episode one']);
+    expect(titles()).toEqual(['Episode one']);
 
-    fireEvent.click(screen.getByText('Episode one'));
+    fireEvent.click(screen.getByRole('link', { name: 'Review: Episode one' }));
     expect(screen.getByTestId('where')).toHaveTextContent(
       '/admin/recording-hub?tab=transcripts&transcript=t1'
     );
@@ -220,29 +228,29 @@ describe('DecisionCenter', () => {
 
     await screen.findByText('Episode one');
     expect(screen.getByTestId('where')).toHaveTextContent('/admin?decisions=pipelines');
-    expect(selectedTab()).toHaveTextContent('Pipelines');
+    expect(chosen()).toHaveTextContent('Pipelines');
     expect(screen.queryByText('Sent from Drafts')).not.toBeInTheDocument();
   });
 
-  it('opens on the tab a link names, and drops the parameter for Needs a Decision', async () => {
+  it('opens on the tab a link names, and drops the parameter for Everything', async () => {
     renderAt('/admin?decisions=governance');
     await screen.findByText('scheduled publish failures');
-    expect(selectedTab()).toHaveTextContent('Governance');
-    fireEvent.click(tablist().getByRole('tab', { name: /Needs a Decision/ }));
+    expect(chosen()).toHaveTextContent('Governance');
+    fireEvent.click(chip(/Everything/));
     expect(screen.getByTestId('where').textContent).toBe('/admin');
   });
 
-  it('falls back to Needs a Decision for a tab that does not exist', async () => {
+  it('falls back to Everything for a tab that does not exist', async () => {
     renderAt('/admin?decisions=constructor');
     await screen.findByText('Sent from Drafts');
-    expect(selectedTab()).toHaveTextContent('Needs a Decision');
+    expect(chosen()).toHaveTextContent('Everything');
   });
 
   it('says what would fill an empty tab', async () => {
     renderAt('/admin?decisions=frameworks');
     expect(await screen.findByText('No framework is waiting for review')).toBeInTheDocument();
-    fireEvent.click(tablist().getByRole('tab', { name: /Other Actions/ }));
-    expect(screen.getByText('No other action is due')).toBeInTheDocument();
+    // The empty kind stays among the chips while it is the one chosen.
+    expect(chosen()).toHaveTextContent('Frameworks 0');
   });
 
   it('says so when nothing at all is waiting', async () => {
@@ -274,11 +282,11 @@ describe('DecisionCenter', () => {
     expect(screen.getByText('Sent from Drafts')).toBeInTheDocument();
 
     // On a tab the failed source does not feed, the notice is not shown.
-    fireEvent.click(tablist().getByRole('tab', { name: /Governance/ }));
+    fireEvent.click(chip(/Governance/));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     postJSON.mockResolvedValue(ANSWER);
-    fireEvent.click(tablist().getByRole('tab', { name: /Needs a Decision/ }));
+    fireEvent.click(chip(/Everything/));
     fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: /Try again/ }));
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     expect(postJSON).toHaveBeenCalledTimes(2);
@@ -309,7 +317,7 @@ describe('DecisionCenter', () => {
     });
     renderAt();
     await screen.findByText('Sent from Drafts');
-    expect(screen.getByRole('link', { name: 'Review Queue' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Review queue' })).toHaveAttribute(
       'href',
       '/admin/review-queue'
     );
@@ -334,15 +342,16 @@ describe('DecisionCenter', () => {
     postJSON.mockResolvedValue({ ...ANSWER, items: many, counts: { all: 20, governance: 20 } });
     renderAt();
     await screen.findByText('Alert 0');
-    expect(rows()).toHaveLength(15);
+    expect(buttons()).toHaveLength(15);
     fireEvent.click(screen.getByRole('button', { name: 'Show all 20' }));
-    expect(rows()).toHaveLength(20);
+    expect(buttons()).toHaveLength(20);
   });
 
   it('does not read until it is enabled', () => {
+    const Off = () => <DecisionCenter load={useDecisions(false)} />;
     render(
       <MemoryRouter initialEntries={['/admin']}>
-        <DecisionCenter enabled={false} />
+        <Off />
       </MemoryRouter>
     );
     expect(postJSON).not.toHaveBeenCalled();

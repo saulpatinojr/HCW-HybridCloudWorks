@@ -4,7 +4,7 @@
  * Certifications page.
  *
  * Until #572 this was one list with an all / featured / expiring / hidden
- * toggle. It now has a tab per duty, at the Newsletter Hub's standard
+ * toggle. It now has a tab per duty, at the Newsletter hub's standard
  * (components/admin/certifications):
  *
  *   Catalog     every cert: stats, search, the issuer filter, add and edit
@@ -32,7 +32,6 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Award } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { useToast } from '@/components/ui/use-toast';
 import PageHeader from '@/components/admin/shared/PageHeader';
@@ -113,13 +112,13 @@ function useLinkedCertEditor(certs, setEditing, [searchParams, setSearchParams])
  */
 function StoreStatus({ certs }) {
   let tone = 'ok';
-  let words = 'Cosmos DB connected';
+  let words = 'Database connected';
   if (certs.loading) {
     tone = 'neutral';
-    words = 'Checking Cosmos DB…';
+    words = 'Checking the database…';
   } else if (certs.error) {
     tone = 'bad';
-    words = 'Cosmos DB disconnected';
+    words = 'Database not connected';
   }
   const pulse = certs.loading ? ' animate-pulse' : '';
   return (
@@ -182,15 +181,13 @@ export default function CertificationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={Award}
-        description="Curate the certification showcase on the Certifications page: feature the wins, hide the noise, and stay ahead of renewals."
         status={<StoreStatus certs={certs} />}
         actions={
           <>
             <span className="inline-flex items-center rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground">
               Powered by Cosmos DB
             </span>
-            <PublishSnapshotButton label="Update Cert Catalog" onPublished={onPublished} />
+            <PublishSnapshotButton label="Update cert catalog" onPublished={onPublished} />
           </>
         }
       />

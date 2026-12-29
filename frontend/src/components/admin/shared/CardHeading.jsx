@@ -71,7 +71,9 @@ export default function CardHeading({
             narrow screen the badge moves to a line of its own before the
             title is cut. */}
         <div className="flex min-w-0 items-center gap-2">
-          <CardTitle className={cn('flex min-w-0 items-center gap-2 text-lg', titleClassName)}>
+          <CardTitle
+            className={cn('type-card-title flex min-w-0 items-center gap-2', titleClassName)}
+          >
             {Icon && <Icon className={cn('h-5 w-5 shrink-0', iconClassName)} aria-hidden="true" />}
             {/* The card title's own line height is 1, which with `truncate`
                 (it hides what overflows) cut the tails off g, p and y. */}
@@ -117,7 +119,7 @@ export function SectionHeading({
 }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <Heading id={id} className={cn('m-0 min-w-0 text-sm font-semibold', className)}>
+      <Heading id={id} className={cn('type-card-title m-0 min-w-0', className)}>
         {title}
         {aside}
       </Heading>

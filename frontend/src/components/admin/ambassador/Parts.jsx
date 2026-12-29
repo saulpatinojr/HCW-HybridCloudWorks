@@ -24,7 +24,7 @@ export const INPUT =
 export function FieldError({ id, message }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-1 text-xs text-bad">
+    <p id={id} role="alert" className="mt-1 text-sm text-bad">
       {message}
     </p>
   );
@@ -42,7 +42,7 @@ const neededId = (id) => `${id}-needed`;
 
 export function NeededNote({ id }) {
   return (
-    <p id={neededId(id)} className={`mt-1 text-xs ${WARN.text}`}>
+    <p id={neededId(id)} className={`mt-1 text-sm ${WARN.text}`}>
       {NEEDED_WORDS}
     </p>
   );
@@ -80,19 +80,11 @@ export function Field({
 }) {
   return (
     <div className={`min-w-0 ${className}`}>
-      {group ? (
-        <Label className="text-xs" id={groupLabelId(id)}>
-          {label}
-        </Label>
-      ) : (
-        <Label className="text-xs" htmlFor={id}>
-          {label}
-        </Label>
-      )}
+      {group ? <Label id={groupLabelId(id)}>{label}</Label> : <Label htmlFor={id}>{label}</Label>}
       {children}
       {needed && !error && <NeededNote id={id} />}
       {hint && !error && (
-        <p id={hintId(id)} className="mt-1 text-xs text-muted-foreground">
+        <p id={hintId(id)} className="mt-1 text-sm text-muted-foreground">
           {hint}
         </p>
       )}
@@ -247,14 +239,14 @@ export function LinkList({
       className="space-y-2 rounded-md border border-border p-3"
       aria-describedby={hint ? hintId(idPrefix) : undefined}
     >
-      <legend className="px-1 text-xs font-medium">{title}</legend>
+      <legend className="px-1 text-sm font-medium">{title}</legend>
       {/* The group names this line as its description, so it is read with the list. */}
       {hint && (
-        <p id={hintId(idPrefix)} className="text-xs text-muted-foreground">
+        <p id={hintId(idPrefix)} className="text-sm text-muted-foreground">
           {hint}
         </p>
       )}
-      {rows.length === 0 && <p className="text-xs text-muted-foreground">None yet.</p>}
+      {rows.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
       {rows.map((row, index) => (
         <div
           key={index}
@@ -280,7 +272,7 @@ export function LinkList({
             type="button"
             size="sm"
             variant="ghost"
-            className="mt-4 h-8 px-2 text-destructive"
+            className="mt-4 text-destructive"
             aria-label={`Remove ${title.toLowerCase()} ${index + 1}`}
             onClick={() => onChange(rows.filter((_, i) => i !== index))}
           >
@@ -335,7 +327,7 @@ export function CopyButton({ value, label, disabled = false, children = 'Copy', 
       type="button"
       size="sm"
       variant="ghost"
-      className={`h-7 gap-1 px-2 text-xs ${className}`}
+      className={`gap-1 ${className}`}
       onClick={copy}
       disabled={disabled}
       aria-label={label}
@@ -345,7 +337,7 @@ export function CopyButton({ value, label, disabled = false, children = 'Copy', 
           : undefined
       }
     >
-      {state === 'copied' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+      {state === 'copied' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
       {text}
     </Button>
   );
@@ -363,13 +355,13 @@ export function ProgramsFieldset({ programs, value, onChange }) {
     onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   return (
     <fieldset className="space-y-1" aria-describedby={hint}>
-      <legend className="text-xs font-medium">Counts for</legend>
-      <p id={hint} className="text-xs text-muted-foreground">
+      <legend className="text-sm font-medium">Counts for</legend>
+      <p id={hint} className="text-sm text-muted-foreground">
         Leave clear to count for every program.
       </p>
       <div className="flex flex-wrap gap-2">
         {programs.map((p) => (
-          <label key={p.id} className="flex items-center gap-2 text-xs">
+          <label key={p.id} className="flex items-center gap-2 text-base">
             <input type="checkbox" checked={value.includes(p.id)} onChange={() => toggle(p.id)} />
             {p.name}
           </label>
@@ -394,7 +386,7 @@ export function SourcePicker({ idPrefix, value, onChange, sources, labelledBy })
       aria-labelledby={labelledBy}
     >
       {sources.map((source) => (
-        <label key={source} className="flex items-center gap-2 text-xs">
+        <label key={source} className="flex items-center gap-2 text-base">
           <input
             id={`${idPrefix}-${source}`}
             type="checkbox"
@@ -468,9 +460,9 @@ export function ReadinessPanel({ readiness, compact = false }) {
         />
         <VerifiedScore readiness={readiness} />
       </div>
-      <p className="text-xs text-muted-foreground">{readiness.explanation}</p>
+      <p className="text-sm text-muted-foreground">{readiness.explanation}</p>
       {readiness.gate?.gated && !readiness.gate.unlocked && (
-        <p className="text-xs text-warn" data-testid="readiness-gate">
+        <p className="text-sm text-warn" data-testid="readiness-gate">
           Additional to {readiness.gate.parent?.name || 'another program'}: opens when that
           membership is held (now{' '}
           {MEMBERSHIP_STATUS[readiness.gate.parent?.membershipStatus]?.label || 'None'}).
@@ -491,7 +483,7 @@ export function ReadinessPanel({ readiness, compact = false }) {
               />
               {req.label}
             </span>
-            <span className="text-xs text-muted-foreground tabular-nums">
+            <span className="text-sm text-muted-foreground tabular-nums">
               Evidence {req.count} of {req.minCount}
             </span>
             <UnverifiedNote requirement={req} />
@@ -500,7 +492,7 @@ export function ReadinessPanel({ readiness, compact = false }) {
       </ul>
       <UnfiledList readiness={readiness} compact={compact} />
       {!compact && readiness.expiring?.length > 0 && (
-        <p className="text-xs text-warn">
+        <p className="text-sm text-warn">
           Evidence leaving the twelve-month window within sixty days: {readiness.expiring.length}{' '}
           item{readiness.expiring.length === 1 ? '' : 's'}.
         </p>

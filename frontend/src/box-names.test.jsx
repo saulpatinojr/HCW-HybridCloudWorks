@@ -32,7 +32,7 @@ vi.mock('@/hooks/useImagePrompts', () => ({
   }),
 }));
 
-describe('the AI Engine playground', () => {
+describe('the AI engine playground', () => {
   it('names its two pull-downs and two boxes after their visible labels', () => {
     const providers = [{ id: 'p1', name: 'Provider one', models: ['m1'] }];
     render(
@@ -53,7 +53,7 @@ describe('the AI Engine playground', () => {
     expect(screen.getByRole('combobox', { name: 'Provider' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Model' })).toBeTruthy();
     expect(screen.getByRole('textbox', { name: 'System Prompt (optional)' })).toBeTruthy();
-    expect(screen.getByRole('textbox', { name: 'User Message *' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'User message *' })).toBeTruthy();
   });
 });
 

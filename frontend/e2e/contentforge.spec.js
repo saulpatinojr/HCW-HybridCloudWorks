@@ -36,10 +36,9 @@ for (const route of ADMIN_ROUTES) {
     await page.goto(route);
     const signIn = page.getByRole('button', { name: /sign in with microsoft/i });
     await expect(signIn).toBeVisible();
-    await expect(page.getByText('Admin Access Required')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in to Admin' })).toBeVisible();
     // The admin navigation (the registry) must not render for a visitor.
-    await expect(page.getByRole('navigation', { name: 'ContentForge' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Open menu' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Admin' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /review queue/i })).toHaveCount(0);
   });
 }

@@ -149,7 +149,7 @@ function Counts({ counts, stateFilter, onChange, allRef }) {
       <button
         ref={allRef}
         type="button"
-        className={`${chip} text-xs font-medium ${stateFilter === 'all' ? on : off}`}
+        className={`${chip} text-sm font-medium ${stateFilter === 'all' ? on : off}`}
         aria-pressed={stateFilter === 'all'}
         onClick={() => onChange('all')}
       >
@@ -190,11 +190,11 @@ function RecordForm({ credential, busy, onSave, onClear, onCancel }) {
   };
   return (
     <form onSubmit={submit} className="flex flex-wrap items-center gap-2 py-1">
-      <label className="flex items-center gap-2 text-xs">
+      <label className="flex items-center gap-2 text-base">
         <span>Rotated on</span>
         <input
           type="date"
-          className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+          className="site-field"
           aria-label={`Rotation date for ${credential.name}`}
           value={date}
           max={bounds.max}
@@ -214,7 +214,7 @@ function RecordForm({ credential, busy, onSave, onClear, onCancel }) {
         Cancel
       </Button>
       {credential.rotate ? (
-        <p className="basis-full text-xs text-muted-foreground">{credential.rotate}</p>
+        <p className="basis-full text-sm text-muted-foreground">{credential.rotate}</p>
       ) : null}
     </form>
   );
@@ -237,42 +237,42 @@ function CredentialRow({ credential, editing, busy, onEdit, onSave, onClear, onC
         data-testid="credential-row"
         data-state={credential.state}
       >
-        <th scope="row" className="px-3 py-2 font-medium">
+        <th scope="row" className="px-3 py-3 font-semibold">
           <span className="font-mono break-all">{credential.name}</span>
           {reminder ? (
             <span
-              className={`mt-1 flex items-center gap-1 text-xs font-normal ${reminder.inStep === false ? 'text-warn' : 'text-muted-foreground'}`}
+              className={`mt-1 flex items-center gap-1 text-sm font-normal ${reminder.inStep === false ? 'text-warn' : 'text-muted-foreground'}`}
             >
-              <BellRing className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <BellRing className="h-4 w-4 shrink-0" aria-hidden="true" />
               {reminder.text}
             </span>
           ) : null}
         </th>
-        <td className="px-3 py-2 text-muted-foreground">{credential.consumer}</td>
-        <td className="px-3 py-2">{credential.issuer}</td>
-        <td className="px-3 py-2 whitespace-nowrap">
+        <td className="px-3 py-3 text-muted-foreground">{credential.consumer}</td>
+        <td className="px-3 py-3">{credential.issuer}</td>
+        <td className="px-3 py-3 whitespace-nowrap">
           {describeAge(credential)}
           {ageSource ? (
-            <span className="block text-xs text-muted-foreground">{ageSource}</span>
+            <span className="block text-sm text-muted-foreground">{ageSource}</span>
           ) : null}
         </td>
         <td
-          className={`px-3 py-2 whitespace-nowrap ${overdue ? 'font-medium text-destructive' : ''}`}
+          className={`px-3 py-3 whitespace-nowrap ${overdue ? 'font-medium text-destructive' : ''}`}
         >
           {expiry.text}
           {expiry.kind ? (
-            <span className="block text-xs font-normal text-muted-foreground">{expiry.kind}</span>
+            <span className="block text-sm font-normal text-muted-foreground">{expiry.kind}</span>
           ) : null}
         </td>
-        <td className="px-3 py-2 whitespace-nowrap">
+        <td className="px-3 py-3 whitespace-nowrap">
           {RENEWAL_LABELS[credential.renewal] ?? credential.renewal}
-          {rule ? <span className="block text-xs text-muted-foreground">{rule}</span> : null}
+          {rule ? <span className="block text-sm text-muted-foreground">{rule}</span> : null}
         </td>
-        <td className="px-3 py-2">
+        <td className="px-3 py-3">
           <StatusBadge status={stateOf(credential)} size="xs" />
-          <span className="mt-1 block text-xs text-muted-foreground">{credential.reason}</span>
+          <span className="mt-1 block text-sm text-muted-foreground">{credential.reason}</span>
         </td>
-        <td className="px-3 py-2 text-right">
+        <td className="px-3 py-3 text-right">
           {credential.recordable && !editing ? (
             <Button
               size="sm"
@@ -288,7 +288,7 @@ function CredentialRow({ credential, editing, busy, onEdit, onSave, onClear, onC
       </tr>
       {editing ? (
         <tr className="border-t border-border/30 bg-muted/20">
-          <td colSpan={COLUMNS.length} className="px-3 py-2">
+          <td colSpan={COLUMNS.length} className="px-3 py-3">
             <RecordForm
               credential={credential}
               busy={busy}
@@ -310,13 +310,13 @@ function StoreGroup({ group, editingId, busy, setEditingId, record }) {
     });
   return (
     <section className="space-y-2" aria-label={group.store.label}>
-      <h2 className="text-lg font-semibold">{group.store.label}</h2>
+      <h2 className="type-section-title">{group.store.label}</h2>
       <div className="overflow-x-auto rounded-xl border border-border/60">
-        <table className="w-full text-left text-xs">
+        <table className="w-full text-left text-sm">
           <thead className="bg-muted/30 text-muted-foreground">
             <tr>
               {COLUMNS.map((column, index) => (
-                <th key={column || index} scope="col" className="px-3 py-2 font-medium">
+                <th key={column || index} scope="col" className="px-3 py-3 font-semibold">
                   {column || <span className="sr-only">Actions</span>}
                 </th>
               ))}
@@ -347,7 +347,7 @@ function Unavailable({ sources }) {
   return (
     <div
       role="status"
-      className="rounded-xl border border-warn-border bg-warn-soft p-4 text-sm text-warn"
+      className="rounded-xl border border-warn-border bg-warn-soft p-4 md:p-6 text-sm text-warn"
     >
       Some dates could not be read: {sources.map((source) => source.label).join('; ')}. The
       credentials that depend on them show Unknown until a refresh reads them.
@@ -358,7 +358,7 @@ function Unavailable({ sources }) {
 function RemindersNotice({ count, busy, onSync }) {
   if (!count) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm text-warn">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warn-border bg-warn-soft p-4 md:p-6 text-sm text-warn">
       <BellRing className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         {count === 1 ? '1 reminder is' : `${count} reminders are`} not on the reminders sheet yet.
@@ -409,7 +409,7 @@ export default function IntegrationsCredentials() {
             name is wider than the screen, and it pushed Refresh off the edge. */}
         <div className="flex min-w-0 max-w-full items-center gap-2">
           <select
-            className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs"
+            className="site-field min-w-0 flex-1"
             aria-label="Show credentials from"
             value={storeFilter}
             onChange={(event) => setStoreFilter(event.target.value)}

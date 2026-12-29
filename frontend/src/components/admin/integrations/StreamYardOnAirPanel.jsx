@@ -38,18 +38,12 @@ function EndpointRow({ label, value }) {
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-sm">
       <div className="min-w-0">
         <span className="font-medium text-foreground">{label}: </span>
         <code className="break-all font-mono text-xs text-muted-foreground">{value}</code>
       </div>
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        onClick={handleCopy}
-        className="h-6 px-2 text-xs"
-      >
+      <Button type="button" size="sm" variant="ghost" onClick={handleCopy}>
         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         <span className="ml-1">{copied ? 'Copied' : 'Copy'}</span>
       </Button>
@@ -60,15 +54,15 @@ function EndpointRow({ label, value }) {
 function RecentRegistrantsList({ items }) {
   if (!Array.isArray(items) || items.length === 0) {
     return (
-      <p className="text-xs text-muted-foreground">
-        No webinar registrations recorded yet. Send a test event above to verify the pipeline.
+      <p className="text-sm text-muted-foreground">
+        No webinar registrations recorded yet. Send a test event above to check that they arrive.
       </p>
     );
   }
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium text-foreground">Recent webinar activity</p>
-      <ul className="divide-y divide-border/50 rounded-md border border-border/60 text-xs">
+      <p className="text-sm font-medium text-foreground">Recent webinar activity</p>
+      <ul className="divide-y divide-border/50 rounded-md border border-border/60 text-sm">
         {items.slice(0, 5).map((item, idx) => (
           <li
             key={`${item.maskedEmail}-${item.recordedAt || idx}`}
@@ -79,8 +73,8 @@ function RecentRegistrantsList({ items }) {
               <span className="mx-2 text-muted-foreground">·</span>
               <span className="text-muted-foreground">{item.webinarTitle}</span>
             </div>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="rounded bg-primary/10 px-2 py-0.5 font-medium text-primary">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span className="rounded-md bg-primary/10 px-2 py-0.5 font-medium text-primary">
                 {formatStatusLabel(item.status)}
               </span>
               {item.newsletterInvited ? <span>Newsletter invited</span> : null}
@@ -159,7 +153,7 @@ export default function StreamYardOnAirPanel({ onTested }) {
     <div className="mt-3 space-y-3 border-t border-border/60 pt-3">
       <div className="grid gap-2 sm:grid-cols-2">
         <EndpointRow label="Webhook URL" value={`${origin}/api/streamyard/webhook`} />
-        <EndpointRow label="Public Form API" value={`${origin}/api/public/webinars/register`} />
+        <EndpointRow label="Public form API" value={`${origin}/api/public/webinars/register`} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -175,12 +169,12 @@ export default function StreamYardOnAirPanel({ onTested }) {
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             {sending ? 'Sending test…' : 'Send test registration'}
           </Button>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Simulates an On-Air webinar registration and sends a Telegram alert.
           </p>
         </div>
         {state ? (
-          <p className="text-xs font-medium text-muted-foreground">
+          <p className="text-sm font-medium text-muted-foreground">
             Total registrants:{' '}
             <span className="text-foreground">{state.totalRegistrants ?? 0}</span>
             {' · '}Attended: <span className="text-foreground">{state.totalAttended ?? 0}</span>

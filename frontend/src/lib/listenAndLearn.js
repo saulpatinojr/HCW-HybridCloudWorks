@@ -1,5 +1,5 @@
 /**
- * Listen & Learn data access — the Audio Library (ADR 0033 §4).
+ * Listen & Learn data access — the Audio library (ADR 0033 §4).
  *
  * Site-Main read `listen_and_learn/{setId}/episodes` from the browser and
  * relied on a Firestore rule to append `status == 'published'` to every public
@@ -97,7 +97,7 @@ export const GEMINI_TTS_MODEL_TIERS = Object.freeze({
 /**
  * What the Generate tab, the Settings tab and the voice dialog read: the
  * Listen & Learn speech task's model with its reason and per-episode
- * ceiling (`model`, chosen under AI Engine → Tasks — ADR 0034 slice 5),
+ * ceiling (`model`, chosen under AI engine → Tasks — ADR 0034 slice 5),
  * voices per provider, providers with their configuration state and the
  * one that would run, the pin, and the speaking-rate bounds.
  */

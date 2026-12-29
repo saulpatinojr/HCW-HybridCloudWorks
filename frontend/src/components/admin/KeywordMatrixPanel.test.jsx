@@ -34,12 +34,12 @@ describe('KeywordMatrixPanel after the spacing pass (#1951)', () => {
   it('keeps what a saved change does in view and the rest behind the question marks', async () => {
     render(<KeywordMatrixPanel />);
     await screen.findByRole('button', { name: 'Delete augmentation Kiro' });
-    expect(screen.getByRole('heading', { name: 'Keyword Matrix' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Keyword matrix' })).toBeInTheDocument();
     expect(screen.getByText(/Saved changes apply to the next generation/)).toBeInTheDocument();
     for (const [name, words] of [
-      ['About Keyword Matrix', /collapses messy article wording into canonical concepts/],
-      ['About Synonyms', /Collapse raw tags into one canonical word/],
-      ['About Scene Augmentations', /Add a scene directive to the prompt/],
+      ['About Keyword matrix', /its scene is added to the image prompt/],
+      ['About Synonyms', /Turn different words for the same thing into one/],
+      ['About Scene augmentations', /Add a scene directive to the prompt/],
     ]) {
       expect(screen.queryByText(words)).toBeNull();
       fireEvent.click(screen.getByRole('button', { name }));

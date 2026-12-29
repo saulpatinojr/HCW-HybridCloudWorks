@@ -78,7 +78,7 @@ export function QueueList({
       <EmptyState
         variant="filtered"
         title="Nothing matches these filters"
-        description="New items arrive here from RSS feeds, Submit URLs, Forge from URL and Drafts sent to review. Try another status, type, kind or origin."
+        description="New items arrive here from RSS feeds, New content, Forge from URL and Drafts. Try another status or type."
       />
     );
   }
@@ -90,7 +90,7 @@ export function QueueList({
   return (
     <div className="space-y-4">
       {canSelect && toggleSelectAll && (
-        <label className="flex items-center gap-2 px-1 text-xs text-muted-foreground cursor-pointer select-none">
+        <label className="flex items-center gap-2 px-1 text-muted-foreground cursor-pointer select-none text-base">
           <input
             type="checkbox"
             aria-label="Select all visible items"
@@ -204,7 +204,7 @@ function QueueItemActions({
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
-          Inspect Now
+          Inspect now
         </Button>
       )}
 
@@ -281,7 +281,7 @@ function QueueItemActions({
             ) : (
               <Undo2 className="h-4 w-4" />
             )}
-            Restore to Review
+            Restore to review
           </Button>
           {/* deleteContentItem is publisher (lib/content-workflow.js). */}
           <RoleGate minRole="publisher" reason="Deleting content needs the publisher role.">
@@ -297,7 +297,7 @@ function QueueItemActions({
               ) : (
                 <Trash2 className="h-4 w-4" />
               )}
-              Delete Permanently
+              Delete permanently
             </Button>
           </RoleGate>
         </>
@@ -368,7 +368,7 @@ function QueueItemBadges({ item }) {
       {getSourceBadge(item)}
       {item.publishTarget && (
         <Badge className="gap-1">
-          {item.publishTarget === 'blog' && <BookOpen className="h-3 w-3" />}
+          {item.publishTarget === 'blog' && <BookOpen className="h-4 w-4" />}
           {item.publishTarget}
         </Badge>
       )}
@@ -384,7 +384,7 @@ function QueueItemBadges({ item }) {
 
 function QueueItemStats({ item }) {
   return (
-    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex items-center gap-2 text-sm text-muted-foreground">
       {item.wordCount && <span>{item.wordCount} words</span>}
       {item.readTime && <span>• {item.readTime} read</span>}
       {item.sourceUrl && (
@@ -456,11 +456,11 @@ export function QueueItemCard({
         <div className="min-w-0 flex-1 space-y-2" data-testid="queue-item-body">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h3 className="font-semibold text-base line-clamp-2">
+              <h3 className="type-card-title line-clamp-2">
                 {item.Title || item.title || 'Untitled'}
               </h3>
             </div>
-            <div className="text-right text-xs text-muted-foreground shrink-0 leading-tight">
+            <div className="text-right text-sm text-muted-foreground shrink-0 leading-tight">
               <QueueItemDateMeta item={item} />
             </div>
           </div>
@@ -483,7 +483,7 @@ export function QueueItemCard({
             handlePermanentDelete={handlePermanentDelete}
             navigate={navigate}
           />
-          {itemError && <p className="mb-0 mt-1 text-xs text-destructive">{itemError}</p>}
+          {itemError && <p className="mb-0 mt-1 text-sm text-destructive">{itemError}</p>}
         </div>
       </div>
     </Card>

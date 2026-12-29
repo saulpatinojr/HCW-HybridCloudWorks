@@ -1,275 +1,144 @@
 /**
- * Dashboard — orientation for whoever opens ContentForge (ADR 0033 §1 Home).
+ * Home: what waits for you, where everything is, and how the site is doing
+ * (ADR 0033 §1 Home; the owner approved this order 2026-12-28).
  *
- * One pipeline graphic, not two. The quick-action row and the "ContentForge
- * Pipeline" card showed the same four stages with the same counts; the card
- * stays because it is the one that reads as a flow, and it gains the two
- * stages the sidebar already had — Drafts before the queue, Live Pages after
- * publish — so the picture and the menu agree.
- *
- * Below it: what needs a decision and the count by content type. "Explore",
- * which introduces each group of the menu in one sentence for a user who has
- * never seen the product, opens from a button in the header
+ * The title counts the things that wait, so the first line answers the
+ * question Home is opened with. "What each page is for", which introduces the
+ * menu for someone who has not seen it, opens from a button
  * (dashboard/DashboardExplore.jsx).
  */
 import React from 'react';
 import { useNavigate } from 'react-router';
+import { AlertCircle, Loader2 } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
-import { Loader2, FileText, Globe, BookOpen, Code2, AlertCircle, Layers } from 'lucide-react';
 import useDashboardCounts from '@/hooks/useDashboardCounts';
 import { useAdminRole } from '@/hooks/useAdminRole';
-import { navItemById, satisfiesRole } from '@/config/adminNav';
-import { toneClasses } from '@/lib/status';
-import DecisionCenter from '@/components/admin/dashboard/DecisionCenter';
-import StatTile from '@/components/admin/shared/StatTile';
-import KpiCard from '@/components/admin/shared/KpiCard';
+import { Button } from '@/components/ui/button';
+import RoleGate from '@/components/admin/RoleGate';
 import EmptyState from '@/components/admin/shared/EmptyState';
-import DashboardPipeline, {
-  PIPELINE_STAGES,
-  Section,
-} from '@/components/admin/dashboard/DashboardPipeline';
-import DashboardHeader from '@/components/admin/dashboard/DashboardHeader';
 import DashboardExplore from '@/components/admin/dashboard/DashboardExplore';
-
-export { PIPELINE_STAGES };
+import DecisionCenter, { useDecisions } from '@/components/admin/dashboard/DecisionCenter';
+import SiteToday from '@/components/admin/dashboard/SiteToday';
+import WhereEverythingIs from '@/components/admin/dashboard/WhereEverythingIs';
+import { oldestLine, waitingTitle } from '@/components/admin/dashboard/decisionCenterModel';
 
 /**
- * The content types, each counted across every stage, and Rejected.
- *
- * WHAT A TILE OPENS, AND WHY ITS NOTE SAYS SO. A type's number is its total
- * across every stage (the stats document's `total`). No list in the admin
- * shows that set: the Review Queue and the Frameworks and Coder Corner lists
- * have no all-statuses view, and each opens on its needs-review filter. The
- * Blogs tile used to show the total and land on that filter with nothing to
- * say so. Now the section says the number is every stage, the tile's link
- * names the filter it opens (`status=needs_review`, explicit rather than the
- * page's default), and the note says how many are waiting there, which is
- * the count the destination shows. Rejected opens the rejected list.
+ * The title and the line under it. Until the read lands, and when it fails,
+ * the title is the page's name: a count nobody read is never shown, and an
+ * outage never reads as "all caught up" (AP-F5, #929).
  */
-const TYPE_TILES = Object.freeze([
-  {
-    label: 'Blogs',
-    noun: 'blog',
-    types: ['blog', 'news'],
-    to: '/admin/review-queue?contentType=blog&status=needs_review',
-    icon: FileText,
-    iconClassName: 'text-muted-foreground',
-  },
-  {
-    label: 'Architecture',
-    noun: 'architecture',
-    types: ['architecture'],
-    to: '/admin/review-queue?contentType=architecture&status=needs_review',
-    icon: Globe,
-    iconClassName: 'text-muted-foreground',
-  },
-  {
-    label: 'Frameworks',
-    noun: 'framework',
-    types: ['framework'],
-    to: '/admin/frameworks?status=needs_review',
-    icon: BookOpen,
-    iconClassName: 'text-muted-foreground',
-  },
-  {
-    label: 'Coder Corner',
-    noun: 'Coder Corner',
-    types: ['coder_corner'],
-    to: '/admin/coder-corner?status=needs_review',
-    icon: Code2,
-    iconClassName: 'text-muted-foreground',
-  },
-]);
-
-/** A type tile from countsFromSnapshot's byType, which holds every type. */
-function typeTile({ types, noun, ...tile }, byType) {
-  const sum = (bucket) => types.reduce((n, type) => n + byType[type][bucket], 0);
-  const total = sum('total');
-  const waiting = sum('needsReview');
+export function homeWords({ loaded, data }) {
+  if (!loaded) return { title: 'Home', lead: '' };
+  const items = data.items || [];
+  const count = data.counts?.all ?? items.length;
+  const unread = (data.sources || []).some((row) => row.error);
+  if (count === 0 && unread) {
+    return { title: 'Home', lead: 'Not everything could be read, so something may be waiting.' };
+  }
   return {
-    ...tile,
-    value: total,
-    note: `${waiting} to review`,
-    ariaLabel: `${tile.label}: ${total} across every stage, ${waiting} waiting for review. Opens the ${noun} review list.`,
+    title: waitingTitle(count),
+    lead: count === 0 ? 'Nothing is waiting for you right now.' : oldestLine(items),
   };
 }
 
-/**
- * The dashboard's count tiles: one per content type and one for rejected items,
- * each opening the list it counts.
- */
-function DashboardStats({ counts }) {
-  // Red means there is something to act on. With nothing rejected the tile
-  // is grey, like the others.
-  const rejectedTone = toneClasses(counts.rejected > 0 ? 'bad' : 'neutral');
-  const tiles = [
-    ...TYPE_TILES.map((tile) => typeTile(tile, counts.byType)),
-    {
-      label: 'Rejected',
-      icon: AlertCircle,
-      iconClassName: rejectedTone.text,
-      value: counts.rejected,
-      to: '/admin/review-queue?status=rejected',
-      note: counts.rejected > 0 ? 'Auto-deletes in 24h' : null,
-      noteClassName: rejectedTone.text,
-      ariaLabel: `Rejected: ${counts.rejected}.${counts.rejected > 0 ? ' Auto-deletes in 24h.' : ''} Opens the rejected list.`,
-    },
-  ];
-
+/** The counts could not be read again: say so, and that what shows is from before. */
+function CountsProblem({ message, stale, onRetry }) {
   return (
-    <Section
-      title="Content by type"
-      icon={Layers}
-      iconColor="text-primary"
-      hint="Each type's total across every stage. A tile opens that type's review list, and its note says how many are waiting there."
-    >
-      {/* Sized by the card, like the pipeline: five from 48rem (the 926 px
-          card at xl), three from 32rem, two below. The 16px gap between
-          tiles is the rules' gap between cards (#2054, item 6). */}
-      <div className="@container">
-        <div className="grid auto-rows-fr grid-cols-2 gap-4 @lg:grid-cols-3 @3xl:grid-cols-5">
-          {tiles.map(({ label, ...tile }) => (
-            <StatTile key={label} label={label} {...tile} />
-          ))}
-        </div>
-      </div>
-    </Section>
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-low p-4">
+      <AlertCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
+      <p className="m-0 min-w-0 flex-1">
+        {message}
+        {stale && ' These counts are from before.'}
+      </p>
+      {onRetry && (
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
+    </div>
   );
 }
 
-/**
- * The four figures the strip shows: where the work is, by Pipeline stage.
- * Each is a Page of the nav registry and one of the shell's badge counts.
- */
-const KPI_STAGES = Object.freeze([
-  { label: 'To Review', page: 'review-queue', count: 'queue' },
-  { label: 'In Editing', page: 'editor', count: 'editor' },
-  { label: 'To Publish', page: 'publish', count: 'publish' },
-  { label: 'Now Live', page: 'live-pages', count: 'live' },
-]);
+function Places({ counts, role }) {
+  const { snapshot, loading, error, refresh, recalculate } = counts;
+  const [recounting, setRecounting] = React.useState(false);
+  const [recountError, setRecountError] = React.useState('');
 
-/**
- * Every piece the dashboard counts, once each. The stats document sorts each
- * piece into exactly one of three buckets (waiting for review, in progress,
- * published), so their sum is the whole.
- *
- * "To Publish" is NOT added: a piece approved and ready to publish is still
- * in the in-progress bucket (it is on the Editor page too), so adding it
- * would count that piece twice and shrink every ring. Its card shows it as a
- * share of the same whole, like the others.
- */
-export function kpiTotal(counts) {
-  return counts.queue + counts.editor + counts.live;
-}
+  const recount = async () => {
+    setRecounting(true);
+    setRecountError('');
+    try {
+      await recalculate();
+    } catch (err) {
+      setRecountError(err?.message || 'The count did not finish.');
+    } finally {
+      setRecounting(false);
+    }
+  };
 
-/**
- * The strip at the top: four cards, each a stage's count with a ring that
- * shows it as a share of every piece. A card opens its stage's Page, unless
- * the signed-in role cannot open that Page (AP-F4).
- */
-function DashboardKpis({ counts, role }) {
-  const total = kpiTotal(counts);
+  if (loading && !snapshot) {
+    return (
+      <p className="flex items-center gap-2 text-ink-2" role="status">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Counting your articles…
+      </p>
+    );
+  }
+  // A first read that failed is an outage, not an empty site (AP-F5, #929).
+  if (error && !snapshot) {
+    return (
+      <EmptyState
+        variant="error"
+        title="Your articles could not be counted"
+        description={error}
+        onRetry={refresh}
+      />
+    );
+  }
+  const problem = error || recountError;
   return (
-    <section aria-label="Pipeline totals">
-      <div className="grid auto-rows-fr grid-cols-2 gap-4 lg:grid-cols-4">
-        {KPI_STAGES.map((stage) => {
-          const item = navItemById(stage.page);
-          return (
-            <KpiCard
-              key={stage.page}
-              label={stage.label}
-              value={counts[stage.count]}
-              total={total}
-              to={satisfiesRole(role, item.minRole) ? item.to : null}
-            />
-          );
-        })}
-      </div>
-    </section>
+    <div className="space-y-4">
+      {problem && (
+        <CountsProblem message={problem} stale={Boolean(error)} onRetry={error ? refresh : null} />
+      )}
+      <WhereEverythingIs
+        counts={counts.counts}
+        role={role}
+        recounting={recounting}
+        onRecount={recount}
+      />
+    </div>
   );
 }
 
-// ── Main Component ────────────────────────────────────────────────────────────
-
-/** The admin home: the figure strip, the pipeline, counts by type and decisions. */
 export default function DashboardPage() {
   const { authReady } = useAuthReady();
   const role = useAdminRole();
   const navigate = useNavigate();
-  const { snapshot, counts, loading, error, refresh, recalculate } = useDashboardCounts({
-    enabled: authReady,
-    refetchOnNavigate: false,
-  });
-  const [recalculating, setRecalculating] = React.useState(false);
-  const [recalcError, setRecalcError] = React.useState('');
+  const counts = useDashboardCounts({ enabled: authReady, refetchOnNavigate: false });
+  const decisions = useDecisions(authReady);
+  const { title, lead } = homeWords(decisions);
 
-  const handleRecalculate = async () => {
-    setRecalculating(true);
-    setRecalcError('');
-    try {
-      await recalculate();
-    } catch (err) {
-      setRecalcError(err?.message || 'Failed to recalculate.');
-    } finally {
-      setRecalculating(false);
-    }
-  };
+  React.useEffect(() => {
+    document.title = 'Home · Admin';
+  }, []);
 
-  const today = new Intl.DateTimeFormat('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  }).format(new Date());
-
-  if (loading && !snapshot) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="flex flex-col items-center gap-3 text-muted-foreground">
-          <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
-          <p className="text-sm">Loading your dashboard…</p>
+  return (
+    <div className="space-y-12">
+      <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+        <div className="min-w-0">
+          <h1 className="type-page-title m-0 text-ink">{title}</h1>
+          {lead && <p className="type-lead m-0 mt-3 text-ink-2">{lead}</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <DashboardExplore role={role} />
+          <RoleGate minRole="editor" reason="Adding content needs the editor role.">
+            <Button onClick={() => navigate('/admin/new-content')}>Add new content</Button>
+          </RoleGate>
         </div>
       </div>
-    );
-  }
-
-  // A first read that failed is an outage, not an empty inbox (AP-F5, #929).
-  // This used to fall through to the celebratory heading over zero counts,
-  // with a small red line beneath, so a backend outage read as "no work":
-  // the unknown-versus-zero confusion the codebase has fixed elsewhere.
-  if (error && !snapshot) {
-    return (
-      <div className="space-y-6">
-        <p className="mb-0 text-xs font-medium text-muted-foreground">{today}</p>
-        <EmptyState
-          variant="error"
-          title="The dashboard could not be loaded"
-          description={error}
-          onRetry={refresh}
-        />
-      </div>
-    );
-  }
-
-  // One gap token between sections (24 px). Each section owns its inside
-  // spacing; nothing here carries a margin of its own, and the paragraphs
-  // that close a block set `mb-0` over the `p` default in index.css.
-  return (
-    <div className="space-y-6">
-      <DashboardHeader
-        today={today}
-        counts={counts}
-        loadError={error || recalcError}
-        stale={Boolean(error && snapshot)}
-        onRetry={error ? refresh : null}
-        recalculating={recalculating}
-        onRecalculate={handleRecalculate}
-        onNewContent={() => navigate('/admin/new-content')}
-        extra={<DashboardExplore role={role} />}
-      />
-      <DashboardKpis counts={counts} role={role} />
-      <DashboardPipeline counts={counts} role={role} />
-      <DashboardStats counts={counts} />
-      <DecisionCenter enabled={authReady} />
+      <DecisionCenter load={decisions} />
+      <Places counts={counts} role={role} />
+      <SiteToday decisions={decisions} role={role} enabled={authReady} />
     </div>
   );
 }

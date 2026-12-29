@@ -37,7 +37,7 @@ function ResultList({ lines, summary, onDismiss }) {
             <span className="font-medium">{line.name}</span>{' '}
             <span className={TONE_CLASS[line.tone]}>{line.text}</span>
             {line.warnings.map((warning) => (
-              <span key={warning} className="block text-xs text-muted-foreground">
+              <span key={warning} className="block text-sm text-muted-foreground">
                 {warning}
               </span>
             ))}
@@ -95,7 +95,7 @@ export default function UploadPanel({
   return (
     <Card aria-labelledby={`${ids}-heading`} role="region">
       <CardHeader className="pb-3">
-        <CardTitle id={`${ids}-heading`} className="flex items-center gap-2 text-base">
+        <CardTitle id={`${ids}-heading`} className="type-card-title flex items-center gap-2">
           <FileUp className="h-4 w-4" aria-hidden="true" /> Upload files
         </CardTitle>
         <p className="text-sm text-muted-foreground">
@@ -124,7 +124,7 @@ export default function UploadPanel({
             onChange={(event) => setFiles(Array.from(event.target.files || []))}
             className="block w-full text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-2 file:text-sm"
           />
-          <p id={`${fileId}-hint`} className="text-xs text-muted-foreground">
+          <p id={`${fileId}-hint`} className="text-sm text-muted-foreground">
             Files go in one at a time, each at most {formatFileSize(MAX_ATTACHMENT_BYTES)}; a text
             or markdown file at most {MAX_FILE_BYTES / 1024} KB (its text can be{' '}
             {MAX_BODY_BYTES / 1024} KB). A file with a problem does not stop the others.

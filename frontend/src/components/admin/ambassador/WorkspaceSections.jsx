@@ -50,7 +50,7 @@ export function WorkspaceHeader({ application, program, today, busy, actions, ch
       </div>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
+          <CardTitle className="type-card-title flex flex-wrap items-center gap-2">
             {/* The program's name opens its details on the Programs tab. */}
             {program ? (
               <RecordLink
@@ -66,7 +66,7 @@ export function WorkspaceHeader({ application, program, today, busy, actions, ch
             <StatusBadge status={ambassadorStatusInfo(application.status)} />
             {application.private !== false && <StatusBadge size="xs" status={PRIVATE} />}
           </CardTitle>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {program && (
               <OrganisationLogo name={program.provider} size="sm" className="mr-2 align-middle" />
             )}
@@ -79,7 +79,7 @@ export function WorkspaceHeader({ application, program, today, busy, actions, ch
             <FileText className="mr-1 h-4 w-4" /> Packet
           </Button>
           <Button size="sm" variant="outline" onClick={actions.onExport}>
-            <Download className="mr-1 h-4 w-4" /> Export JSON
+            <Download className="mr-1 h-4 w-4" /> Download a copy
           </Button>
           <Button
             size="sm"
@@ -143,7 +143,7 @@ export function DatesSection({ form, set, setForm, application, program }) {
   };
   return (
     <section aria-labelledby="workspace-dates">
-      <h3 id="workspace-dates" className="mb-2 text-sm font-semibold">
+      <h3 id="workspace-dates" className="type-card-title mb-2">
         Dates and decision
       </h3>
       <div className="grid gap-3 md:grid-cols-3">
@@ -214,7 +214,7 @@ function FreeResponses({ responses, onChange, needed = false }) {
   return (
     <section aria-labelledby="workspace-responses" className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 id="workspace-responses" className="text-sm font-semibold">
+        <h3 id="workspace-responses" className="type-card-title">
           Responses
         </h3>
         <Button
@@ -279,12 +279,12 @@ export function FilesSection({ application, files, scan, form, set, busy, techno
   return (
     <section aria-labelledby="workspace-files" className="space-y-4">
       <div>
-        <h3 id="workspace-files" className="text-sm font-semibold">
+        <h3 id="workspace-files" className="type-card-title">
           Documents
         </h3>
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-sm text-muted-foreground">
           Agreements, certificates, invoices, pictures and anything else worth keeping. New files
-          are stored in the Doc Vault. Removing one here leaves it there.
+          are stored in the Doc vault. Removing one here leaves it there.
           {scan?.available &&
             ' A document added here is read, and what it says fills the written answers that are still empty. Nothing is saved until you press Save details.'}
         </p>
@@ -343,7 +343,7 @@ export function NotesSection({ form, set }) {
         hint="What the program said back."
       />
       <Field id="application-private" label="Visibility" className="md:col-span-2">
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-base">
           <input
             id="application-private"
             type="checkbox"
@@ -398,7 +398,7 @@ export function SaveRow({ busy, dirty, clashing, onSettle, onDiscard }) {
           <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onDiscard}>
             Discard changes
           </Button>
-          <span className="text-xs text-muted-foreground">Unsaved changes</span>
+          <span className="text-sm text-muted-foreground">Unsaved changes</span>
         </>
       )}
     </div>
@@ -409,13 +409,13 @@ export function SaveRow({ busy, dirty, clashing, onSettle, onDiscard }) {
 export function HistorySection({ history }) {
   return (
     <section aria-labelledby="workspace-history">
-      <h3 id="workspace-history" className="mb-2 text-sm font-semibold">
+      <h3 id="workspace-history" className="type-card-title mb-2">
         History
       </h3>
       <ol className="space-y-1 text-sm">
         {[...(history || [])].reverse().map((row, index) => (
           <li key={`${row.at}-${index}`} className="flex flex-wrap gap-2">
-            <span className="text-xs text-muted-foreground tabular-nums">
+            <span className="text-sm text-muted-foreground tabular-nums">
               {row.at?.slice(0, 16).replace('T', ' ')}
             </span>
             {/* A save into the profile repository is an event, not a move: its note says what was saved. */}
@@ -426,7 +426,7 @@ export function HistorySection({ history }) {
               </span>
             )}
             {row.note && <span className="text-muted-foreground">— {row.note}</span>}
-            <span className="text-xs text-muted-foreground">by {row.by}</span>
+            <span className="text-sm text-muted-foreground">by {row.by}</span>
           </li>
         ))}
       </ol>

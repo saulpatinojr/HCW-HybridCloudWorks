@@ -32,7 +32,7 @@ export const PIPELINE_PROBES = [
     id: 'rss-fetch',
     label: 'RSS fetch job',
     covers: 'Pulls every feed and creates new content candidates.',
-    impact: 'Without it the Review Queue stops receiving new items.',
+    impact: 'Without it the Review queue stops receiving new items.',
     action:
       'Run it from the Pipeline Smoke Tests card below; a failed feed is named in the result.',
     href: QUEUE,
@@ -82,7 +82,7 @@ export const PIPELINE_PROBES = [
     hub: 'pipeline',
     covers: 'Items waiting in review for more than 24 hours, and the oldest staged item.',
     impact: 'Content ages before anyone sees it.',
-    action: 'Work the Review Queue oldest first.',
+    action: 'Work the Review queue oldest first.',
     href: QUEUE,
     evaluate: evaluateQueueSla,
   }),

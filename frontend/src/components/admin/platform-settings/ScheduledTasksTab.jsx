@@ -86,10 +86,10 @@ function OpenLink({ task }) {
       href={task.href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-2 hover:underline"
+      className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-2 hover:underline"
       aria-label={`Open ${task.name} (opens in a new tab)`}
     >
-      Open <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+      Open <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
     </a>
   );
 }
@@ -106,7 +106,7 @@ function StackedList({ group, rows, now }) {
       aria-label={`Scheduled tasks that run in ${group.label}`}
     >
       {rows.map((task) => (
-        <li key={task.id} className="space-y-2 py-3 text-xs first:pt-1">
+        <li key={task.id} className="space-y-2 py-3 text-sm first:pt-1">
           <div className="text-sm">
             <TaskName task={task} />
           </div>
@@ -126,18 +126,18 @@ function GroupTable({ group, rows, now }) {
     <div className="hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[42rem] text-left text-sm">
         <caption className="sr-only">Scheduled tasks that run in {group.label}</caption>
-        <thead className="border-b border-border text-xs text-muted-foreground">
+        <thead className="border-b border-border text-sm text-muted-foreground">
           <tr>
-            <th scope="col" className="w-[24%] py-2 pr-4 font-medium">
+            <th scope="col" className="w-[24%] py-3 pr-4 font-semibold">
               Task
             </th>
-            <th scope="col" className="w-[24%] py-2 pr-4 font-medium">
+            <th scope="col" className="w-[24%] py-3 pr-4 font-semibold">
               Schedule
             </th>
-            <th scope="col" className="py-2 pr-4 font-medium">
+            <th scope="col" className="py-3 pr-4 font-semibold">
               What it does
             </th>
-            <th scope="col" className="py-2 font-medium">
+            <th scope="col" className="py-3 font-semibold">
               <span className="sr-only">Open</span>
             </th>
           </tr>
@@ -145,16 +145,16 @@ function GroupTable({ group, rows, now }) {
         <tbody>
           {rows.map((task) => (
             <tr key={task.id} className="border-b border-border/60 align-top last:border-0">
-              <td className="py-2 pr-4">
+              <td className="py-3 pr-4">
                 <TaskName task={task} />
               </td>
-              <td className="py-2 pr-4 text-xs">
+              <td className="py-3 pr-4 text-sm">
                 <ScheduleLines task={task} clock={group.clock} now={now} />
               </td>
-              <td className="py-2 pr-4 text-xs">
+              <td className="py-3 pr-4 text-sm">
                 <TaskDoes task={task} />
               </td>
-              <td className="whitespace-nowrap py-2">
+              <td className="whitespace-nowrap py-3">
                 <OpenLink task={task} />
               </td>
             </tr>

@@ -5,7 +5,7 @@
  * Pure functions, no React and no icons, so the wording can be tested without
  * rendering anything — the same split certView.js uses for the Certifications
  * Hub. Moved here from ListenAndLearnPage when #574 split the page into tabs;
- * the Audio Library words (ADR 0033 §4) joined them on 2026-10-03.
+ * the Audio library words (ADR 0033 §4) joined them on 2026-10-03.
  */
 import { GEMINI_TTS_MODEL_TIERS } from '@/lib/listenAndLearn';
 import { statusTable } from '@/lib/status';
@@ -181,7 +181,7 @@ function voiceLabel(speech) {
   // A 202 cannot know the model: since ADR 0034 slice 5 it is the task's
   // (`task`); an older server said the stored default applied (`stored`).
   if (speech.modelSource === 'task') {
-    return `${name} (${speech.modelNote || 'the model is chosen under AI Engine → Tasks'})`;
+    return `${name} (${speech.modelNote || 'the model is chosen under AI engine → Tasks'})`;
   }
   if (speech.modelSource === 'stored') {
     return `${name} (${speech.modelNote || 'the stored default model applies'})`;

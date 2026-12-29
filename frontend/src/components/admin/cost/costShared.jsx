@@ -103,7 +103,7 @@ export function BudgetBar({ percent, forecastPercent = null, label }) {
           />
         ) : null}
       </div>
-      <p className={`text-xs ${TEXT_CLASS[tone]}`}>{words}</p>
+      <p className={`text-sm ${TEXT_CLASS[tone]}`}>{words}</p>
     </div>
   );
 }
@@ -112,9 +112,9 @@ export function BudgetBar({ percent, forecastPercent = null, label }) {
 export function Figure({ label, value, note = null, className = '' }) {
   return (
     <div className={`min-w-0 ${className}`}>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="text-sm font-semibold tabular-nums">{value}</dd>
-      {note ? <dd className="text-xs text-muted-foreground">{note}</dd> : null}
+      {note ? <dd className="text-sm text-muted-foreground">{note}</dd> : null}
     </div>
   );
 }
@@ -153,7 +153,7 @@ export function SectionCard({
         {info}
       </CardHeading>
       <CardContent className="space-y-3">
-        {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
+        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
         {children}
       </CardContent>
     </Card>
@@ -161,7 +161,7 @@ export function SectionCard({
 }
 
 /** The table styling every list on the page shares. */
-export const TABLE_CLASS = 'w-full text-xs';
+export const TABLE_CLASS = 'w-full text-sm';
 export const TH_CLASS = 'pb-1 font-medium text-muted-foreground';
 export const TD_CLASS = 'py-2 border-b border-border/60';
 

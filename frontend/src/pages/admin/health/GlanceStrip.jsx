@@ -17,7 +17,7 @@ function GlanceItem({ id, label, group, active, onSelect, state }) {
         active ? 'border-primary bg-primary/10' : 'border-border bg-background hover:border-primary'
       }`}
     >
-      <span className="flex items-center gap-2 text-xs font-medium sm:text-sm">
+      <span className="flex items-center gap-2 text-sm font-medium sm:text-sm">
         <input
           type="radio"
           name={group}
@@ -28,7 +28,7 @@ function GlanceItem({ id, label, group, active, onSelect, state }) {
         />
         {label}
       </span>
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
         <StatusBadge system={state.system} status={state.status} size="xs" />
         {state.detail}
       </span>
@@ -75,11 +75,10 @@ export default function GlanceStrip({ states, filter, onFilter }) {
           <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
           Reset
         </Button>
-        <InfoCard label="About this snapshot" align="end">
-          One read of the ops-health snapshot, written by timers that ran without anyone watching.
-          Choose an item to see only its cards; Reset shows them all. Degraded also covers anything
-          that could not be read or has not been run. Each card says when it was read and how to
-          resolve what it shows.
+        <InfoCard label="About these checks" align="end">
+          These come from checks that run on a schedule. Choose an item to see only its cards; Reset
+          shows them all. Degraded also covers anything that could not be read or has not been run.
+          Each card says when it was read and how to resolve what it shows.
         </InfoCard>
       </span>
       <span className="sr-only" role="status">

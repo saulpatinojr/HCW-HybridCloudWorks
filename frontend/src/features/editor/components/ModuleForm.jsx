@@ -39,9 +39,9 @@ const MODULE_TYPES = [
 const ALIGN_OPTIONS = ['left', 'right', 'all'];
 
 function getPrimaryLabel({ isEditing, atMax }) {
-  if (isEditing) return 'Apply Changes';
+  if (isEditing) return 'Apply changes';
   if (atMax) return `Max ${MAX_MODULES} modules`;
-  return 'Add to Article';
+  return 'Add to article';
 }
 
 /**
@@ -62,7 +62,7 @@ export function ModuleFields({ form, onField, onType, imageCandidates = [] }) {
             size="sm"
             // Tall enough for the icon and the word under it: at 32px the
             // word sat across the button's bottom edge.
-            className="h-10 flex-col gap-0.5 text-xs px-1"
+            className="flex-col gap-0.5"
             onClick={() => onType(key)}
           >
             <Icon className="h-4 w-4" />
@@ -74,14 +74,14 @@ export function ModuleFields({ form, onField, onType, imageCandidates = [] }) {
       {/* Align row (full-width types pin their own align) */}
       {!FULL_WIDTH_MODULE_TYPES.includes(type) && (
         <div className="flex items-center gap-1">
-          <span className="text-xs text-muted-foreground w-10 shrink-0">Align</span>
+          <span className="text-sm text-muted-foreground w-10 shrink-0">Align</span>
           {ALIGN_OPTIONS.map((a) => (
             <Button
               key={a}
               type="button"
               variant={align === a ? 'default' : 'outline'}
               size="sm"
-              className="h-7 px-3 text-xs"
+
               onClick={() => onField('align', a)}
             >
               {a.charAt(0).toUpperCase() + a.slice(1)}
@@ -130,10 +130,10 @@ export function ModuleForm() {
   }
 
   return (
-    <div className="rounded-xl border border-border p-4 space-y-3">
+    <div className="rounded-xl border border-border p-4 md:p-6 space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {isEditing ? `Editing module ${editingModuleIndex + 1}` : 'New module'}
         </p>
         <Badge variant="outline" className="text-xs">

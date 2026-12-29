@@ -34,7 +34,7 @@ function BuildButton({ busy, onClick }) {
     <Button
       variant="outline"
       size="sm"
-      className="gap-2 h-8"
+      className="gap-2"
       onClick={onClick}
       disabled={Boolean(busy)}
     >
@@ -52,13 +52,13 @@ function BuildButton({ busy, onClick }) {
 export function IssuesHeader({ view, busy, onBuild, onRefresh }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-sm font-semibold">{view === 'drafts' ? 'Drafts' : 'Weekly issues'}</h3>
+      <h3 className="type-card-title">{view === 'drafts' ? 'Drafts' : 'Weekly issues'}</h3>
       <div className="flex gap-2">
         {view === 'review' && <BuildButton busy={busy} onClick={onBuild} />}
         <Button
           variant="ghost"
           size="sm"
-          className="gap-2 h-8"
+          className="gap-2"
           onClick={onRefresh}
           disabled={Boolean(busy)}
         >
@@ -108,7 +108,7 @@ export function IssueCard({ row, selected, busy, onSelect, onDelete }) {
           title="Delete"
           className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow hover:bg-destructive/90 disabled:opacity-50"
         >
-          <X className="h-3 w-3" strokeWidth={3} />
+          <X className="h-4 w-4" strokeWidth={3} />
         </button>
       )}
     </li>

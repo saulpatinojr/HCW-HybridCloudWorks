@@ -5,9 +5,33 @@ site) looks and how its menu works. It covers the colours, the spacing, the
 wording rules and the three levels of navigation. It is for anyone adding or
 changing an admin screen.
 
-The portal and the public site are one look: the same colours, font, logo and
-side bar, from the [Site design system](site-design-system.md). This page
-says what is the portal's own: its denser sizes, its menu and its wording.
+The portal and the public site are one look (owner decision, 2026-12-28): the
+same font, headings, corners, spacing, buttons, fields and cards, at the same
+sizes, from the [Site design system](site-design-system.md). Start there. This
+page says what is the portal's own: what marks it as Admin, its menu, its rows,
+its status colours and its wording.
+
+## What marks it as Admin
+
+One thing tells the portal from the site at a glance, and nothing else does:
+
+- **A midnight blue frame.** The side bar, the phone's top bar and tabs, the
+  drawer and the sign-in screen are filled with midnight blue. On the site they
+  are light. In the dark theme the frame is a lighter midnight, so it stands
+  out from a page that is nearly black.
+- **The word Admin under the logo**, in a small pale tag, in every one of those
+  places. The portal has no other name: "ContentForge" and "Influencer CMS" are
+  retired. A page's title in the browser ends with "Admin".
+- **Your site**, in the side bar and in the phone's drawer, leads back to the
+  public pages.
+
+A page in the portal never gets a colour, a font or a size of its own to look
+more like a tool. If a screen seems to need one, change the shared part.
+
+The sign-in screen, the "This account can't open Admin" screen and the one
+shown when access could not be checked are the same screen,
+[`AdminGate`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shell/AdminGate.jsx): the midnight panel with
+the logo, and beside it a title, one sentence and one button.
 
 ## The three levels
 
@@ -17,75 +41,57 @@ The portal's own words, used everywhere in the code and in this page:
 |---|---|---|---|
 | **Blade** | A group of Pages | Pipeline, Platform | `GROUPS` in [`adminNav.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminNav.js) |
 | **Page** | One screen, with its own address | Drafts, Health | `ITEMS` in the same file |
-| **Tab** | A section inside a Page, chosen by `?tab=` in the address | Health's Checks, Report | the Page's own `tabs.js`, joined in [`adminTabs.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminTabs.js) |
+| **Tab** | A section inside a Page, chosen by `?tab=` in the address | Health's Checks, Report | the Page's own `tabs.js` |
 
 ## How the menu works
 
-On a desktop the menu is two columns, drawn by the shell (the frame around
-every admin Page,
-[`AdminLayout.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/AdminLayout.jsx)
-and
-[`components/admin/shell/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/frontend/src/components/admin/shell)):
+The menu is the public site's own frame
+([`frame.css`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/styles/frame.css)), drawn by the shell (the frame around every
+admin Page,
+[`AdminLayout.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/AdminLayout.jsx) and
+[`components/admin/shell/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/frontend/src/components/admin/shell)).
+The three levels are in three places, and they never change places:
 
-1. **The rail**, a soft blue bar on the far left, the site's side bar in the
-   portal's size, with the logo at its top. It starts by showing
-   every Blade, each as an icon with its name beneath.
-2. Choosing a Blade pins it at the top of the rail and lists that Blade's
-   Pages beneath it, with smaller icons. Nothing else changes yet: the Page
-   on screen stays until a Page is chosen.
-3. Choosing a Page opens it. If the Page has Tabs, **the Tabs sidebar** opens
-   beside the rail and lists them. The Page's own tab bar is hidden while the
-   sidebar is open, so the tabs are on screen once. Choosing a tab in the
-   sidebar runs the Page's own tab handler, so it changes the address exactly
-   as the Page's tab bar would.
-4. **Back** steps out one level at a time. The first press closes the Tabs
-   sidebar (the Page's own tab bar comes back). The second press returns the
-   rail to every Blade. Back never changes the address. Choosing the open
-   Page's link again reopens its Tabs sidebar. After each step the keyboard
-   focus moves to the control that took the place of the one pressed.
+1. **The side bar has the Blades**, each as an icon with its name beneath.
+   Pressing one opens its first Page. The open Blade has a filled mark and bold
+   words. What waits on a Blade's Pages is counted on its corner. Under the
+   Blades are Search, Your site, the theme and Sign out.
+2. **A row at the top of the page has the Blade's Pages**, the same row of
+   pages a hub has on the public site. The open one is filled. A Blade with one
+   Page (Home, or Platform for a viewer) has no row.
+3. **Under the Page's title are its Tabs**, as words with a line under the open
+   one ([`HubTabs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/HubTabs.jsx)). A row that is too long
+   wraps, and never scrolls sideways, so no Tab is hidden.
 
-A Blade with only one Page the signed-in role may open (Home, which holds
-the Dashboard) has nothing to drill into, so on the rail it is simply a link
-to that Page.
+A filled shape is therefore always a place, and a line under a word is always a
+part of the page you are on.
 
-On a phone the rail is not drawn. A row of tabs floats over the foot of the
-screen, as on the public site: the first four Blades the role can open, each
-opening its first Page, and **Menu**, which opens a drawer that lists every
-Blade and Page with its name. Each Page keeps its own tab bar.
+On a phone the side bar is a row of tabs at the foot of the screen, as on the
+public site: the first four Blades the role can open, and **Menu**, which opens
+a drawer that lists every Blade and Page with its name, then Your site and Sign
+out. The logo, the theme and Search are at the top.
 
-The rail's state is a small, separately tested function,
-[`railView.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shell/railView.js).
-The menu's content is never written in the shell: it comes from the two
-registries in the table above, already cut to what the signed-in role may
-open.
+The menu's content is never written in the shell: it comes from `adminNav.js`,
+already cut to what the signed-in role may open.
 
 ### Adding a Page or a Tab
 
-- **A Page** is one row in `ITEMS` in `adminNav.js`. The rail, the drawer and
-  the top bar pick it up.
-- **The path in the top bar** (ContentForge / Blade / Page) is made of links.
-  ContentForge opens the Dashboard. The Blade opens its first Page the signed-in
-  role can open, because a Blade has no screen of its own. The Page opens
-  itself without a Tab or an open record, which is the way back from one.
-- **A Blade** is one row in `GROUPS`, with an icon for the rail. One of its
+- **A Page** is one row in `ITEMS` in `adminNav.js`. The row of Pages, the
+  drawer and the search pick it up. Its label is also its title and its
+  address, and its sentence is the line under the title.
+- **A Blade** is one row in `GROUPS`, with an icon for the side bar. One of its
   Pages also goes on the contrast scan's list (see [Contrast](#contrast)); a
   test fails until it does.
-- **Tabs for a Page** are a `tabs.js` beside the Page's components that
-  exports `TABS` and `resolveTab` (the shape the existing ones share), plus
-  one line in `adminTabs.js`. Keep `tabs.js` free of heavy imports: the shell
-  loads it on every admin Page.
-
-Every Page with Tabs now has its list in a `tabs.js` and a Tabs sidebar.
-Platform Settings, Newsletter Hub and Search Insights were the last three
-to move. A test, `adminTabs.test.js`, fails if a page file draws a tab bar
-and its Page is missing from `adminTabs.js`, so a new one cannot be left
-out by accident.
+- **Tabs for a Page** are a `tabs.js` beside the Page's components that exports
+  `TABS` and `resolveTab` (the shape the existing ones share), given to
+  `HubTabs`. A test, `adminNav.test.js`, reads every `tabs.js` and fails if a
+  page file writes a tab list of its own.
 
 ## Colour
 
 The portal has HCW's own colours, the same as the public site: near-white in
-quiet layers, midnight blue for the main action, and a soft blue for what is
-chosen and for the rail. There are two more kinds of colour. The first is
+quiet layers, midnight blue for the main action and for the frame, and a soft
+blue for what is chosen. There are two more kinds of colour. The first is
 three status colours, used only where a colour tells you the state of
 something (see [Status colours](#status-colours) below). The second is a
 brand: wherever the portal names an outside organisation, product or service,
@@ -93,14 +99,14 @@ it may draw that brand's logo and colour (owner requests of 2026-12-24; see
 "A brand's logo and colour" in the same section). The portal was plain grey
 until the 2027 look; where this page says "grey", read the quiet neutrals in
 the table below. There is a light
-theme and a dark theme, switched by the sun or moon button in the top bar.
+theme and a dark theme, switched by the sun or moon button in the side bar (at the top of a phone's screen).
 The choice is the same saved choice the public site uses.
 
 The values live in
 [`index.css`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/index.css)
-under `:root[data-admin]`. The shell puts `data-admin` on the page while the
-portal is open and takes it off when it closes, which is how the public site
-stays untouched. They reuse the token names the components already use
+under `:root[data-admin]`. The sign-in gate puts `data-admin` on the page while
+the portal is open, its sign-in screen included, and takes it off when it
+closes, which is how the public site stays untouched. They reuse the token names the components already use
 (`bg-card`, `text-muted-foreground`, `border-border`), so a component needs
 no change to pick them up.
 
@@ -115,8 +121,8 @@ no change to pick them up.
 | Quiet groups, and a hovered row | `muted`, `accent` | `#EDEEF3` | `#222429` |
 | What is chosen in a list, a chip with words | `secondary`, `soft` | `#D6DFFA` | `#353E5F` |
 | Main button | `primary` / `primary-foreground` | `#3D497B` / `#FFFFFF` | `#B8C6F2` / `#1E243F` |
-| Rail | `rail` / `rail-foreground` | `#E7ECFD` / `#232B4C` | `#212531` / `#DDE4F9` |
-| The open place on the rail | `pill` / `on-pill` | `#B9C7F3` / `#191A20` | `#46517A` / `#FFFFFF` |
+| The frame | `rail` / `on-rail` | `#232B4C` / `#DDE4F9` | `#3D497B` / `#EEF2FF` |
+| The open place on the frame, and the Admin tag | `pill` / `on-pill` | `#B9C7F3` / `#191A20` | `#DDE4F9` / `#191A20` |
 
 ### Contrast
 
@@ -132,8 +138,9 @@ The ratios below are worked out from the WCAG formula:
 | Secondary text | the quiet fill | 6.4 | 8.3 |
 | The chosen row's text | the soft fill | 10.4 | 8.2 |
 | The main button's text | the button | 8.6 | 9.0 |
-| The rail's text | the rail | 11.7 | 12.0 |
-| The rail's labels that are not the current one | the rail | 6.3 | 8.1 |
+| The frame's words and icons | the frame | 10.9 | 7.7 |
+| The open place | its fill | 10.4 | 13.7 |
+| The open place's fill (3 to 1 is enough) | the frame | 8.2 | 6.8 |
 | The edge of a field (3 to 1 is enough) | the card | 4.7 | 5.2 |
 
 The automated check is a script that opens the built site in a browser in
@@ -181,10 +188,10 @@ only: it points at no real sign-in or server, so do not deploy it, and run
 
 | Blade | Page scanned | What is on it when it is checked |
 |---|---|---|
-| Home | Dashboard | The figure cards and pipeline cards with counts, the Rejected card in its warning colour, and "Needs a decision" with a row of each priority |
-| Pipeline | Review Queue | The filters, the Forge form and the forged-today count, and four item cards carrying every chip (each source, a publish target, a forge grade, a "sent from" chip) |
+| Home | Home | "Waiting for you" with a row of each priority, every place with its count, the kinds, and the site today |
+| Pipeline | Review queue | The filters, the Forge form and the forged-today count, and four item cards carrying every chip (each source, a publish target, a forge grade, a "sent from" chip) |
 | Enhanced | Labs | The catalogue table: every lab, its chips, links and buttons, under a header that says the lab agent is healthy |
-| Creative | AI Engine | The Priority list, the on/off switches, and a provider card in each state (connected, error, untested, switched off) |
+| Creative | AI engine | The Priority list, the on/off switches, and a provider card in each state (connected, error, untested, switched off) |
 | Amplify | Calendar | The month with an item of every kind, one that failed and two that clash, the Unscheduled list and one alert card |
 | Spotlight | Certifications | The figures, the search and issuer filter, and a card of each kind (featured, expiring, expired, hidden) |
 | Platform | Health | The pulse line with its last beat, every Overview card with numbers (a failed job, a refused agent key, a missing backup container), and the archive card with its switch off |
@@ -200,7 +207,7 @@ beside the pretend sign-in. Three things about it are worth knowing:
   keep their real names, because the vendor badge beside each is looked up
   by the provider's own id. The Labs
   table comes from a file in the repository; the made-up record there is the
-  lab agent.) The Dashboard, the Review Queue and Health were checked with
+  lab agent.) Home, the Review queue and Health were checked with
   nothing stored until
   [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041)
   gave them records, so their tables and chips were never drawn before.
@@ -216,8 +223,8 @@ beside the pretend sign-in. Three things about it are worth knowing:
   puts the Page under `Route errors`, with the reason in words. This was
   tried on 2026-12-01: each answer the list gives was made to fail in turn,
   17 cases over the seven Pages in each theme, and every one put its Page
-  under `Route errors`. (That trial was before the Dashboard, the Review
-  Queue and Health had records; since #2041 they too list what each of their
+  under `Route errors`. (That trial was before Home, the Review
+  queue and Health had records; since #2041 they too list what each of their
   requests draws.)
 - **The whole Page is checked, not just the first screen.** An admin Page
   scrolls inside a frame one window tall, and the checker skips text that is
@@ -245,7 +252,7 @@ Four limits to know about:
   both "could not decide". Such text is not failed, and the scan prints how
   many pieces there were, for the admin Pages and for the public pages. On
   the admin Pages they are five single letters on vendor marks (the AI
-  Engine's provider badges, so ten across the two themes). Those were worked
+  engine's provider badges, so ten across the two themes). Those were worked
   out by hand in both themes and pass; the lowest is 4.64 to 1.
   The public pages have many more (7,376 in a run on 2026-12-01, and 8,076
   on 2026-12-05 once the four routes below were added). The owner chose to
@@ -295,8 +302,8 @@ is grey only when there is no budget to measure against.
 Four habits follow from "a colour means a state":
 
 - **A count takes a colour only when it is above zero.** "Failed 0" is plain
-  ink; "Failed 1" is `bad`. The Dashboard's Rejected tile, Health's
-  Published, Skipped and Failed figures and Search Insights' Indexed, Error
+  ink; "Failed 1" is `bad`. Health's
+  Published, Skipped and Failed figures and Search insights' Indexed, Error
   and Unknown totals work this way. A good count follows the rule too:
   "Indexed 0" is plain ink, not green.
 - **A kind or a type is a label, not a state.** The calendar's nine kinds
@@ -329,9 +336,9 @@ Four habits follow from "a colour means a state":
     near black has a second file for the dark theme.
   - **Four shapes, one for each place.** A square tile beside a name
     (`OrganisationLogo`: Ambassador, the Integrations cards and tiles, the AI
-    Engine's service and server cards, a Health check). A chip with the logo
+    engine's service and server cards, a Health check). A chip with the logo
     before the words (`BrandChip`: the provider on every Pipeline list, a
-    technology, a certification's issuer, a Link Hub network). A bare logo in
+    technology, a certification's issuer, a Link hub network). A bare logo in
     a line or a heading (`LogoMark`, and `logoIcon` where a heading takes an
     icon). And the vendor pill (`IntegrationBadge`), which shows the logo in
     place of its letter where a file exists and takes the list's colour, so
@@ -389,27 +396,24 @@ Four habits follow from "a colour means a state":
     state. A Page's own name and its place in the menu stay unbranded: no
     Page is named or coloured for a vendor.
 - **A stored setting is a kind, even when it sounds like a state.** On
-  Speaking, "Visible" means the talk's "Show on site" box is ticked. It does
-  not mean the talk is on the public page, which shows the last published
-  copy. So Visible and Hidden are grey, with an open eye and a crossed eye,
-  as "Hidden" is on a certification. "Enriched" (the talk has a stored
-  record of its own) is grey with a tick for the same reason. On
+  Speaking, "On your site" means the talk's switch is on and its status lets
+  it show. The public page has it from the next publish. So "On your site" and
+  "Not on your site" are grey, with an open eye and a crossed eye, as "Hidden"
+  is on a certification. On
   Ambassador's Settings tab, "Enabled" and "Disabled" say whether a program
   is offered, which is a switch the owner sets: both are grey, with a tick
   and a crossed circle. On the Labs catalogue, "Available" and "Not yet listed" come from a field
   set by hand in the catalogue file: both are grey, with an open eye and a
   crossed eye. A provider or a tool server that is switched off on the AI
-  Engine has a dashed edge, and the switch itself says which way it is set.
+  engine has a dashed edge, and the switch itself says which way it is set.
   A grey chip of this kind is drawn with
   `components/admin/shared/SettingChip.jsx`, which takes the word and the
   icon and never a state colour.
 - **A chosen, pressed or edited thing has an edge and a mark, not a shade.**
   A grey fill is about 1.1 to 1 against the page, which nobody can see. The
   chosen day on the Speaking calendar has a dark ring, the version being
-  read in Doc Vault has a dark edge and a tick on its View button, a chosen
-  social account has a dark edge and a tick, and the table row being edited
-  has a dark edge on its cells (not on the row, which some browsers do not
-  draw). A button that stays pressed also carries `aria-pressed`, so a
+  read in Doc vault has a dark edge and a tick on its View button, a chosen
+  social account has a dark edge and a tick. A button that stays pressed also carries `aria-pressed`, so a
   screen reader says what the edge shows.
 - **Something busy says so in a word.** A tile with a request under way
   shows a "Working…" chip with a spinner. Fading the tile also fades any
@@ -419,10 +423,10 @@ Four habits follow from "a colour means a state":
   as one that is waiting, because neither needs anyone's attention.
 - **Never set up is grey; needs reconnecting is a warning.** A connection
   nobody has made yet is "off", which is grey: "Not connected" on a tool
-  server that was never signed in to, and on the Recording Hub before any
+  server that was never signed in to, and on the Recording hub before any
   token is stored. One that was there and has lapsed needs someone, so it is
   `warn`: "Sign-in expired", a server whose token was refused, and the
-  Recording Hub's "Not connected" once a token or a renewal is on record.
+  Recording hub's "Not connected" once a token or a renewal is on record.
 - **A failed renewal of something that still works is a warning; it is a
   failure once the thing has stopped.** A model list that could not be
   refreshed still offers its models, and a token that could not be renewed
@@ -472,13 +476,11 @@ and the tone's own soft background. Two more are checked by the same test:
   (a day outside the month on the calendar): 5.84 at worst in light, 5.93 in
   dark.
 
-One place uses a status colour outside the admin shell: the sign-in cards
-(the sign-in card and the "access denied" card), which are drawn before the
-shell turns the admin colours on, so they sit on the public site's card and
-canvas. A failed sign-in, and a refused attempt to set up the first
-administrator, are `bad`; a granted one is `ok`.
+The sign-in screens use two of them: a failed sign-in, and a refused attempt to
+set up the first administrator, are `bad`; a granted one is `ok`.
 [`admin-colour.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/admin-colour.test.js)
-holds both colours to 4.5 to 1 on those two public surfaces in both themes.
+holds both colours to 4.5 to 1 on the public site's card and canvas too, in
+both themes.
 
 These ratios come from the WCAG formula, worked out from the values in
 `index.css`:
@@ -501,10 +503,10 @@ colour as its background, with the canvas colour as the text on it. That
 pair is the "on the canvas" column read the other way round, so it has the
 same ratio.
 
-**A status colour is not used as text on three fills:** the rail, a filled
+**A status colour is not used as text on three fills:** the frame, a filled
 main button (`bg-primary`) and the ink chip (`bg-foreground`, the "Offline"
 badge). On the button and the chip it is too faint: 1.19 to 2.7 to 1 in the
-light theme, and 1.0 to 2.54 to 1 in the dark one. The rail keeps to its own
+light theme, and 1.0 to 2.54 to 1 in the dark one. The frame keeps to its own
 colours, so that a colour there never reads as a state.
 Show a state on one of those with its word and an icon in that fill's own
 text colour. The test below refuses a line that puts `text-ok`, `text-warn`
@@ -522,9 +524,7 @@ white on `#BA1C1C`, 6.41 to 1.
 
 1. **Decoration is grey.** An icon, a chip or a card that was blue, purple or
    teal only to look different is now `text-muted-foreground`,
-   `text-foreground`, `bg-muted` or `border-border`. The Dashboard's pipeline
-   cards are an example: each stage had its own colour, and now the step
-   number and the name tell them apart.
+   `text-foreground`, `bg-muted` or `border-border`.
 2. **Colour is never the only signal.** A state shown in a colour also has
    its word, or an icon, beside it. A line in the editor's comparison view is
    marked `+`, `−` or `~` as well as tinted, and a finished pipeline stage
@@ -570,14 +570,14 @@ file, and do not write a colour as a value (`#6366f1`, `rgba(…)`,
 
 **Charts take their colours from the tokens too.** A chart cannot use a
 class, so it is given the token itself. One drawn as SVG (the bar chart on
-the AI Engine's Usage tab) takes `hsl(var(--muted-foreground))`. One drawn on
+the AI engine's Usage tab) takes `hsl(var(--muted-foreground))`. One drawn on
 a canvas (the radar on the framework review board) reads the token while the
 page runs, with
 [`useThemeColour`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/hooks/useThemeColour.js),
 which reads it again when the theme changes.
 
 **A chart with two series tells them apart by drawing, not by colour.** On
-Search Insights the clicks line is solid ink and the impressions line is
+Search insights the clicks line is solid ink and the impressions line is
 dashed grey, and the stacked bars are solid for "indexed" and an outline for
 "not indexed". Each series says which it is in its name ("Impressions
 (right, dashed)"), and the legend draws it the same way.
@@ -605,15 +605,15 @@ writes one.
 
 **One scrim for a box drawn over the page by hand.** The shared `Dialog`
 dims the page behind it. Three older boxes are drawn without it (the
-Recording Hub's Route box, "Delete this certification?" and a picture
+Recording hub's Route box, "Delete this certification?" and a picture
 enlarged on the blog review board). They use one token, the class
-`bg-scrim`: black at 60% in both themes. They used the rail's colour before,
+`bg-scrim`: black at 60% in both themes. They used the side bar's colour before,
 which in the dark theme is almost the page's own colour (1.03 to 1), so the
 page behind was not dimmed at all. A new box uses the shared `Dialog`; if it
-cannot, it uses `bg-scrim`, never the rail colour.
+cannot, it uses `bg-scrim`, never the frame's colour.
 
 **A picture character (an emoji) is a colour too.** It brings its own colours
-and cannot be made grey. The AI Engine drew one beside each provider's name;
+and cannot be made grey. The AI engine drew one beside each provider's name;
 each provider now has the same grey icon, and the Playground's two mode
 buttons are words only. Use an icon from the icon set, which takes the text
 colour, and not a picture character. The test below refuses one in an admin
@@ -622,7 +622,7 @@ ordinary text and are not refused.
 
 **Standing advice is plain.** A box that is on the page whatever is happening
 (how to recover a connection, what a setting does) is not a state, so it is
-grey with ink text. The Recording Hub's "If the Library stops working" box is
+grey with ink text. The Recording hub's "If the Library stops working" box is
 an example. A box takes `warn` or `bad` only while the thing it describes is
 true now.
 
@@ -652,8 +652,8 @@ on:
 
 **The count is zero.** By the test's own count the admin folders hold no
 palette colour class. The portal was converted in four passes on 2026-11-30;
-the last seven folders (AI Engine, Recording Hub, Labs, Interviews, Newsletter
-Hub, Ambassador and Listen & Learn) held 558 palette colour classes in 40
+the last seven folders (AI engine, Recording hub, Labs, Interviews, Newsletter
+hub, Ambassador and Listen & Learn) held 558 palette colour classes in 40
 files before the fourth pass.
 
 While the work was under way the test carried a list of the folders still to
@@ -718,9 +718,9 @@ a decision, not a way round the rule:
   white letter on every mark left three under that line).
 - The dimmed backdrop behind a dialog is black in both themes. A theme token
   would turn it white in the dark theme.
-- The frame round the Telegram QR picture on Platform Settings is white in
+- The frame round the Telegram QR picture on Platform settings is white in
   both themes, because a code is scanned against white.
-- A social network's mark on Social Hub keeps that network's brand colour.
+- A social network's mark on Social hub keeps that network's brand colour.
   The colour is on the mark only: the card, the chip and the words beside it
   are grey, and a chosen account is shown by a dark edge and a tick.
 - The Second Brain map keeps its four colour schemes (Cloud, Paper, Warm and
@@ -750,7 +750,7 @@ own component and styles and is not part of the portal's frame:
   on 12 lines, and draws the article's own blocks with
   `components/modules/InlineModules.jsx` and
   `components/shared/CodeBlock.jsx`.
-- The signup form preview on Newsletter Hub's Settings tab
+- The signup form preview on Newsletter hub's Settings tab
   (`newsletter/NewsletterSignupFields.jsx`) draws the public site's own
   signup box, `components/shared/NewsletterSignup.jsx`.
 - The blueprint diagram on the architecture review board
@@ -790,8 +790,9 @@ folder to skip.
 
 The tab strip in `components/ui/tabs.jsx` is drawn by the public site and by
 the portal. Its colours are six `tabs` tokens in `index.css`, the same in
-both: a quiet group, with the open tab as a card on it. The portal's own tab
-bar (`HubTabs`) is drawn the same way.
+both: a quiet group, with the open tab as a card on it. It is for a choice
+inside one card. A Page's own Tabs are `HubTabs`, words with a line under the
+open one.
 
 #### The switch
 
@@ -805,10 +806,10 @@ both themes.
 
 ## Spacing and cards
 
-- **The site's one spacing scale**, from the
-  [Site design system](site-design-system.md#spacing). In the portal, card
-  padding is `p-4` (16px), gaps between cards are `gap-4`, and the Page's own
-  padding is `p-6` on a desktop.
+- **The site's one spacing scale and its sizes**, from the
+  [Site design system](site-design-system.md#spacing). A card has 24px inside
+  (16px on a phone, where it sets its own padding), a button is 48px tall and
+  44px in a row, and a field is 48px.
 - **A paragraph adds no space of its own, on a Page that has had the spacing
   pass.** The site's base style gives every paragraph (a `<p>`) 16px of space
   underneath, which the public pages rely on. In the portal the gap between
@@ -873,77 +874,36 @@ both themes.
   `title`.
 - **Borders are 1px**, in the `border` token, with rounded corners
   (`rounded-xl` on cards). A field's edge uses the darker `input` token.
-- **The shared card follows these rules by itself.** Inside the admin, the
-  shared card
-  ([`card.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.jsx):
-  `Card`, `CardHeader`, `CardContent`, `CardFooter`) has a 16px corner
-  (`rounded-xl`) and 16px padding (`p-4`) without a Page asking for them
-  ([#2054](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2054)).
-  - **Where it is set.** The admin shell asks for the admin size once,
-    with `<CardSize size="admin">` in
-    [`AdminLayout.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/AdminLayout.jsx).
-    It reaches every Page and every dialog opened from one. The two sizes
-    are one short table at the top of `card.jsx`; change the admin's line
-    there and every admin card follows.
-  - **Two kinds of card inside `/admin` keep the public size, on
-    purpose.** The cards drawn outside the shell (sign in, access denied,
-    and the error card shown when a Page fails) keep the public size; the
-    sign-in and access screens keep the public colours too. And a preview
-    of public content (the
-    Drafts preview, the Editor's preview panel, and the chart and diagram
-    previews on the two review boards) asks for the public size with
-    `<CardSize size="site">`, so a card in a preview looks as it will on
-    the public page. A new preview of public content does the same. The
-    preview in New Content's Stage 4 is wrapped too, as a guard: nothing in
-    it draws a card today, so the wrapper changes nothing on screen until
-    something does.
-  - **A box that sits flush in a card follows its inner corner.** Three
-    text boxes on the review boards fill their card edge to edge, so
-    they are rounded by hand to 15px (`rounded-[15px]`): the card's 16px
-    less its 1px border. They do not follow the table in `card.jsx`; if
-    the admin's corner changes, change them with it. The card is not
-    clipped (`overflow-hidden`) to do this, because that would cut off
-    the box's keyboard focus ring.
-  - **The public site is not touched.** It never goes through the admin
-    shell, so its cards keep their own 24px padding. A test
-    ([`card.test.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.test.jsx))
-    holds the public classes letter for letter. It also reads the source
-    and fails when a file other than the admin shell does anything with
-    `CardSize` except ask for the public size. That check reads text, so
-    it catches the plain ways round the rule, not every possible one.
-  - **Why 16px and not 20px.** The boxes the tidied Pages already draw
-    beside their cards (the strips at the top of Health, the figure tiles on
-    the Dashboard and Cost) have 16px inside. At 16px a card's text starts
-    on the same line as theirs; at 20px it sat 4px to the right on every
-    Page. About 40 cards also already asked for `p-4` by hand, and now
-    match the rest.
-  - **A class a Page passes still wins.** `pt-0`, `pb-3` or `p-0` on a part
-    of the card replaces that side, or all of the padding, exactly as
-    before. So a new card needs no padding or corner class at all. A class
-    changes only the side it names: `p-6` or `rounded-lg` brings the old
-    padding or corner back for that card, while `pt-6` gives 24px above
-    and leaves the admin's 16px at the sides. A card with no header gets
-    its top padding with `pt-4`.
+- **There is one card.** The shared card
+  ([`card.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.jsx): `Card`, `CardHeader`, `CardContent`,
+  `CardFooter`) has a 24px corner and 24px padding, in the portal as on the
+  site. The portal's own smaller card (#2054) was retired with the owner's
+  decision of 2026-12-28, so a preview of public content needs nothing special
+  to look as it will on the site.
+  - **A class a Page passes still wins.** `pt-0`, `pb-3` or `p-0` on a part of
+    the card replaces that side, or all of the padding. A card with no header
+    gets its top padding with `pt-6`.
+  - **A box that sits flush in a card follows its inner corner.** Text boxes on
+    the review boards fill their card edge to edge and are rounded to match.
+    The card is not clipped (`overflow-hidden`) to do this, because that would
+    cut off the box's keyboard focus ring.
 - **Ids, addresses and code are monospace** (`font-mono`, IBM Plex Mono). A
   large figure is in the page's own font with digits of one width
   (`tabular-nums`), so figures still line up from card to card.
 - **Sentence case, and a heading that looks like one.** No label is in capital
   letters or in spaced-out letters. A group's heading inside a card is 14px
   and half bold in the main text colour.
-- **Content width.** The Page column is at most 1152px wide (`max-w-6xl`),
-  which fills a 1440px screen beside the rail (100px) and the Tabs sidebar
-  (224px). Less its own 24px padding, that leaves 1104px for the Page.
+- **Content width.** A Page is as wide as a public page: the shell puts it in
+  `page-width`, which sets the width and the space at the sides.
 - **A Page sets no width of its own, and fills the column** (decided in
   [#2064](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2064),
   item 15). The column is the one place the width is set, in
   [`AdminLayout.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/AdminLayout.jsx).
   A Page's outer box carries no `max-w-*`, no `mx-auto` and no padding of
   its own, so every Page starts and ends on the same lines as its
-  neighbours. AI Engine, Mailing List, Doc Vault, Forge Studio and the
-  Editor list once set their own width; the spacing pass of #1951 took
-  those off, and #2064 took the last one off (the AI Engine's service
-  documentation page, which set a second 1152px width and a second set of
-  padding, so it sat 32px narrower than the rest). A reading width
+  neighbours. AI engine, Mailing List, Doc vault, Forge Studio and the
+  Editor list once set their own width; the spacing pass of #1951 and #2064
+  took those off. A reading width
   (`max-w-prose`, `max-w-3xl` or similar) is fine around a block of long
   running text, such as a Page's description under its title, but never
   around the whole Page; such a block may be centred when its width is
@@ -954,26 +914,75 @@ both themes.
   `max-w-*`), apart from the column itself and the sign-in screens drawn
   outside it.
 
-### The figure card
+### Rows
 
-[`KpiCard`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/KpiCard.jsx)
-shows one number with a ring that draws it as a share of a whole. The
-Dashboard's top strip is four of them. The ring is decoration: the card's
-accessible name says the same thing in words ("To Review: 6 of 28 pieces").
-The whole is every piece counted once. A piece that is approved and ready to
-publish is still in editing, so "To Publish" is not added to the whole a
-second time.
+A list of things (talks, articles, decisions waiting, the archive) is one card
+of rows, not a table:
+[`Rows` and `Row`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/Rows.jsx). Every row has the same
+places in the same order: when, what it is, where it stands, and what you can
+do.
+
+- The name is the row's heading, so a screen reader can go from row to row.
+- Where it stands is a status chip, then a word or two.
+- A row has one or two buttons, and each names its row for a screen reader
+  ("Edit Harbor Cloud Summit").
+- On a phone a row folds into lines. Nothing is cut off, and nothing scrolls
+  sideways.
+- Above the rows are the search and the filter chips. A chip is offered only
+  for something the list holds, so none leads to an empty list.
+
+A table is still right for figures that are compared down a column, such as a
+bill or a register of keys.
+
+### A long form
+
+The form for a talk is the pattern
+([`EventForm`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/speaking-events/EventForm.jsx)):
+
+- **It takes the whole page**, with the thing's own name as the title. Closing
+  it goes back to the same place in the list.
+- **Its parts are cards in the order a reader meets them.** Each says who sees
+  it: "This is what the Speaking page shows", "Only you see this part".
+- **A label is a plain word above the field, and one short line under it says
+  what to put there.** Nothing about a field is behind a question mark.
+- **What visitors get is shown beside the form**, as the site's own card, drawn
+  from what is typed.
+- **Save stays in view**, in a bar at the foot (`admin-savebar`) that also says
+  whether anything is waiting to be saved. After a save, the page says whether
+  visitors see the change yet, with the button that publishes it.
+
+### Nothing here yet
+
+An empty list says so in one line, with what to do next, in a quiet box from
+the left edge
+([`EmptyState`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/EmptyState.jsx)). It is not a dashed
+frame, and its text is not centred.
 
 ## Wording
 
-- **Blade names, Page names, Tab labels, card headings and figure labels are
-  three words at most.** "Review Queue", not "Items waiting for review".
-  `adminTabs.test.js` holds every Blade, Page and Tab label to this.
+The portal speaks the way the public pages do: plainly, to one person, in short
+sentences. It says "you" and "your site".
+
+- **Say what a thing is for, not how it is built.** "Add a talk", not "New
+  manual entry". "Not on your site", not "display: false". A service's name
+  (Azure, Sessionize) stays where the owner deals with that service. Words from
+  the code (override, snapshot, enrich, sync, stored, upsert) do not.
+- **A button says what it does**: "Update from Sessionize", "Delete talk". A
+  question before something that cannot be undone names the thing it is about.
+- **A message says what happened, then what to do.** "This was not saved: the
+  server did not answer. Try again." Never a code alone.
+- **Sentence case for every name**, Pages and Tabs included: "Review queue",
+  "Doc vault". The first word of a Page's name keeps its capital inside a
+  sentence, so it reads as a name. A few are names of their own and keep every
+  capital: Forge Studio, Coder Corner, Listen & Learn, Second Brain and
+  Community Days.
+- **Blade names, Page names and card headings are three words at most**, and a
+  Tab's label is four. "Review queue", not "Items waiting for review".
 - **A card shows its label, its figure or state, and at most one action.** No
   paragraph of explanation inside a card.
-- **The explanation is one press away, not on the page.** A Page's surface
-  is for labels, figures and actions. The sentence that explains them goes
-  in an info card: a small question-mark button beside the thing it explains,
+- **A Page's own sentence is on the page, under its title.** What explains a
+  card is one press away. A card's surface is for labels, figures and actions,
+  and the sentence that explains them goes in an info card: a small question-mark button beside the thing it explains,
   which opens a short card
   ([`InfoCard`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/InfoCard.jsx)).
   It opens on a press, so it works on a touch screen and by keyboard, and
@@ -993,15 +1002,15 @@ second time.
 
 | What | Where it is now |
 |---|---|
-| What a Page is for (the registry's one sentence) | The question mark beside the Page's title, and the tooltip on the rail |
-| "How this works" steps for a first-time user | The same card, under the sentence |
-| A Dashboard section's hint | The question mark beside the section's heading |
+| What a Page is for (the registry's one sentence) | Under the Page's title, as on a public page, and the tooltip in the menu |
+| "How this works" steps for a first-time user | The question mark beside the Page's title |
 | A card's sentence, on the Pages that have had the spacing pass (which Pages those are is tracked on [#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)) | The question mark beside the card's heading. [`CardHeading`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/CardHeading.jsx) draws the heading, the question mark and the card's one action |
-| What each Blade and Page is for, all at once | **Explore**, a button in the Dashboard's header that opens a card |
+| What each Blade and Page is for, all at once | **What each page is for**, a button on Home that opens a card |
 | A form field's hint | A one-line hint stays under the field, because someone filling in a form needs it while typing. A longer explanation goes in the question mark beside the field's label. A new form draws the label, the box and the hint with the shared field, `AdminField` (`frontend/src/components/admin/shared/AdminField.jsx`), which gives the box the hint as its description (`aria-describedby`), so a screen reader reads the hint with the box |
 
 When you add a section, give it a heading and, if it needs explaining, an
-info card. Do not add a line of grey text under the heading.
+info card. Do not add a line of grey text under the heading. A form is the exception: see
+[A long form](#a-long-form).
 
 Five cases the rules above do not spell out, decided during the first spacing
 pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)):
@@ -1041,7 +1050,7 @@ pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951))
   its date came from and which reminder it has; on Agents, that each key has
   its own record is said once, on Overview). A browser test,
   [`platform-phone.spec.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/e2e/platform-phone.spec.js),
-  opens every one on Platform Settings, Agents and Cost at that size
+  opens every one on Platform settings, Agents and Cost at that size
   ([#2054](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2054),
   item 10). The long "How this works" card beside a Page's title is not held
   to this yet: it scrolls on all seven at that size.
@@ -1084,9 +1093,9 @@ row that was deleted, a menu that closed), focus is left where it is.
 
 ## Motion
 
-Motion is small and optional: the chosen Blade glides to the top of the rail
-and the list fades in (framer-motion). Someone who has asked their system
-for reduced motion gets neither.
+Motion is small and optional: a drawer or a dialog slides in, and a colour
+fades when the pointer is over a button. Someone who has asked their system for
+reduced motion gets neither.
 
 ## Vendors
 
@@ -1095,8 +1104,7 @@ its icon. No Blade, Page or Tab is named for a vendor or a vendor's product:
 each is named for what the owner does there. A test,
 [`adminNav.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminNav.test.js),
 holds the menu and every Tab to that, from a list of vendor names kept by
-hand in the test. It reads the Tabs the shell lists and the Tabs a Page lists
-for itself.
+hand in the test. It reads every Page's `tabs.js`.
 
 Three Pages and two Tabs used to carry a vendor's or product's name. The
 owner decided on 2026-11-29
@@ -1112,9 +1120,9 @@ part of its address, which code uses to look the Page up.
 | What | Was | Is now | What changed |
 |---|---|---|---|
 | Page (Platform) | Cloudflare | **Networking** | Name, address and menu id: [`/admin/networking`](https://hybridcloudworks.com/admin/networking) |
-| Page (Platform) | Search Console | **Search Insights** | Name, address and menu id: [`/admin/search-insights`](https://hybridcloudworks.com/admin/search-insights) |
-| Page (Amplify) | Linkie Hub | **Link Hub** | Name, address and menu id: [`/admin/link-hub`](https://hybridcloudworks.com/admin/link-hub) |
-| Tab on [Cost](https://hybridcloudworks.com/admin/cost?tab=azure) | Azure | **Cloud Spend** | The label only; the address still ends `?tab=azure` |
+| Page (Platform) | Search Console | **Search insights** | Name, address and menu id: [`/admin/search-insights`](https://hybridcloudworks.com/admin/search-insights) |
+| Page (Amplify) | Linkie Hub | **Link hub** | Name, address and menu id: [`/admin/link-hub`](https://hybridcloudworks.com/admin/link-hub) |
+| Tab on [Cost](https://hybridcloudworks.com/admin/cost?tab=azure) | Azure | **Cloud spend** | The label only; the address still ends `?tab=azure` |
 | Tab on [Labs](https://hybridcloudworks.com/admin/labs?tab=coder) | Coder | **Workspaces** | The label only; the address still ends `?tab=coder` |
 
 For the three Pages, the old addresses (`/admin/cloudflare`,

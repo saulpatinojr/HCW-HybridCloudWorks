@@ -1,7 +1,7 @@
 /**
  * The Agents page (#1905): an Overview that says what an agent key is and
  * lists every key with its job, its switches and its state, and one tab per
- * key, which is the same key tab the AI Engine used to hold.
+ * key, which is the same key tab the AI engine used to hold.
  */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -143,7 +143,7 @@ describe('the Agents page', () => {
   });
 });
 
-describe('the AI Engine’s old key tab addresses', () => {
+describe('the AI engine’s old key tab addresses', () => {
   it.each([
     ['/admin/ai-engine?tab=koda', 'Koda'],
     ['/admin/ai-engine?tab=claude', 'Claude Publisher'],

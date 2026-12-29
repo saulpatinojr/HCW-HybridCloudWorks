@@ -1,7 +1,7 @@
 /**
  * Accounts — the connected profiles and what each one's status is (#575).
  *
- * Its own tab rather than a card inside Settings: the Newsletter Hub standard
+ * Its own tab rather than a card inside Settings: the Newsletter hub standard
  * gives the audience — here, the profiles a post can go to — a tab of its own,
  * and this is the list an operator checks before composing, not something set
  * once and forgotten.
@@ -39,7 +39,7 @@ export default function AccountsTab() {
                 return (
                   <div
                     key={a.id}
-                    className="flex items-center gap-3 p-3 rounded-xl border bg-muted/30"
+                    className="flex items-center gap-3 p-4 md:p-6 rounded-xl border bg-muted/30"
                   >
                     {Icon && <Icon className={`h-5 w-5 shrink-0 ${color}`} />}
                     <div className="min-w-0">
@@ -49,7 +49,7 @@ export default function AccountsTab() {
                       >
                         {a.name || a.social_id}
                       </p>
-                      <p className="mb-0 text-xs text-muted-foreground capitalize">{a.provider}</p>
+                      <p className="mb-0 text-sm text-muted-foreground capitalize">{a.provider}</p>
                     </div>
                     <CheckCircle className="h-4 w-4 text-ok ml-auto shrink-0" />
                   </div>
@@ -90,7 +90,7 @@ export default function AccountsTab() {
                 return (
                   <div
                     key={id}
-                    className="flex items-center gap-2 p-3 rounded-xl border bg-muted/30"
+                    className="flex items-center gap-2 p-4 md:p-6 rounded-xl border bg-muted/30"
                   >
                     <Icon className={`h-4 w-4 ${color}`} />
                     <span className="text-sm font-medium">{label}</span>

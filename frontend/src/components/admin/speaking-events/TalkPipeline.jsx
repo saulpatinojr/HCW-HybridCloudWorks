@@ -29,7 +29,7 @@ export function talkLabel(editor) {
 export default function TalkPipeline({ editor }) {
   if (!editor.editingId || editor.editingId === 'new') {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Save this talk first to start a piece for it in the Pipeline.
       </p>
     );

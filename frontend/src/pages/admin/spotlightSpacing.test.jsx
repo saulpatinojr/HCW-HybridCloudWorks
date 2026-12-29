@@ -1,6 +1,6 @@
 /**
  * The Spotlight group after the spacing pass (#1951): Speaking,
- * Certifications, Ambassador and Doc Vault.
+ * Certifications, Ambassador and Doc vault.
  *
  * Two things are held here, card by card:
  *
@@ -15,6 +15,7 @@
  */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { navItemById } from '@/config/adminNav';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
 const getJSON = vi.fn();
@@ -104,7 +105,7 @@ beforeEach(() => {
 describe('Speaking: what each card is, one press away', () => {
   const manualRow = { _docId: 'm1', eventName: 'Example meetup talk', date: '2099-03-07' };
 
-  it('Sources names its stored-only list in three words, with what that means behind it', () => {
+  it('Sources names the talks added by hand, with what that means behind it', () => {
     render(
       <SourcesTab
         settings={speakingSettings}
@@ -117,8 +118,8 @@ describe('Speaking: what each card is, one press away', () => {
         sync={{ syncing: false, sync: vi.fn(), error: '', result: null }}
       />
     );
-    expect(screen.getByRole('heading', { name: 'Manual entries (1)' })).toBeInTheDocument();
-    movedBehind('Manual entries', /Stored rows that no Sessionize event matches/);
+    expect(screen.getByRole('heading', { name: 'Added by hand (1)' })).toBeInTheDocument();
+    movedBehind('Added by hand', /Sessionize does not list/);
   });
 
   it('Settings: the speaker profile, and the display rules under a short heading', () => {
@@ -133,19 +134,19 @@ describe('Speaking: what each card is, one press away', () => {
       />
     );
     expect(screen.getByRole('heading', { name: 'Display rules' })).toBeInTheDocument();
-    movedBehind('Speaker profile', /Reused by every event/);
-    movedBehind('Future Events', /saved as soon as you pick it/);
+    movedBehind('Speaker profile', /used for every event/);
+    movedBehind('Events to apply to', /saved as soon as you pick it/);
     movedBehind('Off your list', /until you put one back/);
   });
 
   it('Publishing keeps what Publish snapshot writes beside the button, with no press', () => {
     render(<SpeakingPublishingTab data={{ stored: read([]) }} />);
     expect(
-      screen.getByText(/Publish snapshot writes the certifications and speaking events snapshots/)
+      screen.getByText(/Publish updates your talks and certifications on the public site/)
     ).toBeInTheDocument();
   });
 
-  it('Future Events opens on its heading, and the saved list explains itself one press away', async () => {
+  it('Events to apply to opens on its heading, and the saved list explains itself one press away', async () => {
     getJSON.mockResolvedValue({
       ok: true,
       status: 'ok',
@@ -178,8 +179,8 @@ describe('Speaking: what each card is, one press away', () => {
       />
     );
     expect(await screen.findByText(/List read/)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Future Events' })).toBeInTheDocument();
-    movedBehind('Future Events', /Community events with an open call for speakers/);
+    expect(screen.getByRole('heading', { name: 'Events to apply to' })).toBeInTheDocument();
+    movedBehind('Events to apply to', /Community events with an open call for speakers/);
     movedBehind('Saved, no longer listed', /These events are not in the directory’s list any more/);
   });
 });
@@ -217,7 +218,7 @@ const actions = {
 describe('Certifications: each tab opens on its heading', () => {
   it('Catalog', () => {
     render(<CatalogTab certs={certs} nowMs={Date.now()} actions={actions} onNew={vi.fn()} />);
-    movedBehind('Catalog', /Every certification in the collection/);
+    movedBehind('Catalog', /Every certification you have/);
   });
 
   it('Featured', () => {
@@ -228,7 +229,7 @@ describe('Certifications: each tab opens on its heading', () => {
   it('Renewals, with what the Sunday timer changes on its own left on the page', () => {
     render(<RenewalsTab certs={certs} nowMs={Date.now()} actions={actions} />);
     expect(screen.getByTestId('reverify-line')).toHaveTextContent(
-      /re-verify timer marks expired certs.*republishes the public snapshot/
+      /a check marks a certification as inactive.*updates the public page/
     );
     movedBehind('Renewals', /Expired certifications and those expiring/);
   });
@@ -236,16 +237,13 @@ describe('Certifications: each tab opens on its heading', () => {
   it('Publishing, with when edits reach visitors and what the header button also publishes left on the page', async () => {
     render(<CertPublishingTab certs={certs} />);
     expect(screen.getByTestId('publish-line')).toHaveTextContent(
-      /Edits reach visitors as soon as Update Cert Catalog .* runs, or when the re-verify timer changes a cert/
+      /Press Update cert catalog, .* to show your edits to visitors/
     );
     expect(screen.getByTestId('also-speaking')).toHaveTextContent(
-      'Update Cert Catalog also refreshes the speaking-events snapshot.'
+      'Update cert catalog also updates your talks.'
     );
-    movedBehind(
-      'Publishing',
-      /The Certifications page reads a published snapshot, not the collection/
-    );
-    movedBehind('Unpublished changes', /field by public field/);
+    movedBehind('Publishing', /Visitors see the last published copy/);
+    movedBehind('Unpublished changes', /What visitors would see change/);
   });
 
   it('Settings and its two cards', () => {
@@ -253,20 +251,20 @@ describe('Certifications: each tab opens on its heading', () => {
     expect(screen.getByRole('heading', { name: 'Hidden from About (1)' })).toBeInTheDocument();
     movedBehind('Settings', /set once rather than worked through/);
     movedBehind('Image rules', /badge upload accepts/);
-    movedBehind('Verification source', /What the Sunday re-verify timer can check/);
+    movedBehind('Verification source', /What the Sunday check can confirm/);
   });
 
-  it('the Page opens on the shared header: the status line and the button stay, the sentence moves', async () => {
+  it('the Page opens on the shared header: the sentence, the status line and the button', async () => {
     pathname = '/admin/certifications';
     getJSON.mockImplementation(async (route) => {
       if (route === 'cms/certifications') return { items: [] };
       return { items: [] };
     });
     const { container } = render(<CertificationsPage />);
-    expect(await screen.findByText('Cosmos DB connected')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Update Cert Catalog' })).toBeInTheDocument();
+    expect(await screen.findByText('Database connected')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Update cert catalog' })).toBeInTheDocument();
     expect(container.firstElementChild.className).not.toMatch(/max-w-|mx-auto/);
-    movedBehind('Certifications', /Curate the certification showcase on the Certifications page/);
+    expect(screen.getByText(navItemById('certifications').description)).toBeInTheDocument();
   });
 });
 

@@ -64,16 +64,16 @@ const RECONNECT = Object.freeze([
 function Reconnect() {
   return (
     <div className="space-y-3">
-      <h2 className="text-sm font-semibold">Getting it back</h2>
+      <h2 className="type-card-title">Getting it back</h2>
       {RECONNECT.map((step, i) => (
-        <Card key={step.title} className="p-4">
+        <Card key={step.title} className="p-4 md:p-6">
           <div className="flex gap-3">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-foreground text-xs font-semibold">
               {i + 1}
             </span>
             <div className="min-w-0">
               <p className="mb-0 text-sm font-semibold">{step.title}</p>
-              <p className="mb-0 mt-1 text-xs text-muted-foreground">{step.body}</p>
+              <p className="mb-0 mt-1 text-sm text-muted-foreground">{step.body}</p>
             </div>
           </div>
         </Card>
@@ -86,7 +86,7 @@ function Reconnect() {
 function FleetBanner({ fleet }) {
   const online = fleet.state === 'online';
   return (
-    <Card className="p-4">
+    <Card className="p-4 md:p-6">
       <div className="flex items-center gap-3">
         {online ? (
           <CheckCircle className="h-4 w-4 shrink-0 text-ok" />
@@ -95,7 +95,7 @@ function FleetBanner({ fleet }) {
         )}
         <div className="min-w-0 space-y-0.5">
           <p className="text-sm font-semibold">{fleet.label}</p>
-          <p className="last:mb-0 break-words text-xs text-muted-foreground">
+          <p className="last:mb-0 break-words text-sm text-muted-foreground">
             {online
               ? fleet.online.map((a) => a.agentId || a.id).join(', ')
               : 'This updates live when the agent heartbeats.'}
@@ -155,7 +155,7 @@ function ActiveToggle({ agent, onChanged }) {
         aria-label={`${agent.active ? 'Deactivate' : 'Activate'} ${id}`}
         onClick={() => (agent.active ? setConfirming(true) : apply(true))}
       >
-        {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Icon className="h-3 w-3" />}
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />}
         {agent.active ? 'Deactivate' : 'Activate'}
       </Button>
       <ConfirmModal
@@ -213,7 +213,7 @@ function RemoveAgent({ agent, onChanged }) {
         aria-label={`Remove ${id}`}
         onClick={() => setConfirming(true)}
       >
-        {removing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+        {removing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
         Remove
       </Button>
       <ConfirmModal
@@ -265,7 +265,7 @@ export default function AgentsTab({ hub }) {
       {fleet.state === 'stale' && <Reconnect />}
 
       {fleet.state === 'none' && (
-        <Card className="p-4 text-sm text-muted-foreground flex items-start gap-3">
+        <Card className="p-4 md:p-6 text-sm text-muted-foreground flex items-start gap-3">
           <Server className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
             Nothing has ever connected, so there is nothing to reconnect. Register it below with the

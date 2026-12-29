@@ -1,6 +1,6 @@
 /**
  * The model catalogue drawer (ADR 0034 §4, slice 4, #859), reachable from
- * the AI Services and Tasks tabs: every provider's models with capabilities,
+ * the AI services and Tasks tabs: every provider's models with capabilities,
  * price or "unpriced", status and first / last seen, Hide and Show per
  * model, each provider's refresh age with "refresh now", and a banner
  * naming the retired models the Priority list or a custom chain still
@@ -20,7 +20,7 @@ import { aiEngine } from '@/lib/aiEngine';
 import { catalogEntries, describeRefresh } from '@/lib/aiEngine/catalog';
 import { providerLabel, retiredInUse } from './selectionModel';
 
-const BADGE = 'rounded border px-2 py-0.5 text-xs inline-block first-letter:uppercase';
+const BADGE = 'rounded-md border px-2 py-0.5 text-sm inline-block first-letter:uppercase';
 const STATUS_TONE = {
   live: 'border-ok-border bg-ok-soft text-ok',
   retired: 'border-border bg-muted text-muted-foreground',
@@ -60,7 +60,7 @@ function PhoneDetails({ model }) {
 function ModelRow({ provider, model, busy, onHide }) {
   return (
     <tr className="border-b border-border/40 last:border-b-0">
-      <td className="py-1 pr-2 font-mono text-xs [overflow-wrap:anywhere]">
+      <td className="py-3 pr-4 font-mono text-xs [overflow-wrap:anywhere]">
         <span
           className={
             model.hidden || model.status === 'retired' ? 'line-through text-muted-foreground' : ''
@@ -75,22 +75,22 @@ function ModelRow({ provider, model, busy, onHide }) {
         )}
         <PhoneDetails model={model} />
       </td>
-      <td className={`${WIDE_ONLY} py-1 pr-2 text-xs text-muted-foreground`}>
+      <td className={`${WIDE_ONLY} py-3 pr-4 text-sm text-muted-foreground`}>
         {capabilityText(model)}
       </td>
-      <td className="py-1 pr-2 text-xs">{describePrice(model)}</td>
-      <td className="py-1 pr-2">
+      <td className="py-3 pr-4 text-sm">{describePrice(model)}</td>
+      <td className="py-3 pr-4">
         <span className={`${BADGE} ${STATUS_TONE[model.status] || STATUS_TONE.unknown}`}>
           {model.status || 'unknown'}
         </span>
       </td>
-      <td className={`${WIDE_ONLY} py-1 pr-2 text-xs text-muted-foreground tabular-nums`}>
+      <td className={`${WIDE_ONLY} py-3 pr-4 text-sm text-muted-foreground tabular-nums`}>
         {seenText(model)}
       </td>
-      <td className="py-1 text-right">
+      <td className="py-3 text-right">
         <button
           type="button"
-          className="text-xs text-primary hover:underline disabled:opacity-50"
+          className="text-sm text-primary hover:underline disabled:opacity-50"
           disabled={busy}
           onClick={() => onHide(provider.id, model.id, !model.hidden)}
           aria-label={`${model.hidden ? 'Show' : 'Hide'} ${model.id} for ${provider.name || provider.id}`}
@@ -167,7 +167,7 @@ export default function CatalogDrawer({
 
         {retired.length > 0 && (
           <div
-            className="rounded-md border border-warn-border bg-warn-soft p-2 text-xs text-warn"
+            className="rounded-md border border-warn-border bg-warn-soft p-2 text-sm text-warn"
             role="status"
             data-testid="retired-banner"
           >
@@ -206,18 +206,18 @@ export default function CatalogDrawer({
               aria-label={`Models for ${provider.name || id}`}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-semibold">{provider.name || id}</h3>
+                <h3 className="type-card-title">{provider.name || id}</h3>
                 {/* A stale list, or one whose last renewal failed, still
                     offers its models: a warning, with an icon for the failure. */}
                 <span
-                  className={`inline-flex items-start gap-1 text-xs ${
+                  className={`inline-flex items-start gap-1 text-sm ${
                     entry?.stale || entry?.refresh?.lastError
                       ? 'text-warn'
                       : 'text-muted-foreground'
                   }`}
                 >
                   {entry?.refresh?.lastError && (
-                    <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   )}
                   <span>
                     {describeRefresh(entry)}
@@ -228,18 +228,20 @@ export default function CatalogDrawer({
                 </span>
               </div>
               {rows.length === 0 ? (
-                <p className="text-xs italic text-muted-foreground">No models listed yet.</p>
+                <p className="text-sm italic text-muted-foreground">No models listed yet.</p>
               ) : (
                 <div className="overflow-x-auto" data-testid="catalog-table-scroll">
                   <table className="w-full text-left">
                     <thead>
-                      <tr className="text-xs text-muted-foreground">
-                        <th className="py-1 pr-2 font-medium">Model</th>
-                        <th className={`${WIDE_ONLY} py-1 pr-2 font-medium`}>Capabilities</th>
-                        <th className="py-1 pr-2 font-medium">Price</th>
-                        <th className="py-1 pr-2 font-medium">Status</th>
-                        <th className={`${WIDE_ONLY} py-1 pr-2 font-medium`}>First / last seen</th>
-                        <th className="py-1 font-medium">
+                      <tr className="text-sm text-muted-foreground">
+                        <th className="py-3 pr-4 font-semibold">Model</th>
+                        <th className={`${WIDE_ONLY} py-3 pr-4 font-semibold`}>Capabilities</th>
+                        <th className="py-3 pr-4 font-semibold">Price</th>
+                        <th className="py-3 pr-4 font-semibold">Status</th>
+                        <th className={`${WIDE_ONLY} py-3 pr-4 font-semibold`}>
+                          First / last seen
+                        </th>
+                        <th className="py-3 font-semibold">
                           <span className="sr-only">Hide or show</span>
                         </th>
                       </tr>

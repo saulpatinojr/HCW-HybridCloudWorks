@@ -18,7 +18,7 @@ export function ImageOrderManager({
   images,
   onChange,
   onRemove,
-  title = 'Image Order',
+  title = 'Image order',
   description = 'Drag and drop to set final image order.',
   emptyMessage = 'No images available.',
   readOnly = false,
@@ -43,7 +43,7 @@ export function ImageOrderManager({
     <div className="rounded-lg border border-border p-3 space-y-3">
       <div>
         <p className="text-sm font-medium">{title}</p>
-        <p className="text-xs text-muted-foreground">{description}</p>
+        <p className="text-sm text-muted-foreground">{description}</p>
       </div>
 
       {images.length === 0 ? (
@@ -77,12 +77,12 @@ export function ImageOrderManager({
               >
                 <div className="flex shrink-0 items-center gap-2 text-muted-foreground">
                   <GripVertical className="h-4 w-4" aria-hidden="true" />
-                  <span className="text-xs w-4 text-center">{index + 1}</span>
+                  <span className="text-sm w-4 text-center">{index + 1}</span>
                 </div>
                 <MediaImage
                   src={image.url}
                   alt={image.label || `Image ${index + 1}`}
-                  className="h-12 w-16 rounded object-cover shrink-0 sm:h-14 sm:w-20"
+                  className="h-12 w-16 rounded-md object-cover shrink-0 sm:h-14 sm:w-20"
                   showMissingBadge
                 />
                 <div className="min-w-0 flex-1">
@@ -107,10 +107,10 @@ export function ImageOrderManager({
                       </Badge>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground truncate">{image.url}</p>
+                  <p className="mt-1 text-sm text-muted-foreground truncate">{image.url}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
-                  <Button asChild size="icon" variant="ghost" className="h-8 w-8">
+                  <Button asChild size="icon-sm" variant="ghost">
                     <a
                       href={safeUrl(resolveMediaUrl(image.url))}
                       target="_blank"
@@ -123,9 +123,9 @@ export function ImageOrderManager({
                   {onRemove && !readOnly && (
                     <Button
                       type="button"
-                      size="icon"
+                      size="icon-sm"
                       variant="ghost"
-                      className="h-8 w-8 text-destructive hover:text-destructive"
+                      className="text-destructive hover:text-destructive"
                       onClick={() => onRemove(index)}
                       aria-label="Remove image"
                     >

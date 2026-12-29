@@ -109,7 +109,7 @@ describe('useSessionizeSync', () => {
         await result.current.sync();
       });
       expect(result.current.error).toBe(
-        'Sessionize and stored data are not loaded yet — hit Refresh first.'
+        'Sessionize and your talks are not read yet. Press Refresh first.'
       );
     }
     expect(postJSON).not.toHaveBeenCalled();
@@ -140,7 +140,7 @@ describe('useSessionizeSync', () => {
     await act(async () => {
       await result.current.sync();
     });
-    expect(result.current.error).toBe('Sync failed: refused');
+    expect(result.current.error).toBe('The update stopped: refused');
     expect(result.current.result).toBeNull();
     expect(stored.refresh).toHaveBeenCalledTimes(1);
   });

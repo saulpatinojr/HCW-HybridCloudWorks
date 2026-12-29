@@ -113,13 +113,13 @@ describe('the header and tabs', () => {
   it('names the hub and its provider, and opens Catalog by default', async () => {
     render(<CertificationsPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Certifications' })).toBeInTheDocument();
-    expect(await screen.findByText('Cosmos DB connected')).toBeInTheDocument();
+    expect(await screen.findByText('Database connected')).toBeInTheDocument();
     // Update Cert Catalog is in the header, beside the Powered-by pill, on
     // every tab — not inside a panel (owner request 2026-10-05).
-    const button = screen.getByRole('button', { name: 'Update Cert Catalog' });
+    const button = screen.getByRole('button', { name: 'Update cert catalog' });
     expect(button).toBeInTheDocument();
     expect(screen.getByText('Powered by Cosmos DB').parentElement).toContainElement(button);
-    expect(panel().queryByRole('button', { name: /Update Cert Catalog/ })).toBeNull();
+    expect(panel().queryByRole('button', { name: /Update cert catalog/ })).toBeNull();
     expect(
       hubTabs()
         .getAllByRole('tab')
@@ -229,10 +229,10 @@ describe('Catalog', () => {
     render(<CertificationsPage />);
     await screen.findByText('Azure Administrator');
     fireEvent.click(screen.getByRole('button', { name: /Add cert/ }));
-    expect(screen.getByRole('heading', { name: 'Add Certification' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add certification' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(within(cardFor('Azure Administrator')).getByRole('button', { name: /Edit/ }));
-    expect(screen.getByRole('heading', { name: 'Edit Certification' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit certification' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('AZ-104')).toBeInTheDocument();
   });
 
@@ -269,7 +269,7 @@ describe('a certification in the Pipeline (#1886)', () => {
       throw new Error(`unexpected route ${route}`);
     });
     render(<CertificationsPage />);
-    expect(await screen.findByRole('heading', { name: 'Edit Certification' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Edit certification' })).toBeInTheDocument();
     expect(screen.getByLabelText('Name *')).toHaveValue('Solutions Architect');
     const pipeline = screen.getByTestId('record-pipeline');
     expect(await within(pipeline).findByText(PIECE.title)).toBeInTheDocument();
@@ -281,7 +281,7 @@ describe('a certification in the Pipeline (#1886)', () => {
   it('drops the parameter when the linked editor closes, and opens nothing for an unknown id', async () => {
     searchParams = 'certification=saa';
     const { unmount, rerender } = render(<CertificationsPage />);
-    await screen.findByRole('heading', { name: 'Edit Certification' });
+    await screen.findByRole('heading', { name: 'Edit certification' });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     const [update] = setSearchParams.mock.calls.at(-1);
     expect(update(new URLSearchParams('tab=catalog&certification=saa')).toString()).toBe(
@@ -292,13 +292,13 @@ describe('a certification in the Pipeline (#1886)', () => {
     rerender(<CertificationsPage />);
     searchParams = 'certification=saa';
     rerender(<CertificationsPage />);
-    expect(await screen.findByRole('heading', { name: 'Edit Certification' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Edit certification' })).toBeTruthy();
     unmount();
 
     searchParams = 'certification=no-such-cert';
     render(<CertificationsPage />);
     await screen.findByText('Solutions Architect');
-    expect(screen.queryByRole('heading', { name: 'Edit Certification' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Edit certification' })).toBeNull();
   });
 
   it('starts a draft from the editor, with the certification as its origin', async () => {
@@ -329,7 +329,7 @@ describe('a certification in the Pipeline (#1886)', () => {
     render(<CertificationsPage />);
     await screen.findByText('Solutions Architect');
     fireEvent.click(screen.getByRole('button', { name: /Add cert/ }));
-    expect(screen.getByRole('heading', { name: 'Add Certification' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add certification' })).toBeInTheDocument();
     expect(screen.queryByTestId('record-pipeline')).toBeNull();
   });
 });
@@ -382,7 +382,7 @@ describe('the duty tabs', () => {
       panel().queryByRole('button', { name: /Publish snapshot|Update Cert Catalog/ })
     ).toBeNull();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Update Cert Catalog' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Update cert catalog' }));
     });
     expect(postJSON).toHaveBeenCalledWith('publishSnapshot', {});
     await waitFor(() =>
@@ -411,7 +411,7 @@ describe('each tab fails on its own', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('list refused');
     expect(screen.getByRole('tablist', { name: 'Certifications' })).toBeInTheDocument();
-    expect(screen.getByText('Cosmos DB disconnected')).toBeInTheDocument();
+    expect(screen.getByText('Database not connected')).toBeInTheDocument();
 
     await act(async () => {
       fireEvent.click(within(alert).getByRole('button', { name: /Try again/ }));
@@ -439,9 +439,9 @@ describe('each tab fails on its own', () => {
     expect((await panel().findByRole('alert')).textContent).toContain('snapshot refused');
     // The changes card names the failure and can retry, instead of a generic line.
     expect(
-      panel().getByText(/Can.t compare until the public snapshot is read: snapshot refused/)
+      panel().getByText(/Can.t compare until the public page is read: snapshot refused/)
     ).toBeInTheDocument();
-    expect(panel().queryByText('Needs the public snapshot.')).not.toBeInTheDocument();
+    expect(panel().queryByText('The public page has not been read yet.')).not.toBeInTheDocument();
     fetchPublicSnapshot.mockResolvedValue(SNAPSHOT);
     const retries = panel().getAllByRole('button', { name: /Try again/ });
     expect(retries).toHaveLength(2);

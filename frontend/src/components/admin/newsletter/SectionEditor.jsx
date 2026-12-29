@@ -69,8 +69,8 @@ function IconButton({ label, title, disabled, onClick, children }) {
     <Button
       type="button"
       variant="ghost"
-      size="sm"
-      className="h-7 w-7 p-0"
+      size="icon-sm"
+
       aria-label={label}
       title={title ?? label}
       disabled={disabled}
@@ -106,7 +106,7 @@ function SectionBlock({ section, index, count, totalItems, disabled, onChange })
           <span className="truncate" title={name}>
             {name}
           </span>
-          <span className="text-xs font-normal text-muted-foreground">({items.length})</span>
+          <span className="text-sm font-normal text-muted-foreground">({items.length})</span>
         </button>
         <IconButton
           label={`Move section ${name} up`}
@@ -148,7 +148,7 @@ function SectionBlock({ section, index, count, totalItems, disabled, onChange })
                 </a>
                 {item.manual && (
                   <span
-                    className="rounded border border-border px-1 text-xs text-muted-foreground"
+                    className="rounded-md border border-border px-1 text-sm text-muted-foreground"
                     title="Added by hand; not collected from the site"
                   >
                     manual

@@ -1,5 +1,5 @@
 /**
- * One image set in the Image Prompts grid (ADR 0033): its name, what it is
+ * One image set in the Image prompts grid (ADR 0033): its name, what it is
  * for, the shared style, how many prompts and images it has, which pages
  * use it, and up to three of its latest images as thumbnails.
  */
@@ -31,29 +31,29 @@ export default function PromptSetCard({ set, selected, onOpen }) {
           />
         ))}
         {thumbs.length === 0 && (
-          <div className="col-span-3 flex items-center justify-center text-xs text-muted-foreground">
+          <div className="col-span-3 flex items-center justify-center text-sm text-muted-foreground">
             No images generated from this set yet
           </div>
         )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="truncate text-sm font-semibold" title={set.name}>
+          <h3 className="type-card-title truncate" title={set.name}>
             {set.name}
           </h3>
-          <span className="shrink-0 text-xs text-muted-foreground">
+          <span className="shrink-0 text-sm text-muted-foreground">
             v{set.packVersion || set.version}
           </span>
         </div>
         {set.purpose && (
-          <p className="mb-0 line-clamp-2 text-xs text-muted-foreground">{set.purpose}</p>
+          <p className="mb-0 line-clamp-2 text-sm text-muted-foreground">{set.purpose}</p>
         )}
         {set.theme && (
-          <p className="mb-0 line-clamp-1 text-xs italic text-muted-foreground">
+          <p className="mb-0 line-clamp-1 text-sm italic text-muted-foreground">
             Theme: {set.theme}
           </p>
         )}
-        <div className="flex flex-wrap gap-1 text-xs">
+        <div className="flex flex-wrap gap-1 text-sm">
           {set.archivedAt && (
             <StatusBadge
               status={{
@@ -76,7 +76,7 @@ export default function PromptSetCard({ set, selected, onOpen }) {
             </Badge>
           ))}
         </div>
-        <p className="mb-0 mt-auto pt-1 text-xs text-muted-foreground">
+        <p className="mb-0 mt-auto pt-1 text-sm text-muted-foreground">
           {set.prompts.length} prompt{set.prompts.length === 1 ? '' : 's'} · {live} image
           {live === 1 ? '' : 's'} · {set.pages.length} page{set.pages.length === 1 ? '' : 's'}
         </p>

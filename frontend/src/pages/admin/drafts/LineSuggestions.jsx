@@ -15,7 +15,7 @@ export function SuggestButton({ field, suggestions }) {
       type="button"
       size="sm"
       variant="ghost"
-      className="h-7 gap-1 px-2 text-xs text-primary"
+      className="gap-1 text-primary"
       aria-label={label}
       title={label}
       aria-disabled={busy || undefined}
@@ -38,7 +38,7 @@ function Line({ text, note, picked, onPick }) {
         type="button"
         aria-pressed={picked}
         onClick={onPick}
-        className="flex w-full items-start gap-2 rounded px-2 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-start gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Check
           className={`mt-0.5 h-4 w-4 shrink-0 text-primary ${picked ? '' : 'invisible'}`}
@@ -46,7 +46,7 @@ function Line({ text, note, picked, onPick }) {
         />
         <span className="min-w-0 [overflow-wrap:anywhere]">
           {text}
-          {note && <span className="text-xs text-muted-foreground"> ({note})</span>}
+          {note && <span className="text-sm text-muted-foreground"> ({note})</span>}
         </span>
       </button>
     </li>
@@ -69,7 +69,7 @@ export function SuggestionList({ field, value, suggestions, onPick }) {
         {!busy && offer && `Suggestions for the ${field} are ready.`}
       </p>
       {problem && (
-        <p role="alert" className="mb-0 mt-1 text-xs text-bad">
+        <p role="alert" className="mb-0 mt-1 text-sm text-bad">
           {problem}
         </p>
       )}

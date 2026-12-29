@@ -1,5 +1,5 @@
 /**
- * "New folder" on the Doc Vault's left rail (CategoryRail.jsx): a button
+ * "New folder" on the Doc vault's left rail (CategoryRail.jsx): a button
  * that opens a name box in its place, with Add and Cancel. When the box
  * closes (Escape, Cancel or a folder added) the keyboard's place goes back
  * to the button, so a screen reader is not left at the top of the page.
@@ -68,7 +68,7 @@ export default function NewFolder({ folders, onAdd }) {
   return (
     <li className="w-52 shrink-0 lg:w-auto">
       <form onSubmit={submit} className="space-y-2 rounded-md border bg-background p-2">
-        <label htmlFor={inputId} className="block text-xs font-medium">
+        <label htmlFor={inputId} className="block font-semibold text-base">
           Name of the new folder
         </label>
         <input
@@ -88,10 +88,10 @@ export default function NewFolder({ folders, onAdd }) {
           autoComplete="off"
           aria-invalid={words ? 'true' : undefined}
           aria-describedby={words ? problemId : undefined}
-          className={`h-8 w-full rounded-md border border-input bg-background px-2 text-sm ${FOCUS}`}
+          className={`site-field ${FOCUS}`}
         />
         {words && (
-          <p id={problemId} role="alert" className="whitespace-normal text-xs text-destructive">
+          <p id={problemId} role="alert" className="whitespace-normal text-sm text-destructive">
             {words}
           </p>
         )}
@@ -101,7 +101,7 @@ export default function NewFolder({ folders, onAdd }) {
             disabled={busy || !name.trim() || Boolean(problem)}
             className={`${SMALL_BUTTON} inline-flex items-center gap-1 bg-primary text-primary-foreground`}
           >
-            {busy && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             Add
           </button>
           <button type="button" onClick={close} disabled={busy} className={SMALL_BUTTON}>

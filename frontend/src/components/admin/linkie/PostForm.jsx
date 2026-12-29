@@ -107,14 +107,12 @@ export function formWithTypedCaption(form, value) {
 function FormSelect({ id, label, value, options, onChange }) {
   return (
     <div>
-      <Label className="text-xs" htmlFor={id}>
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm"
+        className="site-field"
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -142,15 +140,13 @@ export default function PostForm({
 
   return (
     <Card>
-      <CardHeading title="Add a Post" titleClassName="text-base">
+      <CardHeading title="Add a post" titleClassName="text-base">
         A Linkie post has no title. Its caption is the nearest field, so that is where an article
         headline goes.
       </CardHeading>
       <CardContent className="space-y-3">
         <div>
-          <Label className="text-xs" htmlFor="linkie-post-url">
-            URL
-          </Label>
+          <Label htmlFor="linkie-post-url">URL</Label>
           <PickRow
             action={
               <PickRecordButton
@@ -187,16 +183,14 @@ export default function PostForm({
           />
           <FormSelect
             id="linkie-post-type"
-            label="Post Type"
+            label="Post type"
             value={form.postType}
             options={LINKIE_POST_TYPES}
             onChange={setField('postType')}
           />
         </div>
         <div>
-          <Label className="text-xs" htmlFor="linkie-post-account">
-            Account Name
-          </Label>
+          <Label htmlFor="linkie-post-account">Account name</Label>
           <Input
             id="linkie-post-account"
             value={form.accountName}
@@ -204,9 +198,7 @@ export default function PostForm({
           />
         </div>
         <div>
-          <Label className="text-xs" htmlFor="linkie-post-text">
-            Text (caption)
-          </Label>
+          <Label htmlFor="linkie-post-text">Text (caption)</Label>
           <Input
             id="linkie-post-text"
             value={form.text}
@@ -214,7 +206,7 @@ export default function PostForm({
             placeholder="My latest article"
             aria-describedby="linkie-post-text-hint"
           />
-          <p id="linkie-post-text-hint" className="mb-0 mt-1 text-xs text-muted-foreground">
+          <p id="linkie-post-text-hint" className="mb-0 mt-1 text-sm text-muted-foreground">
             Put the article headline here; a Linkie post has no title.
           </p>
         </div>
@@ -235,7 +227,7 @@ export default function PostForm({
           ) : (
             <Plus className="h-4 w-4" />
           )}
-          Add Post
+          Add post
         </Button>
       </CardContent>
     </Card>

@@ -1,5 +1,5 @@
 /**
- * The papers of an application (ADR 0033 §4; the Doc Vault since 2026-12-23).
+ * The papers of an application (ADR 0033 §4; the Doc vault since 2026-12-23).
  * A new file goes into the vault, tagged with the program's name, and the
  * application keeps a reference to it with what it is (agreement, certificate
  * and so on). useFileShelf.js does the picking, uploading and reading; this

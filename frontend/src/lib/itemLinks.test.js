@@ -116,7 +116,7 @@ const parse = (href) => {
 const ids = (tabs) => tabs.map((tab) => tab.id);
 
 describe('the API’s deep links name a tab and a parameter each page reads', () => {
-  it('transcript → Recording Hub, Transcripts', () => {
+  it('transcript → Recording hub, Transcripts', () => {
     const { path, tab, params } = parse(api.transcriptHref('t 1'));
     expect(path).toBe('/admin/recording-hub');
     expect(ids(RECORDING_TABS)).toContain(tab);
@@ -132,7 +132,7 @@ describe('the API’s deep links name a tab and a parameter each page reads', ()
     expect(ids(HEALTH_TABS)).toContain(parse(api.UNRESOLVED_SECRETS_HREF).tab);
   });
 
-  it('issue → Newsletter Hub, on the tab it waits on', () => {
+  it('issue → Newsletter hub, on the tab it waits on', () => {
     for (const view of ['newsletter', 'drafts']) {
       const { path, tab, params } = parse(api.newsletterIssueHref('issue-1', view));
       expect(path).toBe('/admin/newsletter-hub');
@@ -141,7 +141,7 @@ describe('the API’s deep links name a tab and a parameter each page reads', ()
     }
   });
 
-  it('reminder → Platform Settings, Reminders', () => {
+  it('reminder → Platform settings, Reminders', () => {
     const { path, tab, params } = parse(api.reminderHref('r1'));
     expect(path).toBe('/admin/platform-settings');
     expect(tab).toBe('reminders');
@@ -196,7 +196,7 @@ describe('LINK_PARAMS', () => {
     expect(LINK_PARAMS.zone).toBe('zone');
   });
 
-  it('has a parameter for an event and a Session Catalog entry (#2228)', () => {
+  it('has a parameter for an event and a Session catalog entry (#2228)', () => {
     expect(LINK_PARAMS.event).toBe('event');
     expect(LINK_PARAMS.session).toBe('session');
   });

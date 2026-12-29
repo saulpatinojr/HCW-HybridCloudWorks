@@ -1,5 +1,5 @@
 /**
- * What the Doc Vault's left rail shows: the folders with their counts, the
+ * What the Doc vault's left rail shows: the folders with their counts, the
  * total, the names a Category pull-down offers, and whether a folder can be
  * added on this server. Read from the list answers the page already gets;
  * this hook asks the server nothing itself.

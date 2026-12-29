@@ -16,9 +16,9 @@ export default function ViewCaret({ column, view, onView }) {
   return (
     <Button
       type="button"
-      size="icon"
+      size="icon-sm"
       variant="ghost"
-      className="ml-auto h-9 w-9 shrink-0"
+      className="ml-auto shrink-0"
       aria-label={label}
       title={label}
       onClick={() => onView(alone ? 'both' : column)}

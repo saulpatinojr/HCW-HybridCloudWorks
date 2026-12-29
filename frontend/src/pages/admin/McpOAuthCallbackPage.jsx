@@ -7,7 +7,7 @@
  * when the sign-in was declined or failed. This page
  * hands the code and state to the API, which checks the state (this admin,
  * under ten minutes, once), exchanges the code and syncs the server's tools,
- * then returns to the MCP Servers tab with the result in router state for
+ * then returns to the MCP servers tab with the result in router state for
  * McpOAuthResultBanner. The page itself is only a spinner.
  *
  * It leaves with `replace`, so the address carrying the code is not left in
@@ -45,7 +45,7 @@ export function connectedResult(result) {
   if (result?.syncError) {
     return {
       tone: 'warning',
-      message: `${name} is connected, but its tool sync failed: ${clip(result.syncError)} Press Sync Tools on its card to try again.`,
+      message: `${name} is connected, but its tool sync failed: ${clip(result.syncError)} Press Sync tools on its card to try again.`,
     };
   }
   const count = Number(result?.toolCount) || 0;

@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { FileText } from 'lucide-react';
 import StatTile from './StatTile';
 
-/** A tile linking to the Review Queue's rejected filter, with `props` overriding any default. */
+/** A tile linking to the Review queue's rejected filter, with `props` overriding any default. */
 function renderTile(props) {
   return render(
     <MemoryRouter>
@@ -31,7 +31,7 @@ describe('StatTile', () => {
     const note = screen.getByTestId('stat-tile-note');
     expect(note.textContent).toBe(' ');
     expect(note).toHaveAttribute('aria-hidden', 'true');
-    expect(note).toHaveClass('leading-4');
+    expect(note).toHaveClass('leading-5');
   });
 
   it('keeps label and note to one line each, with the whole text in title', () => {

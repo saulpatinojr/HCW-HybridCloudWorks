@@ -147,13 +147,13 @@ describe('StageFourCard', () => {
   it('blocks both saves until the gates are met', () => {
     renderCard({ readinessComplete: false });
     expect(screen.getByRole('button', { name: /Save Blog Draft/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Create \+ Open Editor/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Create and open the Editor/ })).toBeDisabled();
   });
 
   it('blocks both saves while either one is in flight', () => {
     // Otherwise pressing both writes the draft twice.
     renderCard({ previewSaving: true });
-    expect(screen.getByRole('button', { name: /Create \+ Open Editor/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Create and open the Editor/ })).toBeDisabled();
   });
 
   it('links to what was last saved, once something has been', () => {
@@ -170,10 +170,8 @@ describe('StageFourCard', () => {
 
   it('reads the caption and the line under it out with the section buttons', () => {
     const { container } = renderCard();
-    expect(
-      screen.getByRole('group', { name: 'Schema Section Blocks' })
-    ).toHaveAccessibleDescription(
-      'Use these buttons to insert the required sections named in the readiness checklist.'
+    expect(screen.getByRole('group', { name: 'Sections to add' })).toHaveAccessibleDescription(
+      'Add the sections that the checklist asks for.'
     );
     expectDescriptionsResolve(container);
   });

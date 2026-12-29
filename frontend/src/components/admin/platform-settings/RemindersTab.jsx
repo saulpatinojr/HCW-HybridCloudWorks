@@ -99,7 +99,7 @@ export function TestTelegramButton({ send = () => postJSON(TELEGRAM_TEST_ROUTE, 
     }
   };
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted/30 p-4">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted/30 p-4 md:p-6">
       <Button
         type="button"
         size="sm"
@@ -114,7 +114,7 @@ export function TestTelegramButton({ send = () => postJSON(TELEGRAM_TEST_ROUTE, 
         )}
         Test Telegram
       </Button>
-      <span id="reminders-test-telegram-hint" className="text-xs text-muted-foreground">
+      <span id="reminders-test-telegram-hint" className="text-sm text-muted-foreground">
         Sends one message through the same path the reminders use.
       </span>
       {state.phase === 'done' ? (
@@ -172,7 +172,7 @@ export function ReminderForm({
   return (
     <form
       onSubmit={submit}
-      className="space-y-3 rounded-xl border border-border p-4"
+      className="space-y-3 rounded-xl border border-border p-4 md:p-6"
       aria-label={heading}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -196,7 +196,7 @@ export function ReminderForm({
           onChange={(event) => edit({ dueDate: event.target.value })}
           className="w-44"
         />
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-base">
           <span className="text-muted-foreground">Days before</span>
           <Input
             aria-label="Days before"
@@ -211,7 +211,7 @@ export function ReminderForm({
           />
         </label>
         {showDone ? (
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex items-center gap-2 text-base">
             <input
               type="checkbox"
               aria-label="Done"
@@ -231,7 +231,7 @@ export function ReminderForm({
         spellCheck={false}
         placeholder="https:// where to go when it fires (optional)"
         onChange={(event) => edit({ url: event.target.value })}
-        className="font-mono text-xs"
+        className="font-mono"
       />
       <Textarea
         aria-label="Notes"
@@ -242,7 +242,7 @@ export function ReminderForm({
         onChange={(event) => edit({ notes: event.target.value })}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           {problem ?? 'Telegram says it once in the window, once on the day, weekly while overdue.'}
         </span>
         <span className="flex items-center gap-2">
@@ -320,7 +320,7 @@ export function ManagedNote({ keeper }) {
   // #1971) opens in a new tab, so the sheet stays open behind it.
   const outside = !isAdminPath(keeper.href);
   return (
-    <p className="max-w-xs text-xs text-muted-foreground">
+    <p className="max-w-xs text-sm text-muted-foreground">
       Managed by{' '}
       <a
         href={keeper.href}
@@ -370,7 +370,7 @@ function ReminderItem({ reminder, today, saving, onEdit, onToggleDone, onCancel 
     <li
       ref={ref}
       {...linkedProps}
-      className={`flex flex-wrap items-start gap-3 rounded-xl border border-border p-4 ${linkedClassName}`}
+      className={`flex flex-wrap items-start gap-3 rounded-xl border border-border p-4 md:p-6 ${linkedClassName}`}
     >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -383,7 +383,7 @@ function ReminderItem({ reminder, today, saving, onEdit, onToggleDone, onCancel 
             {due.label}
           </span>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Due {reminder.dueDate} · {plural(Number(reminder.leadDays) || 0, 'day')} before
           {reminder.url ? (
             <>
@@ -394,13 +394,13 @@ function ReminderItem({ reminder, today, saving, onEdit, onToggleDone, onCancel 
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 underline"
               >
-                Link <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                Link <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </a>
             </>
           ) : null}
         </p>
         {reminder.notes ? <p className="whitespace-pre-wrap text-sm">{reminder.notes}</p> : null}
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {said ?? 'Telegram has not said this one yet.'}
         </p>
       </div>
@@ -418,7 +418,7 @@ function ReminderItem({ reminder, today, saving, onEdit, onToggleDone, onCancel 
           >
             <Pencil className="mr-2 h-4 w-4" /> Edit
           </Button>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex items-center gap-2 text-base">
             <input
               type="checkbox"
               aria-label={`Done: ${reminder.title}`}
@@ -430,7 +430,7 @@ function ReminderItem({ reminder, today, saving, onEdit, onToggleDone, onCancel 
             Done
           </label>
           {confirming ? (
-            <span className="flex items-center gap-2 text-xs">
+            <span className="flex items-center gap-2 text-sm">
               <span className="text-destructive">Cancel this reminder?</span>
               <Button
                 type="button"
@@ -477,14 +477,14 @@ export function ReminderList({ reminders, today, saving, onEdit, onToggleDone, o
     <section aria-label="Your reminders" className="space-y-2">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium">Your reminders</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {reminders.length === 0
             ? '0 reminders.'
             : `${plural(open, 'open reminder')}${reminders.length - open > 0 ? `, ${reminders.length - open} done` : ''}.`}
         </p>
       </div>
       {reminders.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl bg-low p-4 text-muted-foreground md:p-6">
           Nothing here yet. Add the first one above; it appears here when saved.
         </p>
       ) : (

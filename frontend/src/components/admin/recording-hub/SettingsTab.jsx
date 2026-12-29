@@ -3,7 +3,7 @@
  * (#576).
  *
  * This was the Plaud tab's Connect sub-tab. It is the last tab now because
- * that is where the Newsletter Hub standard puts what is set once: the OAuth
+ * that is where the Newsletter hub standard puts what is set once: the OAuth
  * token, what the 12-hour refresh timer has done with it (#358), and links to
  * the settings this hub reads but does not own.
  *
@@ -60,7 +60,7 @@ function RotationRecord({ refreshState, hasRefreshToken, isConnected }) {
   // warning). Once the connection has stopped, the same line is a failure.
   const FailedIcon = isConnected ? AlertTriangle : XCircle;
   return (
-    <div className="text-xs text-muted-foreground space-y-1">
+    <div className="text-sm text-muted-foreground space-y-1">
       {/* Only where auto-refresh can actually run. With no refresh token the
           banner above already says the access token expires on its own, and
           "last ran: not since this token was stored" beside that implies a
@@ -86,7 +86,7 @@ function RotationRecord({ refreshState, hasRefreshToken, isConnected }) {
           className={`flex items-start gap-2 ${isConnected ? 'text-warn' : 'text-bad'}`}
           data-testid="plaud-refresh-failed"
         >
-          <FailedIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+          <FailedIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Last refresh failed: {refreshState.error}</span>
         </p>
       ) : null}
@@ -108,14 +108,8 @@ function bannerLook({ isConnected, lapsed }) {
 function RetestButton({ testing, onRetest }) {
   const Icon = testing ? Loader2 : RefreshCw;
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      className="ml-auto h-7 text-xs"
-      onClick={onRetest}
-      disabled={testing}
-    >
-      <Icon className={testing ? 'h-3 w-3 animate-spin' : 'h-3 w-3'} />
+    <Button size="sm" variant="ghost" className="ml-auto" onClick={onRetest} disabled={testing}>
+      <Icon className={testing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
     </Button>
   );
 }
@@ -220,7 +214,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
 
       {/* Step-by-step setup */}
       <div className="space-y-4">
-        <h3 className="font-semibold text-sm">How to connect</h3>
+        <h3 className="type-card-title">How to connect</h3>
 
         <div className="space-y-3 text-sm">
           {[
@@ -228,7 +222,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
               n: 1,
               title: 'Install the Plaud MCP CLI',
               body: (
-                <div className="mt-1 font-mono text-xs bg-rail text-rail-foreground rounded p-2 select-all">
+                <div className="mt-1 font-mono text-xs bg-mid text-ink rounded-md p-2 select-all">
                   npx -y @plaud-ai/mcp@latest install
                 </div>
               ),
@@ -238,7 +232,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
               n: 2,
               title: 'Authorize in your browser',
               body: (
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   The installer opens a browser tab. Click <strong>Authorize</strong> to grant
                   access to your Plaud library.
                 </p>
@@ -249,9 +243,9 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
               title: 'Copy your access token and refresh token',
               body: (
                 <>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-sm text-muted-foreground mt-1">
                     Your tokens are saved to{' '}
-                    <code className="bg-muted px-1 rounded">~/.plaud/tokens-mcp.json</code>. Copy
+                    <code className="bg-muted px-1 rounded-md">~/.plaud/tokens-mcp.json</code>. Copy
                     the <code>access_token</code> and the <code>refresh_token</code>. Paste both the
                     first time — the access token connects the Library and lasts about a day; the
                     refresh token is what lets the site rotate the pair every 12 hours. An access
@@ -263,10 +257,10 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
                     <br />
                     To print them, in PowerShell:
                   </p>
-                  <div className="mt-1 font-mono text-xs bg-rail text-rail-foreground rounded p-2 select-all break-all">
+                  <div className="mt-1 font-mono text-xs bg-mid text-ink rounded-md p-2 select-all break-all">
                     Get-Content &quot;$env:USERPROFILE\.plaud\tokens-mcp.json&quot;
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-sm text-muted-foreground mt-1">
                     <code>expires_at</code> in that file is in <strong>milliseconds</strong>. A
                     converter that assumes seconds returns a date tens of thousands of years out,
                     which is easily misread as the token being unusable when it has a day left.
@@ -282,7 +276,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
                   <Input
                     aria-describedby="plaud-tokens-hint"
                     type="password"
-                    className="h-9 text-xs font-mono"
+                    className="font-mono"
                     placeholder="access_token — eyJ…"
                     aria-label="Plaud access token"
                     value={token}
@@ -292,26 +286,26 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
                     <Input
                       aria-describedby="plaud-tokens-hint"
                       type="password"
-                      className="h-9 text-xs font-mono flex-1"
+                      className="font-mono flex-1"
                       placeholder="refresh_token — eyJ… (required to stay connected)"
                       aria-label="Plaud refresh token"
                       value={refreshToken}
                       onChange={(e) => setRefreshToken(e.target.value)}
                     />
-                    <Button onClick={handleSave} disabled={saving || !token.trim()} className="h-9">
+                    <Button onClick={handleSave} disabled={saving || !token.trim()}>
                       {saving ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
                         <ShieldCheck className="h-4 w-4 mr-1" />
                       )}
-                      Save & Test
+                      Save & test
                     </Button>
                   </div>
                   <p
                     id="plaud-tokens-hint"
-                    className="text-xs text-muted-foreground flex items-center gap-1"
+                    className="text-sm text-muted-foreground flex items-center gap-1"
                   >
-                    <ShieldCheck className="h-3 w-3" />
+                    <ShieldCheck className="h-4 w-4" />
                     Both values are stored server-side in Cosmos DB and never sent back to the
                     browser after saving. Leaving the refresh field blank keeps the token already
                     stored — right when you are only replacing an expired access token, wrong after
@@ -329,7 +323,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
               <div className="flex-1">
                 <p className="mb-0 font-medium text-sm">{title}</p>
                 {body}
-                {note && <p className="mb-0 text-xs text-muted-foreground mt-1">{note}</p>}
+                {note && <p className="mb-0 text-sm text-muted-foreground mt-1">{note}</p>}
               </div>
             </div>
           ))}
@@ -337,7 +331,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
       </div>
 
       {/* MCP server info */}
-      <div className="p-3 bg-muted border border-border rounded text-xs text-foreground space-y-1">
+      <div className="p-3 bg-muted border border-border rounded-md text-sm text-foreground space-y-1">
         <p>
           <strong>MCP server:</strong> <code>https://mcp.plaud.ai/mcp</code> (Streamable HTTP)
         </p>
@@ -358,7 +352,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 font-medium hover:underline"
         >
-          Full Plaud MCP docs <ExternalLink className="h-3 w-3" />
+          Full Plaud MCP docs <ExternalLink className="h-4 w-4" />
         </a>
       </div>
 
@@ -372,7 +366,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
         The box is plain: it is standing advice, shown whatever the connection
         is doing, so it takes no state colour (#1951).
       */}
-      <div className="p-3 bg-muted border border-border rounded text-xs text-foreground space-y-1">
+      <div className="p-3 bg-muted border border-border rounded-md text-sm text-foreground space-y-1">
         <p className="font-semibold">If the Library stops working</p>
         <p>
           A 401, or <code>CLIENT_USER_AUTH_REVOKED</code> from Plaud, means the authorization was
@@ -395,7 +389,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
 }
 
 /**
- * The Recording Hub's Settings tab (see the header): the Plaud connection, what
+ * The Recording hub's Settings tab (see the header): the Plaud connection, what
  * the refresh timer has done with it, and links to the settings this hub reads
  * but does not own.
  */

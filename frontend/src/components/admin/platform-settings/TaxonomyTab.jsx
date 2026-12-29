@@ -65,7 +65,7 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
         icon={Icon}
         title={title}
         badge={
-          <span className="whitespace-nowrap text-xs text-muted-foreground">
+          <span className="whitespace-nowrap text-sm text-muted-foreground">
             {enabledCount} of {entries.length} offered
           </span>
         }
@@ -84,7 +84,7 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
             return (
               <li
                 key={entry.id}
-                className={`grid gap-2 rounded-xl border p-4 sm:grid-cols-[auto_1fr_auto] sm:items-start ${
+                className={`grid gap-2 rounded-xl border p-4 md:p-6 sm:grid-cols-[auto_1fr_auto] sm:items-start ${
                   off ? 'border-border/60 bg-muted/30' : 'border-border'
                 }`}
               >
@@ -92,8 +92,8 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon"
-                    className="h-7 w-7"
+                    size="icon-sm"
+
                     aria-label={`Move ${entry.label} up`}
                     disabled={disabled || index === 0}
                     onClick={() => onChange(move(entries, index, index - 1))}
@@ -103,8 +103,8 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon"
-                    className="h-7 w-7"
+                    size="icon-sm"
+
                     aria-label={`Move ${entry.label} down`}
                     disabled={disabled || index === entries.length - 1}
                     onClick={() => onChange(move(entries, index, index + 1))}
@@ -119,7 +119,7 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
                       onChange={(e) => update(index, { label: e.target.value })}
                       disabled={disabled}
                       aria-label={`Label for ${entry.id}`}
-                      className="h-8 max-w-xs text-sm"
+                      className="max-w-xs"
                     />
                     <code className="text-xs text-muted-foreground">{entry.id}</code>
                     {builtIn && (
@@ -134,11 +134,10 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
                     disabled={disabled}
                     placeholder="One sentence a new user reads in the picker"
                     aria-label={`Description for ${entry.id}`}
-                    className="h-8 text-xs"
                   />
                 </div>
                 <div className="flex items-center gap-2 sm:flex-col sm:items-end">
-                  <label className="flex items-center gap-2 text-xs">
+                  <label className="flex items-center gap-2 text-base">
                     <Switch
                       checked={!off}
                       onCheckedChange={(checked) => update(index, { enabled: checked })}
@@ -152,12 +151,12 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-7 text-xs text-destructive"
+                      className="text-destructive"
                       disabled={disabled}
                       onClick={() => onChange(entries.filter((_, i) => i !== index))}
                       title="Remove this custom entry. Records already using it will show its id."
                     >
-                      <Trash2 className="mr-1 h-3 w-3" /> Remove
+                      <Trash2 className="mr-1 h-4 w-4" /> Remove
                     </Button>
                   )}
                 </div>
@@ -183,7 +182,7 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
             disabled={disabled}
             placeholder={`Add a ${field === 'kinds' ? 'kind' : 'n origin'}…`}
             aria-label={`New ${field === 'kinds' ? 'kind' : 'idea origin'} label`}
-            className="h-8 max-w-xs text-sm"
+            className="max-w-xs"
           />
           {newLabel && (
             <code className="text-xs text-muted-foreground">
@@ -242,7 +241,7 @@ export default function TaxonomyTab() {
             field="kinds"
             title="Kinds"
             icon={Shapes}
-            blurb="What an item will become. Offered on New Content, Drafts and in Forge Studio. Editorial only: where an item publishes is still its type (blog, framework, architecture, Coder Corner)."
+            blurb="What an item will become. Offered on New content, Drafts and in Forge Studio. Editorial only: where an item publishes is still its type (blog, framework, architecture, Coder Corner)."
             entries={value?.kinds ?? []}
             onChange={(kinds) => setValue({ ...(value ?? {}), kinds })}
             disabled={saving}
@@ -257,7 +256,7 @@ export default function TaxonomyTab() {
             disabled={saving}
           />
           <SaveRow saving={saving} disabled={!value} describedBy="taxonomy-save-hint">
-            <span id="taxonomy-save-hint" className="text-xs text-muted-foreground">
+            <span id="taxonomy-save-hint" className="text-sm text-muted-foreground">
               Saving replaces both lists. Built-in entries can be turned off, never removed.
             </span>
           </SaveRow>

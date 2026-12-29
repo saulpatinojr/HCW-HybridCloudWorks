@@ -22,7 +22,7 @@ export default function InUseDeleteDialog({ pictures, busy, onDelete, onKeep }) 
       preview={
         <ul
           aria-label="Pictures still in use"
-          className="max-h-64 space-y-2 overflow-y-auto rounded-md border border-border p-2 text-xs"
+          className="max-h-64 space-y-2 overflow-y-auto rounded-md border border-border p-2 text-sm"
         >
           {pictures.map(({ item, usedBy }) => (
             <li key={item.id} className="[overflow-wrap:anywhere]">

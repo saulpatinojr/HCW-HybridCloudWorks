@@ -78,7 +78,7 @@ function NotePicker({ picked, onChange }) {
       <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border p-2">
         {shown.map((note) => (
           <li key={note.id}>
-            <label className="flex items-start gap-2 text-sm [overflow-wrap:anywhere]">
+            <label className="flex items-start gap-2 [overflow-wrap:anywhere] text-base">
               <input
                 type="checkbox"
                 className="mt-1 shrink-0"

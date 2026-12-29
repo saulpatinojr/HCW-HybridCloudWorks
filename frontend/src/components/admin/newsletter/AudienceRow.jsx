@@ -21,7 +21,7 @@ function RowActions({ contact, busy, onToggle, onRemove }) {
   if (confirming) {
     return (
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <span className="text-xs">Remove from Resend? This deletes the contact.</span>
+        <span className="text-sm">Remove from Resend? This deletes the contact.</span>
         <Button
           size="sm"
           variant="destructive"
@@ -55,17 +55,17 @@ function RowActions({ contact, busy, onToggle, onRemove }) {
 export default function AudienceRow({ contact, busy, onToggle, onRemove }) {
   return (
     <tr className="border-b border-border last:border-0">
-      <td className="py-2 pr-3">{contact.email || '—'}</td>
-      <td className="py-2 pr-3">{fullName(contact)}</td>
-      <td className="whitespace-nowrap py-2 pr-3">{formatDate(contact.created_at) || '—'}</td>
-      <td className="py-2 pr-3">
+      <td className="py-3 pr-4">{contact.email || '—'}</td>
+      <td className="py-3 pr-4">{fullName(contact)}</td>
+      <td className="whitespace-nowrap py-3 pr-4">{formatDate(contact.created_at) || '—'}</td>
+      <td className="py-3 pr-4">
         {contact.unsubscribed ? (
           <Badge variant="secondary">Unsubscribed</Badge>
         ) : (
           <Badge variant="outline">Subscribed</Badge>
         )}
       </td>
-      <td className="py-2">
+      <td className="py-3">
         <RowActions contact={contact} busy={busy} onToggle={onToggle} onRemove={onRemove} />
       </td>
     </tr>

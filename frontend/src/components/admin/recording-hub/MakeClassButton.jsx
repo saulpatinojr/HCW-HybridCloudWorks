@@ -1,7 +1,7 @@
 /**
  * "Make an audio class" on a recording (ADR 0055): the server writes a
  * dialogue that teaches what the recording covers, reads it aloud, and saves
- * it as a DRAFT lesson in the Audio Library's book for the chosen exam. It is
+ * it as a DRAFT lesson in the Audio library's book for the chosen exam. It is
  * published only by an approval there.
  *
  * It takes minutes, so it is a job. The dialog can be closed once the job is
@@ -113,7 +113,7 @@ function ClassFields({ id, form, note, disabled, onOwn, onPick }) {
       <AdminField id={`${id}-platform`} label="Platform">
         <select
           id={`${id}-platform`}
-          className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+          className="site-field"
           value={form.platform}
           onChange={(event) => onOwn('platform', event.target.value)}
           disabled={disabled}
@@ -210,14 +210,14 @@ export default function MakeClassButton({ label, recording }) {
       <Button
         size="sm"
         variant="outline"
-        className="h-7 text-xs px-2"
+
         onClick={() => setOpen(true)}
         aria-label={`${busy ? 'Making the class' : 'Make an audio class'}: ${label}`}
       >
         {busy ? (
-          <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden="true" />
+          <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
         ) : (
-          <GraduationCap className="mr-1 h-3 w-3" aria-hidden="true" />
+          <GraduationCap className="mr-1 h-4 w-4" aria-hidden="true" />
         )}
         {busy ? 'Making the class' : 'Make an audio class'}
       </Button>
@@ -242,7 +242,7 @@ export default function MakeClassButton({ label, recording }) {
               onOwn={own}
               onPick={onPick}
             />
-            <p className="last:mb-0 text-xs text-muted-foreground empty:hidden" role="status">
+            <p className="last:mb-0 text-sm text-muted-foreground empty:hidden" role="status">
               {PROGRESS[run.step] || ''}
             </p>
             <RunResult run={run} />

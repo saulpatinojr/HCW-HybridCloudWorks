@@ -21,7 +21,7 @@ export const ASKED_AT_ONCE = 5;
 const small = {
   size: 'sm',
   variant: 'outline',
-  className: 'h-auto min-h-7 whitespace-normal text-xs',
+  className: 'h-auto min-h-7 whitespace-normal text-sm',
 };
 
 function Side({ pair, side }) {
@@ -29,7 +29,7 @@ function Side({ pair, side }) {
   return (
     <li className="break-words">
       <span className="font-medium">{entry.title}</span>{' '}
-      <span className="text-xs text-muted-foreground">
+      <span className="text-sm text-muted-foreground">
         {sideLabel(pair, side)} · {entry.range ? formatRange(entry.range) : 'no date'}
       </span>
     </li>
@@ -40,7 +40,7 @@ function Prompt({ pair, disabled, onMerge, onDrop, onKeepBoth }) {
   const [declined, setDeclined] = useState(false);
   return (
     <li
-      className="space-y-2 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm"
+      className="space-y-2 rounded-xl border border-warn-border bg-warn-soft p-4 md:p-6 text-sm"
       data-pair={pair.key}
     >
       <p className="mb-0 flex items-center gap-2 font-semibold">
@@ -69,7 +69,7 @@ function Prompt({ pair, disabled, onMerge, onDrop, onKeepBoth }) {
           </>
         ) : (
           <>
-            <Button size="sm" className="h-7 text-xs" disabled={disabled} onClick={onMerge}>
+            <Button size="sm" disabled={disabled} onClick={onMerge}>
               Merge
             </Button>
             <Button {...small} disabled={disabled} onClick={() => setDeclined(true)}>
@@ -133,12 +133,12 @@ export default function DuplicatePrompts({ pairs, merge, editor, onNotGoing }) {
             ))}
           </ul>
           {pairs.length > ASKED_AT_ONCE && (
-            <p className="mb-0 text-xs text-muted-foreground">
+            <p className="mb-0 text-sm text-muted-foreground">
               {pairs.length - ASKED_AT_ONCE} more to answer after these.
             </p>
           )}
           {editor.isOpen && (
-            <p className="mb-0 text-xs text-muted-foreground">
+            <p className="mb-0 text-sm text-muted-foreground">
               Close the open form to answer these.
             </p>
           )}

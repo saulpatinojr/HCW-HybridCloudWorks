@@ -33,7 +33,7 @@ export function UploadProgress({ progress }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        className="h-2 w-full overflow-hidden rounded bg-muted"
+        className="h-2 w-full overflow-hidden rounded-md bg-muted"
       >
         <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
       </div>
@@ -73,7 +73,11 @@ export default function StagePanel({ doc, busy, blocked = false, onTranscribe, o
   // hidden while it is empty, and a gap ignores a hidden child where
   // `space-y-*` would still leave its 16px.
   return (
-    <Card role="region" aria-labelledby="interview-stage" className="flex flex-col gap-4 p-4">
+    <Card
+      role="region"
+      aria-labelledby="interview-stage"
+      className="flex flex-col gap-4 p-4 md:p-6"
+    >
       <SectionHeading as="h2" id="interview-stage" className="text-base" title="Progress" />
       <p role="status" className="mb-0 flex items-center gap-2 text-sm font-medium">
         {working && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
@@ -86,7 +90,7 @@ export default function StagePanel({ doc, busy, blocked = false, onTranscribe, o
         </p>
       )}
       {working && (
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-sm text-muted-foreground">
           This page checks again every few seconds. You can leave it and come back.
         </p>
       )}
@@ -109,12 +113,12 @@ export default function StagePanel({ doc, busy, blocked = false, onTranscribe, o
         )}
       </div>
       {blocked && (hasAudio || hasTranscript) && (
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-sm text-muted-foreground">
           A step can run again once your changes are saved or undone, as it replaces them.
         </p>
       )}
       {hasTranscript && hasQa && (
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-sm text-muted-foreground">
           Draft again replaces the questions and answers below with a new draft.
         </p>
       )}

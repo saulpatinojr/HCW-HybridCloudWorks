@@ -96,7 +96,7 @@ function Control({ setting, control, draft, onDraft, disabled, describedBy }) {
         aria-label={label}
         aria-describedby={describedBy}
         inputMode="numeric"
-        className="h-9 w-40"
+        className="w-40"
         value={draft}
         disabled={disabled}
         onChange={(event) => onDraft(event.target.value)}
@@ -107,7 +107,7 @@ function Control({ setting, control, draft, onDraft, disabled, describedBy }) {
     <Textarea
       aria-label={label}
       aria-describedby={describedBy}
-      className="font-mono text-xs min-h-[4.5rem]"
+      className="font-mono"
       value={draft}
       disabled={disabled}
       onChange={(event) => onDraft(event.target.value)}
@@ -120,13 +120,13 @@ function SettingNotes({ careful, ownerOnly, carefulId, ownerOnlyId }) {
   return (
     <>
       {careful && (
-        <p id={carefulId} className="mt-1 flex items-start gap-1 text-xs text-warn">
+        <p id={carefulId} className="mt-1 flex items-start gap-1 text-sm text-warn">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
           {careful}
         </p>
       )}
       {ownerOnly && (
-        <p id={ownerOnlyId} className="mt-1 flex items-start gap-1 text-xs text-muted-foreground">
+        <p id={ownerOnlyId} className="mt-1 flex items-start gap-1 text-sm text-muted-foreground">
           <Lock className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
           <span>
             <span className="font-medium text-foreground">Owner only.</span> {ownerOnly}
@@ -180,7 +180,7 @@ export function SettingRow({ setting, status, busy, canWrite, onSave }) {
     >
       <div className="min-w-0">
         <p className="text-sm font-medium">{settingLabel(setting.id)}</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           <code>{setting.id}</code>
           {setting.modifiedOn ? ` · changed ${whenText(setting.modifiedOn)}` : ''}
         </p>
@@ -201,12 +201,12 @@ export function SettingRow({ setting, status, busy, canWrite, onSave }) {
           describedBy={describedBy}
         />
         {control === 'readonly' && (
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             Cloudflare does not allow this one to be changed on this zone’s plan.
           </p>
         )}
         {changed && problem && (
-          <p id={problemId} className="mt-1 text-xs text-destructive">
+          <p id={problemId} className="mt-1 text-sm text-destructive">
             {problem}
           </p>
         )}

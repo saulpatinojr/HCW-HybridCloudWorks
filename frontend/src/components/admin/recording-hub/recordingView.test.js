@@ -1,5 +1,5 @@
 /**
- * The Recording Hub's pure helpers (#576).
+ * The Recording hub's pure helpers (#576).
  *
  * `fmtDate` is the one worth the file. PlaudTab and PodcastTab each carried
  * their own copy, identical except that only PodcastTab's guarded

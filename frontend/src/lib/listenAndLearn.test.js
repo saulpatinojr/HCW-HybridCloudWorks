@@ -212,7 +212,7 @@ describe('generation runs as a job', () => {
   });
 });
 
-describe('the Audio Library calls (ADR 0033 §4)', async () => {
+describe('the Audio library calls (ADR 0033 §4)', async () => {
   const lib = await import('./listenAndLearn.js');
   const { sendJSON } = await import('@/lib/api');
   const key = { platform: 'azure', examCode: 'AZ-104' };

@@ -39,7 +39,7 @@ function VerificationCard({ items }) {
   return (
     <Card>
       <CardHeading title="Verification source">
-        What the Sunday re-verify timer can check for each active certification.
+        What the Sunday check can confirm for each active certification.
       </CardHeading>
       <CardContent>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
@@ -68,7 +68,7 @@ export default function SettingsTab({ certs, nowMs, actions }) {
           <VerificationCard items={certs.items} />
           <section aria-labelledby="cert-hidden-heading" className="space-y-3">
             {/* Was "Hidden from the About page" (#1951: three words at most). */}
-            <h2 id="cert-hidden-heading" className="m-0 text-base font-semibold">
+            <h2 id="cert-hidden-heading" className="type-section-title m-0">
               Hidden from About ({hidden.length})
             </h2>
             <CertGrid

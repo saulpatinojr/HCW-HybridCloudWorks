@@ -3,7 +3,7 @@
  * the site can hold (ai-engine/agentKeys.js), in that list's order.
  *
  * Kept out of the page module so a link builder elsewhere (the Integrations
- * card, the Health page, the AI Engine's redirect) can import the ids
+ * card, the Health page, the AI engine's redirect) can import the ids
  * without pulling the lazily loaded page into the main bundle. The page's
  * route is the nav registry's (adminNav.js), never typed here.
  */

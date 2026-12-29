@@ -94,7 +94,7 @@ function providersVerdict(outcomes, note) {
   );
 }
 
-/** Every enabled AI provider, tested through the AI Engine's own test. */
+/** Every enabled AI provider, tested through the AI engine's own test. */
 export async function runAiProviders() {
   const read = await attempt('The provider list could not be read', async () =>
     listOf((await getJSON('cms/config/ai-providers'))?.items)
@@ -212,7 +212,7 @@ export function mcpServersVerdict(servers, now = Date.now()) {
   );
 }
 
-/** The MCP servers' stored sync results, read from the AI Engine's config. */
+/** The MCP servers' stored sync results, read from the AI engine's config. */
 export async function runMcpServers() {
   const read = await attempt('The MCP server list could not be read', async () =>
     listOf((await getJSON('cms/config/mcp-servers'))?.items)

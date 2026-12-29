@@ -1,5 +1,5 @@
 /**
- * The Image Prompts page's state and handlers, out of ImagePromptsPage.jsx
+ * The Image prompts page's state and handlers, out of ImagePromptsPage.jsx
  * so the page is a composition root with one return (PR #841): the library
  * load, the two derived views of its sets, and every write the editor can
  * ask for, each as a toast-and-reload around one useImagePrompts call.

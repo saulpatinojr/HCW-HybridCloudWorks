@@ -50,7 +50,7 @@ const starter = alert({
   dueDate: '2026-10-30',
   daysUntilDue: 4,
   link: 'https://www.example.com/program/application/',
-  note: 'Text is ready to paste in the Doc Vault note: Example Program application',
+  note: 'Text is ready to paste in the Doc vault note: Example Program application',
 });
 const overdue = alert({
   id: 'late',
@@ -120,7 +120,7 @@ describe('when it opens', () => {
     expect(within(box).getByText('2 days overdue')).toBeInTheDocument();
     expect(within(box).getByText('Due in 4 days')).toBeInTheDocument();
     expect(
-      within(box).getByText(/Text is ready to paste in the Doc Vault note/)
+      within(box).getByText(/Text is ready to paste in the Doc vault note/)
     ).toBeInTheDocument();
     for (const hidden of ['Far away', 'Snoozed one', 'Finished one']) {
       expect(within(box).queryByText(hidden)).not.toBeInTheDocument();

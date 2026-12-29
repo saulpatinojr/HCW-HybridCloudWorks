@@ -47,10 +47,10 @@ function JobRow({ job, taskLabel, busy, onCancel, onRequeue }) {
           />
           <span className="text-sm font-medium">{taskLabel}</span>
           {job.status === 'succeeded' ? (
-            <span className="text-xs text-muted-foreground">{AGENTIC_LABEL}</span>
+            <span className="text-sm text-muted-foreground">{AGENTIC_LABEL}</span>
           ) : null}
         </div>
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-sm text-muted-foreground">
           {state.sentence} Queued{' '}
           {describeAge(job.queuedAt || job.createdAt) || 'at an unknown time'}; tries{' '}
           {job.attempts || 0}, handed back {job.releases || 0}
@@ -73,7 +73,7 @@ export default function AgenticJobs({ status, jobs, jobsError, busyIds, run }) {
     });
   return (
     <section className="space-y-2" aria-label="Agentic AI jobs">
-      <h4 className="mb-0 text-sm font-semibold">Jobs</h4>
+      <h4 className="text-base font-semibold mb-0">Jobs</h4>
       {jobsError ? (
         <p className="text-sm text-bad" role="status">
           {jobsError} The list is empty because the read failed, not because nothing is queued.

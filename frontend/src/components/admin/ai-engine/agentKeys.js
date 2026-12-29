@@ -2,7 +2,7 @@
  * The agent keys the site can hold, as the Agents page shows them: one tab
  * per key, each drawn by the same component (KodaTab.jsx) over that key's
  * own record, switches and audit trail on the server. The tabs lived on the
- * AI Engine page until #1905; its old `?tab=` links now redirect to the
+ * AI engine page until #1905; its old `?tab=` links now redirect to the
  * Agents page (components/admin/agents/tabs.js).
  *
  * The browser's mirror of functions/src/lib/agent-content/agent-keys.js:

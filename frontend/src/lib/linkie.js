@@ -1,10 +1,10 @@
 /**
- * One reading of the Linkie API, shared by the Link Hub page.
+ * One reading of the Linkie API, shared by the Link hub page.
  *
  * ===========================================================================
  * WHY THIS MODULE EXISTS
  * ===========================================================================
- * The Link Hub's Links and Analytics tabs called four endpoints that do not
+ * The Link hub's Links and Analytics tabs called four endpoints that do not
  * exist: `/links`, `/links/:id` and `/analytics`. Neither tab could ever have
  * worked. The only reason they failed loudly rather than silently is the
  * allowlist on `linkieProxy` (functions/src/functions/integrations-http.js),
@@ -46,7 +46,7 @@
  * (functions/src/lib/integrations/rest-proxy.js). So a reader ported straight
  * across is one level short, and — worse — a Linkie 401 arrives as a RESOLVED
  * promise that a `.catch()` never sees. That is #397 exactly, one integration
- * over: the Social Hub rendered a Publer authentication failure as an empty
+ * over: the Social hub rendered a Publer authentication failure as an empty
  * workspace because it tested the envelope with `Array.isArray`.
  *
  * `unwrapLinkie` is the one place that reads the envelope, and
@@ -389,7 +389,7 @@ export const LINKIE_IMAGE_CONTAINER = 'covers';
 /**
  * Where an uploaded Linkie post image is stored inside `covers`.
  *
- * `covers`, not `content` (which the Image Gallery uploads to): `content` is
+ * `covers`, not `content` (which the Image gallery uploads to): `content` is
  * PRIVATE — the upload route returns an empty `url` for it — and Linkie's
  * servers have to fetch this image anonymously. `covers` is in both
  * `UPLOAD_CONTAINERS` and `PUBLIC_MEDIA_CONTAINERS` (functions/src/lib/

@@ -26,10 +26,10 @@ function Action({ icon: Icon, title, description, children }) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle className="type-card-title flex items-center gap-2">
           <Icon className="h-4 w-4 text-primary" aria-hidden="true" /> {title}
         </CardTitle>
-        <CardDescription className="text-xs last:mb-0">{description}</CardDescription>
+        <CardDescription className="text-sm last:mb-0">{description}</CardDescription>
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
@@ -67,7 +67,7 @@ export default function FinishTab({ session, onDraft, onStart }) {
           {doc.Title || doc.title || 'Untitled'}
         </span>
         <StatusBadge content={doc} />
-        {dirty && <span className="text-xs text-warn">Unsaved edits on the Draft tab</span>}
+        {dirty && <span className="text-sm text-warn">Unsaved edits on the Draft tab</span>}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -101,8 +101,8 @@ export default function FinishTab({ session, onDraft, onStart }) {
           title="Send to review"
           description={
             inDrafts
-              ? 'Moves it from Drafting to In Review on the Review Queue. Nothing is published.'
-              : `It is already in the pipeline as “${status.replace(/_/g, ' ')}”: the forge staged it, so review happens on the Review Queue.`
+              ? 'Moves it from Drafting to In review on the Review queue. Nothing is published.'
+              : `It is already in the pipeline as “${status.replace(/_/g, ' ')}”: the forge staged it, so review happens on the Review queue.`
           }
         >
           {inDrafts ? (
@@ -117,15 +117,15 @@ export default function FinishTab({ session, onDraft, onStart }) {
               ) : (
                 <Send className="h-4 w-4" />
               )}
-              Send to In Review
+              Send for review
             </Button>
           ) : (
             <Button size="sm" asChild>
-              <Link to={queueHref}>Open on the Review Queue</Link>
+              <Link to={queueHref}>Open on the Review queue</Link>
             </Button>
           )}
           {inDrafts && dirty && (
-            <p className="mt-1 text-xs text-muted-foreground">Save your edits first.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Save your edits first.</p>
           )}
         </Action>
 
@@ -152,10 +152,10 @@ export default function FinishTab({ session, onDraft, onStart }) {
         <Action
           icon={Share2}
           title="Create derivative"
-          description="Social posts for this piece. Extract them with the AI action on the Draft tab, then compose in the Social Hub."
+          description="Social posts for this piece. Extract them with the AI action on the Draft tab, then compose in the Social hub."
         >
           <Button size="sm" variant="outline" asChild>
-            <Link to={`/admin/social-hub?tab=compose&contentId=${id}`}>Open the Social Hub</Link>
+            <Link to={`/admin/social-hub?tab=compose&contentId=${id}`}>Open the Social hub</Link>
           </Button>
         </Action>
 
@@ -165,7 +165,7 @@ export default function FinishTab({ session, onDraft, onStart }) {
           description="Cover and inline images from the prompt library, linked to this piece."
         >
           <Button size="sm" variant="outline" asChild>
-            <Link to={`/admin/image-prompts?contentId=${id}`}>Open Image Prompts</Link>
+            <Link to={`/admin/image-prompts?contentId=${id}`}>Open Image prompts</Link>
           </Button>
         </Action>
 

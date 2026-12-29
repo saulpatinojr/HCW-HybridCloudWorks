@@ -4,7 +4,7 @@
  *
  * The assertions are the shared contract (../tabContract.js). What is specific
  * to Linkie is the route and the two old ids: `connection` was the third tab's
- * name before the Newsletter Hub standard moved the connection test onto
+ * name before the Newsletter hub standard moved the connection test onto
  * Settings, and `stats` was an alias for the analytics view.
  */
 import * as tabs from './tabs';

@@ -106,7 +106,7 @@ function PlanFigures({ subscription }) {
 
 function FreePlanNote() {
   return (
-    <p className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs">
+    <p className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-sm">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
       <span>
         Free plan: no commercial licence. Episodes voiced on it are for testing and are never
@@ -119,10 +119,10 @@ function FreePlanNote() {
 
 function LastRender({ lastRender, lastRenderError }) {
   if (lastRenderError) {
-    return <p className="text-xs text-warn">Last render: {lastRenderError}</p>;
+    return <p className="text-sm text-warn">Last render: {lastRenderError}</p>;
   }
   if (!lastRender) {
-    return <p className="text-xs text-muted-foreground">No ElevenLabs render recorded yet.</p>;
+    return <p className="text-sm text-muted-foreground">No ElevenLabs render recorded yet.</p>;
   }
   const from = renderSourceOf(lastRender);
   const when = relativeTime(lastRender.at);
@@ -166,11 +166,11 @@ function sampleVoices(voices, names) {
  */
 function LastSample({ lastSample, lastSampleError, names, configured }) {
   if (!lastSample && lastSampleError) {
-    return <p className="text-xs text-warn">Last sample: {lastSampleError}</p>;
+    return <p className="text-sm text-warn">Last sample: {lastSampleError}</p>;
   }
   if (!lastSample) {
     return configured ? (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         No sample yet. The next render is kept here, and replaying it costs nothing.
       </p>
     ) : null;
@@ -179,7 +179,7 @@ function LastSample({ lastSample, lastSampleError, names, configured }) {
   return (
     <section
       aria-labelledby="elevenlabs-last-sample"
-      className="space-y-2 rounded-xl border border-border p-4"
+      className="space-y-2 rounded-xl border border-border p-4 md:p-6"
     >
       <p id="elevenlabs-last-sample" className="text-sm font-medium">
         Last sample
@@ -188,12 +188,12 @@ function LastSample({ lastSample, lastSampleError, names, configured }) {
         // eslint-disable-next-line jsx-a11y/media-has-caption
         <audio controls preload="metadata" src={src} className="h-8 w-full" />
       ) : null}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {sampleFacts(lastSample)}
         {lastSample.product === 'listenAndLearn' ? ' Read as Learning is read.' : ''}
       </p>
-      <p className="text-xs text-muted-foreground">{sampleVoices(lastSample.voices, names)}</p>
-      <p className="text-xs font-medium">Replaying costs nothing.</p>
+      <p className="text-sm text-muted-foreground">{sampleVoices(lastSample.voices, names)}</p>
+      <p className="text-sm font-medium">Replaying costs nothing.</p>
     </section>
   );
 }
@@ -203,7 +203,7 @@ function StatusBody({ status }) {
     return (
       <div className="space-y-1">
         <Badge variant="outline">Not configured</Badge>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {status?.reason ?? 'ELEVENLABS_API_KEY is not configured.'}
         </p>
       </div>
@@ -214,7 +214,7 @@ function StatusBody({ status }) {
       {status.subscription ? <PlanFigures subscription={status.subscription} /> : null}
       {status.subscription?.freePlan ? <FreePlanNote /> : null}
       {status.subscriptionError ? (
-        <p className="text-xs text-warn">{status.subscriptionError}</p>
+        <p className="text-sm text-warn">{status.subscriptionError}</p>
       ) : null}
       <LastRender lastRender={status.lastRender} lastRenderError={status.lastRenderError} />
     </div>

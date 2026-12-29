@@ -87,7 +87,7 @@ function ArticleSearch({ query, setQuery, setSearch, reload }) {
     >
       {/* Starts 16rem wide, so on a phone the two buttons go on the line
           under it; beside it they left the box a few letters wide. */}
-      <label className="min-w-0 flex-[1_1_16rem] space-y-2 text-sm">
+      <label className="min-w-0 flex-[1_1_16rem] space-y-2 text-base">
         Search article titles and summaries
         <Input
           aria-label="Search article titles and summaries"
@@ -111,9 +111,8 @@ function ArticleSearch({ query, setQuery, setSearch, reload }) {
       >
         Refresh / clear
       </Button>
-      <p id={hintId} className="mb-0 w-full text-xs text-muted-foreground">
-        Showing up to 200 articles in this status. Search checks the full collection before limiting
-        results.
+      <p id={hintId} className="mb-0 w-full text-sm text-muted-foreground">
+        Showing up to 200 articles in this status. Search looks through all of them.
       </p>
     </form>
   );
@@ -146,7 +145,7 @@ function ListState({ loading, loadError, empty, nouns, reload, search }) {
         description={
           search
             ? 'Try another title or summary, or use Refresh / clear to see this status again.'
-            : `${nouns.plural[0].toUpperCase()}${nouns.plural.slice(1)} arrive from Submit URLs with the matching content type and from the Review Queue. Try another status.`
+            : `${nouns.plural[0].toUpperCase()}${nouns.plural.slice(1)} arrive from Submit URLs with the matching content type and from the Review queue. Try another status.`
         }
       />
     );
@@ -166,7 +165,6 @@ function ListState({ loading, loadError, empty, nouns, reload, search }) {
  */
 export default function TypedReviewList({
   type,
-  icon,
   help,
   nouns,
   renderCard,
@@ -242,7 +240,6 @@ export default function TypedReviewList({
     <div className="space-y-6">
       {showHeader && (
         <PageHeader
-          icon={icon}
           help={help}
           actions={
             <Button variant="outline" size="sm" onClick={reload} className="gap-1">
@@ -316,7 +313,7 @@ export default function TypedReviewList({
         }
         description={
           confirmTarget?.type === 'reject'
-            ? 'Rejected items stay recoverable for about eight days (24 h grace, then a 7-day soft-delete window) before they are removed.'
+            ? 'You can bring back what you reject for about eight days. After that it is deleted for good.'
             : 'This returns it to the review queue as Inspected.'
         }
         confirmLabel={confirmTarget?.type === 'reject' ? 'Reject' : 'Restore'}

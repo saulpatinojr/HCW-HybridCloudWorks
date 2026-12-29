@@ -1,5 +1,5 @@
 /**
- * The two Future Events cards on Speaking → Settings: the choices, and the
+ * The two Events to apply to cards on Speaking → Settings: the choices, and the
  * events that came off the list, each put back or deleted for good.
  */
 import React from 'react';
@@ -30,7 +30,7 @@ const settings = (over = {}) => ({
   retry: vi.fn(),
 });
 
-describe('the Future Events card', () => {
+describe('the Events to apply to card', () => {
   it('saves each choice as its own kind of value', () => {
     const mine = settings();
     render(<FutureEventsCard settings={mine} />);

@@ -101,7 +101,7 @@ function JobLine({ job }) {
   const state = jobState(job);
   return (
     <p
-      className="mb-0 flex items-center gap-2 text-xs text-muted-foreground"
+      className="mb-0 flex items-center gap-2 text-sm text-muted-foreground"
       role="status"
       data-testid="caption-job"
     >
@@ -137,8 +137,8 @@ function AgenticDrafts({ drafts, busy, onUse, onDismiss }) {
   return (
     <ul className="space-y-2" aria-label="Caption drafts from Agentic AI">
       {drafts.map((draft) => (
-        <li key={draft.id} className="rounded-lg border border-border p-2 text-xs space-y-1">
-          <span className="inline-block rounded bg-muted px-2 py-0.5 text-xs font-medium">
+        <li key={draft.id} className="rounded-lg border border-border p-2 text-sm space-y-1">
+          <span className="inline-block rounded-md bg-muted px-2 py-0.5 text-sm font-medium">
             {engineChipLabel(draft.aiEngine) || 'Agentic AI (local)'}
           </span>
           <p className="mb-0 whitespace-pre-wrap">{draft.caption}</p>
@@ -147,7 +147,7 @@ function AgenticDrafts({ drafts, busy, onUse, onDismiss }) {
               type="button"
               size="sm"
               variant="outline"
-              className="h-7 text-xs"
+
               onClick={() => onUse(draft)}
             >
               Use this caption
@@ -156,7 +156,7 @@ function AgenticDrafts({ drafts, busy, onUse, onDismiss }) {
               type="button"
               size="sm"
               variant="ghost"
-              className="h-7 text-xs"
+
               disabled={Boolean(busy)}
               onClick={() => onDismiss(draft)}
             >
@@ -172,14 +172,14 @@ function AgenticDrafts({ drafts, busy, onUse, onDismiss }) {
 function ReadFailedLine({ show }) {
   if (!show) return null;
   return (
-    <p className="mb-0 text-xs text-destructive" role="status">
+    <p className="mb-0 text-sm text-destructive" role="status">
       The Agentic AI job or its drafts could not be read just now, so this may be out of date.
     </p>
   );
 }
 
 function BusyIcon({ busy, Icon }) {
-  return busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Icon className="h-3 w-3" />;
+  return busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />;
 }
 
 function AgenticButtons({ busy, job, onQueue, onCloudOnce }) {
@@ -190,7 +190,7 @@ function AgenticButtons({ busy, job, onQueue, onCloudOnce }) {
         type="button"
         size="sm"
         variant="outline"
-        className="text-xs h-7 gap-2"
+        className="gap-2"
         disabled={Boolean(busy) || waiting}
         title={waiting ? 'A caption job for this page is already waiting' : undefined}
         onClick={onQueue}
@@ -202,7 +202,7 @@ function AgenticButtons({ busy, job, onQueue, onCloudOnce }) {
         type="button"
         size="sm"
         variant="ghost"
-        className="text-xs h-7 gap-2"
+        className="gap-2"
         disabled={Boolean(busy)}
         onClick={onCloudOnce}
       >
@@ -269,10 +269,10 @@ export default function CaptionAiControls({
           size="sm"
           onClick={start('cloud', () => runCloudCaption(ctx, form, false))}
           disabled={!content || Boolean(busy)}
-          className="text-xs h-7 gap-2"
+          className="gap-2"
         >
           <BusyIcon busy={busy === 'cloud'} Icon={Sparkles} />
-          AI Caption
+          AI caption
         </Button>
         <ReadFailedLine show={readFailed} />
         {draftList}
@@ -282,7 +282,7 @@ export default function CaptionAiControls({
 
   return (
     <div className="space-y-2" data-testid="caption-agentic">
-      <p className="mb-0 text-xs text-muted-foreground">
+      <p className="mb-0 text-sm text-muted-foreground">
         Captions are written by Agentic AI on your computer, so they arrive as drafts rather than at
         once.
       </p>

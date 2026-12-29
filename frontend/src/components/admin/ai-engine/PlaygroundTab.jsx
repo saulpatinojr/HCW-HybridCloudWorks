@@ -71,8 +71,8 @@ export default function PlaygroundTab({ providers, servers }) {
 
       <div className="flex gap-2">
         {[
-          { id: 'ai', label: 'AI Provider' },
-          { id: 'mcp', label: 'MCP Tool' },
+          { id: 'ai', label: 'AI provider' },
+          { id: 'mcp', label: 'MCP tool' },
         ].map((m) => (
           <button
             key={m.id}
@@ -93,7 +93,9 @@ export default function PlaygroundTab({ providers, servers }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm">{mode === 'ai' ? 'Prompt' : 'Tool Call'}</CardTitle>
+            <CardTitle className="type-card-title">
+              {mode === 'ai' ? 'Prompt' : 'Tool call'}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {mode === 'ai' ? (
@@ -137,7 +139,7 @@ export default function PlaygroundTab({ providers, servers }) {
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm flex items-center justify-between">
+            <CardTitle className="type-card-title flex items-center justify-between">
               <span>Response</span>
               {response && <ResponseMeta response={response} />}
             </CardTitle>

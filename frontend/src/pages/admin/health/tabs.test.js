@@ -31,7 +31,7 @@ describe('resolveTab', () => {
     for (const id of ['qlty', 'quality', 'security', 'code-quality']) {
       expect(resolveTab(id)).toBe('code');
     }
-    // `security` stays on Code and Security: older links already use it.
+    // `security` stays on Code and security: older links already use it.
     for (const id of ['aikido', 'findings']) {
       expect(resolveTab(id)).toBe('security-findings');
     }

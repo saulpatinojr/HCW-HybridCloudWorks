@@ -1,5 +1,5 @@
 /**
- * The Session Catalog page's rules (#2161). The server half, and the rules
+ * The Session catalog page's rules (#2161). The server half, and the rules
  * these mirror, is functions/src/lib/session-catalog/ (model.js and the
  * fixed lists in lists.js, which catalogModel.test.js holds this copy to).
  * The API is the rule; this file only shapes the form and the request.

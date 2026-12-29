@@ -28,7 +28,7 @@ export function ForgedTodayMeter({ meter }) {
   if (!meter) return null;
   const atLimit = meter.limit >= 1 && meter.forged >= meter.limit;
   return (
-    <p className="mb-0 text-xs">
+    <p className="mb-0 text-sm">
       <span className={atLimit ? 'text-warn font-medium' : 'text-muted-foreground'}>
         Forged today: {meter.forged}
         {meter.limit >= 1 ? `/${meter.limit}` : ''}
@@ -85,7 +85,7 @@ export function ForgeFromUrlCard() {
 
   return (
     <Card>
-      <CardContent className="pt-4">
+      <CardContent className="pt-6">
         <form className="flex flex-col gap-2 sm:flex-row sm:items-center" onSubmit={handleSubmit}>
           <Label htmlFor="forge-from-url" className="flex items-center gap-1 whitespace-nowrap">
             <Flame className="h-4 w-4 text-primary" /> Forge from URL
@@ -123,14 +123,12 @@ export function ForgeFromUrlCard() {
 export function TaxonomyFilterSelect({ id, label, value, entries, onChange }) {
   return (
     <div>
-      <Label htmlFor={id} className="text-xs">
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <select
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+        className="site-field mt-2"
       >
         <option value="all">All</option>
         {entries.map((entry) => (
@@ -196,7 +194,7 @@ export function BulkRejectPreview({ confirmTarget, items }) {
         })}
       </ul>
       {overflow > 0 && (
-        <p className="mb-0 mt-2 text-xs text-muted-foreground italic">
+        <p className="mb-0 mt-2 text-sm text-muted-foreground italic">
           …and {overflow} more not shown.
         </p>
       )}
@@ -245,7 +243,7 @@ export function QueueHeaderActions({
           ) : (
             <Flame className="h-4 w-4 text-primary" />
           )}
-          Forge Selected ({selectedIds.size})
+          Forge selected ({selectedIds.size})
         </Button>
       )}
       {selectedIds.size > 1 && (
@@ -261,7 +259,7 @@ export function QueueHeaderActions({
           ) : (
             <XCircle className="h-4 w-4" />
           )}
-          Reject Selected ({selectedIds.size})
+          Reject selected ({selectedIds.size})
         </Button>
       )}
     </div>

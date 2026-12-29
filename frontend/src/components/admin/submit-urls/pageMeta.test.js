@@ -199,7 +199,7 @@ describe('buildReadinessChecks', () => {
 
   it('waives the framework sources for a non-framework type', () => {
     expect(byKey(checks(), 'framework-sources').done).toBe(true);
-    expect(byKey(checks(), 'framework-sources').hint).toMatch(/Not required/);
+    expect(byKey(checks(), 'framework-sources').hint).toMatch(/Only a framework needs these/);
   });
 
   it('requires at least one VALID framework source for a framework', () => {

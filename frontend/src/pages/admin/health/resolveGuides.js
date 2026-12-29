@@ -95,7 +95,7 @@ export function publishingGuides({ publishingWatchdog }, judge) {
       'published-not-live',
       'Published, not live',
       publishingWatchdog?.stagedTooLongCount > 0,
-      'Publish the piece from Publish, or give it a date on Calendar. If it is not ready, open it and press Recall to Review Queue.',
+      'Publish the piece from Publish, or give it a date on Calendar. If it is not ready, open it and press Recall to Review queue.',
       [PUBLISH, CALENDAR]
     ),
     fromCheck('publishing-failures', judge, {
@@ -188,7 +188,7 @@ const ALERT_GUIDES = Object.freeze({
     links: [LIVE_PAGES, PUBLISH],
   },
   publishing_pipeline_stalled_items: {
-    fix: 'Publish each piece below from Publish, or give it a new date on Calendar. If a published one is not ready, press Recall to Review Queue on its review page. A new alert is raised every six hours while pieces are stuck, so older ones can be resolved once the pieces have moved.',
+    fix: 'Publish each piece below from Publish, or give it a new date on Calendar. If a published one is not ready, press Recall to Review queue on its review page. A new alert is raised every six hours while pieces are stuck, so older ones can be resolved once the pieces have moved.',
     links: [PUBLISH, CALENDAR],
   },
   scheduled_publish_failures: {

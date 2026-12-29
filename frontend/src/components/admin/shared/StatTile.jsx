@@ -57,13 +57,13 @@ export default function StatTile({
       aria-label={ariaLabel}
       data-testid="stat-tile"
       className={cn(
-        'group flex h-full min-w-0 flex-col rounded-xl border p-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'group flex h-full min-w-0 flex-col rounded-xl border p-4 md:p-6 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         className
       )}
     >
       <span className="flex h-4 items-center justify-between" aria-hidden="true">
         {Icon ? <Icon className={cn('h-4 w-4', iconClassName)} /> : <span />}
-        <ChevronRight className="h-3 w-3 text-muted-foreground/30 transition-colors group-hover:text-muted-foreground" />
+        <ChevronRight className="h-4 w-4 text-muted-foreground/30 transition-colors group-hover:text-muted-foreground" />
       </span>
       {/* A long figure ("$1,234.56" on a 360px phone, two tiles a row) wraps
           inside the tile instead of running out of it (#2054). */}
@@ -71,7 +71,7 @@ export default function StatTile({
         {value}
       </span>
       <span
-        className="truncate text-xs font-medium leading-4 tracking-tight text-muted-foreground"
+        className="truncate text-sm font-medium leading-5 tracking-tight text-muted-foreground"
         title={label}
       >
         {label}
@@ -79,7 +79,7 @@ export default function StatTile({
       {note ? (
         <span
           className={cn(
-            'mt-0.5 truncate text-xs leading-4 tracking-tight',
+            'mt-0.5 truncate text-sm leading-5 tracking-tight',
             noteClassName ?? 'text-muted-foreground'
           )}
           title={note}
@@ -89,7 +89,7 @@ export default function StatTile({
         </span>
       ) : (
         <span
-          className="mt-0.5 text-xs leading-4 tracking-tight"
+          className="mt-0.5 text-sm leading-5 tracking-tight"
           aria-hidden="true"
           data-testid="stat-tile-note"
         >

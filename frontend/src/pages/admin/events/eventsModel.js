@@ -308,7 +308,7 @@ export function mapLink(text) {
 
 /** Where a talk opens on Speaking (LINK_PARAMS.talk in lib/itemLinks.js). */
 export const talkHref = (talkId) => `/admin/speaking?talk=${encodeURIComponent(talkId)}`;
-/** Where a session opens in the Session Catalog. */
+/** Where a session opens in the Session catalog. */
 export const sessionHref = (sessionId) =>
   `/admin/session-catalog?session=${encodeURIComponent(sessionId)}`;
 /** Where an event opens on this page. */
@@ -318,7 +318,7 @@ export const eventHref = (eventId) => `/admin/events?event=${encodeURIComponent(
 export const needsAttention = (event) =>
   event?.needsDetails === true || (event?.talks || []).some((talk) => talk.needsDetails);
 
-/** The events that list a session from the Session Catalog, with the talks that give it. */
+/** The events that list a session from the Session catalog, with the talks that give it. */
 export function eventsGivingSession(events, sessionId) {
   return (events || []).flatMap((event) => {
     const talks = (event.talks || []).filter((talk) => (talk.sessionIds || []).includes(sessionId));

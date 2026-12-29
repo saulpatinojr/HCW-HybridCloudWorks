@@ -1,5 +1,5 @@
 /**
- * The AI Engine's tab resolver — the shared contract (tabContract.js) plus
+ * The AI engine's tab resolver — the shared contract (tabContract.js) plus
  * the addresses that matter here: the retired Site Services placeholder
  * lands on the Tasks tab (id `routing`, which it kept from ADR 0033 so every
  * written-down link still opens it), and `tasks` is its alias. The agent key
@@ -42,7 +42,7 @@ describe('the agent key tabs moved to the Agents page', () => {
     expect(tabs.agentsPageRedirect('agents')).toBe('/admin/agents?tab=overview');
   });
 
-  it('leaves the AI Engine’s own tabs, unknown ids and prototype names alone', () => {
+  it('leaves the AI engine’s own tabs, unknown ids and prototype names alone', () => {
     for (const id of ['services', 'mcp', 'nope', '', null, undefined, 'constructor', '__proto__']) {
       expect(tabs.agentsPageRedirect(id), String(id)).toBeNull();
     }

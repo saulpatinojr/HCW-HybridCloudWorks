@@ -19,7 +19,7 @@ import BrandChip from '@/components/admin/shared/BrandChip';
 
 function Destructive({ children }) {
   return (
-    <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs">
+    <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm">
       <AlertCircle className="h-4 w-4 shrink-0" />
       <span>{children}</span>
     </div>
@@ -49,7 +49,7 @@ function NoPosts() {
 /**
  * The one thing the list area says when it has no rows to show, dispatched
  * through `listState` rather than asked as four conditions in a row — the same
- * shape the Recording Hub's HostLine uses, and for the same reason.
+ * shape the Recording hub's HostLine uses, and for the same reason.
  */
 const NOTICES = Object.freeze({
   'no-profile': NoProfile,
@@ -95,7 +95,7 @@ function PostSummary({ post }) {
         <img
           src={postImage}
           alt=""
-          className="h-10 w-10 shrink-0 rounded object-cover border"
+          className="h-10 w-10 shrink-0 rounded-md object-cover border"
           loading="lazy"
         />
       )}
@@ -103,14 +103,14 @@ function PostSummary({ post }) {
         <p className="mb-0 text-sm font-medium truncate" title={post.text || post.provider}>
           {post.text || post.provider}
         </p>
-        <p className="mb-0 text-xs text-muted-foreground truncate" title={post.url}>
+        <p className="mb-0 text-sm text-muted-foreground truncate" title={post.url}>
           {post.url}
         </p>
         {/* The site's own pieces are filed under the list's closest name
             (lib/linkie.js); they are not that network's, so no logo. */}
         <BrandChip
           name={post.provider === CONTENT_PUSH_PROVIDER ? '' : post.provider}
-          className="text-xs mt-1"
+          className="text-sm mt-1"
         >
           {post.provider} · {post.post_type}
         </BrandChip>
@@ -126,8 +126,8 @@ function PostRow({ post, busy, onEdit, onDelete }) {
       <div className="flex items-center gap-1 shrink-0">
         <Button
           variant="ghost"
-          size="icon"
-          className="h-7 w-7"
+          size="icon-sm"
+
           disabled={busy || !post._id}
           title="Edit URL — the only field Linkie lets you change"
           onClick={onEdit}
@@ -136,8 +136,8 @@ function PostRow({ post, busy, onEdit, onDelete }) {
         </Button>
         <Button
           variant="ghost"
-          size="icon"
-          className="h-7 w-7 text-destructive hover:bg-destructive/10"
+          size="icon-sm"
+          className="text-destructive hover:bg-destructive/10"
           disabled={busy || !post._id}
           title="Delete"
           onClick={onDelete}
@@ -170,21 +170,15 @@ export default function PostList({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">
-          Current Posts
+        <h3 className="type-card-title">
+          Current posts
           {posts.length > 0 && (
             <Badge variant="secondary" className="ml-2 text-xs">
               {posts.length}
             </Badge>
           )}
         </h3>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onReload}
-          disabled={!canWrite}
-          className="gap-2 h-7"
-        >
+        <Button variant="ghost" size="sm" onClick={onReload} disabled={!canWrite} className="gap-2">
           <RefreshCw className="h-4 w-4" /> Refresh
         </Button>
       </div>
@@ -192,7 +186,7 @@ export default function PostList({
       <ListNotice state={state} error={error} profileNotice={profileNotice} />
 
       {posts.map((post, index) => (
-        <Card key={post._id || index} className="p-3">
+        <Card key={post._id || index} className="p-4 md:p-6">
           {editingId === post._id ? (
             <EditRow
               value={editingUrl}
