@@ -35,7 +35,8 @@ blog or training company is read.
 | Microsoft | [Its retirement page](https://learn.microsoft.com/en-us/credentials/support/credential-retirement), which lists the next twelve months with dates | Best: one dated list |
 | AWS | Each exam's own page, which prints "The last day to take the exam is …" | Good. There is no list |
 | GitHub | Each certification's page on Microsoft Learn, which carries a dated note | Good. There is no list |
-| Google Cloud, HashiCorp, Red Hat, FinOps Foundation | Each certification's own page | Weaker: they publish no list, and none was announcing a retirement when this was built (2026-12-29), so their wording is not known yet |
+| Google Cloud, HashiCorp, Red Hat | Each certification's own page | Weaker: they publish no list, and none was announcing a retirement when this was built (2026-12-29), so their wording is not known yet |
+| FinOps Foundation | Each certification's own page | Not read: on 2026-12-29 the server got none of the six, though they open for a person and hold their text. The likely reason is that learn.finops.org turns servers away. Look at [its catalogue](https://learn.finops.org/) yourself now and then |
 | VMware (Broadcom) | Each certification's own page, through the site's own data (see below) | Weaker: Broadcom lists exams only once they have retired |
 | Docker | Mirantis' page for the Docker Certified Associate | Weaker, for the same reason |
 
@@ -82,7 +83,8 @@ addresses. Open one of them:
   Broadcom's do. To see that, open the page's source (Ctrl+U): when the name of
   the certification isn't in it, the page needs a `data` address in `pages.js`.
 - **It opens and shows the certification, and the source has its name.** The
-  provider is turning the server away. Nothing is broken on the site; look at that page yourself now and then.
+  provider is turning the server away. Nothing is broken on the site; look at
+  that page yourself now and then.
 - **It opens another page, or none.** The provider moved it. Put the new
   address in `functions/src/lib/cert-retirements/pages.js` and deploy the
   server.
