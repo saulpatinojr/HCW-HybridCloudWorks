@@ -377,13 +377,12 @@ where a talk has been submitted and what came back without opening the PDF.
   makes sense to someone who cannot tell the colours apart. Text on the
   yellow box is dark, so it stays readable (the colours follow the
   [admin design system](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/standards/admin-design-system.md)).
-- **Years after 2027 are an owner decision (D2).** The recommendation is:
-  **the owner picks each new year's colour**, and it is added as one line to
-  `YEAR_COLORS`. Until then a year with no colour shows a grey box with the
-  year and the words "colour not chosen yet". A repeating rotation (2028 red
-  again) was considered and not recommended, because two years with the same
-  colour defeat the point of the box. Nothing in this design picks a colour
-  for 2028 on its own.
+- **The map is settled** (owner decision 2026-12-28, on
+  [#2451](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2451)).
+  These three are the only years with sessions in the owner's catalog, so
+  the map holds exactly them. If a session from another year ever appears,
+  its colour is decided then and added as one line to `YEAR_COLORS`; this
+  design sets no rule for it now.
 
 ## 6. Build plan: T2 to T4
 
@@ -443,8 +442,7 @@ One pull request, because the website half must wait until it is deployed.
   server sends none), and the screen otherwise behaves as today, so T3 is
   safe even if it merges before a deploy.
   Tests: `ProfileView.test.jsx`, `ProfileForm.test.jsx`, `yearColors.test.js`
-  (the three years, and a later year shows grey with "colour not chosen
-  yet"), and `catalogModel.test.js` for the new lists.
+  (exactly the three years and their colours), and `catalogModel.test.js` for the new lists.
 
 ### T4: guardrail tests and the runbook
 
@@ -466,12 +464,13 @@ One pull request, because the website half must wait until it is deployed.
 
 ## Decisions for the owner
 
-Each has a recommendation. The build starts once these are answered.
+Each has a recommendation. The build starts once these are answered. (D2,
+the year colours, was taken off this list: the owner settled the map on
+2026-12-28; see section 5.)
 
 | # | Question | Recommendation |
 | --- | --- | --- |
 | D1 | Who may open a profile and its PDF? The issue says owner and editor; the catalog is owner only today. | Owner only (`super_admin`), the same as the catalog, so a profile is never easier to reach than its entry. |
-| D2 | How do years after 2027 get a colour? | The owner picks each year's colour; until then the box is grey and says "colour not chosen yet". |
 | D3 | May Based on name a talk that is not in the catalog, as free text? | No. Enter the earlier talk as a retired catalog entry, so the link always opens something. |
 | D4 | What are the default checklist items? | The owner gives the list from the real sheet; the six items in section 1 are placeholders. |
 | D5 | Is 10 MB enough for a sheet PDF? | Yes for a text sheet; raise it only if a real sheet is refused. |
