@@ -77,7 +77,7 @@ export default function AnsibleLandingPage() {
       hero={{
         title: 'Automation intelligence with Ansible',
         description:
-          'Battle-tested playbooks, event-driven automation patterns, and enterprise workflows for the Red Hat Ansible Automation Platform.',
+          'Playbooks, event-driven automation patterns, and enterprise workflows for the Red Hat Ansible Automation Platform.',
         art: <AnsibleArt />,
         cta: { label: 'Browse Code Patterns', to: routes.code('ansible') },
         stats: [

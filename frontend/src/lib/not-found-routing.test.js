@@ -271,23 +271,29 @@ describe('unknown addresses answer 404 (#1613)', () => {
    * and the blog address has no file. Listed by hand: only the designs that
    * were published (and so in the sitemap) before the move. On 2026-11-12 the
    * owner renamed the design to its `<topic>-<id>` address (#1628), so both
-   * its old blog address and its old design address now go to the new one:
-   * [provider, old slug, current slug].
+   * its old blog address and its old design address went to the new one. The
+   * owner took that design off the site on 2026-12-28, because the hub-and-spoke
+   * design in the repository covers it, so all three addresses now go there:
+   * [provider, old slug, last slug, the slug of the design that replaced it].
    */
-  const MOVED_DESIGNS = [['azure', 'enterprise-hub-and-spoke-zero-trust-edge', 'network-2loi8bh7']];
+  const MOVED_DESIGNS = [
+    [
+      'azure',
+      'enterprise-hub-and-spoke-zero-trust-edge',
+      'network-2loi8bh7',
+      'enterprise-hub-spoke-landing-zone',
+    ],
+  ];
   const designRedirects = () =>
-    MOVED_DESIGNS.flatMap(([provider, old, current]) => [
-      {
-        route: `/${provider}/blog/${old}`,
-        redirect: `/${provider}/architecture-designs/${current}`,
-        statusCode: 301,
-      },
-      {
-        route: `/${provider}/architecture-designs/${old}`,
-        redirect: `/${provider}/architecture-designs/${current}`,
-        statusCode: 301,
-      },
-    ]);
+    MOVED_DESIGNS.flatMap(([provider, old, last, current]) =>
+      [`/blog/${old}`, `/architecture-designs/${old}`, `/architecture-designs/${last}`].map(
+        (path) => ({
+          route: `/${provider}${path}`,
+          redirect: `/${provider}/architecture-designs/${current}`,
+          statusCode: 301,
+        })
+      )
+    );
 
   /**
    * The 301s from each article's old title address to its `<topic>-<id>`
