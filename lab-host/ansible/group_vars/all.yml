@@ -775,7 +775,7 @@ addons:
       TURNSTILE_SECRET: vault_addon_cloud_crawler_turnstile_secret
 
 # The agents' notes (ADR 0032, amendment of 2026-12-28): one Obsidian vault
-# that the owner's two agents, Koda and Claude, share, at
+# that the owner's two agents, Muse Koda and Claude Duet, share, at
 # agent-notes.lab.hybridcloudworks.com. Needs four vault keys, so set them
 # before the first run (roles/agent_notes/README.md, "The four keys").
 # agent_notes_writes_enabled false is read-only for both agents. It is on since

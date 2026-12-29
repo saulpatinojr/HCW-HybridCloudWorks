@@ -19,7 +19,7 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
-- **Lab host: a shared notebook for the owner's two agents.** Koda and Claude can now use one Obsidian vault, at
+- **Lab host: a shared notebook for the owner's two agents.** Muse Koda and Claude Duet can now use one Obsidian vault, at
   `agent-notes.lab.hybridcloudworks.com`, so each sees what the other is doing. A guard keeps each agent in its own
   folder and refuses deletes, and every change is saved as a version on the host. Both started read-only; writing is on
   since 2026-12-29, after each agent had read a note and been refused a write. The run stops

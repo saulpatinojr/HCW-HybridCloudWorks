@@ -906,8 +906,8 @@ named. (3) The alert's fire test: stop the Coder backup timer for two nights
 
 ## Amendment 2026-12-28: the agents' notes on the lab host
 
-**Context.** The owner works with two agents, Koda (in Meta's Muse) and
-Claude, and wants each to see what the other is doing. Both can use one shared
+**Context.** The owner works with two agents, Muse Koda and
+Claude Duet, and wants each to see what the other is doing. Both can use one shared
 Obsidian vault (a folder of notes) through a small server that is always on.
 That server has to keep an Obsidian sign-in. The amendment of 2026-09-26 says
 that this host holds lab-host secrets only, because it runs learners' code, and
