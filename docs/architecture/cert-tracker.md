@@ -1,9 +1,14 @@
 # Certification Tracker: design note
 
 **Status:** Design, with the owner's approvals of 2026-12-28 folded in.
-Nothing here is built yet. This is task T1 of
-[#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436);
-tasks T2 to T5 build it once this note is merged.
+This is task T1 of
+[#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436).
+**T2 (the server side) is built**, in `functions/src/lib/cert-tracker/`: the
+storage, the record model, the routes and the deadlines answer. It is live
+only after the owner's Terraform apply (which creates `cert_tracker`) and the
+next server deploy. T3 to T5 are still to come, and so is the move of the
+exam-date and voucher stopgap's records (see "Since this note" in point 1
+below), which is left to T4b with the stopgap's removal.
 
 **What the owner's review changed** (the owner's update on #2436, 2026-12-28).
 Where the approvals differed from the first draft of this note, the approvals

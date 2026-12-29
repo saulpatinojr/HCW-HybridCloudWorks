@@ -399,6 +399,14 @@ export const TIMER_SCHEDULES_APPLIED = [
  * has applied. "Declaring an intended change" in the header has the rest.
  */
 export const DECLARED = [
+  // #2436 T2: the Cert Tracker's own container (infra/cosmos-containers.json,
+  // generated from scripts/lib/migration-manifest.mjs). One create, nothing
+  // else; the owner runs the apply. Delete this entry once it has applied.
+  {
+    address: 'azurerm_cosmosdb_sql_container.hcw["cert_tracker"]',
+    action: 'create',
+    reason: '#2436 T2: the cert_tracker container for the Cert Tracker',
+  },
   // Applied and deleted here on 2026-12-24: #2294's Node.js line, 24 to 26, in
   // run-Fg5ocVfHUMYLRCjG, whose plan tfc-plan-check.yml read as DECLARED. A
   // return to 24 declares its own change.
