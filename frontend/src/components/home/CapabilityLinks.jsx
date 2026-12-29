@@ -10,7 +10,7 @@ import { routes } from '@/lib/routeFactory';
 const CAPABILITIES = [
   {
     title: 'Build and Test',
-    text: 'Explore battle-tested architecture designs and comprehensive blueprints for enterprise cloud deployments.',
+    text: 'Read architecture designs that come with a diagram, the Terraform to build them and a scored assessment.',
     links: [
       { label: 'Azure Architectures', to: routes.architectureDesigns('azure') },
       { label: 'AWS Architectures', to: routes.architectureDesigns('aws') },

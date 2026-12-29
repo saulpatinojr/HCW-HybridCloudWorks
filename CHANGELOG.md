@@ -200,6 +200,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Architecture designs: stray backticks and two claims taken out.** Three sentences on the design pages showed the
+  marks that Markdown uses for code around a setting name, on Event-Driven Serverless Mesh, Multi-Region DR and
+  Container Orchestration. The home page and the Azure page called the designs and their security patterns
+  battle-tested. The designs say on their own pages that the Terraform has not been applied, so the two pages now say
+  what each design comes with
+
 - **Admin: the Editor saves a post whose cover comes from the Image Gallery, and a design takes a full-size draw.io
   file.** The Editor refused such a post with "orderedImageUrls must contain absolute http(s) URLs", because the gallery
   gives its pictures an address on this site. It now takes those too. The draw.io file of an architecture design could

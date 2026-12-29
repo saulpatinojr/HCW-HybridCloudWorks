@@ -797,7 +797,7 @@ export const azureArchitectures = {
     practices: [
       'Use Service Bus for work that must wait until it is done, and Event Grid for news. Both can deliver twice, so write handlers that allow for it.',
       'Set an alert on the dead-letter queue, and keep the events that Event Grid could not deliver in a storage container.',
-      'Use managed identity for Service Bus triggers (`__fullyQualifiedNamespace`). Event Grid calls its trigger with a system key.',
+      'Use managed identity for Service Bus triggers (__fullyQualifiedNamespace). Event Grid calls its trigger with a system key.',
     ],
     outcome: [
       'Apps and functions that can be changed, scaled and stopped one at a time. What fails is kept and not lost, and the only key between them is the one Event Grid uses to call its function.',
@@ -994,7 +994,7 @@ export const awsArchitectures = {
       ),
     ],
     practices: [
-      'Watch how far the copy is behind (`AuroraGlobalDBReplicationLag`), with an alarm in the standby region.',
+      'Watch how far the copy is behind (AuroraGlobalDBReplicationLag), with an alarm in the standby region.',
       'Decide who may start a failover, and write the commands down outside the primary region.',
       'Practice the failover a few times a year and write down the times. Until you have, you do not know your recovery time.',
       'Turn on S3 Replication Time Control when you need a promised time for the copy of a file.',
@@ -1045,7 +1045,7 @@ export const awsArchitectures = {
     howItWorks: [
       'A pipeline builds the images and pushes them to Amazon ECR, which scans each one. The services run an image by its digest, and pull it through VPC endpoints.',
       'Amazon ECS places the tasks on AWS Fargate, one of each service in each zone. There are no EC2 nodes to manage.',
-      'Each task has its own network interface (`awsvpc`) and a least-privilege IAM task role.',
+      'Each task has its own network interface (awsvpc) and a least-privilege IAM task role.',
       'ECS Service Connect registers each service in AWS Cloud Map, so the orders tasks reach stock by its name.',
       'Application Auto Scaling adds or removes tasks to follow the requests at the load balancer, the CPU or the memory.',
     ],
