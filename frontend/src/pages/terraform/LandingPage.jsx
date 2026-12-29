@@ -86,7 +86,7 @@ export default function TerraformLandingPage() {
       hero={{
         title: 'Infrastructure intelligence with Terraform',
         description:
-          'Master Terraform with battle-tested modules, multi-cloud patterns, and enterprise-grade IaC workflows.',
+          'Master Terraform with reusable modules, multi-cloud patterns, and enterprise-grade IaC workflows.',
         art: <TerraformArt />,
         cta: { label: 'Browse Modules', to: routes.modules('terraform') },
         also: { label: 'Build a landing zone', to: staticRoutes.landingZone },

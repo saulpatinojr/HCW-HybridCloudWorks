@@ -200,6 +200,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **The addresses of the older hub-and-spoke design lead to the design that replaced it.** "Enterprise Hub-and-Spoke with
+  Zero Trust Edge" was taken off the site on 2026-12-28. Its three addresses now go to
+  [Enterprise Hub-and-Spoke Landing Zone](https://hybridcloudworks.com/azure/architecture-designs/enterprise-hub-spoke-landing-zone).
+  The page is out of the list of published pages, so its saved copy goes too.
+  The Terraform and Ansible pages no longer call their modules and playbooks battle-tested
+
 - **Architecture designs: stray backticks and two claims taken out.** Three sentences on the design pages showed the
   marks that Markdown uses for code around a setting name, on Event-Driven Serverless Mesh, Multi-Region DR and
   Container Orchestration. The home page and the Azure page called the designs and their security patterns
