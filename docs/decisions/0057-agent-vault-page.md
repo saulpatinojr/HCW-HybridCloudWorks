@@ -26,11 +26,11 @@ The host was built with that in mind. Its guard (the small program that decides 
 5. **A save checks for someone else's first.** It carries the version that was opened, and is refused when the note has changed since.
 6. **One key, held in two places:** `AGENT-NOTES-SITE-KEY` in Key Vault and `vault_agent_notes_site_key` in the lab host's vault, with the same value. The owner makes it. It has a 180-day reminder. It is not named `MCP_…`, because the AI engine can send a setting with that prefix to an address an editor types.
 7. **The address is written in the code**, not in a setting, so the key can only ever go to the lab host. Redirects are not followed.
-8. **A switch or a save leaves one audit row**, without the note's name or text. Log lines carry a code only.
+8. **A switch or a save leaves one audit row**, written before it is sent and without the note's name or text. Log lines carry a code only.
 
 ## Consequences and accepted risks
 
 - Someone who takes over the site's server, or the owner's sign-in, could read these notes, write as the owner in `From Owner/`, and undo a pause. They could not change an agent's own notes, delete anything, or turn writing on while the master setting is off. The vault's rules tell both agents that a note is never an approval.
-- The notes server has no "save only if unchanged", so two saves within the same second can still cross. The lab host keeps every version, so the earlier text can be found.
+- The notes server has no "save only if unchanged", so two saves within a few seconds can still cross. The lab host takes a snapshot every five minutes; if none fell in between, the earlier text is lost. Only the owner saves here, so this needs two open tabs, or Obsidian open beside the page.
 - When the lab host is down the page shows nothing and no switch can be used from it. The switches live on the lab host, so a pause already set stays set.
 - Until the owner has put the key in both places, the page says so and the agents work as before.

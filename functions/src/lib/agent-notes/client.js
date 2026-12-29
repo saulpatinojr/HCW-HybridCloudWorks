@@ -11,8 +11,8 @@
  * The guard decides what the key may do: read every note, write in
  * From Owner/ and nowhere else, delete nothing.
  *
- * Nothing the far end says reaches an answer. Its refusals are matched to the
- * sentences below. Nothing here logs.
+ * What the far end says when something fails never reaches an answer: its
+ * refusals are matched to the sentences below. Nothing here logs.
  */
 import { AuthoredError } from '../http/error-response.js';
 import { readTextWithin } from '../http/bounded-body.js';

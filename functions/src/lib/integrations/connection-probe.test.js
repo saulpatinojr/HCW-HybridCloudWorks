@@ -1045,6 +1045,14 @@ describe('the Agent Vault probe (ADR 0057)', () => {
     expect(bodyOf(res)).toEqual({ ok: true, status: 200, data: { writesOn: true, paused: 1 } });
   });
 
+  it('counts only the guard’s own answer as connected, and follows no redirect', async () => {
+    for (const text of ['<html>Welcome</html>', '{}', 'null', '{"writes":true,"agents":null}']) {
+      const fetchImpl = respond({ ok: true, status: 200, text });
+      expect(bodyOf(await run(fetchImpl)), text).toMatchObject({ ok: false, error: expect.stringContaining('could not be read') });
+      expect(fetchImpl.mock.calls[0][1].redirect).toBe('manual');
+    }
+  });
+
   it('says which side to look at when the key is missing or refused', async () => {
     expect(bodyOf(await run(vi.fn(), {}))).toMatchObject({ ok: false, code: 'INTEGRATION_NOT_CONFIGURED', error: expect.stringContaining('AGENT-NOTES-SITE-KEY') });
     expect(bodyOf(await run(respond({ ok: false, status: 401, text: '{}' }))).error).toMatch(/not the same \(HTTP 401\)/);

@@ -36,9 +36,20 @@ function propertiesOf(block) {
   return Object.fromEntries(pairs.map(([, name, value]) => [name, unquoted(value)]));
 }
 
+/**
+ * The properties at a note's top, read as the notes server reads them: a bare
+ * `---`, then everything up to the next line that starts with `---`. When
+ * that line holds more, all of it is text, so a save never drops a line the
+ * page did not show.
+ */
+function topOf(raw) {
+  const top = /^---\r?\n([\s\S]*?)(?<=\n)---(.*)(?:\r?\n|$)/.exec(raw);
+  return top?.[2].trim() ? null : top;
+}
+
 /** A note as the page gets it: its text without the properties, those properties, and its version. */
 export function presentNote(path, raw) {
-  const top = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(raw);
+  const top = topOf(raw);
   return {
     path,
     properties: top ? propertiesOf(top[1]) : {},

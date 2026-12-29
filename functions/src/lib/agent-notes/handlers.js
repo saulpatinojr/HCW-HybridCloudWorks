@@ -16,8 +16,9 @@
  * lines carry a code only.
  *
  * Saving over a note compares versions first. The notes server has no "only
- * if unchanged" write, so two saves within the same second can still cross;
- * the lab host keeps every version, so nothing is lost.
+ * if unchanged" write, so two saves within a few seconds can still cross. The
+ * lab host takes a snapshot every five minutes, so the earlier text can be in
+ * none of them.
  */
 import { readSetting } from '../http/read-setting.js';
 import { readJsonBodyWithin } from '../http/bounded-body.js';
@@ -106,16 +107,24 @@ function checkedNote({ path: rawPath, body, version }) {
   return { path, body, version };
 }
 
+/** No answer to a write is not a "no": the note may have been saved. */
+const saveUnconfirmed = (error) => {
+  if (!['NOTES_UNREACHABLE', 'NOTES_UNREADABLE', 'NOTES_FAILED'].includes(error?.code)) throw error;
+  throw new NotesError('The lab host did not confirm the save. Copy your text, then open the note again to see whether it is there.', 502, 'SAVE_NOT_CONFIRMED');
+};
+
+/** Answers the note as saved, or `note: null` when it was saved but could not be read back. */
 async function putNote({ client, request, audit }) {
   const { path, body, version } = checkedNote(await bodyOf(request));
   const note = await client.withNotes(async (call) => {
     if (version !== null && (await readNote(call, path)).version !== version) {
       throw new NotesError('This note changed after you opened it, so nothing was saved. Copy your text, load the note again and add it.', 409, 'NOTE_CHANGED');
     }
-    await call('vault_write_note', { path, body, overwrite: version !== null });
-    return readNote(call, path);
+    // Before the write, as a request: a save whose answer is lost still leaves its row.
+    await audit('agent_notes_save_requested', { created: version === null });
+    await call('vault_write_note', { path, body, overwrite: version !== null }).catch(saveUnconfirmed);
+    return readNote(call, path).catch(() => null);
   });
-  await audit('agent_notes_saved', { created: version === null });
   return { note };
 }
 

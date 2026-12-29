@@ -36,6 +36,9 @@ function tool({ name, arguments: args }) {
 function mcp({ id, method, params }) {
   if (host.notesStatus) return reply(host.notesStatus, { error: 'secret words from the far end' });
   if (id === undefined) return reply(202, '');
+  const writing = params?.name === 'vault_write_note';
+  if (host.failWrite && writing) return reply(502, '');
+  if (host.failAfterWrite && params?.name === 'vault_read_note') return reply(502, '');
   if (method === 'initialize') return stream({ jsonrpc: '2.0', id, result: { serverInfo: {} } });
   try {
     return stream({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: tool(params) }] } });
@@ -169,6 +172,18 @@ describe('one note', () => {
     expect(notes[path]).toContain('Go right');
   });
 
+  it('answers saved when only the read-back fails, and never calls an unanswered write a refusal', async () => {
+    const body = { path: 'From Owner/Plan.md', body: 'Hello', version: null };
+    host.failAfterWrite = true;
+    expect(await run('putNote', { body })).toMatchObject({ status: 200, ok: true, note: null });
+    expect(notes['From Owner/Plan.md']).toContain('Hello');
+    expect(rows).toHaveLength(1);
+    host.failAfterWrite = false;
+    host.failWrite = true;
+    expect(await run('putNote', { body: { ...body, path: 'From Owner/Two.md' } })).toMatchObject({ status: 502, code: 'SAVE_NOT_CONFIRMED' });
+    expect(rows).toHaveLength(2);
+  });
+
   it('makes a new note, never over one that is there', async () => {
     const body = { path: 'From Owner/Plan.md', body: 'Hello', version: null };
     expect((await run('putNote', { body })).status).toBe(200);
@@ -199,7 +214,7 @@ describe('one note', () => {
     const answer = await run('putNote', { body: { path: 'From Owner/New.md', body: 'x', version: null } });
     expect(answer).toMatchObject({ status, code });
     expect(answer.error).not.toContain(refusal);
-    expect(rows).toEqual([]);
+    expect(rows.map((row) => row.action)).toEqual(['agent_notes_save_requested']);
   });
 });
 
@@ -226,7 +241,7 @@ it('leaves an audit row without a note’s name or text', async () => {
   await run('putNote', { body: { path: 'From Owner/Private plan.md', body: 'Private words', version: null } });
   await run('putSwitches', { body: { agent: 'Claude', writes: false } });
   expect(rows.map(({ action, details }) => [action, details])).toEqual([
-    ['agent_notes_saved', { created: true }],
+    ['agent_notes_save_requested', { created: true }],
     ['agent_notes_switch_requested', { agent: 'Claude', writes: false }],
   ]);
   expect(JSON.stringify(rows)).not.toContain('Private');
@@ -244,6 +259,11 @@ describe('small parts', () => {
   it('takes only a plain path to a note', () => {
     expect(cleanPath('Koda/Log/2027-01-05 0930 Title.md')).toBeTruthy();
     for (const path of ['/a.md', 'a//b.md', '.a/b.md', 'a/ b.md', 'a\\b.md', 'a\u202eb.md', 'a', null]) expect(cleanPath(path), String(path)).toBeNull();
+  });
+
+  it('hides no line that a save would drop: an odd first or last dash line makes it all text', () => {
+    for (const raw of ['---  \nMy first line\n\n---\nrest', '---\na: b\n---x\nmore\n---\nrest']) expect(presentNote('A.md', raw).body).toBe(raw);
+    expect(presentNote('A.md', '---\n---\nkept\n---\nrest').body).toBe('kept\n---\nrest');
   });
 
   it('leaves a note with no properties, or an unclosed block, as it is', () => {
