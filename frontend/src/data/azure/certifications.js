@@ -148,6 +148,15 @@
 //     statement, so the stored date follows it.
 //     https://learn.microsoft.com/en-us/credentials/certifications/exams/ms-102/
 // Only this row was re-read, so `DATA_AS_OF` is unchanged.
+//
+// AZ-400 AND MB-330 DATED 2026-12-29. The credential-retirement page lists both
+// as "scheduled to retire" on February 01, 2027, and their own pages say it too
+// ("This certification, related exam, and renewal assessments will be retired
+// on February 1, 2027", "This exam will retire on February 1, 2027, at 11:59 PM
+// Central Standard Time"). The weekly update had missed them because it never
+// read that page; it does now (scripts/applied-skills-retirements.mjs). Both
+// rows are stored `retired` ahead of the day, with the day they were read on:
+// the badge says "Retiring" until February 1 and "Retired" after it.
 
 export const DATA_AS_OF = '2026-12-28';
 

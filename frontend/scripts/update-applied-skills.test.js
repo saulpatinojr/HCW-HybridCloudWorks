@@ -6,6 +6,7 @@
  * poster or API cannot undo a retirement #464 recorded by hand.
  */
 import { describe, expect, it } from 'vitest';
+import { deriveStatus, findStaleStatuses } from '../src/lib/certStatus.js';
 import {
   SourceError,
   assertSourceItems,
@@ -17,6 +18,7 @@ import {
   reconcileLifecycle,
   stampSyncDate,
   summarizeChanges,
+  withRetirements,
 } from './update-applied-skills.mjs';
 
 const okJson = (body) => ({ ok: true, status: 200, json: async () => body });
@@ -94,6 +96,88 @@ describe('rule 2 — an empty or unreachable source writes nothing', () => {
         readPdf,
       })
     ).rejects.toThrow(/could not be fetched \(getaddrinfo ENOTFOUND learn\.microsoft\.com\)/);
+  });
+});
+
+describe('Microsoft’s retirement page', () => {
+  const PAGE = 'https://learn.microsoft.com/en-us/credentials/certifications/';
+  const today = '2026-12-29';
+  const row = (name, slug, day) =>
+    `<tr><td><a href="/credentials/certifications/${slug}/">${name}</a></td><td>${day}</td></tr>`;
+  const page = `<h2 id="certifications-scheduled-to-retire">x</h2>
+    <table>${row('Microsoft Certified: DevOps Engineer Expert', 'devops-engineer', 'February 01, 2027')}</table>
+    <h2 id="recently-retired-certifications">x</h2><table>${row('Old', 'old', 'June 30, 2026')}</table>`;
+  const cert = (over) => ({
+    code: 'AZ-400',
+    title: 'Azure DevOps Engineer Expert',
+    status: 'active',
+    description: 'x',
+    learnUrl: `${PAGE}devops-engineer/`,
+    ...over,
+  });
+  const retirements = [
+    { name: 'DevOps Engineer Expert', url: `${PAGE}devops-engineer/`, retiresOn: '2027-02-01' },
+  ];
+
+  const source = (html) => ({
+    today,
+    readPdf: async () => posterText(['AZ-104']),
+    fetchImpl: async (url) =>
+      url.includes('credential-retirement')
+        ? okHtml(html)
+        : okJson({ count: 1, results: [{ title: 'X', url: '/x/', exams: [] }] }),
+  });
+
+  it('is one of the sources', async () => {
+    expect((await collectSources(source(page))).retirements).toEqual([
+      expect.objectContaining(retirements[0]),
+    ]);
+  });
+
+  it('ends the run when the page no longer has its tables', async () => {
+    await expect(collectSources(source('<h1>Moved</h1>'))).rejects.toThrow(
+      /credential retirement page .* no longer has the tables this reads, so the catalogue was not written\./
+    );
+  });
+
+  it('dates AZ-400, so its card says it is retiring until the day', () => {
+    const report = [];
+    const [next] = withRetirements([cert()], retirements, today, report);
+    expect(next).toEqual(
+      cert({ status: 'retired', expiryDate: '2027-02-01', statusReadDate: today })
+    );
+    expect(Object.keys(next).slice(2, 5)).toEqual(['status', 'expiryDate', 'statusReadDate']);
+    expect(deriveStatus(next, today)).toBe('expiring');
+    expect(deriveStatus(next, '2027-02-01')).toBe('expiring');
+    expect(deriveStatus(next, '2027-02-02')).toBe('retired');
+    expect(findStaleStatuses([next], '2027-03-01')).toEqual([]);
+    expect(report).toEqual([]);
+  });
+
+  it('follows a date Microsoft moves, and leaves an unchanged row alone', () => {
+    const dated = cert({
+      status: 'retired',
+      expiryDate: '2027-01-15',
+      statusReadDate: '2026-12-01',
+    });
+    expect(withRetirements([dated], retirements, today, [])[0]).toMatchObject({
+      expiryDate: '2027-02-01',
+      statusReadDate: today,
+    });
+    const same = { ...dated, expiryDate: '2027-02-01' };
+    expect(withRetirements([same], retirements, today, [])[0]).toBe(same);
+  });
+
+  it('leaves an old exam that shares the page alone, and says what it could not place', () => {
+    const old = cert({ code: 'AZ-399', status: 'retired', expiryDate: '2020-01-01' });
+    const report = [];
+    expect(withRetirements([old], retirements, today, report)).toEqual([old]);
+    const withdrawn = cert({ status: 'retired', expiryDate: '2027-02-01', statusReadDate: today });
+    expect(withRetirements([withdrawn], [], today, report)).toEqual([withdrawn]);
+    expect(report).toEqual([
+      'DevOps Engineer Expert retires on 2027-02-01, but the catalogue has no current row for it.',
+      "AZ-400: the file has retirement date 2027-02-01, which Microsoft's retirement page does not list; kept the file's value.",
+    ]);
   });
 });
 

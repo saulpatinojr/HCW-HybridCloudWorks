@@ -14,11 +14,11 @@
  */
 
 /** What the owner can switch on and off, in the order the page lists it. All on to begin with. */
-export const GROUPS = Object.freeze(['talks', 'holds', 'exams', 'endings', 'calls', 'events']);
+export const GROUPS = Object.freeze(['talks', 'holds', 'exams', 'endings', 'retirements', 'calls', 'events']);
 export const SEND_ALL = Object.freeze(Object.fromEntries(GROUPS.map((group) => [group, true])));
 
 /** The Calendar sources a block can come from (calendar/collectors.js COLLECTORS). */
-export const SOURCES = Object.freeze(['speaking', 'opportunity', 'certification', 'exam', 'attend']);
+export const SOURCES = Object.freeze(['speaking', 'opportunity', 'certification', 'cert-retirement', 'exam', 'attend']);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TITLE_MAX = 200;
@@ -51,6 +51,8 @@ const WORDS = Object.freeze({
   exam: ({ title }) => busy('exams', `Exam: ${title}`),
   voucher: ({ title }) => reminder('endings', title),
   certification: ({ title }) => reminder('endings', certificationWords(title)),
+  // `DevOps Engineer Expert (AZ-400) is retiring`, a week before the last day.
+  'cert-retirement': ({ title }) => reminder('retirements', title),
   'cfp-deadline': ({ title }) => reminder('calls', `${title.replace(/^CFP deadline: /, '')}, call for speakers closes`),
   attend: eventWords,
 });

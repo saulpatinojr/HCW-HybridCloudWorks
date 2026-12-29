@@ -1,7 +1,7 @@
 /**
  * Reading the Learn catalogue updater's sources (moved out of
  * update-applied-skills.mjs by #1845): the credentials browse API, each
- * applied skill's detail page and the two posters, every one held to rule 2
+ * applied skill's detail page, the retirement page and the two posters, every one held to rule 2
  * (a source that cannot be read, or parses to nothing, ends the run and
  * nothing is written). All GET, all learn.microsoft.com or the poster CDN.
  */
@@ -9,6 +9,7 @@ import { PDFParse } from 'pdf-parse';
 
 import { normalizeUrl } from './applied-skills-names.mjs';
 import { extractCertificationPosterEntries } from './applied-skills-posters.mjs';
+import { MICROSOFT_LIST_URL, scheduledRetirements } from './applied-skills-retirements.mjs';
 
 const browseUrl = 'https://learn.microsoft.com/api/contentbrowser/search/credentials';
 const appliedSkillsPosterUrl =
@@ -161,11 +162,32 @@ export async function fetchDetail(skill, fetchImpl) {
 }
 
 /**
- * The four sources, fetched together and each held to rule 2. Exported so a
+ * What Microsoft's retirement page schedules. An empty list is a real answer
+ * (nothing is retiring); a page without its tables is not, and ends the run
+ * like any other source that parses to nothing.
+ */
+async function fetchRetirements(fetchImpl, today) {
+  const label = 'credential retirement page';
+  const response = await fetchOrExplain(label, MICROSOFT_LIST_URL, fetchImpl, {
+    headers: browserHeaders,
+  });
+  const rows = scheduledRetirements(await response.text(), today);
+  if (rows) return rows;
+  throw new SourceError(
+    `The ${label} (${MICROSOFT_LIST_URL}) no longer has the tables this reads, so the catalogue was not written.`
+  );
+}
+
+/**
+ * The first four sources, fetched together and each held to rule 2. Exported so a
  * test can hand in a stub `fetchImpl` (and a stub `readPdf`, so it need not
  * forge a PDF) and watch the refusal.
  */
-export async function collectSources({ fetchImpl = fetch, readPdf = fetchPdfText } = {}) {
+export async function collectSources({
+  fetchImpl = fetch,
+  readPdf = fetchPdfText,
+  today = new Date().toISOString().slice(0, 10),
+} = {}) {
   const [browseResults, certificationApiResults, appliedPosterText, certificationPosterText] =
     await Promise.all([
       fetchCredentialBrowseResults(
@@ -196,5 +218,6 @@ export async function collectSources({ fetchImpl = fetch, readPdf = fetchPdfText
     certificationApiResults,
     appliedPosterText,
     posterCertificationEntries,
+    retirements: await fetchRetirements(fetchImpl, today),
   };
 }

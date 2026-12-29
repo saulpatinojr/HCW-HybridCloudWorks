@@ -5,8 +5,8 @@
  *
  * One read unions everything in ContentForge that has a date: content
  * schedules and publishes, newsletter sends, social posts, speaking events and
- * their CFP deadlines, certification expirations and renewals, Ambassador
- * deadlines, Listen & Learn releases, the owner's own calendar alerts and,
+ * their CFP deadlines, certification expirations and renewals, the
+ * certifications providers are retiring, Ambassador deadlines, Listen & Learn releases, the owner's own calendar alerts and,
  * for the owner alone, the events they mean to attend (#2228), their exam dates
  * and their vouchers. Each source is ONE collector
  * (./calendar/collectors.js) — a small function over the store that answers
@@ -51,6 +51,7 @@ export const CALENDAR_KINDS = Object.freeze([
   'speaking',
   'opportunity',
   'certification',
+  'cert-retirement',
   'exam',
   'voucher',
   'ambassador',

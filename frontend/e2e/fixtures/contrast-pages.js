@@ -442,6 +442,7 @@ const CALENDAR_ROWS = [
   ['attend', 'attending', 'Example event', 25],
   ['audio', 'scheduled', 'Example audio chapter', 19, 7],
   ['certification', 'deadline', 'Example Certification expires', 23],
+  ['cert-retirement', 'deadline', 'Example Exam (EX-100) is retiring', 23],
   ['ambassador', 'deadline', 'Example Program: applications close', 24],
   ['alert', 'open', 'Example alert', 26],
   ['renewal', 'scheduled', 'Example Service renews', 27],

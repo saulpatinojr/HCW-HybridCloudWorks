@@ -29,6 +29,7 @@ export default function VMwareEducationPage() {
           </p>
         </header>
         <EducationTracks
+          provider="vmware"
           certifications={certifications}
           learningPaths={learningPaths}
           resources={resources}
