@@ -629,6 +629,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **16 drawings no longer carry an embedded file-credential record.** The 15 AWS, Google Cloud and FinOps design
+  diagrams (`frontend/public/diagrams/`) and the covers' Azure icon
+  (`functions/src/lib/cover-style/assets/icons/azure.svg`) each held a C2PA record that the tool that saved them had
+  added. Only that metadata is gone: every drawing is the same, and each file is 7.8 KB smaller.
 - **Admin: the help on Health and Integrations is in plain words.** Each check says what it looks at, what stops working
   when it fails, and what to do about it, in short sentences and without the names of routes, tables or tokens. The two
   sign-in tests are now called **Test signed in** and **Test signed out**. The report you copy from Health keeps its
