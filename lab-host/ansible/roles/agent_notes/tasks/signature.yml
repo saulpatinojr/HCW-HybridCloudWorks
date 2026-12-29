@@ -1,0 +1,77 @@
+---
+# The publisher signs, for each release, a list of its images' digests, with
+# Sigstore's cosign and the identity of its release workflow on GitHub
+# (https://github.com/aliasunder/vault-cortex/blob/v1.11.1/SECURITY.md,
+# "Release Signing"). This checks that signature, then that the digest pinned
+# in group_vars is on the list for the pinned tag. Either failing stops the
+# run before anything is pulled. The guard's Node.js image has no such list,
+# so its digest alone holds it.
+- name: Create the folder for the publisher's signed list
+  ansible.builtin.file:
+    path: "{{ agent_notes_etc_dir }}/release"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  register: agent_notes_release_dir
+
+# The addons role installs the same file to the same place; this role doesn't
+# count on that one having an add-on to run.
+- name: Download the pinned cosign binary and verify its checksum
+  ansible.builtin.get_url:
+    url: "https://github.com/sigstore/cosign/releases/download/v{{ cosign_version }}/cosign-linux-amd64"
+    dest: "{{ agent_notes_cosign_bin }}"
+    checksum: "{{ cosign_checksum }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+# Named by tag, so a new pin fetches a new list. Not trusted by itself: the
+# next task checks it on every run.
+- name: Download the release's signed list of image digests
+  ansible.builtin.get_url:
+    url: "{{ agent_notes_release_url }}/{{ item }}"
+    dest: "{{ agent_notes_etc_dir }}/release/{{ agent_notes_release }}-{{ item }}"
+    force: false
+    owner: root
+    group: root
+    mode: "0600"
+  loop:
+    - digests.txt
+    - digests.txt.sigstore.json
+  # A preview on a host that never had this role made no folder to write to.
+  when: not (ansible_check_mode and agent_notes_release_dir is changed)
+
+- name: Verify that the publisher's release workflow signed the list
+  ansible.builtin.command:
+    argv:
+      - "{{ agent_notes_cosign_bin }}"
+      - verify-blob
+      - --bundle
+      - "{{ agent_notes_etc_dir }}/release/{{ agent_notes_release }}-digests.txt.sigstore.json"
+      - --certificate-identity
+      - "{{ agent_notes_signer_identity }}"
+      - --certificate-oidc-issuer
+      - "{{ agent_notes_signer_issuer }}"
+      - "{{ agent_notes_etc_dir }}/release/{{ agent_notes_release }}-digests.txt"
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Read the signed list
+  ansible.builtin.slurp:
+    src: "{{ agent_notes_etc_dir }}/release/{{ agent_notes_release }}-digests.txt"
+  register: agent_notes_signed_list
+  when: not ansible_check_mode
+
+- name: Refuse an image that is not on the signed list for its tag
+  ansible.builtin.assert:
+    that:
+      - >-
+        (agent_notes_server_image_digest ~ ' ' ~ agent_notes_server_image ~ ':' ~ agent_notes_server_image_tag)
+        in (agent_notes_signed_list.content | b64decode).splitlines()
+    fail_msg: >-
+      {{ agent_notes_server_image }}:{{ agent_notes_server_image_tag }} is not pinned to the digest its
+      publisher signed. Nothing was pulled. Check the pin in group_vars/all.yml against
+      {{ agent_notes_release_url }}/digests.txt.
+    quiet: true
+  when: not ansible_check_mode

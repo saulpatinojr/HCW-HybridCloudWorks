@@ -1,13 +1,15 @@
 /**
  * Schedules in plain words, for the Scheduled tasks tab (Platform settings).
  *
- * The estate writes a schedule four ways, and this reads all four:
+ * The estate writes a schedule five ways, and this reads all five:
  *
  *   '30 6 * * 2'                   a GitHub Actions cron line: five fields,
  *                                  minute hour day-of-month month day-of-week
  *   '0 30 3 * * *'                 an Azure Functions timer (NCRONTAB): the
  *                                  same with a seconds field in front
  *   'OnCalendar=*-*-* 03:45:00'    a systemd timer on the lab host, once a day
+ *   'OnCalendar=*:0/5'             a systemd timer on the lab host, every so
+ *                                  many minutes of every hour, from a minute
  *   'OnUnitActiveSec=15min'        a systemd timer on the lab host, every so
  *                                  often after its last run
  *
@@ -67,6 +69,15 @@ export function parseSchedule(expr) {
       kind: 'systemd-calendar',
       minutes: expandField(String(Number(calendar[2])), 0, 59),
       hours: expandField(String(Number(calendar[1])), 0, 23),
+      days: expandField('*', 0, 6),
+    };
+  }
+  const withinTheHour = /^OnCalendar=\*:(\d{1,2}\/\d{1,2})$/.exec(text);
+  if (withinTheHour) {
+    return {
+      kind: 'systemd-calendar',
+      minutes: expandField(withinTheHour[1], 0, 59),
+      hours: expandField('*', 0, 23),
       days: expandField('*', 0, 6),
     };
   }

@@ -416,6 +416,11 @@ export const SCHEDULED_TASKS = Object.freeze([
 
   // ── Lab host ───────────────────────────────────────────────────────────────
   labTimer(
+    ['agent_notes', 'hcw-agent-notes-history.timer', 'Agents’ notes versions', 'OnCalendar=*:0/5'],
+    'Saves every change in the notes that Koda and Claude share as a version, so that any note can be brought back.',
+    'A version in the history on the lab host; a failed run raises the lab unit-failed alert in Azure (alert-lab-unit-failed).'
+  ),
+  labTimer(
     ['portainer', 'hcw-portainer-check.timer', 'Portainer check', 'OnUnitActiveSec=15min'],
     'Reads Portainer (the container dashboard on the lab host) and reports what it sees to the site’s Health page through the lab agent.',
     'A result on the Health page; a failed run raises the lab unit-failed alert in Azure (alert-lab-unit-failed).'

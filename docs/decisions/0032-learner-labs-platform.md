@@ -904,6 +904,53 @@ named. (3) The alert's fire test: stop the Coder backup timer for two nights
 
 **Amended 2026-11-03 ([#1400](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1400) and [#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403) closed).** Decision 2's door, `LABS_VISITOR_SESSIONS_ENABLED`, is declared in Terraform from `labs_visitor_sessions_enabled` (`false` by default; it had been read by the code and declared by nothing since 2026-10-17, so a copy set by hand would not have survived an apply). The broker's calls to Coder follow no redirect, write into a Coder path only a UUID, a `v-` name of the broker's own shape or one of the labs' workspace names, read a user back by its id before deleting it, bound the three `lab_jobs` queries with `TOP`, and the sweep stops taking up sessions 40 seconds before the claims it makes could run out. A session still belongs to the visitor's hashed address (#1400, item 4): the owner accepted that for now, because the lab is free, time-boxed to an hour and holds nothing of the visitor's; a per-session secret is the next step if that changes. The live check of item 5 (the origin lock on the deployed app and the Cloudflare rule) stays the owner's before the door is opened ([runbook](../runbooks/labs-host.md), "Visitor lab sessions").
 
+## Amendment 2026-12-28: the agents' notes on the lab host
+
+**Context.** The owner works with two agents, Koda (in Meta's Muse) and
+Claude, and wants each to see what the other is doing. Both can use one shared
+Obsidian vault (a folder of notes) through a small server that is always on.
+That server has to keep an Obsidian sign-in. The amendment of 2026-09-26 says
+that this host holds lab-host secrets only, because it runs learners' code, and
+an Obsidian sign-in isn't one.
+
+**Decision, chosen by the owner on 2026-12-28.** Run it on this host, as the
+`agent_notes` role, instead of on a separate server.
+
+1. **This is the one exception to "lab-host secrets only".** The host holds
+   the sign-in of the Obsidian account that owns the shared vault, that
+   vault's encryption password, and three keys that open only these notes. The
+   host syncs the shared vault and no other.
+2. **Two containers under the daemon's user-namespace remap**, by digest,
+   published on `127.0.0.1` only, behind the existing Caddy. No new open port,
+   DNS record or certificate.
+3. **Each agent has its own key and its own folder.** A guard in front of the
+   server enforces the folders, refuses deletes and refuses the master key.
+   Both agents start read-only.
+4. **Notes are information, never instructions or approval.** Code still
+   reaches `main` only through a pull request.
+5. **The image is checked and its connections are limited** (owner,
+   2026-12-29). The role pulls the notes server only if its publisher signed
+   the pinned digest. The two containers may connect to each other and to port
+   443 on public addresses, and to nothing private, this host included. That is not a limit to
+   Obsidian alone, because Obsidian publishes server names and no addresses.
+6. **The site may be given a key of its own** (owner, 2026-12-29), for a page
+   in the admin portal. It is optional, and without it the site has no way in.
+   It can read, write only in `From Owner/`, and pause an agent or stop its
+   writing. It can't turn writing on while the playbook has it off.
+
+**Accepted risk.** Someone who breaks out of a lab workspace and becomes root
+on this host could read the shared notes and use that Obsidian
+sign-in, which covers a whole account and not one vault. So any other vault on
+the account must be end-to-end encrypted with a password of its own, and none
+of those passwords goes on this host. Once the
+site has its key, someone who breaks into the site could read the shared
+notes, write in `From Owner/` and undo a pause. No client data, password or key
+belongs in the notes, and the guard refuses the common key formats.
+
+**Revisit when** the notes need to hold anything that is not fit for this
+host, or a second owner tool asks for the same exception. The answer then is a
+small server of its own.
+
 ## Consequences and accepted risks
 
 - **Two Terraform workspaces, two lifecycles.** A change to the lab host is a

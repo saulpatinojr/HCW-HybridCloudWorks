@@ -69,6 +69,7 @@ const EVERY_SCHEDULE_IN_USE = new Map([
   ['0 0 9 * * 5', 'Every Friday at 09:00 UTC'],
   // Lab host: systemd, on the host's own clock.
   ['OnUnitActiveSec=15min', 'Every 15 minutes'],
+  ['OnCalendar=*:0/5', 'Every 5 minutes'],
   ['OnCalendar=*-*-* 03:00:00', 'Every day at 03:00 (lab host clock)'],
   ['OnCalendar=*-*-* 03:30:00', 'Every day at 03:30 (lab host clock)'],
   ['OnCalendar=*-*-* 03:45:00', 'Every day at 03:45 (lab host clock)'],

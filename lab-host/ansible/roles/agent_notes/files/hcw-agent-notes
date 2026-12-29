@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Ansible managed
+# The owner's commands for the agents' notes (roles/agent_notes). Run with sudo.
+set -euo pipefail
+umask 077
+base="${HCW_AGENT_NOTES_HISTORY_DIR:-/var/lib/hcw-agent-notes}"
+notes="${HCW_AGENT_NOTES_DIR:-$(docker volume inspect --format '{{.Mountpoint}}' hcw-agent-notes-vault)}"
+history="${HCW_AGENT_NOTES_HISTORY_BIN:-/usr/local/libexec/hcw-agent-notes-history}"
+export GIT_CONFIG_NOSYSTEM=1 HOME="$base"
+g() { git -c safe.directory='*' -c core.quotePath=false --git-dir="$base/history.git" --work-tree="$notes" "$@"; }
+
+case "${1:-help}" in
+  status)
+    docker ps -a --filter name=hcw-agent-notes --format 'table {{.Names}}\t{{.Status}}'
+    echo
+    echo "Switches set from the site (none means both agents follow the playbook):"
+    docker exec hcw-agent-notes-guard cat /home/node/switches.json 2> /dev/null || echo "none"
+    echo
+    echo
+    echo "Last writes the guard saw:"
+    docker logs --tail 200 hcw-agent-notes-guard 2>&1 | grep '"outcome"' | tail -n 10 || true
+    echo
+    echo "Last saved versions:"
+    g log -5 --format='%h  %ad  %s' --date=iso-local 2> /dev/null || echo "none yet"
+    ;;
+  history)
+    shift
+    g log -n 40 --format='%h  %ad  %s' --date=iso-local -- "${@:-.}"
+    ;;
+  show)
+    g show "${3:?usage: hcw-agent-notes show <note> <version>}:$2"
+    ;;
+  reset-switches)
+    docker exec hcw-agent-notes-guard rm -f /home/node/switches.json
+    docker restart hcw-agent-notes-guard > /dev/null
+    echo "The switches are cleared: neither agent is paused, and writing follows the playbook."
+    ;;
+  restore)
+    note=${2:?usage: hcw-agent-notes restore <note> <version>}
+    rev=${3:?the version comes from: hcw-agent-notes history <note>, or say previous}
+    if [ "$rev" = previous ]; then
+      # Save what is there now first, so that "previous" is the one before it.
+      "$history"
+      rev=$(g log -n 1 --skip=1 --format=%h -- "$note")
+      [ -n "$rev" ] || { echo "That note has no earlier version." >&2; exit 1; }
+    fi
+    case "/$note/" in */../* | *//* | */./*) echo "Use the note's path inside the vault." >&2; exit 1 ;; esac
+    tmp=$(mktemp)
+    trap 'rm -f "$tmp"' EXIT
+    g show "$rev:$note" > "$tmp" || { echo "That version isn't in the history." >&2; exit 1; }
+    "$history"
+    # The files belong to the container's remapped user, so copy that owner.
+    owner=$(stat -c %u "$notes")
+    group=$(stat -c %g "$notes")
+    dir=$(dirname "$note")
+    [ "$dir" = . ] || install -d -o "$owner" -g "$group" -m 755 "$notes/$dir"
+    install -o "$owner" -g "$group" -m 644 "$tmp" "$notes/$note"
+    "$history"
+    echo "Restored $note from $rev."
+    ;;
+  *)
+    echo "sudo hcw-agent-notes status | history [note] | show <note> <version> | restore <note> <version or previous> | reset-switches"
+    ;;
+esac
