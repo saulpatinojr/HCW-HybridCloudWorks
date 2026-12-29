@@ -28,6 +28,7 @@ const MLA = {
   url: 'https://aws.amazon.com/certification/certified-machine-learning-engineer-associate/',
 };
 
+const TITLE = 'DevOps Engineer Expert (AZ-400) is retiring';
 const WIDE = { width: 1440, height: 900 };
 
 /** Nothing on the page reaches past the screen. */
@@ -74,8 +75,10 @@ test.describe('a provider’s Learn page', () => {
 
       const section = page.getByRole('region', { name: 'Retiring certifications' });
       const row = section.getByRole('listitem').filter({ hasText: item.code });
-      await row.scrollIntoViewIfNeeded();
+      // The day count shows that React has taken the pre-rendered page over; a
+      // row found before that can be replaced while it is scrolled to.
       await expect(row).toContainText(words);
+      await row.scrollIntoViewIfNeeded();
       await expect(row.getByRole('link')).toHaveAttribute('href', item.url);
       await expectToFit(page, 'the page');
 
@@ -121,7 +124,7 @@ test.describe('the Calendar', () => {
             id: 'cert-retirement:azure:devops-engineer',
             sourceId: 'azure:devops-engineer',
             kind: 'cert-retirement',
-            title: 'DevOps Engineer Expert (AZ-400) is retiring',
+            title: TITLE,
             status: 'deadline',
             allDay: true,
             start: day.toISOString().slice(0, 10),
@@ -143,15 +146,23 @@ test.describe('the Calendar', () => {
     await expectToFit(page, 'the Calendar');
     await flag.click();
 
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toContainText('DevOps Engineer Expert (AZ-400) is retiring');
-    await expect(dialog).toContainText('Feb 1, 2027');
-    const box = await expectWhole(page, dialog, 'the window');
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height + 1);
-    for (const action of ['Add an exam date', 'Read the provider’s page', 'Open the Learn page']) {
-      await expectWhole(page, dialog.getByRole('link', { name: action }), action);
+    // Opened beside the calendar where there is room, and as a window on a phone.
+    const opened = isMobile
+      ? page.getByRole('dialog')
+      : page.getByRole('region', { name: TITLE, exact: true });
+    await expect(opened).toContainText(TITLE);
+    await expect(opened).toContainText('Feb 1, 2027');
+    // Measured once it has stopped moving in.
+    await opened.evaluate((el) => Promise.all(el.getAnimations().map((move) => move.finished)));
+    const box = await expectWhole(page, opened, 'the opened flag');
+    if (isMobile) {
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height + 1);
     }
-    console.warn(`calendar window: ${Math.round(box.width)} by ${Math.round(box.height)}`);
+    for (const action of ['Add an exam date', 'Read the provider’s page', 'Open the Learn page']) {
+      await expectWhole(page, opened.getByRole('link', { name: action }), action);
+    }
+    await expectToFit(page, 'the Calendar with the flag open');
+    console.warn(`calendar flag, opened: ${Math.round(box.width)} by ${Math.round(box.height)}`);
   });
 });
