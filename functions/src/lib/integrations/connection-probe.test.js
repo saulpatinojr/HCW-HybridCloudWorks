@@ -150,6 +150,7 @@ describe('the probe table', () => {
       'cloudflare',
       'tailscale',
       'agentNotes',
+      'bee',
     ]);
     for (const name of PROBE_NAMES) {
       const probe = PROBES[name];
@@ -1057,5 +1058,27 @@ describe('the Agent Vault probe (ADR 0057)', () => {
     expect(bodyOf(await run(vi.fn(), {}))).toMatchObject({ ok: false, code: 'INTEGRATION_NOT_CONFIGURED', error: expect.stringContaining('AGENT-NOTES-SITE-KEY') });
     expect(bodyOf(await run(respond({ ok: false, status: 401, text: '{}' }))).error).toMatch(/not the same \(HTTP 401\)/);
     expect(bodyOf(await run(respond({ ok: false, status: 404, text: '{}' }))).error).toMatch(/no key for this site yet/);
+  });
+});
+
+describe('the Bee probe (ADR 0058)', () => {
+  const TOKEN = 'not-a-real-token';
+  const run = (fetchImpl, env = { BEE_API_TOKEN: TOKEN }) =>
+    createConnectionProbe({ guard: allow, env, readKey, fetch: fetchImpl })(req({ probe: 'bee' }), ctx());
+
+  it('says only that Bee answered, and nothing of the owner’s profile', async () => {
+    const { url, headers } = PROBES.bee.buildRequest({ values: { BEE_API_TOKEN: TOKEN } });
+    expect(url).toBe('https://api.developer.bee.amazon.dev/v1/me');
+    expect(headers.Authorization).toBe(`Bearer ${TOKEN}`);
+    const fetchImpl = respond({ ok: true, status: 200, text: JSON.stringify({ id: 1, first_name: 'Example' }) });
+    expect(bodyOf(await run(fetchImpl))).toEqual({ ok: true, status: 200, data: {} });
+    expect(fetchImpl.mock.calls[0][1].redirect).toBe('manual');
+  });
+
+  it('counts only an answer with something in it, and explains a refusal', async () => {
+    for (const text of ['<html>Welcome</html>', '{}', 'null', '[]'])
+      expect(bodyOf(await run(respond({ ok: true, status: 200, text }))), text).toMatchObject({ ok: false });
+    expect(bodyOf(await run(respond({ ok: false, status: 401, text: '{}' }))).error).toMatch(/did not accept the token/);
+    expect(bodyOf(await run(respond({ ok: true, status: 200, text: '{}' }), {})).error).toMatch(/BEE-API-TOKEN has not been pasted/);
   });
 });

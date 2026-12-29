@@ -193,6 +193,8 @@ describe('Test all', () => {
         'telegram',
         'podbean',
         'mcpProxy',
+        // ADR 0058: does Bee accept the token.
+        'bee',
         // #1823: one read of a public event with the stored key.
         'communityDays',
         // ADR 0033: the language models (five since Foundry got its card,

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
 import AskPanel from './brain/AskPanel';
+import BeePanel from './brain/BeePanel';
 import WorkspaceHome from './brain/WorkspaceHome';
 import { useLeaveGuard } from './brain/useLeaveGuard';
 import {
@@ -26,7 +27,7 @@ import {
   WorkspaceUnavailable,
 } from './brain/WorkspaceViews';
 
-const VIEWS = ['Home', 'Inbox', 'Library', 'Topics & Projects', 'Map', 'Ask'];
+const VIEWS = ['Home', 'Inbox', 'Bee', 'Library', 'Topics & Projects', 'Map', 'Ask'];
 
 const workspaceClass = (selection, view) =>
   selection && view !== 'Map'
@@ -50,6 +51,27 @@ function useFollowLinks(enabled, { open, openCapture }) {
     if (item) Promise.resolve().then(() => open(item));
     else if (capture) openCapture(capture);
   }, [enabled, location.key, params, open, openCapture]);
+}
+
+/** The views that list notes waiting to be filed or grouped: 'Bee', 'Inbox' and 'Topics & Projects'. */
+function NotesView({ view, page }) {
+  const { notes, collections, open, newItem, busy } = page;
+  if (view === 'Bee') {
+    return <BeePanel onOpen={open} onSaved={() => notes.loadNotes().catch(page.reportError)} />;
+  }
+  return (
+    <CollectionsView
+      view={view}
+      archived={notes.archived}
+      onArchived={notes.setArchived}
+      items={view === 'Inbox' ? notes.notes.filter(inInbox) : collections}
+      onSelect={open}
+      onNew={newItem}
+      after={notes.after}
+      busy={busy}
+      onLoadMore={() => notes.loadNotes(notes.after).catch(page.reportError)}
+    />
+  );
 }
 
 /** The view picked with the buttons along the top: one of VIEWS. */
@@ -107,20 +129,7 @@ function ActiveView({ view, page }) {
       />
     );
   }
-  // 'Inbox' and 'Topics & Projects'
-  return (
-    <CollectionsView
-      view={view}
-      archived={notes.archived}
-      onArchived={notes.setArchived}
-      items={view === 'Inbox' ? notes.notes.filter(inInbox) : collections}
-      onSelect={open}
-      onNew={newItem}
-      after={notes.after}
-      busy={busy}
-      onLoadMore={() => notes.loadNotes(notes.after).catch(page.reportError)}
-    />
-  );
+  return <NotesView view={view} page={page} />;
 }
 
 export default function SecondBrainPage() {
@@ -149,6 +158,12 @@ export default function SecondBrainPage() {
   };
   const saved = (item) => {
     picked.saved(item);
+    notes.loadNotes().catch(reportError);
+  };
+  // A note deleted for good: nothing is left to save, so nothing is asked.
+  const erased = () => {
+    picked.select(null, []);
+    setParams({}, { replace: true });
     notes.loadNotes().catch(reportError);
   };
   const close = async () => {
@@ -218,6 +233,7 @@ export default function SecondBrainPage() {
               collections,
               candidates: merge(notes.notes, library.results),
               onSaved: saved,
+              onErased: erased,
               onDirty: guard.reportDirty,
               snapshot: picked.editorSnapshot,
               onSnapshot: picked.setEditorSnapshot,
