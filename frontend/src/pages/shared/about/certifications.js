@@ -8,7 +8,9 @@
  * here, so a new spelling is a new row and not a new branch.
  */
 
-import { recoverLegacyImageUrl } from '@/lib/legacyImageUrl';
+// By its path and not `@/`: a server test reads this file without the site's
+// build (functions/src/lib/triggers/image-mirror.own-media.test.js).
+import { recoverLegacyImageUrl } from '../../../lib/legacyImageUrl.js';
 
 /** The first of `keys` that `obj` carries with a value. */
 export function firstDefined(obj, keys) {
