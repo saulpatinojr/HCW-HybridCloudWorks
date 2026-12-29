@@ -64,6 +64,24 @@ describe('toInstant', () => {
 });
 
 describe('collectors', () => {
+  it('speaking: a talk with hours is timed, with none it takes the day, and one over several days keeps its days', async () => {
+    const hours = { startTime: '10:30', endTime: '11:15', timeZone: 'America/Chicago' };
+    const store = storeOf({
+      speakerevents: [
+        { id: 'timed', eventName: 'Timed', date: '2026-10-20', status: 'accepted', topic: 'Zero trust', ...hours },
+        { id: 'whole', eventName: 'Whole day', date: '2026-10-21', status: 'accepted' },
+        { id: 'days', eventName: 'Three days', date: '2026-10-22', endDate: '2026-10-24', status: 'accepted', ...hours },
+      ],
+    });
+    const items = await collectSpeakingEvents({ store, from: FROM, to: TO });
+    expect(items.map((i) => [i.sourceId, i.start, i.end, i.allDay, i.meta.timeZone])).toEqual([
+      ['timed', '2026-10-20T15:30:00.000Z', '2026-10-20T16:15:00.000Z', false, 'America/Chicago'],
+      ['whole', '2026-10-21T00:00:00.000Z', null, true, null],
+      ['days', '2026-10-22T00:00:00.000Z', '2026-10-24T00:00:00.000Z', true, null],
+    ]);
+    expect(items[0].meta.topic).toBe('Zero trust');
+  });
+
   it('content: scheduled items, failed when the time has passed, and published by publishedAt', async () => {
     const store = {
       queryDocs: vi
@@ -287,8 +305,8 @@ describe('collectors', () => {
     expect(items.map((i) => i.title)).toEqual(['Expires: AZ-104', 'Renew: AZ-104']);
     // Each opens the certification itself, over the Renewals tab.
     expect(items.map((i) => i.href)).toEqual([
-      '/admin/certifications?tab=renewals&certification=c1',
-      '/admin/certifications?tab=renewals&certification=c1',
+      '/admin/certifications?tab=dates&certification=c1',
+      '/admin/certifications?tab=dates&certification=c1',
     ]);
     expect(items.every((i) => i.status === 'deadline')).toBe(true);
   });

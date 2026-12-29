@@ -7,13 +7,17 @@
 import { useCallback, useMemo } from 'react';
 import { getJSON } from '@/lib/api';
 import useGuardedLoad from '@/components/admin/speaking-events/useGuardedLoad';
-import { fromOlderServer, rangeFor } from './calendarModel';
+import { fromOlderServer, rangeFor, readWindow } from './calendarModel';
 
 const EMPTY = Object.freeze({ items: [], warnings: [] });
 const describeError = (err) => err?.message || 'The calendar could not be read.';
 
 export function calendarRoute(from, to, kinds) {
-  const params = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
+  const window = readWindow({ from, to });
+  const params = new URLSearchParams({
+    from: window.from.toISOString(),
+    to: window.to.toISOString(),
+  });
   if (kinds?.length) params.set('kinds', kinds.join(','));
   return `cms/calendar?${params.toString()}`;
 }

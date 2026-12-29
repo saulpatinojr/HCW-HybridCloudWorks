@@ -27,6 +27,20 @@ This project has not cut a tagged release; entries are grouped under
   comment above the row) back and run the playbook again.
 
 - **Certification Tracker: the design note** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)). A proposal only, nothing built: [`docs/architecture/cert-tracker.md`](docs/architecture/cert-tracker.md) designs an owner-only admin Page for the certifications the owner is working on (vouchers held, typed deadlines such as the booking deadline, a "needs portal check" view, short study sparks that link to the Second Brain, and what happens on a pass), with the owner's approvals of 2026-12-28 folded in. It hands a passed certification to the existing Certifications page as a hidden record rather than keeping a second list, stores no voucher codes, writes nothing to Notion, and breaks the build into pull requests T2 to T5 with their tests.
+- **Calendars: a new design, for you and for visitors.** The admin
+  [Calendar](https://hybridcloudworks.com/admin/calendar) says at a glance what takes your time: solid is taken, dashed
+  is held until you hear back, a flag is a day to remember, and quiet grey is something the site does by itself. Talks,
+  exams, what runs out, the events you attend and what goes live each have a colour you can switch off. The week shows
+  its hours, two things at the same time are marked, and what you open stands beside the calendar. On the public
+  [Speaking](https://hybridcloudworks.com/speaking) page, what is coming up is a list of cards beside three small
+  months, with a month view, and a visitor can add a talk to their own calendar.
+- **Certifications: a Dates tab.** It takes the place of Renewals. Each certification is a line across twelve months,
+  with its exam date and the voucher that pays for it. A voucher says where its code is kept, never the code. Exams and vouchers work after the next server deploy; the certifications show today.
+- **Talks have a start and an end.** The talk form takes the hours and the organizer's time zone, and they show on the
+  Calendar and, after you publish, on the Speaking page. Works after the next server deploy.
+- **The Calendar shows the events you marked.** An event marked Applied or Accepted on
+  [Events to apply to](https://hybridcloudworks.com/admin/speaking?tab=apply) holds its days, and one marked Interested
+  shows when its call closes. Works after the next server deploy.
 
 - **Image Prompts: a style pack can be made for a topic.** A pack may list topics, and an article with one of them in its
   title is drawn in that pack by itself: nothing to assign and nothing to paste. It comes before the set of the
@@ -223,6 +237,8 @@ This project has not cut a tagged release; entries are grouped under
   goes live. A line under the box says which of these applies. A picked day also reads the same for visitors in the
   Americas, where it used to print as the day before
 
+- **Calendar: all-day items on the first day of a month's grid or of a week were missing** for anyone west of
+  Greenwich, because the window it asked for began a few hours too late.
 - **The addresses of the older hub-and-spoke design lead to the design that replaced it.** "Enterprise Hub-and-Spoke with
   Zero Trust Edge" was taken off the site on 2026-12-28. Its three addresses now go to
   [Enterprise Hub-and-Spoke Landing Zone](https://hybridcloudworks.com/azure/architecture-designs/enterprise-hub-spoke-landing-zone).

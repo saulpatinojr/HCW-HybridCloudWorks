@@ -4,6 +4,7 @@
 @import './styles/hubs.css' layer(components);
 @import './styles/home.css' layer(components);
 @import './styles/pages.css' layer(components);
+@import './styles/calendar.css' layer(components);
 @source './**/*.{js,jsx,ts,tsx}';
 @source '../index.html';
 @plugin '@tailwindcss/typography';

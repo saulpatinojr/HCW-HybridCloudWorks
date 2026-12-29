@@ -63,6 +63,13 @@ know. Each changes the design, so they come first.
    The tracker does not copy it. After a pass, the tracker creates (or links)
    a Certifications record with Display unticked, and renewals live there. The
    tracker keeps only a link to that record.
+   *Since this note:* the calendar redesign turned the Renewals tab into
+   **Dates**, and gave the owner a small place for exam dates and vouchers
+   there (`functions/src/lib/cert-plans/`, one document each in
+   `admin_config`, no code stored). It is a stopgap for this tracker. T2 moves
+   those few records into the tracker's own, T4b's collector takes over their
+   Calendar items, and the `cert-plans` folder, its routes and its forms go, so
+   that no date is kept twice.
 2. **The "admin key store" cannot hold voucher codes.** The Keys tab
    ([Integrations → Keys](https://hybridcloudworks.com/admin/integrations?tab=keys))
    only lists secrets that code and Terraform already declare

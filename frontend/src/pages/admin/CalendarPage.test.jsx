@@ -5,15 +5,6 @@ import { MemoryRouter } from 'react-router';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import CalendarPage from './CalendarPage';
 
-const mockNavigate = vi.fn();
-vi.mock('react-router', async () => {
-  const actual = await vi.importActual('react-router');
-  return {
-    ...actual,
-    useNavigate: () => mockNavigate,
-  };
-});
-
 vi.mock('@/hooks/useAuthReady', () => ({
   useAuthReady: () => ({ authReady: true }),
 }));
@@ -74,9 +65,13 @@ vi.mock('@/components/admin/calendar/UnscheduledPanel', () => ({
   ),
 }));
 
-const renderPage = () =>
+vi.mock('@/components/admin/calendar/AddDate', () => ({
+  default: ({ onSaved }) => <button onClick={onSaved}>Add a date</button>,
+}));
+
+const renderPage = (at = '/admin/calendar') =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[at]}>
       <CalendarPage />
     </MemoryRouter>
   );
@@ -88,24 +83,31 @@ describe('CalendarPage', () => {
     seen.refreshUnscheduled = vi.fn();
   });
 
-  it('renders calendar grid, unscheduled panel, and summary links', () => {
+  it('opens on the calendar, with the waiting content on a tab of its own', () => {
     renderPage();
-
     expect(screen.getByTestId('shared-calendar')).toBeInTheDocument();
-    expect(screen.getByTestId('unscheduled-panel')).toBeInTheDocument();
+    expect(seen.grid.beside).toBe(true);
+    expect(screen.queryByTestId('unscheduled-panel')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Waiting for a date' }));
     expect(screen.getByText('Unscheduled items count: 2')).toBeInTheDocument();
-    expect(screen.getByText('Unscheduled')).toBeInTheDocument();
-    expect(screen.getByText('Instant ready')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ready to publish now' })).toHaveAttribute(
+      'href',
+      '/admin/review-queue?status=ready_to_publish'
+    );
   });
 
-  it('navigates when a summary link button is clicked', () => {
-    renderPage();
+  it('goes back to the calendar with the schedule dialog asked for', () => {
+    renderPage('/admin/calendar?tab=waiting');
+    fireEvent.click(screen.getByText('Schedule First'));
+    expect(screen.getByTestId('shared-calendar')).toBeInTheDocument();
+    expect(seen.grid.scheduleRequest.content.id).toBe('item-1');
+  });
 
-    const unscheduledButton = screen.getByRole('button', {
-      name: /Unscheduled: 2\. Approved content with no publish time, on the Review queue/i,
-    });
-    fireEvent.click(unscheduledButton);
-    expect(mockNavigate).toHaveBeenCalledWith('/admin/review-queue?status=approved');
+  it('reads the calendar again when a date was added', () => {
+    renderPage();
+    const first = seen.grid.refreshToken;
+    fireEvent.click(screen.getByText('Add a date'));
+    expect(seen.grid.refreshToken).toBe(first + 1);
   });
 });
 
@@ -116,16 +118,18 @@ describe("CalendarPage and the owner's alerts", () => {
     seen.refreshUnscheduled = vi.fn();
   });
 
-  it("holds the alerts panel under the grid, fed by the page's one alerts hook", () => {
-    renderPage();
-    const grid = screen.getByTestId('shared-calendar');
-    const panel = screen.getByTestId('alerts-panel');
-    expect(panel).toHaveTextContent('Calendar alerts panel (ready)');
-    // The panel comes after the grid in the page.
-    expect(grid.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(seen.panel.status).toBe('ready');
-    expect(seen.hookOptions.enabled).toBe(true);
-  });
+  it.each(['/admin/calendar#alerts', '/admin/calendar?tab=alerts'])(
+    "opens the alerts tab at %s, fed by the page's one alerts hook",
+    (at) => {
+      renderPage(at);
+      expect(screen.getByTestId('alerts-panel')).toHaveTextContent('Calendar alerts panel (ready)');
+      expect(seen.panel.status).toBe('ready');
+      expect(seen.hookOptions.enabled).toBe(true);
+      // And the calendar is one press away.
+      fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }));
+      expect(screen.getByTestId('shared-calendar')).toBeInTheDocument();
+    }
+  );
 
   it('has no separate Calendar Alerts page or menu entry: the alerts live on this page', () => {
     renderPage();
@@ -152,7 +156,7 @@ describe("CalendarPage and the owner's alerts", () => {
   it.each(['editor', 'publisher', 'super_admin'])('uses the alerts for the %s role', (role) => {
     render(
       <AdminRoleProvider value={role}>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={['/admin/calendar#alerts']}>
           <CalendarPage />
         </MemoryRouter>
       </AdminRoleProvider>
@@ -171,6 +175,7 @@ describe("CalendarPage and the owner's alerts", () => {
     );
     expect(seen.hookOptions.enabled).toBe(false);
     expect(screen.queryByTestId('alerts-panel')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Alerts' })).not.toBeInTheDocument();
     act(() => seen.grid.onChanged());
     expect(seen.refreshUnscheduled).toHaveBeenCalledTimes(1);
     expect(seen.reloadAlerts).not.toHaveBeenCalled();
@@ -180,9 +185,8 @@ describe("CalendarPage and the owner's alerts", () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: /How this works/ }));
     expect(screen.getByText(/and your own alerts\./)).toBeInTheDocument();
-    // Every kind is drawn in the same grey (#1951), so the help names no
-    // colour per kind; red and the warning triangle are the two marks (#2041).
-    expect(screen.queryByText(/its own colour|\(orange\)|amber/)).not.toBeInTheDocument();
+    // The shapes are explained; a colour is named only where it is a mark (#2041).
+    expect(screen.getByText(/A solid block takes your time/)).toBeInTheDocument();
     // What an alert is and when it pops up moved to the alerts card's question mark.
     expect(screen.queryByText(/pop up when you sign in/)).not.toBeInTheDocument();
   });

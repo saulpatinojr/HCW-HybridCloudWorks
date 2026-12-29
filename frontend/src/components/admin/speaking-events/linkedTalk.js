@@ -18,10 +18,13 @@ export const tabForDate = (date, now = new Date()) => (isUpcoming(date, now) ? '
  * whose stored record has that id, or a manual entry with it. Null when no
  * row has it (deleted, or never stored).
  *
- * @returns {{ kind: 'sessionize'|'manual', row: object, tab: string }|null}
+ * `new` names the empty form of a talk not stored yet.
+ *
+ * @returns {{ kind: 'sessionize'|'manual'|'new', row: object|null, tab: string }|null}
  */
 export function findLinkedTalk(rows, id, now = new Date()) {
   if (!id) return null;
+  if (id === NEW_TALK) return { kind: 'new', row: null, tab: 'upcoming' };
   const event = (rows?.mergedEvents || []).find((row) => row._storedDoc?._docId === id);
   if (event) return { kind: 'sessionize', row: event, tab: tabForDate(event.date, now) };
   const manual = (rows?.manualEntries || []).find((row) => row._docId === id);
@@ -29,10 +32,14 @@ export function findLinkedTalk(rows, id, now = new Date()) {
   return null;
 }
 
+/** The id that asks for a new talk's empty form: the Calendar's Add a date links to it. */
+export const NEW_TALK = 'new';
+
 /** How each kind of row opens in the shared editor (useEventEditor). */
 const OPENERS = {
   sessionize: (editor, row) => editor.openEnrich(row),
   manual: (editor, row) => editor.openEditManual(row),
+  new: (editor) => editor.openManual(),
 };
 
 /**

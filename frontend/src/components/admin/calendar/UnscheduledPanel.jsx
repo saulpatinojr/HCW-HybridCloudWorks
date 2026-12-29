@@ -1,7 +1,7 @@
 /**
  * Approved and forge-ready content with no publish time (ADR 0033 Amplify
- * slice). Each card drags onto a day on the grid, and each has a Schedule…
- * button that opens the same dialog — the keyboard route.
+ * slice), on the Calendar's Waiting for a date tab. Each card's Schedule…
+ * button opens the schedule dialog.
  */
 import AdminLink from '@/components/admin/shared/AdminLink';
 import { contentItemHref } from '@/lib/itemLinks';
@@ -13,29 +13,22 @@ import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { CalendarPlus, Clock, Loader2 } from 'lucide-react';
-import { getPublishTargetForItem } from '@/lib/contentModel';
-import { DRAG_TYPE } from './calendarModel';
 
 const MAX_SHOWN = 12;
 
 /**
- * The Calendar's Unscheduled panel: approved and forge-ready content with no
- * publish time, up to MAX_SHOWN of it, each card draggable onto a day or
- * scheduled from its button.
+ * Approved and forge-ready content with no publish time, up to MAX_SHOWN of
+ * it, each scheduled from its button.
  */
 export default function UnscheduledPanel({ items, loading, error, onRetry, onSchedule }) {
   return (
     <Card>
       <CardHeading
         icon={Clock}
-        title={`Unscheduled (${items.length})`}
-        about="Unscheduled"
-        className="pb-2"
-        titleClassName="text-sm"
-        iconClassName="h-4 w-4"
+        title={`Waiting for a date (${items.length})`}
+        about="Waiting for a date"
       >
-        Approved content with no publish time. Drag a card onto a day, or press its Schedule… button
-        to pick the day and time.
+        Approved content with no publish time. Press Schedule… to pick the day and time.
       </CardHeading>
       <CardContent className="space-y-2">
         {loading && (
@@ -65,29 +58,11 @@ export default function UnscheduledPanel({ items, loading, error, onRetry, onSch
           />
         )}
         {items.slice(0, MAX_SHOWN).map((item) => (
-          <div
-            key={item.id}
-            draggable
-            onDragStart={(event) => {
-              event.dataTransfer.setData(
-                DRAG_TYPE,
-                JSON.stringify({
-                  source: 'unscheduled',
-                  contentId: item.id,
-                  publishTarget: getPublishTargetForItem(item),
-                })
-              );
-              event.dataTransfer.effectAllowed = 'move';
-            }}
-            className="cursor-grab rounded-xl border border-border p-2 hover:bg-muted/40"
-          >
+          <div key={item.id} className="rounded-xl border border-border p-4">
             <p className="mb-0 truncate text-sm font-medium" title={item.Title || item.title}>
-              {/* The title opens the piece where it is worked on. Not draggable itself, so a
-                  drag started on the title still moves the row. */}
               <AdminLink
                 to={contentItemHref(item)}
                 className="underline decoration-dotted underline-offset-4 hover:decoration-solid"
-                draggable={false}
               >
                 {item.Title || item.title || 'Untitled'}
               </AdminLink>
@@ -110,9 +85,9 @@ export default function UnscheduledPanel({ items, loading, error, onRetry, onSch
         ))}
         {items.length > MAX_SHOWN && (
           <p className="text-sm text-muted-foreground">
-            +{items.length - MAX_SHOWN} more —{' '}
+            {items.length - MAX_SHOWN} more.{' '}
             <Link className="underline" to="/admin/review-queue?status=approved">
-              see them on the Review queue
+              See them on the Review queue
             </Link>
           </p>
         )}

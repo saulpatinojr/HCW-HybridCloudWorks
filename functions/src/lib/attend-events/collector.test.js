@@ -130,7 +130,7 @@ describe('collectAttendEvents', () => {
 
   it('is one of the Calendar sources', () => {
     expect(COLLECTORS.attend).toBe(collectAttendEvents);
-    expect(OWNER_ONLY_SOURCES).toEqual({ attend: 'super_admin' });
+    expect(OWNER_ONLY_SOURCES).toMatchObject({ attend: 'super_admin' });
   });
 });
 

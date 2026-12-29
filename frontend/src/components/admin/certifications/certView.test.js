@@ -15,7 +15,6 @@ import {
   hiddenCerts,
   issuerList,
   issuerOf,
-  renewalRows,
   resolveImages,
   toIso,
   fromIso,
@@ -118,30 +117,6 @@ describe('lists', () => {
 
   it('lists hidden certs as anything not display: true', () => {
     expect(hiddenCerts([...items, { _docId: 'x' }]).map((c) => c._docId)).toEqual(['c', 'x']);
-  });
-});
-
-describe('renewalRows', () => {
-  it('keeps expired and within-180-days certs, soonest first, with calendar days left', () => {
-    const rows = renewalRows(
-      [
-        cert({ id: 'later', expDate: inDays(150), renewalDate: inDays(120) }),
-        cert({ id: 'past', expDate: inDays(-3) }),
-        cert({ id: 'far', expDate: inDays(400) }),
-        cert({ id: 'none' }),
-        cert({ id: 'soon', expDate: inDays(17) }),
-      ],
-      NOW
-    );
-    expect(rows.map((r) => [r.cert.id, r.daysLeft, r.expired])).toEqual([
-      ['past', -3, true],
-      ['soon', 17, false],
-      ['later', 150, false],
-    ]);
-    expect(rows[0].due).toBe(inDays(-3));
-    expect(rows[2].renewalDate).toBe(inDays(120));
-    // Expired yesterday reads as one day ago, never zero.
-    expect(renewalRows([cert({ id: 'y', expDate: inDays(-1) })], NOW)[0].daysLeft).toBe(-1);
   });
 });
 

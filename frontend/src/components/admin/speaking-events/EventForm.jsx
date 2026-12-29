@@ -31,6 +31,7 @@ import { Loader2, Plus, Trash2 } from 'lucide-react';
 import AdminField from '@/components/admin/shared/AdminField';
 import PickImageButton from '@/components/admin/shared/PickImageButton';
 import PickRecordButton, { PickRow } from '@/components/admin/shared/PickRecordButton';
+import TimeFields from '@/components/admin/shared/TimeFields';
 import SharedTechnologiesField from '@/components/admin/shared/TechnologiesField';
 import SessionCard from '@/components/widgets/SessionCard';
 import { sessionView } from '@/components/widgets/sessionView';
@@ -204,6 +205,15 @@ function TalkPart({ form, set, editingEvent }) {
             />
           </>
         )}
+        <div className={WHOLE_ROW}>
+          <TimeFields
+            idPrefix="speaking-event"
+            value={form}
+            onChange={(key, value) => set(key)(value)}
+            labelClassName={LABEL}
+            hint="As the organizer gave it."
+          />
+        </div>
         <TextField
           id="speaking-event-location"
           label="Where"

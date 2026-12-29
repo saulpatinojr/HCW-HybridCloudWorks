@@ -124,7 +124,7 @@ describe('the header and tabs', () => {
       hubTabs()
         .getAllByRole('tab')
         .map((t) => t.textContent)
-    ).toEqual(['Catalog', 'Featured', 'Renewals', 'Publishing', 'Settings']);
+    ).toEqual(['Catalog', 'Featured', 'Dates', 'Publishing', 'Settings']);
     expect(selectedTab()).toBe('Catalog');
   });
 
@@ -133,15 +133,15 @@ describe('the header and tabs', () => {
     // Catalog is open: clicking it again writes nothing.
     fireEvent.click(hubTabs().getByRole('tab', { name: 'Catalog' }));
     expect(setSearchParams).not.toHaveBeenCalled();
-    fireEvent.click(hubTabs().getByRole('tab', { name: 'Renewals' }));
-    expect(setSearchParams).toHaveBeenCalledWith({ tab: 'renewals' });
+    fireEvent.click(hubTabs().getByRole('tab', { name: 'Dates' }));
+    expect(setSearchParams).toHaveBeenCalledWith({ tab: 'dates' });
 
-    // Land the URL write, as the router would, so Renewals is the open tab.
-    searchParams = 'tab=renewals';
+    // Land the URL write, as the router would, so Dates is the open tab.
+    searchParams = 'tab=dates';
     setSearchParams.mockReset();
     rerender(<CertificationsPage />);
-    expect(selectedTab()).toBe('Renewals');
-    fireEvent.click(hubTabs().getByRole('tab', { name: 'Renewals' }));
+    expect(selectedTab()).toBe('Dates');
+    fireEvent.click(hubTabs().getByRole('tab', { name: 'Dates' }));
     expect(setSearchParams).not.toHaveBeenCalled();
     // And switching back to Catalog from there does write.
     fireEvent.click(hubTabs().getByRole('tab', { name: 'Catalog' }));
@@ -151,7 +151,7 @@ describe('the header and tabs', () => {
   it.each([
     ['all', 'Catalog'],
     ['featured', 'Featured'],
-    ['expiring', 'Renewals'],
+    ['expiring', 'Dates'],
     ['hidden', 'Settings'],
     ['publish', 'Publishing'],
     ['constructor', 'Catalog'],
@@ -342,15 +342,18 @@ describe('the duty tabs', () => {
     expect(panel().getAllByTestId('cert-card')).toHaveLength(1);
   });
 
-  it('Renewals lists an expiring and an expired cert with due dates', async () => {
+  it('Dates lists what has run out and what will, and opens an old Renewals link', async () => {
     searchParams = 'tab=renewals';
     render(<CertificationsPage />);
-    await screen.findByText('Azure Administrator');
-    expect(panel().getAllByTestId('cert-card')).toHaveLength(2);
-    expect(panel().getByText(/days? left/)).toBeInTheDocument();
-    expect(panel().getByText(/days? ago/)).toBeInTheDocument();
+    // The page's own list has landed; exams and vouchers are not served by this fixture's server.
+    expect(await panel().findByRole('button', { name: /Ran out/ })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(
+      panel().getByRole('button', { name: /Runs out .*, no exam booked/ })
+    ).toBeInTheDocument();
     expect(panel().getByText('Marked inactive')).toBeInTheDocument();
-    expect(panel().getByText('1 expired · 1 expiring')).toBeInTheDocument();
   });
 
   it('Settings shows image rules, verification sources and the hidden list', async () => {

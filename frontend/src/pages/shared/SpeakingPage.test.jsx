@@ -160,9 +160,10 @@ describe('SpeakingPage', () => {
 
     const coming = screen.getByRole('heading', { name: 'Coming up' }).closest('section');
     expect(within(coming).getByText('Example Summit 2999')).toBeInTheDocument();
-    expect(coming.querySelector('time')).toHaveTextContent('10 September 2999');
-    // No address was given for this event, so its name is plain text.
-    expect(within(coming).queryByRole('link', { name: 'Example Summit 2999' })).toBeNull();
+    expect(coming.querySelector('time')).toHaveTextContent('Sep 10');
+    expect(within(coming).getByText(/Tuesday, September 10/)).toBeInTheDocument();
+    // No address was given for this event, so there is no event page to open.
+    expect(within(coming).queryByRole('link', { name: /Event page/ })).toBeNull();
 
     expect(screen.queryByText('Proposed Only Conf')).toBeNull();
 

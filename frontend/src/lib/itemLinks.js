@@ -82,6 +82,8 @@ const LINK_PARAM_NAMES = [
   'service',
   // One row of the subscriptions ledger on Cost → Services, open to fill in.
   'subscription',
+  // One exam date or voucher on the Dates tab of Certifications, opened from the Calendar.
+  'plan',
   // One document open in the owner's private document store, from a record
   // that uses one of its files. The link itself is made beside that store's
   // shared code (vault-files/vaultFiles.js), which may name its address.

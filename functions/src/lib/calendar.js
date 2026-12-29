@@ -7,7 +7,8 @@
  * schedules and publishes, newsletter sends, social posts, speaking events and
  * their CFP deadlines, certification expirations and renewals, Ambassador
  * deadlines, Listen & Learn releases, the owner's own calendar alerts and,
- * for the owner alone, the events they mean to attend (#2228). Each source is ONE collector
+ * for the owner alone, the events they mean to attend (#2228), their exam dates
+ * and their vouchers. Each source is ONE collector
  * (./calendar/collectors.js) — a small function over the store that answers
  * calendar items — so adding a source is adding a collector to COLLECTORS and
  * nothing else. The item shape and the date arithmetic are
@@ -25,6 +26,7 @@
  * midnight of that day, which the page shows on that day in every time zone.
  */
 import { EVENTS_ROLE } from './attend-events/lists.js';
+import { CERT_PLANS_ROLE } from './cert-plans/fields.js';
 import { satisfiesRole } from './auth/roles.js';
 import { COLLECTORS } from './calendar/collectors.js';
 import { errorCode } from './http/error-response.js';
@@ -47,7 +49,10 @@ export const CALENDAR_KINDS = Object.freeze([
   'newsletter',
   'social',
   'speaking',
+  'opportunity',
   'certification',
+  'exam',
+  'voucher',
   'ambassador',
   'audio',
   'alert',
@@ -58,10 +63,10 @@ export const CALENDAR_KINDS = Object.freeze([
 
 /**
  * Item kinds that one collector emits beside its own (#2228): the `attend`
- * collector also emits `attend-deadline`. Asking for such a kind alone runs
+ * collector also emits `attend-deadline`, and `exam` also emits `voucher`. Asking for such a kind alone runs
  * its collector and keeps only the items of that kind.
  */
-export const KIND_COLLECTOR = Object.freeze({ 'attend-deadline': 'attend' });
+export const KIND_COLLECTOR = Object.freeze({ 'attend-deadline': 'attend', voucher: 'exam' });
 
 /**
  * The collectors a `kinds` filter runs, each with the item kinds it keeps
@@ -77,10 +82,10 @@ function collectorsWanted(collectors, kinds) {
 
 /**
  * Sources only some callers may see, with the lowest role that sees them.
- * The owner's events to attend (#2228) are the owner's own: an editor
+ * The owner's events to attend (#2228), exam dates and vouchers are the owner's own: an editor
  * reading the Calendar, or an agent key, gets the other sources without them.
  */
-export const OWNER_ONLY_SOURCES = Object.freeze({ attend: EVENTS_ROLE });
+export const OWNER_ONLY_SOURCES = Object.freeze({ attend: EVENTS_ROLE, exam: CERT_PLANS_ROLE });
 
 /**
  * The collectors a caller may run. An owner-only source needs a person (never

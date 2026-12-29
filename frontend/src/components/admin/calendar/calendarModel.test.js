@@ -24,6 +24,7 @@ import {
   rangeFor,
   socialComposeHref,
   stepCursor,
+  readWindow,
 } from './calendarModel';
 
 const local = (y, m, d, h = 12) => new Date(y, m, d, h).toISOString();
@@ -184,5 +185,15 @@ describe('filters, conflicts and the rest', () => {
   it('Share carries the content id to the composer', () => {
     expect(socialComposeHref('c 1')).toBe('/admin/social-hub?tab=compose&contentId=c%201');
     expect(socialComposeHref(null)).toBe('/admin/social-hub?tab=compose');
+  });
+});
+
+describe('readWindow', () => {
+  it('never begins after, or ends before, midnight UTC of its days, so no all-day item is left out', () => {
+    const from = new Date(2027, 0, 31);
+    const to = new Date(2027, 2, 7);
+    const window = readWindow({ from, to });
+    expect(window.from.getTime()).toBe(Math.min(from.getTime(), Date.UTC(2027, 0, 31)));
+    expect(window.to.getTime()).toBe(Math.max(to.getTime(), Date.UTC(2027, 2, 7)));
   });
 });

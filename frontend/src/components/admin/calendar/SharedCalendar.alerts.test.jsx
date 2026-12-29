@@ -82,6 +82,8 @@ function renderCalendar(props = {}) {
 
 const calendarCalls = () =>
   getJSON.mock.calls.map(([route]) => route).filter((route) => route.startsWith('cms/calendar?'));
+/** The kinds, the status and the channel are behind this button. */
+const openMore = () => fireEvent.click(screen.getByRole('button', { name: 'More filters' }));
 const chip = () =>
   screen.findByRole('button', { name: /Alert: Submit the Example Program.*All day/ });
 
@@ -98,7 +100,6 @@ describe('the alert kind', () => {
   it('has its own word and bell icon, beside the others', () => {
     expect(KINDS).toContain('alert');
     expect(kindMeta('alert')).toMatchObject({ label: 'Alert' });
-    // Every kind is the same grey, so the icon is what tells them apart.
     expect(kindMeta('alert').Icon).not.toBe(kindMeta('content').Icon);
   });
 
@@ -127,6 +128,7 @@ describe('the alert kind', () => {
   it('offers the alert statuses on the full calendar and not on an embed that cannot show alerts', async () => {
     const full = renderCalendar();
     await chip();
+    openMore();
     const statusOptions = () =>
       [...screen.getByLabelText(/Status/i).querySelectorAll('option')].map(
         (option) => option.value
@@ -137,6 +139,7 @@ describe('the alert kind', () => {
     getJSON.mockResolvedValue({ ok: true, items: [content], warnings: [] });
     renderCalendar({ kinds: ['newsletter', 'content'] });
     await screen.findByRole('button', { name: /Content: Landing zones/ });
+    openMore();
     expect(statusOptions()).not.toContain('open');
     expect(statusOptions()).toContain('scheduled');
   });
@@ -164,6 +167,7 @@ describe('on the grid', () => {
   it('can be shown alone or hidden with the Kinds filter', async () => {
     renderCalendar();
     await chip();
+    openMore();
     const kinds = screen.getByRole('group', { name: 'Kinds' });
     fireEvent.click(within(kinds).getByRole('button', { name: 'Alert' }));
     expect(
@@ -183,6 +187,7 @@ describe('on the grid', () => {
     });
     renderCalendar();
     await chip();
+    openMore();
     fireEvent.change(screen.getByLabelText(/Status/i), { target: { value: 'done' } });
     expect(
       screen.queryByRole('button', { name: /Alert: Submit the Example/ })
@@ -207,7 +212,7 @@ describe('opening an alert', () => {
     renderCalendar();
     fireEvent.click(await chip());
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/Alert · /)).toBeInTheDocument();
+    expect(within(dialog).getByText('Alert')).toBeInTheDocument();
     expect(within(dialog).getByText('Open')).toBeInTheDocument(); // the status badge
     expect(
       within(dialog).getByText(/Text is ready to paste in the Doc vault note/)

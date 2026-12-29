@@ -1,0 +1,74 @@
+/**
+ * cert-plans/collector.js: the owner's exam dates, and the days vouchers run
+ * out, as a Calendar source. Kind `exam` for an exam (timed when it has a
+ * start), kind `voucher` for a voucher's last day.
+ *
+ * OWNER ONLY: lib/calendar.js runs it only for a person with the owner's
+ * role (OWNER_ONLY_SOURCES).
+ * A used voucher and a cancelled exam are left out: neither needs anything.
+ */
+import { inWindow, item, toInstant } from '../calendar/items.js';
+import { timedSpan } from '../wall-time.js';
+import { storedExam, storedVoucher } from './fields.js';
+import { listPlansInWindow } from './store.js';
+
+/** The Dates tab, open at this record's certification. */
+export const planHref = (id) => `/admin/certifications?tab=dates&plan=${encodeURIComponent(id)}`;
+
+const common = (doc) => ({ href: planHref(doc.id), sourceId: doc.id, sourceCollection: 'admin_config' });
+
+function examItem(doc) {
+  const exam = storedExam(doc);
+  const when = toInstant(exam.date);
+  if (!when || !exam.name || exam.status === 'cancelled') return null;
+  const hours = timedSpan({ ...exam, day: exam.date });
+  return {
+    when,
+    item: item({
+      ...common(doc),
+      id: `exam:${doc.id}`,
+      kind: 'exam',
+      title: exam.name,
+      start: hours ? hours.start : when.iso,
+      end: hours ? hours.end : null,
+      allDay: !hours,
+      status: exam.status,
+      meta: {
+        location: exam.place || null,
+        timeZone: exam.timeZone || null,
+        certificationId: exam.certificationId || null,
+        voucherId: exam.voucherId || null,
+      },
+    }),
+  };
+}
+
+function voucherItem(doc) {
+  const voucher = storedVoucher(doc);
+  const when = toInstant(voucher.expiresOn);
+  if (!when || !voucher.name || voucher.used) return null;
+  return {
+    when,
+    item: item({
+      ...common(doc),
+      id: `voucher:${doc.id}`,
+      kind: 'voucher',
+      title: `${voucher.name} runs out`,
+      start: when.iso,
+      allDay: true,
+      status: 'deadline',
+      meta: { covers: voucher.covers || null, certificationId: voucher.certificationId || null },
+    }),
+  };
+}
+
+/** The exams and the voucher last days in the window. */
+export async function collectCertPlans({ store, from, to }) {
+  const [exams, vouchers] = await Promise.all([
+    listPlansInWindow(store, 'exams', { from, to }),
+    listPlansInWindow(store, 'vouchers', { from, to }),
+  ]);
+  return [...exams.map(examItem), ...vouchers.map(voucherItem)]
+    .filter((entry) => entry && inWindow(entry.when, from, to))
+    .map((entry) => entry.item);
+}

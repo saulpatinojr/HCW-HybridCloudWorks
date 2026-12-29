@@ -28,6 +28,7 @@ import {
   toggleTechnology,
 } from '@/lib/technologies';
 import { sessionStatusPart } from './sessionStatus';
+import { hoursChange, storedHours } from './talkHours';
 
 export {
   SPEAKING_STATUSES,
@@ -65,6 +66,7 @@ export const EMPTY_FORM = Object.freeze({
   eventImageUrl: '',
   display: true,
   status: 'idea',
+  ...storedHours(null),
   cfpDeadline: '',
   audience: '',
   topic: '',
@@ -342,6 +344,7 @@ function buildBaseSpeakingPayload(form, opened) {
     eventImageUrl: trimmedOrNull(form.eventImageUrl),
     display: form.display,
     status: SPEAKING_STATUSES.includes(form.status) ? form.status : 'idea',
+    ...hoursChange(form, opened),
     cfpDeadline: form.cfpDeadline || null,
     audience: trimmedOrNull(form.audience),
     topic: trimmedOrNull(form.topic),
@@ -397,6 +400,7 @@ export function buildSpeakingEventPayload(editingEvent, form, openedForm) {
 function formDetails(fd, fallbackStatus) {
   return {
     status: SPEAKING_STATUSES.includes(fd?.status) ? fd.status : fallbackStatus,
+    ...storedHours(fd),
     cfpDeadline: toInputDate(fd?.cfpDeadline),
     audience: fd?.audience || '',
     topic: fd?.topic || '',

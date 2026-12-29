@@ -41,6 +41,7 @@ import {
   talkCountLabel,
 } from '@/lib/speakingPage';
 import { OWNER_NAME, OWNER_ROLE } from './about/aboutProfile';
+import UpcomingTalks from './UpcomingTalks';
 
 const SITE = 'https://hybridcloudworks.com';
 const TITLE = `Speaking | ${OWNER_NAME} | Hybrid Cloud Works`;
@@ -224,9 +225,7 @@ export default function SpeakingPage() {
           </p>
         )}
 
-        {showLists && upcoming.length > 0 && (
-          <TalkList id="speaking-coming-up" title="Coming up" talks={upcoming} />
-        )}
+        {showLists && upcoming.length > 0 && <UpcomingTalks talks={upcoming} today={today} />}
 
         {/* The session cards that were on the About page until 2026-12-26.
             They load in the browser, and only once the visitor is near them. */}

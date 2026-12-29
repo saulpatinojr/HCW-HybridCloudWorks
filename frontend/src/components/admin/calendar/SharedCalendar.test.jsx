@@ -1,6 +1,6 @@
 /**
  * The shared Calendar (ADR 0033 §4). What must hold: it reads the window the
- * view draws, shows every kind with its icon and word, says which sources
+ * view draws, shows every kind by its word, says which sources
  * failed, opens an item to its actions, schedules from the dialog and
  * REFETCHES afterwards (the bug the old page had), refuses the past before
  * the server does, and embeds with a kind filter and a caller's selection.
@@ -108,14 +108,14 @@ const calendarCalls = () =>
   getJSON.mock.calls.map(([route]) => route).filter((route) => route.startsWith('cms/calendar?'));
 
 describe('reading', () => {
-  it('asks for the month window, shows every kind with icon and word, and names failed sources', async () => {
+  it('asks for the month window, shows every kind by its word, and names failed sources', async () => {
     render(<SharedCalendar today={TODAY} />);
     expect(
       await screen.findByRole('button', { name: /Content: Landing zones, 9:00 AM/ })
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Newsletter: Weekly/ })).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /Social: Hello LinkedIn, 9:00 AM, shares a slot/ })
+      screen.getByRole('button', { name: /Social: Hello LinkedIn, 9:00 AM, at the same time/ })
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Speaking: KubeCon, All day/ })).toBeInTheDocument();
     expect(
@@ -152,6 +152,7 @@ describe('reading', () => {
   it('filters by kind client-side, and moves to the next month with a new read', async () => {
     render(<SharedCalendar today={TODAY} />);
     await screen.findByRole('button', { name: /Content: Landing zones/ });
+    fireEvent.click(screen.getByRole('button', { name: 'More filters' }));
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Kinds' })).getByRole('button', { name: 'Social' })
     );
@@ -164,6 +165,20 @@ describe('reading', () => {
     expect(
       new URLSearchParams(calendarCalls()[1].slice('cms/calendar?'.length)).get('from')
     ).toMatch(/^2026-1[01]-/);
+  });
+
+  it('switches a group of things off and on by its colour button', async () => {
+    render(<SharedCalendar today={TODAY} />);
+    await screen.findByRole('button', { name: /Content: Landing zones/ });
+    const show = within(screen.getByRole('group', { name: 'Show' }));
+    const talks = show.getByRole('button', { name: 'Talks' });
+    expect(talks).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(talks);
+    expect(talks).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: /Speaking: KubeCon/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Content: Landing zones/ })).toBeInTheDocument();
+    fireEvent.click(talks);
+    expect(screen.getByRole('button', { name: /Speaking: KubeCon/ })).toBeInTheDocument();
   });
 
   it('says what went wrong and offers a retry when the read fails', async () => {
@@ -265,5 +280,59 @@ describe('acting', () => {
       })
     );
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Post updated' }));
+  });
+});
+
+/** A browser wide enough for the opened item to stand beside the calendar. */
+function wideScreen() {
+  window.matchMedia = vi.fn(() => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  return () => delete window.matchMedia;
+}
+
+describe('beside the calendar', () => {
+  it('lists what is coming up, then the opened item with what it overlaps, and closes back', async () => {
+    const narrow = wideScreen();
+    const exam = {
+      ...ITEMS[4],
+      id: 'exam:1',
+      kind: 'exam',
+      title: 'Example exam',
+      start: at(20, 9),
+      end: at(20, 11),
+      allDay: false,
+      status: 'booked',
+      href: '/admin/certifications?tab=dates&plan=1',
+      meta: { location: 'Online' },
+    };
+    const talk = {
+      ...exam,
+      id: 'speaking:2',
+      kind: 'speaking',
+      title: 'A talk',
+      start: at(20, 10),
+    };
+    getJSON.mockResolvedValue({
+      ok: true,
+      items: [exam, { ...talk, status: 'approved', meta: { label: 'APPROVED' } }],
+      warnings: [],
+    });
+    render(<SharedCalendar today={TODAY} beside />);
+    const soon = await screen.findByRole('region', { name: 'Coming up' });
+    fireEvent.click(await within(soon).findByRole('button', { name: /Exam: Example exam/ }));
+    const panel = await screen.findByRole('region', { name: 'Example exam' });
+    expect(within(panel).getByText('Overlaps A talk, 10:00 AM to 11:00 AM.')).toBeInTheDocument();
+    expect(within(panel).getByText('Online')).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: 'Open the exam' })).toHaveAttribute(
+      'href',
+      exam.href
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    expect(await screen.findByRole('region', { name: 'Coming up' })).toBeInTheDocument();
+    narrow();
   });
 });
