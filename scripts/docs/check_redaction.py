@@ -138,6 +138,9 @@ ALLOWED_GUIDS = {
     # id is hashed with, and changing one would re-key every stored draft.
     "5d0a3a1e-6f0b-4c52-9f1e-0e2b7c3d8a41": "MARKDOWN_DRAFT_ID_NAMESPACE, the UUIDv5 namespace markdown draft ids are hashed under (functions/src/lib/cms/drafts-markdown.js)",
     "8bccdb11-a980-4071-bc3a-805c389b371b": "REPO_DRAFT_ID_NAMESPACE, the UUIDv5 namespace repository draft ids are hashed under (functions/src/lib/cms/repo-draft.js)",
+    # The same kind of thing for Outlook: a property set this repository chose at
+    # random, which marks the calendar events the site made as its own.
+    "6c1f0a5e-3d0b-4b8e-9a51-0f4a7d2e9c36": "MARK, the property-set id on the Outlook events this site makes (functions/src/lib/outlook-calendar/microsoft.js)",
     # Values the tests expect from those hashes: each is the UUIDv5 of a fixed
     # fixture name under one of the namespaces above (or the doc-vault salt),
     # recomputed by the test, so it names nothing and cannot be rewritten.
