@@ -5,6 +5,7 @@
  * - a file that is not a zip, or is too large, is never sent;
  * - a zip goes up as base64, and the server's own reason is shown when it is refused;
  * - another version is used only after Use is pressed;
+ * - a pack made for a topic says which titles it is used for;
  * - the default pack offers neither Turn off nor Remove, and a pack is removed only after a
  *   second press that names the pages it is on.
  */
@@ -76,6 +77,19 @@ describe('StylePacksPanel', () => {
     getJSON.mockResolvedValue({ ...LIST, packs: [] });
     render(<StylePacksPanel />);
     expect(await screen.findByText(/No style packs yet/)).toBeInTheDocument();
+  });
+
+  it('names the topics a pack is used for, while it is on', async () => {
+    getJSON.mockResolvedValue({
+      ...LIST,
+      packs: [
+        { ...DOTS, topics: ['Gardens', 'Ponds'] },
+        { ...PLAIN, on: false, topics: ['Roofs'] },
+      ],
+    });
+    await open();
+    expect(row('Dots')).toHaveTextContent('Used by itself when a title has: Gardens, Ponds.');
+    expect(row('Plain')).not.toHaveTextContent('Used by itself');
   });
 
   it('sends a zip as base64, then has the sets above read again', async () => {

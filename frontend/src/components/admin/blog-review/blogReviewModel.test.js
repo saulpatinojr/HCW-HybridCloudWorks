@@ -295,6 +295,8 @@ describe('cover prompt sentences', () => {
       describeCoverPlanSource({ promptName: 'Hero', source: 'page', pagePath: '/blog/azure' })
     ).toBe(' (Hero), assigned to /blog/azure');
     expect(describeCoverPlanSource({ source: 'content' })).toBe(', recorded on this content');
+    expect(describeCoverPlanSource({ source: 'topic' })).toBe(', made for a topic in this title');
+    expect(describeCoverPlanSource({ source: 'default' })).toBe(', the default style');
   });
 
   it('lists the pages a plan looked at, or nothing', () => {

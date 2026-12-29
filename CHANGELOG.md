@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Image Prompts: a style pack can be made for a topic.** A pack may list topics, and an article with one of them in its
+  title is drawn in that pack by itself: nothing to assign and nothing to paste. It comes before the set of the
+  provider's page and after a set the article names itself. The pack's row on
+  [Image Prompts](https://hybridcloudworks.com/admin/image-prompts) shows its topics. Works after the next server deploy.
+  More: [Style packs](docs/content/style-packs.md).
+
 - **Architecture designs: the four panes open what they say, starting with Secure 2-Tier Application on Azure.** On
   [that page](https://hybridcloudworks.com/azure/architecture-designs/secure-2-tier-azure), **How it works** starts the
   walk-through on the diagram, **Key services** opens a section for each of the nine services, **Security and best

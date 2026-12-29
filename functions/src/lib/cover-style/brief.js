@@ -86,7 +86,7 @@ export const numbersIn = (text) => (String(text).match(/\d+(?:[.,]\d+)*/g) || []
 const isWordCharacter = (char) => /[\p{L}\p{N}]/u.test(char || '');
 
 /** Is `phrase` in `text` as whole words? */
-function contains(text, phrase) {
+export function contains(text, phrase) {
   const [hay, needle] = [plain(text), plain(phrase)];
   for (let at = hay.indexOf(needle); needle && at !== -1; at = hay.indexOf(needle, at + 1)) {
     if (!isWordCharacter(hay[at - 1]) && !isWordCharacter(hay[at + needle.length])) return true;

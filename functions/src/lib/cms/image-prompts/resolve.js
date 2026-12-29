@@ -1,7 +1,8 @@
 /**
  * Which set a content document generates with, and the prompt it sends:
- * `resolvePromptSetForContent` finds the set (its own lineage first, then the
- * page assignment for its provider and type) and `composeSetPrompt` turns
+ * `resolvePromptSetForContent` finds the set (its own lineage first, then a
+ * style pack made for its topic, then the page assignment for its provider and
+ * type) and `composeSetPrompt` turns
  * set + prompt + slot + article + keyword matrix into the final text
  * (PR #841 split of image-prompts.js).
  */
@@ -10,7 +11,8 @@ import { pagePathsForContent } from './pages.js';
 import { promptTemplateVersionFor } from './sets.js';
 import { applyKeywordMatrix, keywordMatrixLines } from './keywords.js';
 import { readPromptSet, readSetPrompt } from './builtin.js';
-import { readDefaultPackSet } from '../../style-packs/library.js';
+import { coverArticle } from '../../cover-style/brief.js';
+import { readDefaultPackSet, readTopicPackSet } from '../../style-packs/library.js';
 
 /** A set by name, unless it is archived or missing. */
 async function readLiveSet(store, name) {
@@ -26,8 +28,8 @@ async function readNamedPrompt(store, setName, name) {
   return readSetPrompt(store, setName, promptName).catch(() => null);
 }
 
-/** Where a set came from when nobody chose it: it is asked for again each time, so a new default reaches articles that already have a cover. */
-const NOBODYS_CHOICE = new Set(['default', 'builtin']);
+/** Where a set came from when nobody chose it: it is asked for again each time, so a new default, or a pack for its topic, reaches articles that already have a cover. */
+const NOBODYS_CHOICE = new Set(['topic', 'default', 'builtin']);
 
 /** The set the document's own lineage names, with its prompt. */
 async function resolveOwnSet(store, data) {
@@ -58,6 +60,12 @@ async function resolveAssignedSet(store, data) {
   return null;
 }
 
+/** The style pack made for what the article is about, by its title. */
+async function resolveTopicPack(store, data) {
+  const set = await readTopicPackSet(store, coverArticle(data).title).catch(() => null);
+  return set && { set, prompt: null, pagePath: null, source: 'topic' };
+}
+
 /** The style pack new pictures are made in when nothing else applies. */
 async function resolveDefaultPack(store) {
   const set = await readDefaultPackSet(store).catch(() => null);
@@ -69,16 +77,16 @@ async function resolveDefaultPack(store) {
  *
  * Order: lineage already on the document (`imagePromptSet` / `imageLineage`,
  * written by the Submit URLs flow; not a set its cover only fell back to), then
- * the page assignment for the document's provider and type, then the provider
+ * the style pack whose topic is in the title, then the page assignment for the document's provider and type, then the provider
  * landing page, then the style pack the owner made the default. A set that is
  * archived, or named but missing, is passed over; null means the site's own
  * cover.
  *
- * @returns {Promise<null | { set: object, prompt: object|null, pagePath: string|null, source: 'content'|'page'|'default' }>}
+ * @returns {Promise<null | { set: object, prompt: object|null, pagePath: string|null, source: 'content'|'topic'|'page'|'default' }>}
  */
 export async function resolvePromptSetForContent(store, data = {}) {
   if (!store?.readDoc) return null;
-  return (await resolveOwnSet(store, data)) || (await resolveAssignedSet(store, data)) || resolveDefaultPack(store);
+  return (await resolveOwnSet(store, data)) || (await resolveTopicPack(store, data)) || (await resolveAssignedSet(store, data)) || resolveDefaultPack(store);
 }
 
 /** Title / summary / topics lines for the article being illustrated. */

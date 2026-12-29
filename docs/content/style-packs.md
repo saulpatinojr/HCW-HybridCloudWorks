@@ -50,9 +50,27 @@ A cover is made from the first of these that applies:
 1. The text in the article's override box. A form (see below) is drawn; any
    other text goes to the image model as it is.
 2. The image set the article names itself.
-3. The image set assigned to the provider's page.
-4. The default style pack.
-5. **HCW cover**.
+3. A style pack made for a topic that is in the article's title (see below).
+4. The image set assigned to the provider's page.
+5. The default style pack.
+6. **HCW cover**.
+
+## A pack for one topic
+
+A pack can say what it is for, in `pack.json`:
+
+```json
+"topics": ["Azure Firewall", "Event Hubs"]
+```
+
+Every article with one of these in its title takes that pack by itself, with
+nothing to assign. The words have to stand in the title whole; capitals make no
+difference. When the title has the topics of two packs, the longest topic wins.
+
+The list on Image Prompts shows a pack's topics. They come from the version in
+use, so a changed list needs a new version. **Turn off** stops the pack from
+being picked. A pack without topics is never picked this way. The title is the
+only thing looked at: a word that is only in the text does not count.
 
 ## The small pictures
 
@@ -88,7 +106,7 @@ it is ever run, and a script or a web page in it is refused.
 | File | What it holds |
 |---|---|
 | `manifest.json` | The pack's id and version, and every other file with its size and SHA-256. A pack that was changed after it was made is refused |
-| `pack.json` | The name, colors, fonts, margins, the brush strokes, and how each part of a picture looks |
+| `pack.json` | The name, the topics it is for (optional), colors, fonts, margins, the brush strokes, and how each part of a picture looks |
 | `objects.json` | The objects: what each one stands for, and its shapes |
 | `prompt.md` | What the text model is told about the style. `{{form}}` is where the site puts the form, and `{{faces}}` the mascot's faces |
 | `mascot.json` | Optional. A character with faces, shirts for some providers, and a hand to hold an object |

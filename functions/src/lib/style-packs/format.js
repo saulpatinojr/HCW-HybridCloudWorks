@@ -53,6 +53,9 @@ const edges = kindOf('kind', {
   ticks: fields({ kind: oneOf('ticks'), mark: color, end: color }),
 });
 
+/** What a pack is for: a word or a name an article's title may have in it. */
+const topic = matching(/^[\p{L}\p{N}](?:[\p{L}\p{N} .+#&-]{0,38}[\p{L}\p{N}+#])?$/u, 'a word or a name of at most 40 letters, digits and spaces');
+
 const look = fields({
   gradients: maybe(mapOf(/^(?!ground$|meter$)[a-z][a-z0-9-]{0,29}$/, fields({ from: color, to: color }), { most: 8 }), {}),
   brush: fields({ body: stroke, part: stroke, solid: stroke, limb: stroke, line: stroke, mark: stroke, words: lettering, wordsOnPart: lettering, wordsOnSolid: lettering }),
@@ -105,6 +108,7 @@ export const packFile = fields({
   name: matching(/^[A-Za-z0-9][A-Za-z0-9 -]{0,39}$/, 'a name of letters, digits, spaces and hyphens, at most 40'),
   version: matching(VERSION, 'a version such as 1.0.0'),
   use: words(300),
+  topics: maybe(listOf(topic, { most: 12 }), []),
   set: fields({ purpose: words(600), theme: words(600), primaryPrompt: words(2000), styleRules: words(2000), negativePrompt: words(1000) }),
   files: fields({ objects: file, mascot: maybe(file), prompt: file, guide: maybe(file), samples: maybe(file) }),
   layouts: listOf(oneOf(...LAYOUT_NAMES), { least: 1, most: LAYOUT_NAMES.length }),
