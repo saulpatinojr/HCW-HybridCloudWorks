@@ -1,7 +1,8 @@
 # agent_notes
 
-One Obsidian vault (a folder of notes) that the owner's two agents, Koda and
-Claude, share, so each can see what the other is doing and there is a history
+One Obsidian vault (a folder of notes) that the owner's two agents, Muse Koda
+and Claude Duet, share. Their folders and keys use the short names Koda and
+Claude. Each can see what the other is doing, and there is a history
 of both. Owner decision 2026-12-28; ADR 0032, amendment of that date. It is not
 part of the labs, and learners never reach it.
 

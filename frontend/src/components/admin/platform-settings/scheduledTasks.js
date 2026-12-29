@@ -417,7 +417,7 @@ export const SCHEDULED_TASKS = Object.freeze([
   // ── Lab host ───────────────────────────────────────────────────────────────
   labTimer(
     ['agent_notes', 'hcw-agent-notes-history.timer', 'Agents’ notes versions', 'OnCalendar=*:0/5'],
-    'Saves every change in the notes that Koda and Claude share as a version, so that any note can be brought back.',
+    'Saves every change in the notes that Muse Koda and Claude Duet share as a version, so that any note can be brought back.',
     'A version in the history on the lab host; a failed run raises the lab unit-failed alert in Azure (alert-lab-unit-failed).'
   ),
   labTimer(
