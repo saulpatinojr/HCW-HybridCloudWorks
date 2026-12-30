@@ -69,6 +69,11 @@
  *              on the default branch newer than the newest failure, however it
  *              was started, clears the finding: that is how a fix is usually
  *              proven, a week before the next scheduled run would prove it.
+ *              One workflow has a stricter rule, kept as a row of
+ *              `WORKFLOW_RULES` (lib/workflow-health-assess.mjs): `ci.yml`
+ *              is `failing` after one failed nightly run, and only a full
+ *              run (its nightly run, or one started by hand) clears it,
+ *              because its runs on merges test only what the merge changed.
  *              A workflow that is `broken` is
  *              reported as `broken` and not also as `failing`: `broken` is
  *              the stronger claim (it has never worked in the sample), and

@@ -821,6 +821,23 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **CI: a merge runs the checks for what it changed, and a nightly run runs them all.** Every merge used to run every build,
+  lint and test job again, whatever it changed, minutes after its pull request had run the jobs for the same change. A merge
+  is now judged the way its pull request was: a job whose files the merge did not change is skipped, and `gate` still fails
+  if any job that ran failed. That holds only while the run on the merge before it finished green. If that run failed, is
+  still going or cannot be read, the merge runs everything, so a green run on a commit still means every job is green, and
+  a red `main` stays red on every merge until it is fixed. A merge whose changes cannot be worked out also runs everything.
+  Once a day, at 03:47 UTC, the whole workflow runs on the newest commit of `main` with nothing skipped, so anything a
+  merge's run missed is found within a day; **Run workflow** starts the same full run by hand. One failed nightly run is
+  reported by the workflow health check, and only a green full run clears it, not a green run on a merge. The server deploy
+  also refuses while the newest full run is a failed one. The test coverage
+  upload now happens only when both the frontend and the functions report were made, so a half report is never sent. The
+  workflow audit first estimated about 5,600 runner minutes a month saved, and a merge's result in about 5 minutes where it
+  took 11 to 14. The real saving is smaller: about a third of merges land while the run before them is still going (99 of
+  the last 300 runs on `main` were cancelled under the old rule for that reason) and so run everything, and the nightly run
+  costs about 850 minutes a month, which leaves nearer 2,900. It grows when merges are spaced out. These are estimates
+  from sampled runs, and it is waiting time, not a bill, because the repository is public (owner decision 2026-12-30).
+
 - **Scheduled updaters: the steps that get the App's token are written once.** Six jobs that open a pull request on a timer (the
   Cloudflare ranges, the lab pins, the version floors, the Azure module pins, the Learn catalogue and the content manifest) each
   carried their own copy of the same two steps: check that the App is configured, then get its token. They now call one shared
@@ -840,6 +857,7 @@ This project has not cut a tagged release; entries are grouped under
   [required checks runbook](docs/runbooks/required-checks.md): the docs build still runs when only `CHANGELOG.md`
   changed (the changelog is a page of the site, and that build is what checks its links), and the lab image still builds
   when the Landing Zone Builder's code changes (the image check runs that code).
+
 - **Code scanning: a merge analyses only the languages it changed.** Code scanning (CodeQL) has three jobs, one for each
   language: JavaScript and TypeScript, the workflow files, and Python. Every merge used to analyse all three again, minutes
   after the pull request had analysed the ones it changed. A merge now follows the pull request's rule: a language the merge

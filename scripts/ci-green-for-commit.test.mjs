@@ -12,7 +12,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
-import { CI_WORKFLOW, POLL_SECONDS, START_AGAIN, WAIT_MINUTES, decide, listCiRuns, missingInputMessage, newestRun, waitForGreen } from './ci-green-for-commit.mjs';
+import { CI_WORKFLOW, CLEAR_FULL_RUN, FULL_RUN_EVENTS, POLL_SECONDS, START_AGAIN, WAIT_MINUTES, decide, decideFullRuns, listCiRuns, listFullRuns, missingInputMessage, newestRun, waitForGreen } from './ci-green-for-commit.mjs';
+import { ruleFor } from './lib/workflow-health-assess.mjs';
 
 const SHA = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
@@ -143,6 +144,23 @@ describe('listCiRuns', () => {
     expect(decide(runs).verdict).toBe('refuse');
   });
 
+  // ci.yml also runs every night and can be started by hand, on the same
+  // commit a merge left on main. Those are not the merge's run: a newer red
+  // nightly run must not refuse a deploy the merge's own run cleared, and a
+  // newer green one must not clear a merge whose own run is red.
+  it("never reads the nightly run or a run started by hand, however new: only the merge's own push run decides", async () => {
+    const later = { run_number: 9, created_at: '2026-12-26T03:47:00Z' };
+    const list = (pushed, others) => listCiRuns({ token: 't', repository: 'example/repo', sha: SHA, fetchImpl: answer(200, { workflow_runs: [...others, pushed] }) });
+    const green = run('completed', 'success');
+    const greenRuns = await list(green, [run('completed', 'failure', { event: 'schedule', ...later }), run('in_progress', null, { event: 'workflow_dispatch', ...later })]);
+    expect(greenRuns).toEqual([green]);
+    expect(decide(greenRuns).verdict).toBe('green');
+    const red = run('completed', 'failure');
+    const redRuns = await list(red, [run('completed', 'success', { event: 'schedule', ...later }), run('completed', 'success', { event: 'workflow_dispatch', ...later })]);
+    expect(redRuns).toEqual([red]);
+    expect(decide(redRuns).verdict).toBe('refuse');
+  });
+
   it('throws on an error status and on a body that is not a list of runs', async () => {
     await expect(listCiRuns({ token: 't', repository: 'example/repo', sha: SHA, fetchImpl: answer(403, {}) })).rejects.toThrow(/403/);
     await expect(listCiRuns({ token: 't', repository: 'example/repo', sha: SHA, fetchImpl: answer(200, {}) })).rejects.toThrow(/without a list/);
@@ -154,6 +172,118 @@ describe('listCiRuns', () => {
       throw new Error('fetch failed');
     };
     await expect(listCiRuns({ token: 't', repository: 'example/repo', sha: SHA, fetchImpl })).rejects.toThrow(/fetch failed/);
+  });
+});
+
+// A green run on a merge may have skipped jobs, so it cannot show that a
+// failed nightly full run was fixed. The deploy is held back by the newest
+// full run of ci.yml on main that reached a verdict, whatever the push run
+// of the commit says. In these cases the push run is green throughout.
+describe('decideFullRuns: a failed full run on main holds the deploy back until a full run is green again', () => {
+  const pushGreen = decide([run('completed', 'success')]);
+  /** A full run of ci.yml on main, on some other commit, `hour` o'clock on 2026-12-26. */
+  const full = (conclusion, hour, more = {}) => run('completed', conclusion, { event: 'schedule', head_sha: OTHER, run_number: hour, created_at: `2026-12-26T${String(hour).padStart(2, '0')}:47:00Z`, html_url: `https://github.com/example/repo/actions/runs/${hour}`, ...more });
+  const byHand = (conclusion, hour) => full(conclusion, hour, { event: 'workflow_dispatch' });
+
+  it('the push run is green and the newest nightly run failed: refuse, and say how to clear it', () => {
+    expect(pushGreen.verdict).toBe('green');
+    const answer = decideFullRuns([full('success', 1), full('failure', 3)]);
+    expect(answer.verdict).toBe('refuse');
+    expect(answer.reason).toContain('ended "failure"');
+    expect(answer.reason).toContain('A green run on a merge does not clear this');
+    expect(answer.reason).toContain(CLEAR_FULL_RUN);
+    expect(CLEAR_FULL_RUN).toMatch(/Run workflow on main/);
+    expect(answer.url).toBe('https://github.com/example/repo/actions/runs/3');
+  });
+
+  it('a nightly run failed and a newer full run started by hand is green: deploy', () => {
+    const answer = decideFullRuns([full('failure', 3), byHand('success', 9)]);
+    expect(answer.verdict).toBe('green');
+    expect(answer.reason).toContain('finished green');
+    // The other way round refuses: a green nightly run, then a failed full run by hand.
+    expect(decideFullRuns([full('success', 3), byHand('failure', 9)]).verdict).toBe('refuse');
+  });
+
+  it('no full run has happened yet: deploy, and say that none was there to read', () => {
+    for (const none of [[], null, undefined]) {
+      const answer = decideFullRuns(none);
+      expect(answer.verdict).toBe('green');
+      expect(answer.reason).toContain('no full run of CI on main has finished with a result yet');
+    }
+  });
+
+  it('a cancelled newest run is stepped over: the one before it decides', () => {
+    expect(decideFullRuns([full('success', 3), full('cancelled', 9)]).verdict).toBe('green');
+    expect(decideFullRuns([full('failure', 3), full('cancelled', 9)]).verdict).toBe('refuse');
+    // Only runs without a verdict: the same as none.
+    expect(decideFullRuns([full('cancelled', 3), full('skipped', 9)]).verdict).toBe('green');
+  });
+
+  it('a run that is still going is stepped over too, and a run that timed out or could not start refuses', () => {
+    const going = run('in_progress', null, { event: 'schedule', head_sha: OTHER, run_number: 9, created_at: '2026-12-26T09:47:00Z' });
+    expect(decideFullRuns([full('failure', 3), going]).verdict).toBe('refuse');
+    expect(decideFullRuns([full('success', 3), going]).verdict).toBe('green');
+    for (const conclusion of ['timed_out', 'startup_failure']) {
+      const answer = decideFullRuns([full('success', 3), full(conclusion, 9)]);
+      expect(answer.verdict, conclusion).toBe('refuse');
+      expect(answer.reason).toContain(`ended "${conclusion}"`);
+    }
+  });
+
+  it('takes its idea of a full run from the workflow health check, not a list of its own', () => {
+    expect(FULL_RUN_EVENTS).toBe(ruleFor('.github/workflows/ci.yml').fullRunEvents);
+    expect(FULL_RUN_EVENTS).toEqual(['schedule', 'workflow_dispatch']);
+  });
+});
+
+describe('listFullRuns', () => {
+  const body = (runs) => async () => ({ ok: true, status: 200, json: async () => ({ workflow_runs: runs }) });
+
+  it('asks once for each kind of full run, on main, for any commit, and sends no status filter', async () => {
+    const seen = [];
+    const fetchImpl = async (url, options) => {
+      seen.push({ url: new URL(url), options });
+      return { ok: true, status: 200, json: async () => ({ workflow_runs: [] }) };
+    };
+    expect(await listFullRuns({ token: 'tok', repository: 'example/repo', fetchImpl })).toEqual([]);
+    expect(seen.map(({ url }) => url.searchParams.get('event'))).toEqual(['schedule', 'workflow_dispatch']);
+    for (const { url, options } of seen) {
+      expect(url.pathname).toBe(`/repos/example/repo/actions/workflows/${CI_WORKFLOW}/runs`);
+      expect(url.searchParams.get('branch')).toBe('main');
+      expect(url.searchParams.has('head_sha')).toBe(false);
+      expect(url.searchParams.has('status')).toBe(false);
+      expect(options.headers.Authorization).toBe('Bearer tok');
+    }
+  });
+
+  it("drops a push run, a pull request's run and a run of another branch, whatever GitHub returned", async () => {
+    const nightly = run('completed', 'failure', { event: 'schedule', head_sha: OTHER });
+    const fetchImpl = async (url) => {
+      const event = new URL(url).searchParams.get('event');
+      const runs = event === 'schedule' ? [run('completed', 'success'), run('completed', 'success', { event: 'pull_request' }), run('completed', 'success', { event: 'schedule', head_branch: 'feature' }), null, nightly] : [];
+      return body(runs)();
+    };
+    const runs = await listFullRuns({ token: 't', repository: 'example/repo', fetchImpl });
+    expect(runs).toEqual([nightly]);
+    expect(decideFullRuns(runs).verdict).toBe('refuse');
+  });
+
+  it('a read that fails is thrown, so the deploy does not go ahead on a guess', async () => {
+    const status = (code) => async () => ({ ok: code >= 200 && code < 300, status: code, json: async () => ({}) });
+    await expect(listFullRuns({ token: 't', repository: 'example/repo', fetchImpl: status(500) })).rejects.toThrow(/500/);
+    await expect(listFullRuns({ token: 't', repository: 'example/repo', fetchImpl: status(200) })).rejects.toThrow(/without a list/);
+    // The second request failing after the first answered is thrown as well.
+    let calls = 0;
+    const secondFails = async () => ((calls += 1) === 1 ? body([])() : status(403)());
+    await expect(listFullRuns({ token: 't', repository: 'example/repo', fetchImpl: secondFails })).rejects.toThrow(/403/);
+  });
+
+  it('the script reads the full runs before it waits for the push run, and a thrown read ends it with exit 2', () => {
+    const source = readFileSync(fileURLToPath(new URL('./ci-green-for-commit.mjs', import.meta.url)), 'utf8');
+    const main = source.slice(source.indexOf('async function main()'));
+    expect(main.indexOf('decideFullRuns(await listFullRuns({ token, repository }))')).toBeGreaterThan(-1);
+    expect(main.indexOf('decideFullRuns(await listFullRuns')).toBeLessThan(main.indexOf('waitForGreen({'));
+    expect(main).toMatch(/\.catch\(\(error\) => \{\s+console\.error\(`::error::Refusing to deploy: \$\{error\.message\}`\);\s+process\.exit\(2\);/);
   });
 });
 
