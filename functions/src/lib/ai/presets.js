@@ -37,43 +37,32 @@
  * saved choices catch up: one press, no code change to the saved document.
  *
  * Free of I/O: everything it reads is an argument. The routes are in
- * lib/admin-integrations/ai-presets.js.
+ * lib/admin-integrations/ai-presets.js; the preview is preset-preview.js
+ * and the undo history preset-history.js.
  */
 import { AI_TASKS, TASK_NAMES, defaultEntryFor, isMediaTask } from './tasks.js';
-import { selectChain, DEFAULT_PRIORITY } from './select.js';
-import { normalizeSelection, validateSelection } from './selection.js';
-import { groupOfTask } from './task-groups.js';
+import { normalizeSelection } from './selection.js';
+import { entryInForce, followsList, isPlainObject, orderOf, priorityOf } from './preset-orders.js';
 
-/** The most presets the owner can save, and the most earlier documents kept for undo. */
+// The preview of a change and the undo history are their own modules; they
+// are exported from here too, so a caller imports presets from one place.
+export { followsList, orderOf } from './preset-orders.js';
+export { previewChange } from './preset-preview.js';
+export {
+  CHANGE_KINDS,
+  MAX_HISTORY,
+  cleanChange,
+  cleanHistoryRow,
+  historyView,
+  keptSelection,
+  restoredSelection,
+  sameChoices,
+  withHistoryRow,
+} from './preset-history.js';
+
+/** The most presets the owner can save. */
 export const MAX_CUSTOM_PRESETS = 20;
-export const MAX_HISTORY = 20;
 export const PRESET_NAME_MAX = 60;
-
-/** What made a change, on its history row. Fixed words; the label beside it is the owner's own. */
-export const CHANGE_KINDS = Object.freeze(['edit', 'group', 'preset', 'undo']);
-const CHANGE_LABEL_MAX = 80;
-
-const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-
-/** A task's order as a preset holds it: the entry without its "never use" list. */
-export function orderOf(entry) {
-  if (entry?.mode !== 'custom') return { mode: entry?.mode || 'global' };
-  return {
-    mode: 'custom',
-    chain: (entry.chain || []).map(({ provider, model }) => ({ provider, model: model ?? null })),
-    thenGlobal: entry.thenGlobal !== false,
-  };
-}
-
-/**
- * True when the Priority list is behind the task's order: always for a task
- * that follows the list or the recommendation, and for a chain of its own
- * when its "then the Priority list" is on.
- */
-export const followsList = (entry) => entry?.mode !== 'custom' || entry.thenGlobal !== false;
-
-/** A task's entry as it is in force: the stored one, or the one it ships with when the document says nothing. */
-const entryInForce = (selection, task) => selection.tasks[task] || defaultEntryFor(AI_TASKS[task]);
 
 /** "Site defaults": the task's shipped order, written out, with the Priority list kept behind it where it is today. */
 function siteDefault(def, now) {
@@ -204,13 +193,6 @@ export function presetFromSelection(selection, { id, name, at, by }) {
   };
 }
 
-/** The Priority list of a document; the default order for a document with none, which is what it reads as. */
-const priorityOf = (selection) =>
-  (selection.global?.priority?.length ? selection.global.priority : DEFAULT_PRIORITY).map(({ provider, model }) => ({
-    provider,
-    model: model ?? null,
-  }));
-
 /**
  * One task's entry after a preset: the new order with the task's "never use"
  * list kept. `null` (a saved preset's "the shipped order") is written out as
@@ -264,139 +246,3 @@ export function applyPreset(preset, selection) {
     : { orders: preset.tasks, kept: {}, global: preset.global };
   return { next: withOrders(current, orders, global), kept };
 }
-
-/** A chain as the preview shows it: who, and which model (null is the provider's own default). */
-const stepsOf = (chain, media) =>
-  chain.map(({ provider, model, modalityModel }) => ({
-    provider,
-    model: model || (media ? modalityModel : null) || null,
-  }));
-
-const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
-/**
- * What a change would take away from one task, or null: the providers that
- * can answer it today and could not after (`providers`), and whether the
- * Priority list would stop following its order (`list`). Read from the
- * resolver's two answers and the two entries, so it holds whatever made the
- * change: a preset, a saved preset or an undo.
- */
-function removedBy(entries, steps) {
-  const after = new Set(steps.after.map((step) => step.provider));
-  const providers = steps.before.map((step) => step.provider).filter((provider) => !after.has(provider));
-  const list = followsList(entries.before) && !followsList(entries.after);
-  return providers.length || list ? { providers, list } : null;
-}
-
-/** One task's line of a preview: the order today, the order after, and what holds it. */
-function previewRow(task, { current, next, kept, resolve }) {
-  const def = AI_TASKS[task];
-  const media = isMediaTask(def);
-  const before = resolve(task, current);
-  const after = resolve(task, next);
-  const steps = { before: stepsOf(before.chain, media), after: stepsOf(after.chain, media) };
-  // An entry that says what the task ships with is the same choice as no entry.
-  const entries = { before: entryInForce(current, task), after: entryInForce(next, task) };
-  return {
-    task,
-    label: def.label,
-    group: groupOfTask(task)?.id || null,
-    ...steps,
-    changed: !same(entries.before, entries.after) || !same(steps.before, steps.after),
-    // A backup step this change would take away (header). Null when it takes none.
-    removes: removedBy(entries, steps),
-    kept: kept[task] || null,
-    // The task's lock, when it has one: the page says the order is held by it.
-    only: Array.isArray(def.only) ? [...def.only] : null,
-    // Steps the new order names that a lock or a missing ability turns away.
-    turnedAway: after.rejected
-      .filter((r) => r.selection === 'custom' && ['policy', 'capability'].includes(r.code))
-      .map(({ provider, why }) => ({ provider, why })),
-  };
-}
-
-/**
- * The preview of a change: for every connected task, the order the resolver
- * gives today and the order it would give after, beside the Priority list
- * before and after, and the sentences a save would be refused with (empty
- * when it would be accepted). The resolver's own answers, so the preview
- * cannot disagree with what a call would then do.
- *
- * @param {{ current: object, next: object, kept?: object, catalog: object|null,
- *           availability: { keyed: string[], enabled: string[] } }} args
- */
-export function previewChange({ current, next, kept = {}, catalog = null, availability }) {
-  const now = normalizeSelection(current);
-  const then = normalizeSelection(next);
-  const can = availability || { keyed: [], enabled: [] };
-  const resolve = (task, selection) => selectChain({ task, selection, catalog, availability: can });
-  const tasks = TASK_NAMES.filter((task) => !AI_TASKS[task].planned).map((task) =>
-    previewRow(task, { current: now, next: then, kept, resolve })
-  );
-  const priority = { before: now.global.priority, after: then.global.priority };
-  return {
-    tasks,
-    priority: { ...priority, changed: !same(priority.before, priority.after) },
-    changed: tasks.filter((row) => row.changed).length,
-    // How many tasks would lose a backup step; the page says so above the list.
-    removesFallback: tasks.filter((row) => row.removes).length,
-    errors: validateSelection({ ...then, updatedAt: null }, { availability, catalog }),
-  };
-}
-
-/** What made a change, cleaned for its history row: a fixed kind and a short label. */
-export function cleanChange(raw) {
-  const base = isPlainObject(raw) ? raw : {};
-  const kind = CHANGE_KINDS.includes(base.kind) ? base.kind : 'edit';
-  return { kind, label: cleanName(base.label).slice(0, CHANGE_LABEL_MAX) };
-}
-
-/** The part of a document a history row keeps: the choices, and when and by whom they were saved. */
-export const keptSelection = (selection) => {
-  const { global, tasks, updatedAt, updatedBy } = normalizeSelection(selection);
-  return { global, tasks, updatedAt, updatedBy };
-};
-
-/**
- * True when two documents make the same choices, whatever order their tasks
- * are written in. A task's shipped order written out is the same choice as
- * no entry for it.
- */
-export const sameChoices = (a, b) => {
-  const [one, two] = [normalizeSelection(a), normalizeSelection(b)];
-  return (
-    same(one.global, two.global) &&
-    TASK_NAMES.every((task) => same(entryInForce(one, task), entryInForce(two, task)))
-  );
-};
-
-/**
- * The history with one more row at its head: the document that was in force
- * until `at`, who replaced it and with what. Bounded, newest first.
- */
-export function withHistoryRow(history, { id, at, by, change, previous }) {
-  const row = { id, at, by, ...cleanChange(change), selection: keptSelection(previous) };
-  return [row, ...history].slice(0, MAX_HISTORY);
-}
-
-/** A stored history row read back, or null for anything that is not one. */
-export function cleanHistoryRow(raw) {
-  if (!isPlainObject(raw) || typeof raw.id !== 'string' || !isPlainObject(raw.selection)) return null;
-  return {
-    id: raw.id,
-    at: typeof raw.at === 'string' ? raw.at : null,
-    by: typeof raw.by === 'string' ? raw.by : null,
-    ...cleanChange(raw),
-    selection: keptSelection(raw.selection),
-  };
-}
-
-/** The public face of a history row: when, who and what replaced it. Never the document. */
-export const historyView = ({ id, at, by, kind, label }) => ({ id, at, by, kind, label });
-
-/** The document an undo stores: the kept choices, exactly, as a version 2 document. */
-export const restoredSelection = (row) => ({
-  version: 2,
-  global: { priority: priorityOf(row.selection) },
-  tasks: row.selection.tasks,
-});
