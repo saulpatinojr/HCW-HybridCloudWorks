@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Content create and save: a list of the fields a request may write, in report-only mode.** The two oldest content routes
+  refused a list of protected names and stored any other field. They now also have a list of allowed fields, one file with the
+  reason for each group. Nothing is refused yet: a create or a save that names a field outside the list goes ahead exactly as
+  before, for a person and for an agent key alike, and once it has succeeded the fact is recorded (a log line with counts, and a
+  row in the private audit container with the field names and who made the request; no record ids and no values). Recording
+  cannot fail or hold up a write. One app setting, `CONTENT_FIELD_LIST_MODE`, switches the list to
+  refusing; nothing sets it. The protected names are refused as before. It works once the server is deployed
+  ([Content fields a request may write](docs/standards/content-writable-fields.md)).
 - **Labs: a test that checks each available lab can be followed.** A lab's steps are written in the website and its files and
   programs are in the lab image, and nothing compared the two. Each available lab now has a short list of what it needs (the
   programs its steps run, the Terraform plug-ins its samples use and the files its steps name), and two tests hold that list
