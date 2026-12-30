@@ -38,11 +38,17 @@ const ALL_CAPABILITIES = [
   {
     title: 'Frameworks and Practices',
     text: 'Accelerate development with standardized frameworks and automated DevOps workflows tailored for scale.',
+    // What the column is called while no Frameworks page has anything
+    // published, so its name says what it holds.
+    withoutFrameworks: {
+      title: 'Modules and Workflows',
+      text: 'Pages on Terraform modules and GitHub workflows.',
+    },
     links: [
-      { label: 'Azure Frameworks', to: routes.frameworks('azure') },
-      { label: 'AWS Frameworks', to: routes.frameworks('aws') },
-      { label: 'Google Cloud (GCP) Frameworks', to: routes.frameworks('gcp') },
-      { label: 'FinOps Frameworks', to: routes.frameworks('finops') },
+      { label: 'Azure Frameworks', to: routes.frameworks('azure'), framework: true },
+      { label: 'AWS Frameworks', to: routes.frameworks('aws'), framework: true },
+      { label: 'Google Cloud (GCP) Frameworks', to: routes.frameworks('gcp'), framework: true },
+      { label: 'FinOps Frameworks', to: routes.frameworks('finops'), framework: true },
       { label: 'Terraform Modules', to: routes.modules('terraform') },
       { label: 'GitHub Workflows', to: routes.workflows('github') },
     ],
@@ -50,10 +56,11 @@ const ALL_CAPABILITIES = [
 ];
 
 /** The columns as the page shows them: each with the links that lead somewhere. */
-export const CAPABILITIES = ALL_CAPABILITIES.map((capability) => ({
-  ...capability,
-  links: withContent(capability.links, 'to'),
-})).filter((capability) => capability.links.length > 0);
+export const CAPABILITIES = ALL_CAPABILITIES.map(({ withoutFrameworks, ...capability }) => {
+  const links = withContent(capability.links, 'to');
+  const renamed = withoutFrameworks && !links.some((link) => link.framework);
+  return { ...capability, ...(renamed ? withoutFrameworks : {}), links };
+}).filter((capability) => capability.links.length > 0);
 
 export default function CapabilityLinks() {
   return (

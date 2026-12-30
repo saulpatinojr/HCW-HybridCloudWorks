@@ -94,4 +94,38 @@ describe('a link to a section follows what is published in it', () => {
     // third column stays; the first keeps the providers with built-in designs.
     expect(site.homeColumns).toHaveLength(3);
   });
+
+  it('names the home page’s third column for what it holds', async () => {
+    const without = await offered({});
+    expect(without.homeColumns[2]).toBe('Modules and Workflows');
+    const withOne = await offered({ aws: { frameworks: 1 } });
+    expect(withOne.homeColumns[2]).toBe('Frameworks and Practices');
+  });
+
+  it('judges an address the same with and without a closing slash', async () => {
+    counts.current = {};
+    vi.resetModules();
+    const { linkHasContent } = await import('./sectionContent');
+    for (const path of ['/aws/frameworks', '/aws/frameworks/', '/aws/frameworks/#top']) {
+      expect(linkHasContent(path), path).toBe(false);
+    }
+    expect(linkHasContent('/azure/architecture-designs/')).toBe(true);
+  });
+
+  it('offers no link to a page that only says its content is coming', async () => {
+    const site = await offered({ docker: { blog: 3, code: 3, audio: 3 } });
+    expect(site.menu('docker')).toEqual([
+      'Overview',
+      'News',
+      'Blogs',
+      'Code',
+      'Sandboxes',
+      'Learn',
+    ]);
+    expect(site.search).not.toContain('/docker/tools');
+    const { linkHasContent, NOTHING_YET } = await import('./sectionContent');
+    expect(NOTHING_YET).toEqual(['/docker/tools']);
+    expect(linkHasContent('/docker/tools')).toBe(false);
+    expect(site.menu('terraform')).toContain('Tools');
+  });
 });

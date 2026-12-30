@@ -156,7 +156,8 @@ const PROVIDER_SECTION_ITEMS = ALL_TIER_PROVIDERS.flatMap((provider) => {
 
   // GitHub's tools are planned, not built: they are on the Tools page
   // (`/tools`) under "Planned", and GitHub has no tools page of its own.
-  if (['terraform', 'ansible'].includes(id)) {
+  // Docker's is left out below while it only says a guide is coming.
+  if (['terraform', 'docker', 'ansible'].includes(id)) {
     items.push({
       id: `section-${id}-tools`,
       title: `${name} Tools & Utilities`,

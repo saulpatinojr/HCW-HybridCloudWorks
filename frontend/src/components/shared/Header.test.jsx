@@ -232,8 +232,9 @@ describe('a hub’s own menu', () => {
     ],
     [
       '/docker',
-      ['Overview', 'News', 'Sandboxes', 'Tools', 'Learn'],
-      ['/docker', '/docker/news', '/docker/sandboxes', '/docker/tools', '/docker/education'],
+      // Docker's tools page only says a guide is coming, so it has no link.
+      ['Overview', 'News', 'Sandboxes', 'Learn'],
+      ['/docker', '/docker/news', '/docker/sandboxes', '/docker/education'],
     ],
     [
       '/ansible',

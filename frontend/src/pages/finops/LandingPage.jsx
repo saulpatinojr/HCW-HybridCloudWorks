@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { routes, staticRoutes } from '@/lib/routeFactory';
+import { routes } from '@/lib/routeFactory';
+import { PLANNED_TOOLS_PATH } from '@/data/tools/plannedTools';
 import FinopsArt from '@/components/landing/art/FinopsArt';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
 import { CertPath, GuideCards, frameworksSection } from '@/pages/shared/landing/LandingSections';
@@ -110,7 +111,7 @@ function LearningPanel() {
             name: 'Planned cost tools',
             description:
               'Zombie Hunter, Bill Decoder, and two more cost tools are planned. None is built yet.',
-            to: `${staticRoutes.tools}#planned`,
+            to: PLANNED_TOOLS_PATH,
           },
         ]}
       />

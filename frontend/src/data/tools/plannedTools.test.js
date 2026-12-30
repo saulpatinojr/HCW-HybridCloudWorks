@@ -7,13 +7,9 @@
  * that did nothing. The last test holds that those words are in no public
  * file any more.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PLANNED_TOOLS, PLANNED_TOOLS_PATH } from './plannedTools';
 import { toolsIndex } from './toolsIndex';
-
-const SRC = join(process.cwd(), 'src');
 
 /** The figures and button labels the two retired pages showed. */
 const INVENTED = [
@@ -37,21 +33,27 @@ const INVENTED = [
   'Request History',
 ];
 
-function walkFiles(dir) {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? walkFiles(path) : [path];
-  });
-}
+/**
+ * Every public source file as text: pages, components and data, without
+ * tests and the admin portal. Read with a fixed pattern, so the build tool
+ * knows which files this test depends on.
+ */
+const SOURCES = import.meta.glob(
+  [
+    '/src/pages/**/*.{js,jsx,ts,tsx}',
+    '/src/components/**/*.{js,jsx,ts,tsx}',
+    '/src/data/**/*.{js,jsx,ts,tsx}',
+    '!/src/**/*.test.*',
+    '!/src/**/*.spec.*',
+    '!/src/**/*.fixture.*',
+    '!/src/pages/admin/**',
+    '!/src/components/admin/**',
+  ],
+  { query: '?raw', import: 'default', eager: true }
+);
 
-/** Every public source file: pages, components and data, without tests and the admin portal. */
-const publicSources = () =>
-  ['pages', 'components', 'data']
-    .flatMap((root) => walkFiles(join(SRC, root)))
-    .map((path) => relative(SRC, path).replace(/\\/g, '/'))
-    .filter((path) => /\.(?:jsx?|tsx?)$/.test(path))
-    .filter((path) => !/\.(?:test|spec)\.|\.fixture\./.test(path))
-    .filter((path) => !/^(?:pages|components)\/admin\//.test(path));
+/** The same files by their path under `src/`. */
+const publicSources = () => Object.keys(SOURCES).map((file) => file.replace(/^\/src\//, ''));
 
 describe('the planned tools', () => {
   it('are the eight the two retired pages described', () => {
@@ -74,6 +76,9 @@ describe('the planned tools', () => {
       expect(Object.keys(tool).sort(), tool.id).toEqual(['area', 'id', 'summary', 'title']);
       // A percentage, an amount of money or a measured quantity would be a figure.
       expect(tool.summary, tool.id).not.toMatch(/%|\$|\d+\s?(?:ms|s|MB|GB)\b|\d{2,}/);
+      // What the tool will do, never an instruction to use it ("Upload…", "Scan your…").
+      expect(tool.summary, tool.id).toMatch(/^Will /);
+      expect(tool.summary, tool.id).not.toMatch(/\byour?\b/i);
     }
   });
 
@@ -92,7 +97,7 @@ describe('the invented figures and dead buttons', () => {
   });
 
   it.each(INVENTED)('"%s" is in no public file', (words) => {
-    const found = sources.filter((path) => readFileSync(join(SRC, path), 'utf8').includes(words));
+    const found = sources.filter((path) => SOURCES[`/src/${path}`].includes(words));
     expect(found).toEqual([]);
   });
 

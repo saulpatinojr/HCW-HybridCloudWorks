@@ -151,7 +151,8 @@ const HUB_MIDDLE_LINKS = {
 /**
  * A provider hub's own menu: its landing page first, then its pages. A
  * section with nothing published (Blogs, Architecture, Podcast, Frameworks,
- * Code) is left out until it has something: data/sectionContent.js.
+ * Code) is left out until it has something, and so is a page that only says
+ * its content is coming (Docker's Tools): data/sectionContent.js.
  */
 export function getHubNavItems(provider) {
   // Labs only for a provider that has a lab. The labs list of a provider with

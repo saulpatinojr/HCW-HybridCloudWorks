@@ -117,7 +117,7 @@ describe('the Tools page', () => {
     expect(planned).toHaveAttribute('id', 'planned');
     expect(within(planned).getByText(PLANNED_NOTE)).toBeInTheDocument();
     expect(PLANNED_NOTE).toBe(
-      'These tools are not built yet. Each one says what it is meant to do.'
+      'These tools are not built yet. Each line says what the tool will do.'
     );
     expect(
       within(planned)
