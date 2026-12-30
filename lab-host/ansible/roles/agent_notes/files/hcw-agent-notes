@@ -20,6 +20,9 @@ case "${1:-help}" in
     echo "Last writes the guard saw:"
     docker logs --tail 200 hcw-agent-notes-guard 2>&1 | grep '"outcome"' | tail -n 10 || true
     echo
+    echo "Last rings of the doorbell:"
+    docker logs --tail 1000 hcw-agent-notes-guard 2>&1 | grep '"bell"' | tail -n 10 || true
+    echo
     echo "Last saved versions:"
     g log -5 --format='%h  %ad  %s' --date=iso-local 2> /dev/null || echo "none yet"
     ;;

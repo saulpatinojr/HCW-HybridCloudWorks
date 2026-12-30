@@ -13,12 +13,18 @@
 // writes, and a switch per agent to pause it or stop only its writing. The
 // switches (switches.mjs) can only take away. Whether anyone may write at all is WRITES,
 // which the playbook sets, and nothing here changes it.
+//
+// The doorbell (doorbell.mjs) wakes an agent when the other has left it a
+// message. It is off until the owner gives it a key (bells.mjs), and then
+// it only listens to the answers that pass through here.
 
 import http from "node:http"
 import { writeSync } from "node:fs"
 import { activity } from "./activity.mjs"
 import { Answer, send } from "./answers.mjs"
+import { doorbellFrom } from "./bells.mjs"
 import { control } from "./control.mjs"
+import { openDoorbell } from "./doorbell.mjs"
 import { mcp } from "./mcp.mjs"
 import { openSwitches } from "./switches.mjs"
 import { vaultServer } from "./vault-server.mjs"
@@ -38,20 +44,27 @@ const route = async (guard, req, res) => {
   throw new Answer(404, { error: "not found" })
 }
 
-export const createGuard = ({ kodaKey, ownerToken, siteKey, upstream, auditFile, switchesFile, writesOn = false }) => {
+export const createGuard = ({ kodaKey, ownerToken, siteKey, upstream, auditFile, switchesFile, writesOn = false, doorbell }) => {
   const keys = { kodaKey, ownerToken, ...(siteKey && { siteKey }) }
   checkKeys(keys)
   const guard = {
     keys, writesOn, startedAt: new Date().toISOString(),
     vault: vaultServer(upstream), switches: openSwitches(switchesFile), log: activity(auditFile),
   }
-  return http.createServer({ requestTimeout: 60_000 }, (req, res) => {
+  if (doorbell) {
+    // An agent that can't answer isn't woken.
+    const mayAnswer = (agent) => writesOn && !guard.switches.of(agent).paused && guard.switches.of(agent).writes
+    guard.doorbell = openDoorbell({ mayAnswer, ...doorbell })
+  }
+  const server = http.createServer({ requestTimeout: 60_000 }, (req, res) => {
     route(guard, req, res).catch((e) => {
       if (e instanceof Answer) return send(res, e)
       console.error("guard error:", e.message)
       send(res, { status: 500, body: { error: "guard error" } })
     })
   })
+  server.on("close", () => guard.doorbell?.close())
+  return server
 }
 
 // A Node.js too old for the flag below would start nothing and end with exit 0.
@@ -69,10 +82,11 @@ if (typeof import.meta.main !== 'boolean') {
 if (import.meta.main) {
   const { KODA_KEY, MCP_AUTH_TOKEN, SITE_KEY, UPSTREAM = "http://hcw-agent-notes-server:8000", AUDIT_FILE, SWITCHES_FILE, WRITES } = process.env
   const writesOn = WRITES === "on" // anything else means read-only
+  const doorbell = doorbellFrom(process.env)
   const server = createGuard({
     kodaKey: KODA_KEY, ownerToken: MCP_AUTH_TOKEN, siteKey: SITE_KEY, upstream: UPSTREAM,
-    auditFile: AUDIT_FILE, switchesFile: SWITCHES_FILE, writesOn,
+    auditFile: AUDIT_FILE, switchesFile: SWITCHES_FILE, writesOn, doorbell,
   })
-  server.listen(8080, () => console.log(`guard ready, writing is ${writesOn ? "on" : "off"}`))
+  server.listen(8080, () => console.log(`guard ready, writing is ${writesOn ? "on" : "off"}${doorbell ? ", the doorbell is on" : ""}`))
   for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => server.close(() => process.exit(0)))
 }

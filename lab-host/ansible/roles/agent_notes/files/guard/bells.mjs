@@ -1,0 +1,59 @@
+// How each agent is woken. A bell is a function: it is given the notes' paths
+// and answers { ok, again, why }. again is true only when the other side surely
+// started nothing, because a second call would start a second run.
+//
+// Claude's is the API trigger of one of the owner's scheduled tasks:
+// https://platform.claude.com/docs/en/api/claude-code/routines-fire
+// Its key can start that one task and nothing else.
+import { LIMITS } from "./doorbell.mjs"
+
+const CLAUDE_ADDRESS = /^https:\/\/api\.anthropic\.com\/v1\/claude_code\/routines\/trig_[A-Za-z0-9]+\/fire$/
+const CLAUDE_KEY = /^sk-ant-[A-Za-z0-9_-]{40,}$/
+const NEVER_LEFT = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "UND_ERR_CONNECT_TIMEOUT"])
+const TRY_AGAIN = new Set([500, 503])
+const MOST_PATHS = 50
+
+export const claudeBell = ({ address, key, timeoutMs = 15_000 }) => async (paths) => {
+  const notes = paths.slice(0, MOST_PATHS).map((path) => JSON.stringify(path)).join(", ")
+  try {
+    const res = await fetch(address, {
+      method: "POST",
+      // A redirect would carry the key to another address.
+      redirect: "error",
+      headers: {
+        authorization: `Bearer ${key}`, "content-type": "application/json",
+        "anthropic-version": "2023-06-01", "anthropic-beta": "experimental-cc-routine-2026-04-01",
+      },
+      body: JSON.stringify({ text: `Agent Vault doorbell. Notes that wait for you: ${notes}` }),
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    await res.body?.cancel()
+    return { ok: res.ok, again: TRY_AGAIN.has(res.status), why: `HTTP ${res.status}` }
+  } catch (e) {
+    const why = e.cause?.code ?? e.name
+    return { ok: false, again: NEVER_LEFT.has(why), why }
+  }
+}
+
+const claudeFrom = ({ CLAUDE_BELL_ADDRESS: address, CLAUDE_BELL_KEY: key }) => {
+  if (!address && !key) return null
+  if (CLAUDE_ADDRESS.test(address) && CLAUDE_KEY.test(key)) return claudeBell({ address, key })
+  // The notes matter more than the bell, so the guard starts without it.
+  console.error("Claude's bell is off: its address or its key is missing or not in the expected form")
+  return null
+}
+
+const numberFrom = (text, otherwise) => (/^\d{1,6}$/.test(text ?? "") ? Number(text) : otherwise)
+
+/** What createGuard needs for the doorbell, or undefined while it is switched off or no bell has its keys. */
+export const doorbellFrom = (env) => {
+  const claude = env.DOORBELL === "on" ? claudeFrom(env) : null
+  if (!claude) return undefined
+  return {
+    bells: { Claude: claude },
+    quietMs: numberFrom(env.DOORBELL_QUIET_SECONDS, LIMITS.quietMs / 1000) * 1000,
+    holdMs: numberFrom(env.DOORBELL_HOLD_SECONDS, LIMITS.holdMs / 1000) * 1000,
+    topicPerHour: numberFrom(env.DOORBELL_TOPIC_PER_HOUR, LIMITS.topicPerHour),
+    agentPerDay: numberFrom(env.DOORBELL_AGENT_PER_DAY, LIMITS.agentPerDay),
+  }
+}

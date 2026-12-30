@@ -1082,6 +1082,21 @@ const OTHER_ENTRIES = [
     rotate:
       'Obsidian sets it when a remote vault is created, so a new password means a new remote vault. Then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_obsidian_password" and re-run bootstrap.sh.',
   },
+  // Optional. Starts one of Claude's scheduled tasks when Koda has left it a
+  // message (the doorbell). Anthropic states no expiry, so the 180-day rule:
+  // https://platform.claude.com/docs/en/api/claude-code/routines-fire
+  {
+    id: "lab-agent-notes-claude-bell-key",
+    name: "vault_agent_notes_claude_bell_key",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: the doorbell, which starts one of Claude’s scheduled tasks when Koda has left it a message",
+    issuer: "Anthropic (claude.ai → scheduled tasks → the task’s API trigger)",
+    renewal: "hand",
+    lifetimeDays: HAND_ROTATION_DAYS,
+    rotate:
+      'Open the task at https://claude.ai/code/routines, choose Edit and press Regenerate beside its API token, then (PowerShell, token on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_claude_bell_key" and re-run bootstrap.sh. The old token stops working at once.',
+  },
   // Optional. The site's own copy is kv-agent-notes-site-key, which carries the
   // reminder for both; while this one is unset the site has no way in.
   {

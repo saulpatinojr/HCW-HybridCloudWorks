@@ -937,6 +937,13 @@ an Obsidian sign-in isn't one.
    in the admin portal. It is optional, and without it the site has no way in.
    It can read, write only in `From Owner/`, and pause an agent or stop its
    writing. It can't turn writing on while the playbook has it off.
+7. **The guard may wake an agent that has a message** (owner, 2026-12-30:
+   "Build the doorbell"). For Claude it keeps two more values on this host: the
+   web address that starts one scheduled task, and a key that can start that
+   task and nothing else. Both are optional. A ring carries the note's path and
+   never its text, and it is not an approval. A credential that can speak to an
+   agent in the owner's name (Meta's Gadget key for Koda, for example) is more
+   than a doorbell needs and doesn't go on this host.
 
 **Accepted risk.** Someone who breaks out of a lab workspace and becomes root
 on this host could read the shared notes and use that Obsidian
@@ -944,7 +951,10 @@ sign-in, which covers a whole account and not one vault. So any other vault on
 the account must be end-to-end encrypted with a password of its own, and none
 of those passwords goes on this host. Once the
 site has its key, someone who breaks into the site could read the shared
-notes, write in `From Owner/` and undo a pause. No client data, password or key
+notes, write in `From Owner/` and undo a pause. Someone with Claude's bell key could
+start that one task up to 30 times an hour, which spends the owner's Claude
+allowance, and could send it text, which arrives marked as untrusted. Deleting the key on the task's page
+stops both. No client data, password or key
 belongs in the notes, and the guard refuses the common key formats.
 
 **Revisit when** the notes need to hold anything that is not fit for this
