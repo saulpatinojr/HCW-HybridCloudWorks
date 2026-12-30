@@ -426,11 +426,13 @@ describe.skipIf(!DNS_READY)(`checks-daily.yml DNS audit issue (#1681): run with 
     expect(got.writes).toEqual([]);
   });
 
-  it('never closes the issue, whatever it is asked to report', () => {
-    for (const options of [{}, { found: '12' }, OPEN_WITH_AAA]) {
-      const got = runDns(options);
-      expect(got.gh.some((call) => call.includes('close') || call.some((arg) => /state=closed|PATCH/.test(arg)))).toBe(false);
-      expect(got.node.some((call) => call.includes('closed'))).toBe(false);
-    }
+  it.each([
+    ['none open', {}],
+    ['one open with no report yet', { found: '12' }],
+    ['one open that already reports these entries', OPEN_WITH_AAA],
+  ])('never closes the issue: %s', (_why, options) => {
+    const got = runDns(options);
+    expect(got.gh.some((call) => call.includes('close') || call.some((arg) => /state=closed|PATCH/.test(arg)))).toBe(false);
+    expect(got.node.some((call) => call.includes('closed'))).toBe(false);
   });
 });
