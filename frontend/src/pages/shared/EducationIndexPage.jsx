@@ -74,9 +74,18 @@ const CATALOGUES = Object.freeze({
   vmware,
 });
 
-export const PROVIDER_CATALOGUES = Object.freeze(
-  PROVIDERS.map(({ id, name }) => ({ provider: id, name, catalogue: CATALOGUES[id] }))
-);
+/**
+ * One entry for each provider that has a catalogue, in the list's order. A
+ * provider added to the list before its catalogue is written is left out,
+ * so the page has no tile for it and does not break.
+ */
+export function cataloguesFor(providers, catalogues = CATALOGUES) {
+  return providers
+    .filter(({ id }) => catalogues[id])
+    .map(({ id, name }) => ({ provider: id, name, catalogue: catalogues[id] }));
+}
+
+export const PROVIDER_CATALOGUES = Object.freeze(cataloguesFor(PROVIDERS));
 
 /**
  * The four tiers, lowest first, and every vendor level-word that lands on each.

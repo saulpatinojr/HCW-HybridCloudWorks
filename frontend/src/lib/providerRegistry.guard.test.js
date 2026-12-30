@@ -3,7 +3,7 @@
  * A provider list is typed in one file: lib/providerRegistry.js.
  *
  * Until 2026-12-30 the home page, the search list, the Learn index, the labs
- * pages and the router each typed their own. They came in three orders and
+ * pages and the router each typed their own. They came in four orders and
  * two groupings, and nothing failed when one was changed and the others were
  * not. This reads every source file under `src` and fails when one of them
  * types a list of providers of its own, so the next list is read from the
@@ -17,6 +17,8 @@
  *     (`{ provider: 'azure' }, { provider: 'aws' }, …`). Five here, because
  *     data about the three clouds and FinOps (their frameworks, their status
  *     pages) is written this way and is not a list of the site's providers.
+ * Capitals do not matter (`'Azure', 'Aws', 'Gcp'` is a list too), and the
+ * field may be `provider`, `id`, `key`, `value`, `label` or `name`.
  * A table keyed by provider whose values are not strings (a page per
  * provider, a set of links per provider) is not a list: it says nothing
  * about which providers there are, their order or their names.
@@ -57,6 +59,17 @@ const LET_BY = Object.freeze({
     'an admin editor’s own labels',
   '/src/components/admin/platform-settings/settingShared.jsx':
     'the lists the server allows for a setting, which must match the server’s',
+  '/src/components/admin/FrameworkReviewBoard.jsx':
+    'the providers an admin may file a framework under',
+  '/src/hooks/useGenerateCuratedImages.js': 'a picture prompt for each provider, for an admin tool',
+  '/src/context/ProviderContext.jsx':
+    'each hub’s own settings, which spell the hub’s name and its title themselves; the titles are visible words and one differs on purpose ("Docker Containers")',
+  '/src/pages/shared/PodcastPage.jsx':
+    'each provider’s name on its podcast page and in its share title, which are visible words',
+  '/src/pages/submissions/ArchitectureSubmissionPage.jsx':
+    'the providers a visitor may send a design for: the form offers only the ones it can file',
+  '/src/pages/submissions/BlogSubmissionPage.jsx':
+    'the providers a visitor may send an article for, as the server stores them: the form offers only the ones it can file',
   '/src/lib/imageGallery.js': 'the provider tags an admin may put on a picture',
   '/src/lib/listenAndLearn.js': 'the providers an admin may file a book under',
 });
@@ -65,19 +78,23 @@ const IDS = PROVIDER_IDS.join('|');
 const AT_LEAST = 4;
 const ENTRIES_AT_LEAST = 5;
 
-const distinct = (matches) => new Set(matches.map((match) => match[1])).size;
+// Capitals do not matter: `'Azure', 'Aws', 'Gcp'` is the same list as
+// `'azure', 'aws', 'gcp'`.
+const distinct = (matches) => new Set(matches.map((match) => match[1].toLowerCase())).size;
 
 /** How a file types a provider list, as one word per way, or an empty list. */
 function listsTypedIn(text) {
   const ways = [];
   const arrays = [...text.matchAll(/\[[^[\]{}]*\]/g)].some(
-    ([array]) => distinct([...array.matchAll(new RegExp(`['"\`](${IDS})['"\`]`, 'g'))]) >= AT_LEAST
+    ([array]) => distinct([...array.matchAll(new RegExp(`['"\`](${IDS})['"\`]`, 'gi'))]) >= AT_LEAST
   );
   if (arrays) ways.push('array');
-  const names = [...text.matchAll(new RegExp(`^\\s*(${IDS}):\\s*['"\`]`, 'gm'))];
+  const names = [...text.matchAll(new RegExp(`^\\s*['"]?(${IDS})['"]?:\\s*['"\`]`, 'gim'))];
   if (distinct(names) >= AT_LEAST) ways.push('names');
   const fields = [
-    ...text.matchAll(new RegExp(`\\b(?:provider|id|key|value):\\s*['"\`](${IDS})['"\`]`, 'g')),
+    ...text.matchAll(
+      new RegExp(`\\b(?:provider|id|key|value|label|name):\\s*['"\`](${IDS})['"\`]`, 'gi')
+    ),
   ];
   if (distinct(fields) >= ENTRIES_AT_LEAST) ways.push('entries');
   return ways;
@@ -126,6 +143,14 @@ describe('a provider list', () => {
         "{ provider: 'azure' }, { provider: 'aws' }, { provider: 'gcp' }, { provider: 'finops' }"
       )
     ).toEqual([]);
+    // Capitals do not hide a list.
+    expect(listsTypedIn("const all = ['Azure', 'Aws', 'Gcp', 'Github'];")).toEqual(['array']);
+    expect(listsTypedIn("options={['AWS', 'Azure', 'GCP', 'FinOps']}")).toEqual(['array']);
+    expect(
+      listsTypedIn(
+        "{ name: 'Azure' }, { name: 'AWS' }, { name: 'GitHub' }, { label: 'Docker' }, { label: 'VMware' }"
+      )
+    ).toEqual(['entries']);
     expect(listsTypedIn("const clouds = ['azure', 'aws', 'gcp'];")).toEqual([]);
     expect(
       listsTypedIn('azure: <Azure />,\naws: <Aws />,\ngcp: <Gcp />,\ndocker: <Docker />,')

@@ -61,6 +61,7 @@ describe('the Articles page as the build writes it', () => {
   it('with no articles to hand it would be a shell, which is why the route is then left out', async () => {
     const none = { routes: [], data: {} };
     expect(routes(none)).not.toContain('/articles');
+    expect(routes()).not.toContain('/articles');
     const rendered = await render('/articles', null);
     expect(judgeRender('/articles', rendered).failure).toMatch(/a shell, not a page/);
   });

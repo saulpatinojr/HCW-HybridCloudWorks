@@ -1,16 +1,25 @@
 // @vitest-environment node
 /**
- * The Designs page's list: the built-in designs and the published ones as one
- * list, by provider. Every design here is made up.
+ * The Designs page's list: each provider's built-in designs and its
+ * published ones, read the way that provider's own page reads them. Every
+ * design here is made up.
  */
 import { describe, expect, it } from 'vitest';
 import { BLUEPRINTS_BY_PROVIDER } from '@/data/blueprintCatalogue';
 import { PROVIDER_IDS } from '@/lib/providerRegistry';
 import {
+  galleryBlueprints,
+  providerBlueprints,
+  vmwareDesignItems,
+} from '@/pages/shared/architecture/blueprintModel';
+import { GALLERY_PAGES } from '@/pages/shared/architecture/galleryPages';
+import {
+  OLDER_COLLECTION_PROVIDERS,
   allDesigns,
   builtInDesigns,
   categoriesOf,
   designsByProvider,
+  needsOlderCollection,
   publishedDesigns,
 } from './designIndex';
 
@@ -23,70 +32,158 @@ const BUILT_IN = {
   vmware: [],
 };
 
+// Published designs as the content API answers them.
+const AWS_DOC = { cloudProvider: 'aws', slug: 'published-aws', title: 'Published AWS design' };
+const GCP_DOC = {
+  'Cloud Provider': 'gcp',
+  Slug: 'published-gcp',
+  Title: 'Published Google Cloud design',
+  Category: 'A kind the page does not have',
+};
+const FINOPS_DOC = { cloudProvider: 'finops', Slug: 'published-finops', title: 'Published FinOps' };
+const VMWARE_DOC = {
+  cloudProvider: 'VMware',
+  Slug: 'published-vmware',
+  title: 'Published VMware design',
+  complexity: 'High',
+};
+const NO_PROVIDER_DOC = { slug: 'published-unfiled', title: 'Published, names no provider' };
+
 describe('builtInDesigns', () => {
-  it('is every design the provider pages keep, each with its provider', () => {
-    const total = Object.values(BLUEPRINTS_BY_PROVIDER).reduce((sum, list) => sum + list.length, 0);
-    const designs = builtInDesigns();
-    expect(designs).toHaveLength(total);
-    expect(total).toBeGreaterThan(0);
-    for (const design of designs) {
-      expect(BLUEPRINTS_BY_PROVIDER[design.provider]).toContainEqual(
-        expect.objectContaining({ slug: design.slug, title: design.title })
-      );
+  it('is the list the provider’s own page keeps', () => {
+    for (const provider of PROVIDER_IDS) {
+      expect(builtInDesigns(provider)).toEqual(BLUEPRINTS_BY_PROVIDER[provider] || []);
     }
   });
 });
 
-describe('publishedDesigns', () => {
-  it('keeps a design that names a provider the site serves and has a slug', () => {
-    const [design] = publishedDesigns([
-      { 'Cloud Provider': 'Microsoft Azure', slug: 'published-one', title: 'Published one' },
-    ]);
-    expect(design).toMatchObject({
-      provider: 'azure',
-      slug: 'published-one',
-      title: 'Published one',
-    });
+describe('publishedDesigns reads each provider the way its own page does', () => {
+  it('AWS and Azure: the page’s own function', () => {
+    const current = [AWS_DOC, GCP_DOC, VMWARE_DOC];
+    expect(publishedDesigns('aws', { current })).toEqual(providerBlueprints(current, 'aws'));
+    expect(publishedDesigns('aws', { current })).toHaveLength(1);
   });
 
-  it('leaves out one with no slug, no provider, or a provider the site does not serve', () => {
-    expect(
-      publishedDesigns([
-        { cloudProvider: 'azure', title: 'No slug' },
-        { slug: 'no-provider', title: 'No provider' },
-        { cloudProvider: 'Example Cloud', slug: 'unknown', title: 'Unknown provider' },
-      ])
-    ).toEqual([]);
-    expect(publishedDesigns(null)).toEqual([]);
+  it('AWS and Azure: the older collection when the current one has nothing for that provider', () => {
+    const older = [{ cloudProvider: 'azure', slug: 'older-azure', title: 'Older Azure design' }];
+    // The current collection has an AWS design and no Azure one.
+    const docs = { current: [AWS_DOC], older };
+    expect(publishedDesigns('azure', docs)).toEqual(providerBlueprints(older, 'azure'));
+    expect(publishedDesigns('azure', docs).map((d) => d.slug)).toEqual(['older-azure']);
+    // AWS has a current design, so its older ones are not read in.
+    expect(publishedDesigns('aws', docs).map((d) => d.slug)).toEqual(['published-aws']);
+    expect(OLDER_COLLECTION_PROVIDERS).toEqual(['aws', 'azure']);
+  });
+
+  it('Google Cloud and FinOps: the gallery’s function, with the page’s own kinds', () => {
+    const current = [AWS_DOC, GCP_DOC, FINOPS_DOC];
+    for (const provider of ['gcp', 'finops']) {
+      expect(publishedDesigns(provider, { current })).toEqual(
+        galleryBlueprints(current, provider, GALLERY_PAGES[provider])
+      );
+    }
+    const [gcp] = publishedDesigns('gcp', { current });
+    // A design that has only `Slug` keeps its address, a kind the page does
+    // not have becomes the page's first, and the level is the gallery's.
+    expect(gcp).toMatchObject({
+      slug: 'published-gcp',
+      title: 'Published Google Cloud design',
+      category: GALLERY_PAGES.gcp.categories[0],
+      level: 'Production',
+    });
+    expect(publishedDesigns('finops', { current })[0].slug).toBe('published-finops');
+  });
+
+  it('Google Cloud and FinOps never read the older collection, as their pages do not', () => {
+    const older = [{ cloudProvider: 'gcp', slug: 'older-gcp', title: 'Older' }];
+    expect(publishedDesigns('gcp', { current: [], older })).toEqual([]);
+  });
+
+  it('VMware: the page’s own function, with its complexity as the level', () => {
+    const current = [AWS_DOC, VMWARE_DOC, NO_PROVIDER_DOC];
+    const items = vmwareDesignItems(current);
+    expect(publishedDesigns('vmware', { current })).toEqual(
+      items.map((item) => ({ ...item, level: item.complexity }))
+    );
+    expect(publishedDesigns('vmware', { current })).toEqual([
+      expect.objectContaining({
+        slug: 'published-vmware',
+        level: 'High',
+        category: 'Architecture',
+      }),
+    ]);
+  });
+
+  it('a design that names no provider is on the four pages that show it, and so here', () => {
+    const current = [NO_PROVIDER_DOC];
+    for (const provider of ['aws', 'azure', 'gcp', 'finops']) {
+      expect(publishedDesigns(provider, { current }).map((d) => d.slug)).toEqual([
+        'published-unfiled',
+      ]);
+    }
+    expect(publishedDesigns('vmware', { current })).toEqual([]);
+  });
+
+  it('a provider with no designs page has no published design', () => {
+    expect(publishedDesigns('github', { current: [AWS_DOC, NO_PROVIDER_DOC] })).toEqual([]);
+    expect(publishedDesigns('aws')).toEqual([]);
+  });
+});
+
+describe('needsOlderCollection', () => {
+  it('is true when AWS or Azure has nothing in the current collection', () => {
+    expect(needsOlderCollection([])).toBe(true);
+    expect(needsOlderCollection([AWS_DOC])).toBe(true);
+    expect(needsOlderCollection([GCP_DOC, VMWARE_DOC])).toBe(true);
+  });
+
+  it('is false once each of them has a design there', () => {
+    const azure = { cloudProvider: 'azure', slug: 'published-azure', title: 'Published Azure' };
+    expect(needsOlderCollection([AWS_DOC, azure])).toBe(false);
+    // One that names no provider counts for both, as on their pages.
+    expect(needsOlderCollection([NO_PROVIDER_DOC])).toBe(false);
   });
 });
 
 describe('allDesigns', () => {
-  it('puts published designs before built-in ones and providers in the site’s order', () => {
-    const designs = allDesigns(
-      [{ cloudProvider: 'aws', slug: 'published-aws', title: 'Published AWS design' }],
-      BUILT_IN
-    );
+  it('puts each provider’s published designs before its built-in ones, providers in the site’s order', () => {
+    const designs = allDesigns({ current: [AWS_DOC, GCP_DOC, VMWARE_DOC] }, BUILT_IN);
     expect(designs.map((design) => `${design.provider}/${design.slug}`)).toEqual([
       'azure/example-azure',
       'azure/example-azure-two',
       'aws/published-aws',
       'aws/example-aws',
+      'gcp/published-gcp',
+      'vmware/published-vmware',
     ]);
   });
 
-  it('shows a design that is both published and built in once', () => {
-    const designs = allDesigns(
-      [{ cloudProvider: 'aws', slug: 'example-aws', title: 'Published copy' }],
-      BUILT_IN
-    );
-    expect(designs.filter((design) => design.slug === 'example-aws')).toHaveLength(1);
+  it('drops nothing: a design that is both published and built in is listed twice, as on its page', () => {
+    const copy = { cloudProvider: 'aws', slug: 'example-aws', title: 'Published copy' };
+    const azure = { cloudProvider: 'azure', slug: 'a', title: 'A' };
+    const designs = allDesigns({ current: [copy, azure] }, BUILT_IN);
+    expect(designs.filter((design) => design.slug === 'example-aws')).toHaveLength(2);
+  });
+
+  it('keeps a published design that has no address, as a card with no link', () => {
+    const noSlug = { cloudProvider: 'aws', title: 'Published without an address' };
+    const designs = allDesigns({ current: [noSlug] }, { aws: [] });
+    expect(designs).toEqual([
+      expect.objectContaining({ provider: 'aws', title: 'Published without an address' }),
+    ]);
+    expect(designs[0].slug).toBeFalsy();
+  });
+
+  it('with nothing published is every built-in design', () => {
+    const total = Object.values(BLUEPRINTS_BY_PROVIDER).reduce((sum, list) => sum + list.length, 0);
+    expect(allDesigns()).toHaveLength(total);
+    expect(total).toBeGreaterThan(0);
   });
 });
 
 describe('designsByProvider', () => {
   it('gives each provider that has a design its group, and none to one that has not', () => {
-    const groups = designsByProvider(allDesigns([], BUILT_IN));
+    const groups = designsByProvider(allDesigns({}, BUILT_IN));
     expect(groups.map((group) => [group.provider, group.label, group.designs.length])).toEqual([
       ['azure', 'Azure', 2],
       ['aws', 'AWS', 1],
@@ -101,7 +198,7 @@ describe('designsByProvider', () => {
 
 describe('categoriesOf', () => {
   it('names each category once, in the order it first appears', () => {
-    expect(categoriesOf(allDesigns([], BUILT_IN))).toEqual(['Networking', 'Security']);
+    expect(categoriesOf(allDesigns({}, BUILT_IN))).toEqual(['Networking', 'Security']);
     expect(categoriesOf([{ title: 'No category' }])).toEqual([]);
   });
 });

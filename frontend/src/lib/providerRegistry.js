@@ -6,9 +6,11 @@
  * Learn index, the labs pages and the router each kept a list of their own.
  * They disagreed: the home page called Terraform, Docker and Ansible "service
  * providers" while the search list gave that name to GitHub and FinOps, the
- * nine came in three different orders, and Google Cloud was spelled four
- * ways. The spellings a visitor sees are kept as they were, each as a named
- * field of this list, so they are at least written in one place. Every place that lists providers now reads this file, and
+ * nine came in four different orders (the router's, the home page strip's,
+ * the search list's and the one under "Quick Access Hubs"), and Google Cloud
+ * was spelled four ways. The spellings a visitor sees are kept as they were,
+ * each as a named field of this list, so they are at least written in one
+ * place. Every place that lists providers now reads this file, and
  * providerRegistry.guard.test.js fails when a provider list is typed
  * anywhere else under `src`.
  *

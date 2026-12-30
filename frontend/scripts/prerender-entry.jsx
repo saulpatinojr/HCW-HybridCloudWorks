@@ -218,13 +218,20 @@ const ADDON_ROUTES = addons.map(addonPanePath);
 /**
  * The page of every article, `/articles`. It is built with the articles the
  * manifest names (src/lib/articlesPage.js). NONE WHILE THERE ARE NONE, as
- * with the interview list above: a manifest that names no article would
- * leave the page with nothing but "loading" on it, which the build refuses
- * as a shell. With no manifest at all the route is listed, so the tests
- * that read this list without one still see it.
+ * with the interview list above: with no manifest, or one that has no
+ * article with a title, the page would hold nothing but "loading", which the
+ * build refuses as a shell. So the route is listed exactly when the build
+ * has a row to put on the page, and a build with no manifest still goes
+ * through.
+ *
+ * WHAT A VISITOR GETS WHILE IT IS NOT BUILT. The menu's Articles link still
+ * works, because it is drawn in the browser. A direct visit to `/articles`
+ * (typed, or a reload) has no built page to answer it, so the host answers
+ * with the app's empty shell and a not-found status, and the page is then
+ * drawn in the browser like any other.
  */
 function articlesRoute(manifest) {
-  return manifest === null || hasBuiltArticles(manifest) ? ['/articles'] : [];
+  return hasBuiltArticles(manifest) ? ['/articles'] : [];
 }
 
 /** Every path the site pre-renders: the static routes, the provider routes, the catalogue-driven add-on pages and the content routes from the manifest. */

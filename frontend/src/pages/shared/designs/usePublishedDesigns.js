@@ -1,28 +1,31 @@
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentList } from '@/lib/publicApi';
+import { needsOlderCollection } from './designIndex';
 
 /**
- * The published designs, read the way the provider designs pages read them:
- * the same request under the same key, so a visitor who has opened one of
- * those pages is not asked twice. The older collection is read only when the
- * current one holds nothing, as on the AWS and Azure pages.
+ * The published designs, asked for exactly as the provider designs pages
+ * ask: the same request under the same key for the current collection, and
+ * the older collection once the current one has been read (or could not
+ * be) and holds nothing for AWS or for Azure, which is when those two pages
+ * read it. Nothing is kept between pages, so opening this page after a
+ * provider's page asks again.
  *
- * @returns {{ docs: object[], loading: boolean, failed: boolean }}
+ * @returns {{ current: object[], older: object[], failed: boolean }}
  */
 export function usePublishedDesigns() {
-  const current = usePublicData(
+  const now = usePublicData(
     () => fetchPublicContentList({ type: 'architecture', limit: 250 }),
     'architecture:content'
   );
-  const currentDocs = current.data || [];
-  const needsOlder = !current.loading && !current.error && currentDocs.length === 0;
-  const older = usePublicData(
+  const current = now.data || [];
+  const readOlder = !now.loading && needsOlderCollection(current);
+  const before = usePublicData(
     () => fetchPublicContentList({ type: 'architecture', limit: 250, source: 'blogs' }),
-    needsOlder ? 'architecture:legacy' : ''
+    readOlder ? 'architecture:legacy' : ''
   );
   return {
-    docs: currentDocs.length > 0 ? currentDocs : older.data || [],
-    loading: current.loading || (needsOlder && older.loading),
-    failed: Boolean(current.error || older.error),
+    current,
+    older: before.data || [],
+    failed: Boolean(now.error || before.error),
   };
 }

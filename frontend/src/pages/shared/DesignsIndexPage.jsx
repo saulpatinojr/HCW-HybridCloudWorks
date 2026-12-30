@@ -58,9 +58,11 @@ function ProviderDesigns({ group }) {
       actions={linkHasContent(page) && <MoreLink to={page}>{group.label} designs</MoreLink>}
     >
       <div className="hub-cards hub-cards-designs" data-columns="3">
-        {group.designs.map((design) => (
+        {group.designs.map((design, place) => (
           <DesignCard
-            key={`${design.provider}/${design.slug || design.title}`}
+            // A provider's page may list one design twice (published and built
+            // in), so its place is part of the key.
+            key={`${design.slug || design.title}/${place}`}
             design={design}
             diagram={diagramFor(design)}
             to={linkFor(design)}
@@ -101,9 +103,9 @@ function DesignFilters({ groups, provider, onProvider, kinds, kind, onKind }) {
 export default function DesignsIndexPage() {
   const [provider, setProvider] = useState(ALL);
   const [kind, setKind] = useState(ALL);
-  const { docs, failed } = usePublishedDesigns();
+  const { current, older, failed } = usePublishedDesigns();
 
-  const groups = designsByProvider(allDesigns(docs));
+  const groups = designsByProvider(allDesigns({ current, older }));
   const inProvider = groups.filter((group) => provider === ALL || group.provider === provider);
   // The kinds are offered once one provider is chosen. Across every provider
   // they are more than twenty, which on a phone is a screen of buttons before

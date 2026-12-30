@@ -91,10 +91,54 @@ describe('the Designs page', () => {
     expect(screen.queryByTestId('designs-not-read')).toBeNull();
   });
 
-  it('reads the older collection only when the current one holds nothing', async () => {
+  it('reads the older collection when the current one has nothing for AWS or Azure, as their pages do', async () => {
     open(async ({ source }) => (source === 'blogs' ? [PUBLISHED] : []));
     expect(await screen.findByRole('heading', { name: PUBLISHED.title })).toBeInTheDocument();
     expect(live.read.mock.calls.map(([options]) => options.source)).toEqual([undefined, 'blogs']);
+  });
+
+  it('does not read the older collection once AWS and Azure each have a current design', async () => {
+    const azure = { ...PUBLISHED, cloudProvider: 'azure', slug: 'example-published-azure' };
+    open(async ({ source }) => (source ? [] : [PUBLISHED, azure]));
+    expect(await screen.findAllByRole('heading', { name: PUBLISHED.title })).toHaveLength(2);
+    expect(live.read.mock.calls.map(([options]) => options.source)).toEqual([undefined]);
+  });
+
+  it('still reads the older collection after the current one could not be read, as the AWS and Azure pages do', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    open(async ({ source }) => {
+      if (source === 'blogs') return [PUBLISHED];
+      throw new Error('unreachable');
+    });
+    expect(await screen.findByRole('heading', { name: PUBLISHED.title })).toBeInTheDocument();
+    expect(screen.getByTestId('designs-not-read')).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it('shows a Google Cloud design that has only `Slug`, under the kind and level its own page gives it', async () => {
+    const gcp = {
+      'Cloud Provider': 'gcp',
+      Slug: 'example-published-gcp',
+      Title: 'Example published Google Cloud design',
+      Category: 'A kind the page does not have',
+    };
+    open(async ({ source }) => (source ? [] : [gcp]));
+    const section = screen.getByRole('region', { name: 'Google Cloud' });
+    const card = await within(section).findByRole('heading', { name: gcp.Title });
+    expect(card.closest('a')).toHaveAttribute(
+      'href',
+      '/gcp/architecture-designs/example-published-gcp'
+    );
+    expect(within(card.closest('a')).getByText('Production')).toBeInTheDocument();
+    // Its kind is the Google Cloud page's first, so that filter finds it.
+    fireEvent.click(
+      within(screen.getByRole('group', { name: DESIGNS_WORDS.providerFilter })).getByRole(
+        'button',
+        { name: 'Google Cloud' }
+      )
+    );
+    const kinds = screen.getByRole('group', { name: DESIGNS_WORDS.kindFilter });
+    expect(within(kinds).queryByRole('button', { name: gcp.Category })).toBeNull();
   });
 
   it('says the published designs could not be read, and keeps showing the rest', async () => {

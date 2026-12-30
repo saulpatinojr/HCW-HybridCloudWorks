@@ -22,8 +22,10 @@ This project has not cut a tagged release; entries are grouped under
 - **Site: a Designs page and an Articles page, each listing everything across providers.** **Designs** and **Articles** in the
   menu used to open the home page part-way down. Each now opens a page of its own: `/designs` shows every design under its
   provider, with a choice of provider and then of kind, and `/articles` shows every published article, newest first, with a
-  choice of provider. Both read the same lists the provider pages read. When the published list cannot be read the page says so
-  and stays usable, and an empty list is said plainly. Works against the server that is live today; no server change.
+  choice of provider. Both read the same lists the provider pages read, and `/designs` reads each provider's published designs
+  by that provider page's own rule, so a design is the same on both. `/articles` is built with the articles the build already
+  knows, and shows them until the browser has read the live list. When the published list cannot be read the page says so and
+  stays usable, and an empty list is said plainly. Works against the server that is live today; no server change.
 - **Labs: a test that checks each available lab can be followed.** A lab's steps are written in the website and its files and
   programs are in the lab image, and nothing compared the two. Each available lab now has a short list of what it needs (the
   programs its steps run, the Terraform plug-ins its samples use and the files its steps name), and two tests hold that list
@@ -849,13 +851,15 @@ This project has not cut a tagged release; entries are grouped under
 ### Changed
 
 - **Site: one list of providers, read everywhere.** The home page called Terraform, Docker and Ansible "service providers" while
-  the search list gave that name to GitHub and FinOps, and the nine providers came in four different orders. One file now holds
-  the providers, their order, their names and their three groups (cloud, framework and service providers, as the home page's
-  strip has had them), and the home page, the search list, the Learn page, the labs pages and the router read it. No provider's
-  name changes anywhere a visitor reads it: the words each place showed are kept, now written in that one file. What a visitor
-  sees change is the order on the Learn page, in the search list and under "Quick Access Hubs", which now matches the home
-  page's strip (Azure, AWS, Google Cloud, VMware, GitHub, FinOps, Terraform, Docker, Ansible). The strip itself is unchanged.
-  A test fails when a provider list is typed anywhere else.
+  the search list gave that name to GitHub and FinOps, and the nine providers came in four different orders: the router's, the
+  home page strip's, the search list's and the one under "Quick Access Hubs". One file now holds the providers, their order, their
+  names and their three groups (cloud, framework and service providers, as the home page's strip has had them), and the home
+  page, the search list, the Learn page, the labs pages and the router read it. No provider's name changes anywhere a visitor
+  reads it: the words each place showed are kept, now written in that one file. What changes is the order on the Learn page, in
+  the search list and under "Quick Access Hubs", and in the admin provider pull-downs and technology tick boxes (their labels
+  are unchanged). All now match the home page's strip (Azure, AWS, Google Cloud, VMware, GitHub, FinOps, Terraform, Docker,
+  Ansible), which is itself unchanged. A test fails when a provider list is typed anywhere else. A menu component that no page
+  used (`ProvidersMegaMenu.jsx`) is removed.
 - **CI: the four Monday checks run from one workflow.** Four checks each had a workflow file of its own, all on Monday
   morning: the crawl of every published page, the age of the last database restore drill, the Azure alert rules against what
   Terraform declares, and the warning three weeks before a catalogue row goes out of date. They are now four jobs of one

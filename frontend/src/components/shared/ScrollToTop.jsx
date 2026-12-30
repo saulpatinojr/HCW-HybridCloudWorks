@@ -28,8 +28,8 @@ import { useLocation } from 'react-router';
  *
  * A hash link goes to its part of the page instead. The browser does that by
  * itself only when it loads the page: for a link inside the app, such as
- * Designs in the side bar (`/#designs`), the page and the part named arrive
- * later, so this waits for the part (three seconds at most) and brings it to
+ * the old Contact address (`/about#contact`), the page and the part named
+ * arrive later, so this waits for the part (three seconds at most) and brings it to
  * the top. Focus is left where the user put it.
  */
 
