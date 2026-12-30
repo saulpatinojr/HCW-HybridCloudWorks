@@ -62,6 +62,10 @@ run and why. Distinguish static, local, CI, staging, and production evidence. --
 
 ## Documentation and operations
 
+<!-- A changelog entry is a new file, changelog.d/<slug>.<section>.md
+(changelog.d/README.md has the steps). Do not type it into CHANGELOG.md: the
+policy check refuses an entry added there. -->
+
 - [ ] User-facing or developer documentation updated when needed.
 - [ ] Release notes, changelog, runbook, architecture record, migration notes, or security records updated when needed.
 - [ ] Remaining work is recorded in the repository's established tracker.

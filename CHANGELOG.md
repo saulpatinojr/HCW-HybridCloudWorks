@@ -17,22 +17,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ## [Unreleased]
 
+Entries that have merged and are not yet in this file are in
+[`changelog.d/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/changelog.d), one file each. A new entry is added
+there, never typed into this file; that folder's
+[README](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/changelog.d/README.md) has the steps, and
+`node scripts/changelog-gather.mjs --print` shows this part as it reads with them in it.
+
 ### Added
 
-- **Labs: a lab is declared once, in the catalogue, and a visitor start is refused when the lab host is full.** A lab's id
-  used to be typed by hand in nine places. Six of them are now written from the catalogue by one command,
-  `node scripts/generate-lab-list.mjs`: the workspace template's lab map, option list and id pattern, the launcher's workspace
-  map, the server's visitor workspace map, and a plain list the catalogue's test holds the rows to. A test fails, naming that
-  command, when one of them is out of date. A new lab is typed into three places: its catalogue row, and under `lab-image/`
-  its setup script and one line of the image smoke test (left alone here, because a change there publishes an image). What
-  each list holds is unchanged, in the same order; five visitor workspace names that had drifted from the catalogue's are kept
-  as they were. The template's unused `readme` text is removed. On the server, a visitor's start is now refused with a plain
-  sentence when every workspace the lab host holds (5) is up, coming up or queued, whoever they belong to (counted with the
-  read-only status token, and refused too when that count cannot be trusted), and the visitor limit can
-  no longer be set above that number. A new test holds the host setting, the app setting and the server default to one
-  number. Not enforced yet, and written up for the owner: the same limit for a signed-in learner, limits on processes and
-  disk, and deleting stopped workspaces. Server code is live after the next server deploy; the template and launcher after
-  the owner's next lab host run ([Adding a lab](docs/architecture/labs-host.md#adding-a-lab)).
 - **Second Brain: a router decides what happens to each capture an agent sends** ([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476),
   Part A, slice one, steps 2 and 3). Until now a capture was stored and stayed `received`. A background job now reads its words
   against the vault's 14 topic tags, whole words only. Two or more words for one tag: it becomes a private note in the Inbox, which
@@ -41,6 +33,27 @@ This project has not cut a tagged release; entries are grouped under
   note is never written to. It makes no AI call, publishes nothing, handles at most 240 captures an hour and has a pause switch.
   **Keep the switch on each agent key off for now:** held and dropped captures cannot be seen in the portal until step 4 is built.
   Server code: live only after the next server deploy.
+- **Admin: the Cloudflare audit-log token is on the register.** The daily
+  DNS check in GitHub reads Cloudflare's audit log with a read-only token,
+  the secret `CLOUDFLARE_AUDIT_LOG_TOKEN`, which is made with an end date at
+  most a year out. Nothing in the admin portal knew the token existed, so
+  nothing would have warned before it ran out, and the daily check would
+  then have failed every day. It now has a row in the credential register
+  (`gh-cloudflare-audit-log-token`, renewed by hand, 365 days), which gives
+  it a line on the reminders sheet by itself, and its own box on the
+  Cloudflare card under Integrations → Services: where it is stored (the
+  `automation` environment in GitHub), what it can reach (Account Settings
+  Read on the one account), that the daily check is its test, the one line
+  that replaces it, and when it expires. The site still holds no copy of it
+  and cannot write GitHub's secrets. The reminders sheet keeps one more row
+  for the register (30, and 261 in all). The standards pages and the
+  rotation schedule say the same, the environments table now lists
+  `automation`, and a test holds the row to the workflows that read the
+  secret and to the environment they read it from. The box shows as soon as
+  the website is out; the row and its reminder follow the next server
+  deploy. Owner steps: record the date the token was made on Integrations →
+  Credentials, and remove the repository-level secret of the same name,
+  which the job does not use.
 - **Site: a Designs page and an Articles page, each listing everything across providers.** **Designs** and **Articles** in the
   menu used to open the home page part-way down. Each now opens a page of its own: `/designs` shows every design under its
   provider, with a choice of provider and then of kind, and `/articles` shows every published article, newest first, with a
@@ -419,6 +432,15 @@ This project has not cut a tagged release; entries are grouped under
   the next server deploy until that has run.
 
 ### Fixed
+
+- **Site: no two files differ only by capital letters, so the website builds on Windows and macOS.** Four folders of the admin
+  pages held a component beside a module with the same name in lower case (`EvidenceDocs.jsx` beside `evidenceDocs.js`). Linux,
+  which CI and the live site use, treats those as two names; Windows and macOS treat them as one, so there the build stopped
+  with `MISSING_EXPORT` and 15 admin test files failed. The four modules are now `evidenceDocsModel.js`,
+  `programChecklistModel.js` (with its test), `fileNotesModel.js` and `legacyStatusCleanupModel.js`, named like the `...Model.js`
+  modules beside them. Only file names and import lines changed; nothing a visitor or the owner sees is different. A new check,
+  `scripts/no-case-only-file-names.test.mjs`, fails when two tracked names differ only by capitals. Works against the server
+  that is live today; no server change.
 
 - **Frameworks: one written on the admin board can now be published, and no score is made up.** The board's Pillars tab was
   two boxes of plain lines, and the publish check asks for a summary on every pillar, so a framework filled in there was

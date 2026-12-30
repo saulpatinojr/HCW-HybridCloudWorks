@@ -1,12 +1,12 @@
 /**
  * A program's checklist, drawn on its card and in its details dialog, and
- * the editor for it on Settings. The rules are in programChecklist.js.
+ * the editor for it on Settings. The rules are in programChecklistModel.js.
  */
 import React from 'react';
 import { Circle, CircleCheck, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TextField } from './Parts';
-import { checklistOf, checklistProgress } from './programChecklist';
+import { checklistOf, checklistProgress } from './programChecklistModel';
 
 /** The steps with a mark each, under a count; nothing for a program without any. */
 export default function ProgramChecklist({ program }) {

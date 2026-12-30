@@ -5,7 +5,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import { cleanLegacyStatusLabels } from '@/lib/contentWorkflow';
-import { failureText } from './legacyStatusCleanup';
+import { failureText } from './legacyStatusCleanupModel';
 
 const START = { phase: 'idle', answer: null, error: '' };
 
