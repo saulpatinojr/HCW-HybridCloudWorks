@@ -56,7 +56,9 @@ describe('board initial forms (PR #841)', () => {
       officialSources: ['https://docs'],
       recommendation: 'Use it',
     });
-    expect(form.frameworkConcepts).toEqual([{ label: 'Posture', summary: '', details: '' }]);
+    expect(form.frameworkConcepts).toEqual([
+      expect.objectContaining({ label: 'Posture', summary: '', details: '' }),
+    ]);
     expect(form.frameworkSourceUrls).toEqual(['https://docs']);
     expect(form.architectureRecommendation).toBe('Use it');
     expect(form.complexity).toBe('Foundation');

@@ -51,6 +51,11 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
 
   const handleChange = (field, value) => setFormData((prev) => ({ ...prev, [field]: value }));
 
+  // A change to the parts marks them as touched: from then on the rows are
+  // the owner's word, and a save may clear the older key-pillars list.
+  const handlePartsChange = (rows) =>
+    setFormData((prev) => ({ ...prev, frameworkConcepts: rows, partsTouched: true }));
+
   // A change to the scores marks them as touched, so a save sends them.
   // Untouched scores are not sent, so a save cannot clear ones stored meanwhile.
   const handleScoresChange = (rows) =>
@@ -165,10 +170,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
       icon: Layers,
       content: (
         <>
-          <FrameworkPartsEditor
-            rows={formData.frameworkConcepts}
-            onChange={(rows) => handleChange('frameworkConcepts', rows)}
-          />
+          <FrameworkPartsEditor rows={formData.frameworkConcepts} onChange={handlePartsChange} />
           <TextareaCard
             {...PATTERNS_LIST}
             value={lines('patterns')}

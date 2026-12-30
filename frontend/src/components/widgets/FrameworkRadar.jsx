@@ -14,13 +14,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend);
 
 /**
- * Framework Radar Chart
- * Visualizes the 5-6 pillars of a framework (e.g., Well-Architected)
- * Data format: { labels: ['Security', 'Cost', ...], datasets: [{ label: 'Score', data: [5, 4, ...] }] }
+ * A radar chart of scores, one spoke for each pillar. Used for a design's
+ * stored assessment (components/architecture/WafAssessment.jsx and
+ * ChecklistAssessment.jsx).
+ * Data format: { labels: ['Security', 'Cost', ...], datasets: [{ label: 'Score', data: [80, 65, ...] }] }
+ *
+ * `title` is the caller's: the chart has no wording of its own. `max` is the
+ * scale ceiling; both callers pass 100.
  */
-// `max` is the scale ceiling: 5 for the maturity model, 100 for a stored
-// Well-Architected assessment (components/architecture/WafAssessment.jsx).
-export default function FrameworkRadar({ data, title = 'Framework Maturity Model', max = 5 }) {
+export default function FrameworkRadar({ data, title, max = 5 }) {
   // No scores, no chart. There is no made-up set to fall back on: a chart of
   // numbers nobody entered would read as a real assessment.
   if (!data) return null;

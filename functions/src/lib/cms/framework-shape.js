@@ -42,10 +42,15 @@ export const PART_BODY_KEYS = Object.freeze(['summary', 'description', 'details'
 /** How many parts a framework needs before it can be published. */
 export const MIN_FRAMEWORK_PARTS = 3;
 
-/** A stored value as a list: a list as it is, text as one entry per non-empty line. */
+/**
+ * A stored value as a list: a list as it is, text as one entry per non-empty
+ * line. Anything else (an object, a number, nothing) holds no parts; it is
+ * not turned into text, which would make a part named "[object Object]".
+ */
 export function partListOf(value) {
   if (Array.isArray(value)) return value;
-  return String(value ?? '')
+  if (typeof value !== 'string') return [];
+  return value
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);

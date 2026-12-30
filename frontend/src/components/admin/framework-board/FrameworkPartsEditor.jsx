@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import CardHeading from '@/components/admin/shared/CardHeading';
 import { MIN_FRAMEWORK_PARTS, partHasBody } from '@/lib/frameworkShape';
 import { emptyPartRow } from './frameworkBoardModel';
+import { useRowEditor } from './useRowEditor';
 
 const LABEL = 'font-semibold text-muted-foreground text-base';
 
@@ -29,8 +30,11 @@ export function partsGap(rows) {
   return `Publishing needs a summary on every part. ${missing === 1 ? '1 part has' : `${missing} parts have`} none yet.`;
 }
 
+/** The id of one of a row's boxes; it follows the row, not its position. */
+const fieldId = (row, name) => `fw-part-${row.rowKey}-${name}`;
+
 function PartRow({ row, index, onChange, onRemove }) {
-  const id = (name) => `fw-part-${index}-${name}`;
+  const id = (name) => fieldId(row, name);
   const set = (field) => (event) => onChange({ ...row, [field]: event.target.value });
   return (
     <li className="space-y-2 rounded-lg border border-border p-3">
@@ -88,8 +92,9 @@ function PartRow({ row, index, onChange, onRemove }) {
 
 export default function FrameworkPartsEditor({ rows, onChange }) {
   const gap = partsGap(rows);
-  const replace = (index, next) => onChange(rows.map((row, i) => (i === index ? next : row)));
-  const remove = (index) => onChange(rows.filter((_, i) => i !== index));
+  const { replace, remove, addButtonRef } = useRowEditor(rows, onChange, (row) =>
+    fieldId(row, 'label')
+  );
   return (
     <Card>
       <CardHeading title="Pillars and concepts" titleClassName="text-sm" />
@@ -101,7 +106,7 @@ export default function FrameworkPartsEditor({ rows, onChange }) {
           <ol className="m-0 list-none space-y-3 p-0">
             {rows.map((row, index) => (
               <PartRow
-                key={index}
+                key={row.rowKey}
                 row={row}
                 index={index}
                 onChange={(next) => replace(index, next)}
@@ -111,6 +116,7 @@ export default function FrameworkPartsEditor({ rows, onChange }) {
           </ol>
         )}
         <Button
+          ref={addButtonRef}
           type="button"
           variant="outline"
           size="sm"

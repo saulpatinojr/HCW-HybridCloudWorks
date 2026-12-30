@@ -90,6 +90,9 @@ describe('framework-shape', () => {
     expect(partListOf(['a', 'b'])).toEqual(['a', 'b']);
     expect(partListOf(' a \n\n b ')).toEqual(['a', 'b']);
     expect(partListOf(null)).toEqual([]);
+    // An object or a number is not a list of parts, and is not read as text.
+    expect(partListOf({ label: 'Security' })).toEqual([]);
+    expect(partListOf(5)).toEqual([]);
   });
 
   it('counts a part as filled only when it is an object with text', () => {

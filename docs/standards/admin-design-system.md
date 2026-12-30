@@ -615,12 +615,9 @@ file, and do not write a colour as a value (`#6366f1`, `rgba(…)`,
 
 **Charts take their colours from the tokens too.** A chart cannot use a
 class, so it is given the token itself. One drawn as SVG (the bar chart on
-the AI engine's Usage tab) takes `hsl(var(--muted-foreground))`. One drawn on
-a canvas reads the token while the page runs, with
-[`useThemeColour`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/hooks/useThemeColour.js),
-which reads it again when the theme changes. No admin page draws on a canvas
-today: the one that did, the radar on the framework review board, went when
-that board stopped filling in scores.
+the AI engine's Usage tab) takes `hsl(var(--muted-foreground))`. No admin page
+draws a chart on a canvas today; one that does must read the token while the
+page runs, and again when the theme changes.
 
 **A chart with two series tells them apart by drawing, not by colour.** On
 Search insights the clicks line is solid ink and the impressions line is

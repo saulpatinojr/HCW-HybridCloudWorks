@@ -29,6 +29,10 @@ const CASES = [
     { label: 'B', guidance: 'not a body key' },
   ],
   [null, 7, { summary: 'x' }],
+  // Not a list and not text: no parts, never a part named "[object Object]" or "5".
+  { label: 'Security', summary: 'Text.' },
+  5,
+  true,
 ];
 
 describe("the server's framework shape and this build's copy", () => {
