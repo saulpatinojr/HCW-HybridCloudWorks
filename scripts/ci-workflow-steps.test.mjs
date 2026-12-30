@@ -1096,6 +1096,8 @@ describe('the verify matrix holds only the rows whose files changed (#1545)', ()
   it('a docs-only change: the scripts row alone, relevant=false, for the guards it runs on every pull request', () => {
     expect(names(['MEMORY.md'])).toEqual([`${SCRIPTS_ROW}=false`]);
     expect(names(['docs/runbooks/required-checks.md', 'CHANGELOG.md'])).toEqual([`${SCRIPTS_ROW}=true`]); // CHANGELOG.md is read by a scripts test
+    // A changelog entry file: two scans that read every tracked file pass over CHANGELOG.md but not changelog.d/.
+    expect(names(['changelog.d/fix-login-redirect.fixed.md'])).toEqual([`${SCRIPTS_ROW}=true`]);
   });
 
   it('a frontend-only change: the frontend row, and the scripts row for its guards', () => {

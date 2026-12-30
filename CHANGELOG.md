@@ -17,23 +17,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ## [Unreleased]
 
+Entries that have merged and are not yet in this file are in
+[`changelog.d/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/changelog.d), one file each. A new entry is added
+there, never typed into this file; that folder's
+[README](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/changelog.d/README.md) has the steps, and
+`node scripts/changelog-gather.mjs --print` shows this part as it reads with them in it.
+
 ### Added
 
-- **Cert tracker: buttons for how an exam went, and a guide** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436),
-  the website half of T4c, and T5). A scheduled record has **Mark as passed** and **Record a fail**. After a pass, the page lists
-  what is left to do and can start a **How I passed** outline on Drafts, which holds none of your study notes. **Write it up**
-  beside a study spark opens a filled note in the Second Brain; once you save it, the spark links to it. A record also shows the
-  pieces started from it. The Passed tab shows each renewal day and links to Certifications, and a row on the Vouchers tab opens
-  at that voucher. How to use the page is in the new [Cert tracker runbook](docs/runbooks/cert-tracker.md). The buttons need the
-  server change below to be deployed; until then they say so and save nothing.
-- **Cert tracker: the server can record how an exam went** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436),
-  steps T4a to T4c, server half). **Mark as passed** adds the attempt, marks the voucher used, and creates the certification on
-  Certifications with Display off, or updates the one that is there. When that one has a renewal day still to come, it starts a
-  separate renewal record. A pass never shows a certification on the public site, and a second press finds the first result.
-  **Record a fail** keeps the attempt and the first day a retake is allowed. The Dashboard's "waiting for you" list now shows the
-  owner a voucher about to be lost unused and a portal check that is due. A draft can be started in the Pipeline from a record;
-  no agent key can send or see that link. The buttons come with the next website change. Server code: live only after the next
-  server deploy.
 - **Second Brain: a router decides what happens to each capture an agent sends** ([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476),
   Part A, slice one, steps 2 and 3). Until now a capture was stored and stayed `received`. A background job now reads its words
   against the vault's 14 topic tags, whole words only. Two or more words for one tag: it becomes a private note in the Inbox, which
