@@ -55,8 +55,6 @@ export const ADMIN_CONFIG_KEEP = Object.freeze({
     'forge_stats',
     // The owner's calendar alerts (calendar-alerts/model.js).
     'calendar_alerts',
-    // Which calendar the bookings are read from, and the meeting names to show (work-bookings/settings.js). Never a booking.
-    'work_bookings',
     // Who may create speaking records by email (speaking-intake/senders.js). The owner's own list.
     'speaking_email_whitelist',
     // The subscriptions ledger: what the owner pays (cost/ledger-store.js). The owner's own.
@@ -86,6 +84,8 @@ export const ADMIN_CONFIG_LEAVE_OUT = Object.freeze({
     'agent_content_key:hermes': REASONS.secret,
     // The owner's Outlook sign-in and what goes out to it (outlook-calendar/store.js).
     outlook_calendar: REASONS.secret,
+    // The owner's business sign-in, and which meetings on that calendar are bookings (work-bookings/settings.js).
+    work_bookings: REASONS.secret,
     // When each Key Vault secret was last written (admin-secrets.js): a picture of the vault on one day.
     secret_state: REASONS.workingState,
     // Coder's last answers to the status token (labs/coder-status.js).

@@ -76,7 +76,7 @@ export const CREDENTIAL_STORES = Object.freeze(
       id: "site-agentic-worker",
       label: "Cosmos admin_config (Agentic AI worker token, hash only)",
     },
-    { id: "site-outlook", label: "Cosmos admin_config (Outlook sign-in)" },
+    { id: "site-outlook", label: "Cosmos admin_config (Microsoft calendar sign-ins)" },
     { id: "github-actions", label: "GitHub Actions secret" },
     { id: "github-agents", label: "GitHub Agents secret" },
     {
@@ -545,7 +545,7 @@ const OTHER_ENTRIES = [
       "Press Replace for the worker on the Agentic AI card (a super admin; the new token is shown once, and the old one stops at once). On the worker's computer run node \"$env:LOCALAPPDATA\\HCW\\agentic-worker\\app\\index.js\" store-token, which keeps it in Windows Credential Manager (never in a settings file), then record the date here.",
   },
 
-  // ── Cosmos admin_config: the owner's Outlook sign-in ────────────────────
+  // ── Cosmos admin_config: the owner's calendar sign-ins ──────────────────
   {
     // A refresh token from the owner's own sign-in (outlook-calendar/store.js).
     // Each use, at least every 15 minutes while it is connected, answers a new
@@ -558,7 +558,20 @@ const OTHER_ENTRIES = [
     renewal: "automation",
     lifetimeDays: null,
     rotate:
-      "Renewed by itself while it is connected. If Outlook signs it out, open Calendar, Your other calendars, and press Connect Outlook.",
+      "Renewed by itself while it is connected. If Outlook signs it out, open Calendar, Your other calendars, and press Connect personal account.",
+  },
+  {
+    // A refresh token from the owner's own sign-in (work-bookings/settings.js),
+    // renewed once a day while it is connected (work-bookings/connection.js).
+    id: "work-bookings",
+    name: "admin_config/work_bookings (sign-in to your business calendar)",
+    store: "site-outlook",
+    consumer: "The Calendar, which reads the meetings people book with you in Microsoft Bookings",
+    issuer: "Microsoft (your own sign-in, for the app HCW Bookings)",
+    renewal: "automation",
+    lifetimeDays: null,
+    rotate:
+      "Renewed by itself while it is connected. If Microsoft signs it out, open Calendar, Your other calendars, and press Connect business account.",
   },
 
   // ── GitHub ──────────────────────────────────────────────────────────────

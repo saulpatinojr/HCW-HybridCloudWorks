@@ -1,6 +1,7 @@
 # Your other calendars: Outlook, and work through a feed
 
-**Scope:** how to connect the site to your own Outlook account, so that your
+**Scope:** how to connect the site to your **personal account** (Outlook.com,
+Hotmail or Live), so that your
 talks, exams and dates block time there by themselves; how to carry those
 blocks on to your work calendar; and how to take it all away again. What the
 Calendar page itself shows is in
@@ -16,8 +17,8 @@ HCW (keeps everything) -> your Outlook, a calendar named HCW -> your work calend
 ```
 
 - It goes one way. HCW writes to the calendar named HCW and reads none of your
-  other calendars. The one exception is the work calendar that your booking page
-  uses, and only if you set that up: [Bookings](work-bookings.md).
+  other calendars. The one exception is the calendar of your **business account**,
+  and only if you connect that too: [Bookings](work-bookings.md).
 - A block says only that you are taken: `Speaking: Cloud Summit`,
   `Hold: speaking`, `Exam: AZ-305`. No place, link, note, voucher or cost.
 - A certification that its provider retires goes out a week before its last
@@ -59,19 +60,20 @@ Microsoft accounts only**, press **Register**, then under **Authentication**
 turn on **Allow public client flows** and save. The application id is on its
 Overview.
 
-## 2. Connect Outlook
+## 2. Connect your personal account
 
-1. Open [Calendar, Your other calendars](https://hybridcloudworks.com/admin/calendar?tab=outside).
+1. Open [Calendar, Your other calendars](https://hybridcloudworks.com/admin/calendar?tab=outside)
+   and find **Personal account**.
 2. Paste the application id and press **Save**.
-3. Press **Connect Outlook**. You should see a short code.
+3. Press **Connect personal account**. You should see a short code.
 4. Press **Open Microsoft's page**, type the code, and sign in with the
    account whose calendar this is. Microsoft asks whether the app may read and
    change your calendars. Press **Accept**.
-5. Come back. The page moves on by itself and says **Outlook is connected**.
+5. Come back. The page moves on by itself and says **Connected as** your address.
 6. Open your Outlook calendar. You should see a calendar named **HCW** with
    your dates on it.
 
-Not working? The code lasts 15 minutes. Press **Connect Outlook** again for a
+Not working? The code lasts 15 minutes. Press **Connect personal account** again for a
 new one.
 
 ## 3. Bring it to your work calendar
@@ -115,7 +117,7 @@ out of Outlook at once.
 
 Microsoft ends a sign-in that nobody uses for 90 days, or when you change your
 password. The site then sends you one message, and the page says that Outlook
-is signed out. Press **Connect Outlook** again: the blocks carry on from where
+is signed out. Press **Connect personal account** again: the blocks carry on from where
 they were.
 
 ## Take it away

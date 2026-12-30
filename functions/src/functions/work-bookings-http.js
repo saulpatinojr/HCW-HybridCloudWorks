@@ -1,6 +1,7 @@
 /**
- * work-bookings-http.js: the owner's Microsoft Bookings on the Calendar, set
- * up on the "Your other calendars" tab of /admin/calendar. Registration only;
+ * work-bookings-http.js: the owner's business account and the Microsoft
+ * Bookings on its calendar, both set up on the "Your other calendars" tab of
+ * /admin/calendar. Registration only;
  * semantics in lib/work-bookings/handlers.js. Every route is the owner's alone.
  */
 import { httpRoute, httpRouteByMethod } from '../lib/auth/http-route.js';
@@ -22,9 +23,9 @@ httpRouteByMethod('cmsWorkBookings', {
   },
 });
 
-httpRoute('cmsWorkBookingsCheck', {
+httpRoute('cmsWorkBookingsAction', {
   methods: ['POST'],
   authLevel: 'anonymous',
-  route: 'cms/work-bookings/check',
-  handler: (request, context) => handlers().check(request, context),
+  route: 'cms/work-bookings/{action}',
+  handler: (request, context) => handlers().act(request, context),
 });
