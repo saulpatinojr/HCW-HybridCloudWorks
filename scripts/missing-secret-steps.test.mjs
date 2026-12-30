@@ -65,7 +65,7 @@ const GATES = [
 const APP_GATES = [
   { file: 'cloudflare-ranges.yml', job: 'pull-request', what: 'The Cloudflare ranges moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation', shared: true },
   { file: 'lab-supply-chain.yml', job: 'pull-request', what: 'A pin moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation', shared: true },
-  { file: 'publish-content-manifest.yml', job: 'commit', what: 'The manifest changed', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
+  { file: 'publish-content-manifest.yml', job: 'commit', what: 'The manifest changed', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation', shared: true },
   { file: 'publish-lab-image.yml', job: 'pin-pull-request', what: 'New digests were published', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
   { file: 'update-avm-versions.yml', job: 'commit', what: 'A pin moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation', shared: true },
   { file: 'update-learn-catalogue.yml', job: 'commit', what: 'The catalogue changed', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation', shared: true },
