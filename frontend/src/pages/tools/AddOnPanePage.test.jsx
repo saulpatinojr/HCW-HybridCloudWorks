@@ -14,6 +14,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { HelmetProvider } from 'react-helmet-async';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addonById, addonFrameUrl, addons, availableAddons } from '@/data/addons/catalogue';
+import { addonRelatedLinks } from '@/data/addons/related';
 import { staticRoutes } from '@/lib/routeFactory';
 
 const fetchAddonStatus = vi.fn();
@@ -576,5 +577,98 @@ describe('AddOnPanePage routing', () => {
         'https://hybridcloudworks.com/tools/migration'
       )
     );
+  });
+});
+
+describe('AddOnPanePage, where to read on', () => {
+  const rows = addons.map((addon) => [addon.id, addon]);
+
+  it.each(rows)('%s lists every link its row gives, under one heading', async (_id, addon) => {
+    fetchAddonStatus.mockResolvedValue(REACHABLE);
+    renderPane(addon.id);
+    await flushEffects();
+    const links = addonRelatedLinks(addon);
+    expect(links.length).toBeGreaterThan(0);
+    const section = screen.getByRole('region', { name: 'Resources' });
+    expect(within(section).getByRole('heading', { level: 2 })).toHaveTextContent('Resources');
+    const drawn = within(screen.getByTestId('addon-resources')).getAllByRole('link');
+    expect(drawn.map((link) => link.getAttribute('href'))).toEqual(links.map((link) => link.url));
+    expect(visibleWords(section)).not.toMatch(BEHIND_THE_SITE);
+  });
+
+  it.each(rows)(
+    '%s opens its documentation and its App in a new tab, and its hub in this one',
+    async (_id, addon) => {
+      fetchAddonStatus.mockResolvedValue(REACHABLE);
+      renderPane(addon.id);
+      await flushEffects();
+      const list = within(screen.getByTestId('addon-resources'));
+      for (const entry of addon.resources) {
+        const link = list.getByText(entry.label, { selector: 'a' });
+        expect(link).toHaveTextContent(`${entry.label} (opens in a new tab)`);
+        expect(link).toHaveAttribute('href', entry.url);
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      }
+      const hub = list.getByRole('link', { name: 'Azure' });
+      expect(hub).toHaveAttribute('href', '/azure');
+      expect(hub).not.toHaveAttribute('target');
+    }
+  );
+
+  it('keeps the list while the tool is opening and when it is unavailable', async () => {
+    fetchAddonStatus.mockReturnValue(new Promise(() => {}));
+    const opening = renderPane();
+    expect(screen.getByTestId('addon-opening')).toBeInTheDocument();
+    expect(screen.getByTestId('addon-resources')).toBeInTheDocument();
+    opening.unmount();
+
+    fetchAddonStatus.mockResolvedValue({ configured: false, reachable: false });
+    renderPane();
+    await screen.findByTestId('addon-unavailable');
+    expect(screen.getByTestId('addon-resources')).toBeInTheDocument();
+  });
+
+  it('lists a published article the row names, and leaves out one the site has no page for', async () => {
+    fetchAddonStatus.mockResolvedValue(REACHABLE);
+    const published = '/azure/blog/migration-9r8sqzqf';
+    const row = {
+      ...MIGRATION,
+      resources: [],
+      articleSlugs: [
+        { provider: 'azure', slug: 'migration-9r8sqzqf', title: 'An example article' },
+        { provider: 'azure', slug: 'not-written-yet', title: 'A second example article' },
+      ],
+    };
+    renderPane(row.id, row);
+    await flushEffects();
+    const list = within(screen.getByTestId('addon-resources'));
+    expect(list.getByRole('link', { name: 'An example article' })).toHaveAttribute(
+      'href',
+      published
+    );
+    expect(list.queryByRole('link', { name: 'A second example article' })).toBeNull();
+  });
+
+  it('draws no section, and no heading, for a row with nothing to link', async () => {
+    fetchAddonStatus.mockResolvedValue(REACHABLE);
+    const row = { ...MIGRATION, resources: [], providers: [], articleSlugs: [] };
+    renderPane(row.id, row);
+    await screen.findByTestId('addon-pane');
+    expect(screen.queryByTestId('addon-resources')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Resources' })).toBeNull();
+  });
+
+  it('lists the links under the explainer of a coming row too', () => {
+    const row = {
+      ...MIGRATION,
+      status: 'coming',
+      comingSince: '2026-10-10',
+      comingReason:
+        'This assessment is being prepared for the site and opens here once its first release is published.',
+    };
+    renderPane(row.id, row);
+    expect(screen.getByTestId('addon-coming')).toBeInTheDocument();
+    expect(screen.getByTestId('addon-resources')).toBeInTheDocument();
   });
 });
