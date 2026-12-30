@@ -391,6 +391,7 @@ describe('getOpsHealthSnapshot', () => {
       sectionsOff: [
         { id: 'calendar.schedule', label: 'Put posts on the content calendar' },
         { id: 'posts.publish', label: 'Publish posts' },
+        { id: 'brain.capture', label: 'Send captures to the Second Brain' },
         { id: 'admin.brain', label: 'Second Brain' },
         { id: 'admin.cloudflare', label: 'Cloudflare: read' },
         { id: 'admin.cloudflare.settings', label: 'Cloudflare: change zone settings and purge the cache' },

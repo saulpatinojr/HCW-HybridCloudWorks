@@ -318,8 +318,10 @@ adds `send_to_review` and `back_to_drafts`, and **Read published posts** adds
 `list_published` and `get_published`. Every key also sees `get_writing_guide`
 (how to write for the site), and **Read drafts** adds `check_readiness`. **Put
 posts on the content calendar** adds `list_calendar`, `schedule_post` and
-`unschedule_post`, and **Publish posts** adds `publish_post`. There is no tool
-that deletes or unpublishes.
+`unschedule_post`, and **Publish posts** adds `publish_post`. **Send captures
+to the Second Brain** adds `send_capture` and `get_capture_status` (see
+"Captures for the Second Brain" below). There is no tool that deletes or
+unpublishes.
 
 ### Let Claude schedule and publish
 
@@ -467,6 +469,60 @@ It never shares Koda's or Claude Publisher's key.
 - **Drafts Hermes writes** carry `hermes (agent)` as their author.
 
 Its credential register row is `agent-key-hermes`, with the 180-day reminder.
+
+## 11. Captures for the Second Brain (any key)
+
+Since [#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476)
+(Part A, slice one, step 1) an agent key can hand the Second Brain (your
+private notes) one thing to consider: an idea you said, a saved web address
+or a short note. That is a *capture*. The switch is **Send captures to the
+Second Brain**, on each key's tab on the
+[Agents page](https://hybridcloudworks.com/admin/agents). It starts **off**
+for every key, Koda's included.
+
+**Leave it off for now.** Once a capture is stored you cannot see it or delete
+it anywhere in the portal, and it is included in the site's backups. Turn the
+switch on only when the captures window (a later step on the same issue, which
+will list captures and let you act on them) exists.
+
+What the switch opens, and what it does not:
+
+- `POST …/agent-content/v1/brain/candidates` stores one capture and answers a
+  **receipt id**. It needs `text`, `sourceId` (where it came from, such as a
+  message id) and `authorship` (whose words the text is: `owner-words`,
+  `lightly-cleaned` or `ai-written`). There is no default for `authorship`: a
+  capture without it is refused with a 400, so text an agent wrote is never
+  kept as yours by accident. It may also carry `kind` (`idea`, `saved-url` or
+  `note`), `url`, `capturedAt` and `notForBrain`. Any other field is refused,
+  so a key cannot set a tag or name a note.
+- **A retry is stored once.** The same key, `sourceId` and text always answer
+  the same receipt, with `duplicate: true`, and change nothing, even when the
+  `url`, `kind` or `authorship` is different this time. To correct one of
+  those, send the capture with a new `sourceId`.
+- `GET …/agent-content/v1/brain/candidates/{receiptId}` says where that
+  capture stands: `received`, `admitted`, `proposed` or `dropped`, and a short
+  reason. It never shows a note, a tag or any text from the brain, and a key
+  can read back only the receipts it was given.
+- The key **cannot** read your notes, search them, write a note, set a tag or
+  publish. The only storage these routes reach can create and read captures
+  and nothing else (`functions/src/lib/brain-capture/candidate-store.js`).
+- **"Not for the brain": the flag is the reliable way to say it.** A capture
+  sent with `notForBrain: true` is answered and never stored. As a safety net
+  the site also reads the text for phrases such as "not for the brain", "isn't
+  for my second brain", "don't save this to the brain" and "keep this out of
+  the brain", and stores nothing when it finds one. It knows a list of English
+  phrases, not every way of saying it, so an agent must set the flag and not
+  count on the words.
+- **Its own limit:** 60 captures an hour per key, on top of the key's
+  per-minute limit.
+- Both routes answer 404 while the Second Brain is not switched on for the
+  site (the `BRAIN_ENABLED` setting and the owner ids on the function app).
+
+**What happens to a capture today.** It is stored and waits as `received`.
+The router (the step that decides whether a capture becomes a note, waits as a
+proposed new area, or is dropped) is the next step on #2476; until it is
+merged **and** the server is deployed, every receipt reads `received` and no
+note is made from a capture.
 
 ## What the API expects from Koda, in brief
 

@@ -6,6 +6,8 @@
     "Keep each list sorted. Do not move this file: the monitor reads it by path at older commits."
   ],
   "http": [
+    "agentContentBrainCandidate",
+    "agentContentBrainCandidates",
     "agentContentCalendar",
     "agentContentDraft",
     "agentContentDraftBackToDrafts",

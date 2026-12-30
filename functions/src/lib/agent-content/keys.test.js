@@ -149,7 +149,7 @@ describe('the capabilities', () => {
     // until the owner turns one on (#1905).
     const CLOUDFLARE = CAPABILITY_IDS.filter((id) => id.startsWith('admin.cloudflare'));
     // The calendar and publish switches came later too (ADR 0050) and read off.
-    const LATER = ['calendar.schedule', 'posts.publish'];
+    const LATER = ['calendar.schedule', 'posts.publish', 'brain.capture'];
     const KODA_NINE = CAPABILITY_IDS.filter((id) => !CLOUDFLARE.includes(id) && !LATER.includes(id));
     expect(CLOUDFLARE).toEqual(['admin.cloudflare', 'admin.cloudflare.settings', 'admin.cloudflare.dns', 'admin.cloudflare.rules']);
     expect(KODA_NINE).toHaveLength(9);
@@ -185,6 +185,8 @@ describe('the capabilities', () => {
     for (const row of AGENT_KEYS) {
       expect(defaultCapabilities(row.id)['posts.publish']).toBe(false);
       expect(defaultCapabilities(row.id)['calendar.schedule']).toBe(false);
+      // Captures for the Second Brain (#2476) start off for every key too.
+      expect(defaultCapabilities(row.id)['brain.capture']).toBe(false);
     }
     expect(CAPABILITY_IDS.filter((id) => id.startsWith('admin.'))).toEqual([
       'admin.pipeline',

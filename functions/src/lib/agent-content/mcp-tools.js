@@ -246,6 +246,54 @@ export const TOOLS = Object.freeze([
     inputSchema: objectSchema({ id: CONTENT_ID }, ['id']),
     toRequest: ({ id }) => ({ params: { id }, body: {} }),
   },
+  {
+    name: 'send_capture',
+    title: 'Send a capture to the Second Brain',
+    action: 'submitCandidate',
+    method: 'POST',
+    capability: 'brain.capture',
+    readOnly: false,
+    description:
+      'Hands the Second Brain one idea, saved web address or short note to consider, and answers a receipt id. The site decides whether it becomes a note; this cannot read notes, write one, set a tag or publish. Never send anything the owner said is not for the brain, nor family or private work material. The same sourceId and text sent again changes nothing: to correct a url, kind or authorship, send it with a new sourceId.',
+    inputSchema: objectSchema(
+      {
+        text: { type: 'string', description: 'What was captured, as the owner said or wrote it. At most 16 KB.' },
+        sourceId: {
+          type: 'string',
+          description: 'A stable id for where it came from (a message id, a bookmark id), so a retry is not stored twice.',
+        },
+        kind: { type: 'string', enum: ['idea', 'saved-url', 'note'], description: 'Default idea. A saved-url needs url.' },
+        url: { type: 'string', description: 'The web address, for a saved-url.' },
+        capturedAt: { type: 'string', description: 'When it was captured, ISO 8601. Default now.' },
+        authorship: {
+          type: 'string',
+          enum: ['owner-words', 'lightly-cleaned', 'ai-written'],
+          description: 'Whose words the text is. Required: owner-words, lightly-cleaned (the owner\'s words, tidied) or ai-written for anything you wrote.',
+        },
+        notForBrain: {
+          type: 'boolean',
+          description: 'True when the owner said this is not for the brain, in any words: nothing is stored. Set this and do not rely on the text saying so.',
+        },
+      },
+      ['text', 'sourceId', 'authorship'],
+    ),
+    toRequest: (args) => ({ body: args }),
+  },
+  {
+    name: 'get_capture_status',
+    title: 'Ask what became of a capture',
+    action: 'candidateStatus',
+    method: 'GET',
+    capability: 'brain.capture',
+    readOnly: true,
+    description:
+      'Where one capture this key sent stands: received, admitted, proposed or dropped, and why. Nothing of the brain itself.',
+    inputSchema: objectSchema(
+      { receiptId: { type: 'string', description: 'The receipt id send_capture answered.' } },
+      ['receiptId'],
+    ),
+    toRequest: ({ receiptId }) => ({ params: { receiptId } }),
+  },
 ]);
 
 export const TOOL_BY_NAME = new Map(TOOLS.map((tool) => [tool.name, tool]));
