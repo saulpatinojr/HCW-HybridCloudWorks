@@ -312,6 +312,8 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **The key monitor watches the Agent Vault and Bee keys.** Both are set now, so they came off the list of keys that are
+  allowed to be missing, and the monitor warns if either stops working.
 - **Certifications: 47 badge pictures were missing.** The [Certifications](https://hybridcloudworks.com/certifications)
   page draws many badges from the issuer's own server, and 47 of those pictures had been taken down there, so each card
   showed the words **Image Failed**. The site kept its own copy of these badges when it moved to Azure, and the page now
