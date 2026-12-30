@@ -10,7 +10,8 @@
  * save's list, so a field added there is left alone here with no second edit.
  *
  * The few fields of the save's list that a create deals with in its own way
- * are named in CREATE_HANDLES_ITSELF, each with its reason.
+ * are named in CREATE_HANDLES_ITSELF, each with its reason. Every other field
+ * of the save's list is left alone, and there is no second list to keep.
  * content-create-fields.test.js fails when a field of the save's list is in
  * neither place, and when a name here is no longer on the save's list.
  */
@@ -57,29 +58,12 @@ export const CREATE_HANDLES_ITSELF = new Map([
   ]),
 ]);
 
-/**
- * Fields the server sets itself that are not on the save's list: the stamps
- * the reject, archive and delete steps write (content-status.js,
- * content-status-transition.js, content-workflow.js, timers/content-cleanup.js).
- * A new piece has been through none of those steps.
- */
-export const CREATE_ALSO_LEAVES_ALONE = Object.freeze([
-  "rejectedAt",
-  "archivedAt",
-  "deletionRequestedBy",
-  "deletionReason",
-  "softDeletedReason",
-]);
-
-/** Every field a create leaves alone, once each. */
-export const CREATE_SERVER_FIELDS = Object.freeze([
-  ...new Set([
-    ...[...FORBIDDEN_CONTENT_UPDATE_KEYS].filter(
-      (field) => !CREATE_HANDLES_ITSELF.has(field),
-    ),
-    ...CREATE_ALSO_LEAVES_ALONE,
-  ]),
-]);
+/** Every field a create leaves alone: the save's list, less the ones above. */
+export const CREATE_SERVER_FIELDS = Object.freeze(
+  [...FORBIDDEN_CONTENT_UPDATE_KEYS].filter(
+    (field) => !CREATE_HANDLES_ITSELF.has(field),
+  ),
+);
 
 /**
  * `approvedForNews` is a retired flag that the server only ever writes as

@@ -118,6 +118,22 @@ export const SCHEDULE_AND_DELETE_FIELDS = Object.freeze([
   "softDeleteExpiresAt",
 ]);
 
+/**
+ * The stamps the reject, archive and delete steps leave on a piece. The
+ * server sets each itself: the status transition (content-status.js,
+ * content-status-transition.js) writes when a piece was rejected and
+ * archived, the delete route (content-workflow.js) writes who asked for a
+ * delete and why, and the clean-up timers write why a piece was marked.
+ * Each patches the document directly, so a save or a create never carries one.
+ */
+export const REJECT_ARCHIVE_AND_DELETE_STAMPS = Object.freeze([
+  "rejectedAt",
+  "archivedAt",
+  "deletionRequestedBy",
+  "deletionReason",
+  "softDeletedReason",
+]);
+
 export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // Workflow/state machine is authoritative via transition handlers.
   "contentStatus",
@@ -142,6 +158,8 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // the publisher role (content-workflow/schedule.js); that a piece is taken
   // down is set by the delete and archive routes. A save sets neither.
   ...SCHEDULE_AND_DELETE_FIELDS,
+  // The server sets these itself, in the reject, archive and delete steps.
+  ...REJECT_ARCHIVE_AND_DELETE_STAMPS,
   // The site URL has ONE writer, POST cms/content/slug (../cms/set-slug.js).
   // Added 2026-09-07 with that route (#400) after establishing what this file
   // did with a slug before it: nothing. `slug` matches no normalizer above, so

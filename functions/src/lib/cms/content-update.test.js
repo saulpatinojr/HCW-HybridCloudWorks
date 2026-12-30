@@ -13,7 +13,10 @@ import {
 } from "./content-update.js";
 import { isPublicDocument } from "../public-reads.js";
 import { defaultTaxonomy } from "./taxonomy.js";
-import { SCHEDULE_AND_DELETE_FIELDS } from "./content-update-validation.js";
+import {
+  REJECT_ARCHIVE_AND_DELETE_STAMPS,
+  SCHEDULE_AND_DELETE_FIELDS,
+} from "./content-update-validation.js";
 import { AGENT_USER } from "../agent-content/keys.js";
 
 const context = { log: vi.fn(), error: vi.fn(), warn: vi.fn() };
@@ -1661,5 +1664,61 @@ describe("the page an older call's blogId stands for", () => {
     const res = await transitionByBlog(store);
     expect(res.status).toBe(404);
     expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateContentItem and the stamps the reject, archive and delete steps set", () => {
+  const agentGuard = {
+    requireRole: vi.fn(async () => ({ user: AGENT_USER, role: "editor", error: null })),
+  };
+
+  it.each(
+    [
+      ["an editor", guardAs("editor")],
+      ["a publisher", guardAs("publisher")],
+      ["an agent key", agentGuard],
+    ].flatMap(([who, guard]) => REJECT_ARCHIVE_AND_DELETE_STAMPS.map((field) => [field, who, guard])),
+  )("400s a save carrying %s from %s and writes nothing", async (field, _who, guard) => {
+    const store = makeStore({
+      readDoc: vi.fn(async () => ({ id: "c1", Title: "Existing", contentStatus: "rejected" })),
+    });
+    const h = createContentUpdateHandler({ guard, store, ...fixed });
+    const res = await h(
+      makeRequest({
+        contentId: "c1",
+        updates: { Title: "Still saved elsewhere", [field]: "2020-01-01T00:00:00.000Z" },
+      }),
+      context,
+    );
+    expect(res.status).toBe(400);
+    expect(JSON.parse(res.body).error).toMatch(new RegExp(`protected field: ${field}`));
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+  });
+
+  /** The patch a transition to `newStatus` writes on a page that reads `current`. */
+  const transitionPatch = async (current, newStatus) => {
+    const store = makeStore({ readDoc: vi.fn(async () => ({ id: "c1", ...current })) });
+    const h = createContentTransitionHandler({ guard: guardAs("publisher"), store, ...fixed });
+    const res = await h(makeRequest({ contentId: "c1", newStatus, markLive: newStatus === "published" }), context);
+    expect(res.status).toBe(200);
+    return store.patchDoc.mock.calls[0][2];
+  };
+
+  it("the reject step still writes rejectedAt", async () => {
+    const patch = await transitionPatch({ contentStatus: "inspected" }, "rejected");
+    expect(patch.rejectedAt).toBe("2026-08-06T12:00:00.000Z");
+  });
+
+  it("the archive step still writes archivedAt, and the restore still clears it", async () => {
+    const archived = await transitionPatch({ contentStatus: "published", Live: true }, "archived");
+    expect(archived.archivedAt).toBe("2026-08-06T12:00:00.000Z");
+    const restored = await transitionPatch(
+      { contentStatus: "archived", archivedAt: "2026-08-01T00:00:00.000Z" },
+      "published",
+    );
+    expect(restored.archivedAt).toBeNull();
+    expect(Object.hasOwn(restored, "softDeletedReason")).toBe(true);
+    expect(restored.softDeletedReason).toBeUndefined();
   });
 });

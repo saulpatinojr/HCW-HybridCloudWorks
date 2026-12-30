@@ -11,6 +11,7 @@ import {
   normalizeCurrentStatusForBlogOnly,
   normalizeProviderName,
   PIECE_ADDRESS_FIELDS,
+  REJECT_ARCHIVE_AND_DELETE_STAMPS,
   SCHEDULE_AND_DELETE_FIELDS,
   SCHEDULE_AND_DELETE_REASON,
 } from './content-update-validation.js';
@@ -488,5 +489,38 @@ describe("the schedule and soft-delete fields belong to their own routes", () =>
       expect(source, file).toContain(field);
       expect(source, file).not.toMatch(/validateAndNormalizeUpdateContentItemUpdates|createContentDocument\(/);
     }
+  });
+});
+
+describe('the stamps the reject, archive and delete steps set', () => {
+  it('are the five the server sets itself, and are on the save\'s list', () => {
+    expect([...REJECT_ARCHIVE_AND_DELETE_STAMPS].sort()).toEqual([
+      'archivedAt',
+      'deletionReason',
+      'deletionRequestedBy',
+      'rejectedAt',
+      'softDeletedReason',
+    ]);
+    for (const field of REJECT_ARCHIVE_AND_DELETE_STAMPS) {
+      expect(FORBIDDEN_CONTENT_UPDATE_KEYS.has(field), field).toBe(true);
+    }
+  });
+
+  it.each(REJECT_ARCHIVE_AND_DELETE_STAMPS)('refuses %s on a save', (field) => {
+    expect(() =>
+      validateAndNormalizeUpdateContentItemUpdates({ Title: 'T', [field]: '2020-01-01T00:00:00.000Z' })
+    ).toThrow(`updates cannot modify protected field: ${field}`);
+  });
+
+  it.each(REJECT_ARCHIVE_AND_DELETE_STAMPS)('refuses %s as a null, with a padded name and as a dotted name too', (field) => {
+    expect(() => validateAndNormalizeUpdateContentItemUpdates({ [field]: null })).toThrow(
+      `updates cannot modify protected field: ${field}`
+    );
+    expect(() => validateAndNormalizeUpdateContentItemUpdates({ [` ${field} `]: 'x' })).toThrow(
+      `updates cannot modify protected field: ${field}`
+    );
+    expect(() => validateAndNormalizeUpdateContentItemUpdates({ [`${field}.x`]: 'x' })).toThrow(
+      'updates cannot name a nested field with a dot'
+    );
   });
 });

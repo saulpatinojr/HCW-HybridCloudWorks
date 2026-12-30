@@ -5,7 +5,6 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  CREATE_ALSO_LEAVES_ALONE,
   CREATE_HANDLES_ITSELF,
   CREATE_SERVER_FIELDS,
   serverFieldsSentIn,
@@ -14,6 +13,7 @@ import {
 import {
   FORBIDDEN_CONTENT_UPDATE_KEYS,
   PIECE_ADDRESS_FIELDS,
+  REJECT_ARCHIVE_AND_DELETE_STAMPS,
   SCHEDULE_AND_DELETE_FIELDS,
 } from "./content-update-validation.js";
 
@@ -52,6 +52,14 @@ describe("the fields a create leaves alone, held to the save's list", () => {
     expect(new Set(CREATE_SERVER_FIELDS).size).toBe(CREATE_SERVER_FIELDS.length);
   });
 
+  it("leaves alone exactly the save's list, less the fields it handles itself", () => {
+    expect([...CREATE_SERVER_FIELDS].sort()).toEqual(
+      [...FORBIDDEN_CONTENT_UPDATE_KEYS]
+        .filter((field) => !CREATE_HANDLES_ITSELF.has(field))
+        .sort(),
+    );
+  });
+
   it("leaves alone the review, publish, slug, schedule and delete fields", () => {
     expect(CREATE_SERVER_FIELDS).toEqual(
       expect.arrayContaining([
@@ -71,7 +79,7 @@ describe("the fields a create leaves alone, held to the save's list", () => {
         "articleAudio",
         "listenAudio",
         ...SCHEDULE_AND_DELETE_FIELDS,
-        ...CREATE_ALSO_LEAVES_ALONE,
+        ...REJECT_ARCHIVE_AND_DELETE_STAMPS,
       ]),
     );
   });
