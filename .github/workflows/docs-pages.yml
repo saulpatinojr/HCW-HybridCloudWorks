@@ -43,10 +43,15 @@ permissions:
 # cancelled, so a deploy is never cut off half-way. Runs on `main` share one
 # group and so go one at a time; when several merges arrive during a deploy,
 # GitHub keeps only the newest one waiting, and that one publishes everything
-# merged before it. Until 2026-12-30 nothing was cancelled, so every push to
-# a pull request ran its build to the end.
+# merged before it. Until 2026-12-30 nothing was cancelled, so every build
+# that started on a pull request ran to the end.
+# A pull request's group is named after its number, not its ref: for a pull
+# request that is already merged, `github.ref` is the branch it merged into,
+# which would put it in `main`'s group with cancelling on. The default event
+# types never fire then; the number keeps that true if a type is ever added.
+# scripts/iac-workflow-steps.test.mjs holds this block.
 concurrency:
-  group: docs-pages-${{ github.ref }}
+  group: docs-pages-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

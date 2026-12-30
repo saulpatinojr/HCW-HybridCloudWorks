@@ -626,7 +626,7 @@ rule above:
   `Trivy IaC misconfiguration scan`). It runs on a push to `main` only when
   the merge changed `infra/` or `infra-lab/` (25 such runs in the 30 days to
   2026-12-30), so two Terraform merges close together were needed to lose a
-  run. Its block is the `CI` block with `iac-` in front, and
+  run. Its block is the `CI` block with `iac-` in place of `ci-`, and
   [`scripts/iac-workflow-steps.test.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/iac-workflow-steps.test.mjs)
   holds it.
 - [`design-terraform.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/workflows/design-terraform.yml)
@@ -641,8 +641,10 @@ older run.
 The docs site workflow
 ([`docs-pages.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/workflows/docs-pages.yml),
 not a required check) went the other way. It never cancelled anything, so
-every push to a pull request ran its build to the end. A newer push to a pull
-request now cancels that pull request's older build. A run on `main` is still
+every build that started on a pull request ran to the end. A newer push to a
+pull request now cancels that pull request's older build. Its group is named
+after the pull request's number, so a pull request event can never land in
+`main`'s group. A run on `main` is still
 never cancelled, because it is a deploy; runs there go one at a time, and
 GitHub keeps only the newest one waiting, which publishes everything merged
 before it.
@@ -652,13 +654,14 @@ same day and left alone: `repository-policy.yml` and `publish-lab-image.yml`
 already cancel only on a pull request, and `dependency-review.yml` does not
 run on a push. `codeql.yml` is not covered here.
 
-Two things the workflow audit of 2026-12-30 suggested were checked and not
+Three things the workflow audit of 2026-12-30 suggested were checked and not
 changed:
 
 - **The docs build still runs on a pull request that only changes
   `CHANGELOG.md`.** The changelog is a page of the docs site
   ([`scripts/docs/hooks.py`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/docs/hooks.py)
-  copies it in at build time), and it held 171 links into `docs/` that day.
+  copies it in at build time), and it held about 200 links into `docs/` that
+  day (on 171 lines).
   The build is the only thing that checks those links before a merge. Without
   it, a wrong link in a changelog entry would be found by the deploy on
   `main`, which would fail and leave the published site as it was. The
@@ -670,3 +673,9 @@ changed:
   loads the Landing Zone Builder's code from that folder and validates what it
   writes inside the image, so a change there can make the image fail. Seven
   merged pull requests touched the folder in the 30 days to 2026-12-30.
+- **`design-terraform.yml` is not folded into `iac-validate.yml`.** The first
+  runs only when a design's Terraform changes and is not a required check;
+  the second runs on every pull request and carries two required checks.
+  Folding it in would either start a runner on every pull request only to
+  skip, or make a design's Terraform block merges, which is the owner's
+  decision.

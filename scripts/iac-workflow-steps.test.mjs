@@ -756,3 +756,31 @@ describe('iac-validate.yml: a newer run replaces an older one on a pull request,
     ]);
   });
 });
+
+// The docs site workflow deploys on main. A build on a pull request may be cancelled by a newer push; a run on
+// main is a deploy and must never be. A wrong value here cuts a deploy off half-way, so the block is held.
+describe('docs-pages.yml: a pull request build can be cancelled, a deploy on main never', () => {
+  const TEXT = read('docs-pages.yml');
+  const block = TEXT.slice(TEXT.indexOf('\nconcurrency:\n') + 1, TEXT.indexOf('\njobs:\n'));
+
+  it('names a pull request group after its number and cancels only on a pull request', () => {
+    expect(block).toBe(
+      [
+        'concurrency:',
+        '  group: docs-pages-${{ github.event.pull_request.number || github.ref }}',
+        "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+        '',
+      ].join('\n'),
+    );
+    expect(TEXT.split('\n').filter((line) => /^\s*concurrency:/.test(line))).toEqual(['concurrency:']);
+  });
+
+  it('deploys only when the event is not a pull request, and lists no pull request types of its own', () => {
+    const deploy = TEXT.slice(TEXT.indexOf('\n  deploy:\n') + 1);
+    expect(deploy).toContain("    if: github.event_name != 'pull_request'\n");
+    // With the default types (opened, synchronize, reopened) no pull request event fires once it is merged.
+    const on = TEXT.slice(TEXT.indexOf('\non:\n') + 1, TEXT.indexOf('\npermissions:\n'));
+    const pull = on.slice(on.indexOf('\n  pull_request:\n') + 1, on.indexOf('\n  push:\n') + 1);
+    expect(pull).not.toMatch(/^\s*types:/m);
+  });
+});
