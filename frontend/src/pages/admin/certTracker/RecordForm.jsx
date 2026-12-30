@@ -9,7 +9,7 @@
  * code; the hint beside its boxes says so.
  *
  * What the form does not edit: the exam attempts (Mark as passed and Record
- * a fail, T4), the study sparks (their own box, one at a time), and when a
+ * a fail), the study sparks (their own box, one at a time), and when a
  * portal was last checked (**Checked today**).
  */
 import React, { useId } from 'react';
@@ -385,8 +385,8 @@ export default function RecordForm({
       </div>
       {storedStatus && (
         <p className="text-sm text-muted-foreground">
-          Passed and Failed are set by Mark as passed and Record a fail, which come in a later
-          release.
+          Passed and Failed are set by the Mark as passed and Record a fail buttons, which the
+          record shows once it is Scheduled.
         </p>
       )}
 

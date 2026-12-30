@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import StudySparks from './StudySparks';
 
@@ -54,6 +55,30 @@ describe('StudySparks', () => {
     expect(box).toHaveAttribute('maxLength', '280');
     fireEvent.change(box, { target: { value: 'x'.repeat(30) } });
     expect(screen.getByText('250 of 280 characters left')).toBeInTheDocument();
+  });
+
+  it('offers to write a spark up in the Second Brain, or opens the note it was written up in', () => {
+    const record = { id: 'cert_tracker_1', name: 'Example Cloud Associate', examCode: 'EX-100' };
+    const sparks = [SPARKS[0], { ...SPARKS[1], brainNoteRef: 'note-1' }];
+    render(
+      <MemoryRouter>
+        <StudySparks
+          record={record}
+          sparks={sparks}
+          onAdd={vi.fn()}
+          onRemove={vi.fn()}
+          busy={false}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('link', { name: 'Write it up: spark of 2026-02-01' })).toHaveAttribute(
+      'href',
+      '/admin/second-brain?capture=new'
+    );
+    expect(
+      screen.getByRole('link', { name: 'Open its note: spark of 2026-02-10' })
+    ).toHaveAttribute('href', '/admin/second-brain?item=note-1');
+    expect(screen.getByRole('link', { name: /Start a note in the Second Brain/ })).toBeVisible();
   });
 
   it('says longer writing goes in the Second Brain', () => {

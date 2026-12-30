@@ -293,6 +293,8 @@ function attachRefusalHints(error, errData) {
   if (typeof errData?.code === 'string') error.code = errData.code;
   // Which application a program has already (APPLICATION_EXISTS), so the page opens it.
   if (typeof errData?.applicationId === 'string') error.applicationId = errData.applicationId;
+  // The entries a pass could belong to (CHOOSE_CERTIFICATION, the Cert tracker), so the dialog can ask which.
+  if (Array.isArray(errData?.certifications)) error.certifications = errData.certifications;
   // Why a chosen newsletter template cannot be used (TEMPLATE_UNUSABLE): the
   // refusal's sentence points at this field instead of repeating it (#2049).
   if (typeof errData?.templateProblem?.message === 'string') {
