@@ -827,7 +827,8 @@ This project has not cut a tagged release; entries are grouped under
   did not change is skipped, its job ends green, and its log says it skipped and why. The Monday run still analyses all three
   in full, and a merge whose changes cannot be worked out analyses all three. The workflow audit measured about 2,300 runner
   minutes a month saved; that is an estimate from sampled runs, and it is time, not a bill, because the repository is public
-  (owner decision 2026-12-30).
+  (owner decision 2026-12-30). Because each run now looks only at its own merge, a later merge no longer cancels the code
+  scanning run on the merge before it: each merged commit has a run of its own, as `CI` has.
 
 - **Drafts: the AI writer now uses the model Forge Studio drafts with.** **Start from a web link** and **Improve this draft** are
   written by Claude Sonnet 5.6 and no longer by the small Microsoft Foundry model, whose draft of the same page came out stiff

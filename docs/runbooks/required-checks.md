@@ -109,15 +109,14 @@ no earlier commit, or a comparison git cannot make, analyses all three
 languages. The Monday run never looks at the changed files at all; it
 analyses every language in full, as before.
 
-**One thing to know about a cancelled run on `main`.** A newer push to `main`
-still cancels the CodeQL run of the push before it, and a cancelled run
-uploads nothing. The newer run looks only at its own push. So if merge A
-changed Python and was cancelled by merge B, which changed only
-documentation, Python is not analysed on `main` until the cancelled run is
-re-run (**Re-run all jobs** on that run; a re-run keeps its own before and
-after commits), the next merge that changes Python, or Monday. The pull
-request that became merge A was analysed before it merged, so what waits is
-the alert list for `main`, not the first look at the code.
+**A newer merge does not cancel the run on `main`.** Each run looks only at
+its own push, so a run that was cancelled would leave its language
+unanalysed on `main` until the next merge that changes it, or Monday. For
+that reason a push to `main` has a concurrency group of its own, named after
+its commit, the same rule `ci.yml` uses (see the last section of this page):
+a later merge neither cancels it nor takes its place in a queue. If a run on
+`main` is cancelled by hand or by GitHub, re-run it (**Re-run all jobs** on
+that run; a re-run keeps its own before and after commits).
 
 ### What a skip looks like, and why it is safe
 
@@ -198,8 +197,9 @@ small group of findings is the cost of that day's decision.
   the languages that were changed; a green `Analyze` job on either means
   "analysed" or "skipped", and its log says which.
 - Runs do not cancel each other across pull requests or between a pull
-  request and `main`: each pull request and each branch has its own queue. A
-  new push to the same pull request cancels that pull request's older run.
+  request and `main`: each pull request has its own queue, and each commit
+  on `main` has its own. A new push to the same pull request cancels that
+  pull request's older run; nothing cancels a run on `main`.
 
 ### To change it
 

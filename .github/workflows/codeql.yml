@@ -69,19 +69,18 @@ on:
 permissions:
   contents: read
 
-# One run at a time per place the code comes from. `github.ref` is
-# `refs/pull/<number>/merge` for a pull request and `refs/heads/main` for a
-# push to `main` or the Monday run, so a new push to a pull request cancels
-# only that pull request's older run, and no pull request can cancel a run on
-# `main` or on another pull request. On `main` a newer push still cancels the
-# run of the push before it, and a cancelled run uploads nothing. The newer
-# run looks only at its own push, so a language the cancelled run was still
-# analysing is analysed again only if the newer push also changed it;
-# otherwise it waits for a re-run of the cancelled run, the next merge that
-# touches it, or Monday (.claude/CLAUDE.md, "Code scanning's alerts").
+# One run at a time for each pull request: a new push to a pull request
+# cancels that pull request's older run, which nobody needs any more. A push
+# to `main` is exempt: its group is named after the commit, so every merged
+# commit gets a run of its own that nothing cancels or replaces. That matters
+# since 2026-12-30, when a merge began to analyse only the languages it
+# changed: a cancelled run would leave its language unanalysed until the next
+# merge that touches it, or Monday. The Monday run has the branch's group to
+# itself. `ci.yml` uses the same rule, for the same reason.
+# scripts/codeql-workflow.test.mjs holds this block.
 concurrency:
-  group: codeql-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: codeql-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:

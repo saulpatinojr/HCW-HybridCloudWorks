@@ -1415,8 +1415,10 @@ so it is recorded here, where every session reads it.
     weekly. On a pull request each of the three `Analyze` jobs looks at the
     changed files first and skips its analysis when none is in its language,
     so a green `Analyze` job is either "analysed" or "skipped"; its log says
-    which. It is not a required check, so nothing here greys out the merge
-    button. Before merging, read the three `Analyze` jobs of the CodeQL run
+    which. A push to `main` follows the same rule since the owner's
+    decision of 2026-12-30: a merge analyses only the languages it changed,
+    and the Monday run analyses all three in full. It is not a required
+    check, so nothing here greys out the merge button. Before merging, read the three `Analyze` jobs of the CodeQL run
     on the head (all green, none failed or cancelled) and code scanning's
     review comments, which arrive with the other line comments in the
     comments line above (author `github-advanced-security[bot]`), and work
@@ -1424,11 +1426,16 @@ so it is recorded here, where every session reads it.
     request, the line takes `ref=refs/pull/<n>/merge` in place of
     `ref=refs/heads/main`. After the merge the line is run on `main` as
     written, once the merge's push run has finished (about four
-    minutes) with all three `Analyze` jobs green: a failed or cancelled
-    analysis uploads nothing, and the workflow cancels an in-progress run
-    when the next push lands, so a run that did not succeed is not "no new
-    alerts". Rerun it, or wait for a later `main` run that contains the
-    merge, before reading the list. A new alert is the merging session's
+    minutes) with all three `Analyze` jobs green. On a merge a green job
+    means "analysed" or "skipped" (the merge changed no file of that
+    language); its log says which, and a skipped language keeps the alerts
+    its last analysis left. A failed or cancelled analysis uploads nothing,
+    so a run that did not succeed is not "no new alerts". (Since 2026-12-30
+    a later push no longer cancels the run on `main`: each merged commit has
+    a run of its own.) Rerun it before
+    reading the list. A later `main` run does not stand in for it, because
+    each run looks only at its own push, unless that run's log says it
+    analysed the same language. A new alert is the merging session's
     follow-up. The query goes in the URL: `-f state=open` beside `--paginate`
     silently returned nothing for Dependabot alerts on 2026-09-29, while
     three were open. **A cloud session cannot read the list.** The alerts
@@ -1608,8 +1615,9 @@ so it is recorded here, where every session reads it.
     2026-11-04 until then). An alert a change introduces is posted as a
     review comment on the pull request and is worked there before the
     merge. The run on `main` after the merge is still read, because it
-    analyses every language and a skipped language was not analysed on the
-    pull request: an alert that appears on
+    analyses the merged code on `main` itself, for the languages the merge
+    changed (owner decision 2026-12-30; before it, every language), and the
+    Monday run analyses every language in full: an alert that appears on
     [code scanning](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/code-scanning)
     after the merge is fixed by the session that merged, in a follow-up (a
     cloud session cannot look at that page's list, so it hands the owner

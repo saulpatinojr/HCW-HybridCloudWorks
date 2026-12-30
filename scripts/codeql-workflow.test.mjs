@@ -149,15 +149,26 @@ describe('codeql.yml: the job and its steps', () => {
   });
 });
 
-describe('codeql.yml: one run at a time per pull request or branch', () => {
-  it('groups runs by the ref, so a pull request cannot cancel a run on main or on another pull request', () => {
+describe('codeql.yml: a newer run replaces an older one on a pull request, never on main', () => {
+  it('names the group after the commit on a push and after the ref otherwise, and cancels only on a pull request', () => {
+    // A push to main gets a group of its own for each commit, so a later merge can neither cancel its run nor
+    // take its place in a queue. A pull request keeps one group (refs/pull/<number>/merge), where a newer run
+    // cancels the older one. The Monday run is neither, so it is alone in the branch's group and is not cancelled.
     const block = TEXT.slice(TEXT.indexOf('\nconcurrency:\n') + 1, TEXT.indexOf('\njobs:'));
-    expect(block).toBe('concurrency:\n  group: codeql-${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\n');
-    // github.ref is refs/pull/<number>/merge on a pull request and refs/heads/main on a push or the schedule,
-    // so the group differs between any two pull requests and between a pull request and main.
-    const group = (ref) => `codeql-CodeQL-${ref}`;
-    const refs = ['refs/pull/1/merge', 'refs/pull/2/merge', 'refs/heads/main'];
-    expect(new Set(refs.map(group)).size).toBe(refs.length);
+    expect(block).toBe(
+      [
+        'concurrency:',
+        "  group: codeql-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}",
+        "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('listens for a push to main only, so the per-commit group cannot apply to another branch or a tag', () => {
+    const on = TEXT.slice(TEXT.indexOf('\non:\n') + 1, TEXT.indexOf('\npermissions:\n'));
+    const push = on.slice(on.indexOf('\n  push:\n') + 1, on.indexOf('\n  schedule:\n') + 1);
+    expect(push.split('\n').filter((line) => line.trim() && !line.trim().startsWith('#'))).toEqual(['  push:', '    branches: [main]']);
   });
 });
 
