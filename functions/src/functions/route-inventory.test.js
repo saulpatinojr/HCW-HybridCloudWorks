@@ -318,6 +318,12 @@ const PUBLIC_ROUTES = new Set([
   // admin_config/labs_public; a read failure answers an empty link, which
   // hides the line — lib/labs/host-referral.js.
   "public/labs/host-referral",
+  // Which items the home page features, as the owner chose them (roadmap
+  // Phase 2). References only (a provider and slug, a tool id), each rebuilt
+  // from its named fields out of admin_config/home_featured; a read failure
+  // answers empty lists, which the home page shows as its default. One cached
+  // point read — lib/home/featured.js.
+  "public/home/featured",
   // Anonymous lab submission (#672, ADR 0032 decision 6): the one public
   // route that queues work on the lab host. CLOSED unless
   // LABS_PUBLIC_SUBMISSION_ENABLED is exactly "true" (the owner revised

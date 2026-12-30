@@ -1,7 +1,7 @@
 /**
  * public-setting-read.js — the one way an anonymous route reads a few named
  * fields of an admin setting (public/newsletter/signup-config,
- * public/labs/host-referral).
+ * public/labs/host-referral, public/home/featured).
  *
  * The answer is a projection built by naming its fields (`project`), never a
  * copy of the settings document. It never fails the page: a store error, a

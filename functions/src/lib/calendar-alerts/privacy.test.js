@@ -234,6 +234,7 @@ describe('nothing but the alerts module itself names the alerts', () => {
       'functions/public-media.js',
       'functions/public-submissions.js',
       'functions/labs-public-http.js',
+      'functions/home-public-http.js',
       'functions/addons-public-http.js',
       'functions/newsletter-http.js',
     ].map((file) => file.split('/').join(sep));

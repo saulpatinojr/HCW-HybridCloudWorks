@@ -103,6 +103,7 @@ const EXPECTED_SHIM_FILES = [
   "gallery-images-http.js",
   "generate-article-draft-http.js",
   "health-http.js",
+  "home-public-http.js",
   "image-prompts-http.js",
   "inspect-jobs.js",
   "integrations-http.js",
