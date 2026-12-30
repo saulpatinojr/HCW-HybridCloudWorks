@@ -304,7 +304,7 @@ describe('minRole on every item', () => {
     }
   });
 
-  it('reads the server: Home and Health are viewer reads, Publish and the Doc vault are publisher, the Session catalog and Events are super_admin, the rest is editor', () => {
+  it('reads the server: Home and Health are viewer reads, Publish and the Doc vault are publisher, the Session catalog, Events and the Agent vault are super_admin, the rest is editor', () => {
     /** An item's role by its label, so the assertions read as the table above ITEMS does. */
     const roleOf = (label) => NAV_ITEMS.find((item) => item.label === label).minRole;
     expect(roleOf('Home')).toBe('viewer');
@@ -316,14 +316,22 @@ describe('minRole on every item', () => {
     expect(roleOf('Session catalog')).toBe('super_admin');
     // The owner's own trips, costs and who pays (attend-events/lists.js EVENTS_ROLE, #2228).
     expect(roleOf('Events')).toBe('super_admin');
+    // The agents' notes and their switches (agent-notes/handlers.js, ADR 0057).
+    expect(roleOf('Agent vault')).toBe('super_admin');
     for (const label of ['Review queue', 'Live pages', 'Integrations', 'Platform settings']) {
       expect(roleOf(label), label).toBe('editor');
     }
     const rest = NAV_ITEMS.filter(
       (item) =>
-        !['Home', 'Health', 'Publish', 'Doc vault', 'Session catalog', 'Events'].includes(
-          item.label
-        )
+        ![
+          'Home',
+          'Health',
+          'Publish',
+          'Doc vault',
+          'Session catalog',
+          'Events',
+          'Agent vault',
+        ].includes(item.label)
     );
     expect(rest.every((item) => item.minRole === 'editor')).toBe(true);
   });
@@ -340,16 +348,19 @@ describe('visibleNavFor', () => {
     expect(groupIds('viewer')).toEqual(['home', 'platform']);
   });
 
-  it('shows an editor everything but Publish, the Doc vault, the Session catalog and Events, in registry order', () => {
+  it('shows an editor everything but Publish, the Doc vault and the owner-only Pages, in registry order', () => {
     const editor = labels('editor');
     expect(editor).not.toContain('Publish');
     expect(editor).not.toContain('Doc vault');
     expect(editor).not.toContain('Session catalog');
     expect(editor).not.toContain('Events');
+    expect(editor).not.toContain('Agent vault');
     expect(editor).toEqual(
       NAV_ITEMS.filter((i) => !i.requiresBrain)
         .map((i) => i.label)
-        .filter((l) => !['Publish', 'Doc vault', 'Session catalog', 'Events'].includes(l))
+        .filter(
+          (l) => !['Publish', 'Doc vault', 'Session catalog', 'Events', 'Agent vault'].includes(l)
+        )
     );
     expect(groupIds('editor')).toEqual(NAV_GROUPS.map((g) => g.id));
   });
@@ -402,5 +413,17 @@ describe('owner-only Second Brain navigation', () => {
         .flatMap((g) => g.items)
         .some((i) => i.id === 'second-brain')
     ).toBe(false);
+  });
+
+  it('shows Bee right after Second Brain, to the same account only (ADR 0058)', () => {
+    const creative = (role, capabilities) =>
+      visibleNavFor(role, capabilities)
+        .find((g) => g.id === 'creative')
+        .items.map((i) => i.to);
+    expect(creative('super_admin', { brain: true }).slice(0, 2)).toEqual([
+      '/admin/second-brain',
+      '/admin/bee',
+    ]);
+    expect(creative('super_admin')).not.toContain('/admin/bee');
   });
 });

@@ -20,6 +20,81 @@ This project has not cut a tagged release; entries are grouped under
 ### Added
 
 - **Second Brain: agent keys can send captures, behind a new switch that starts off** ([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476), Part A, slice one, step 1). A new switch on each agent key's tab, **Send captures to the Second Brain** (`brain.capture`), opens two routes: `POST /api/agent-content/v1/brain/candidates` stores one capture (an idea, a saved web address or a short note) and answers a receipt id, and `GET …/brain/candidates/{receiptId}` says whether that capture is received, admitted, proposed or dropped, and why. The same two are MCP tools (`send_capture`, `get_capture_status`). The key cannot read the brain, write a note, set a tag or publish: the routes reach storage only through `functions/src/lib/brain-capture/candidate-store.js`, which can create and read captures and nothing else. "Not for the brain" is always obeyed, a retry is stored once, and each key has its own limit of 60 captures an hour. Nothing decides a capture's outcome yet; the router is the next step, so every receipt reads `received` until then. Server code: live only after the next server deploy.
+- **Change history now lists changes to API keys.** **Admin, Platform settings, Change history** shows each time a key was saved,
+  each time one was activated and how that ended, each time the lab host renewed its own token, and each time immediate
+  activation was turned on or off, with who and when.
+  Pick **API keys (Integrations)** in the list to see only those. It names keys and never shows a value, only a super admin sees
+  these rows, and they are kept for 90 days. Saving a key was not recorded there before, so the list starts with the next server
+  deploy.
+- **Your writing guidelines: three files decide how everything the site writes sounds.** Open **Admin, Forge Studio, Voice &
+  profile** to read, edit, upload or download `voice.md`, `tone.md` and `content-guidelines.md`, each by itself, and to go back
+  to an earlier version. A change is used within a minute, with no deploy. The drafts, rewrites, social captions, podcast and
+  Listen & Learn scripts, the Deep review and your agents all read them, and the card lists every writing tool with the reason
+  when one doesn't. The files are private: they are kept on the server and are not in this public code. Social captions and the
+  AI actions in Forge Studio had no voice of yours before. It works after the next server deploy. Until you add the files the
+  site writes as before, except that those AI actions, and the Content Inspector when it writes only a title and a summary, now
+  use the voice your drafts already had. More: [Writing guidelines](docs/content/writing-guidelines.md) (ADR 0060).
+- **Integrations, Keys: find a key, see its details, and use a new one at once.** The list can be filtered by type, vendor,
+  service and status, and the colored lights are buttons that do the same. Each key shows its name, status and last check,
+  and an arrow opens the rest. **Test connection** runs the service's test from here. The Agent Vault's three lab-host keys
+  are listed with the line that replaces each; their values stay on the lab host. **Activate now** checks a saved key with
+  its service and uses it straight away, instead of waiting for the server to restart. It is behind a switch at the top of
+  the tab, off until you turn it on, and turning it off brings the old way back (ADR 0059). The switch and the button
+  appear after the next server deploy.
+- **Agent vault: the admin page for the agents' notes, in a new AI section of the menu.** Four tabs: Now (what Muse Koda
+  and Claude Duet are working on), Activity (every note, and what was changed or refused), Direction (the owner's own notes to
+  both) and Controls (pause an agent, or stop its writing). AI engine and Agents moved into the same section and keep their
+  addresses (ADR 0057).
+- **Book time with me: a button that opens your booking page.** The [Speaking](https://hybridcloudworks.com/speaking)
+  page and the Contact section of the [About](https://hybridcloudworks.com/about#contact) page can now send a visitor to
+  a page where they pick a time with you, such as your personal page in Microsoft Bookings. Paste its link in
+  **Admin, Speaking, Settings, Booking link**, save it, then press **Publish**. Until you do, no button is shown, and
+  emptying the box and publishing takes it off again. The link is a setting and is not in the code. Saving it works
+  after the next server deploy.
+- **Meetings people book with you, on the admin Calendar.** The site can read the calendar that Microsoft Bookings writes
+  to and show each booked meeting on the Calendar, with the guest's name and the time, in a color of its own. It is off
+  until you connect your business account under **Calendar, Your other calendars**, and the
+  [runbook](docs/runbooks/work-bookings.md) has the steps. The site shows only meetings that have the name of one of your
+  meeting types, and saves none of them. Only the super admin sees them. It needs the next server deploy.
+- **Two Connect buttons for your Microsoft accounts.** **Calendar, Your other calendars** now has your personal account
+  (Outlook.com or Hotmail) and your business account (Microsoft 365) side by side. The personal one works as before, and a
+  connected one stays connected. The business one is new: you sign in on Microsoft's own page, and the site may only read
+  that calendar, never the text of a meeting. It takes the place of the setup in Exchange, which could not work because the
+  site's server and the calendar are in different Microsoft directories. It needs the next server deploy.
+- **Second Brain: your Bee.** Voice notes from your Bee come into the Second Brain Inbox by themselves, every 30 minutes
+  once you turn the timer on. Conversations wait on a new Bee view, read live, and nothing of theirs is stored until you
+  press **Keep**; the transcript is added only if you tick it, and speakers are never named. A private list of hold words
+  keeps the employers and clients you name out, and nothing is collected until you have saved one. The site only ever reads
+  from Bee. A note from Bee stays hidden from Obsidian and the agents while it is in the Inbox, and can be deleted for good
+  (ADR 0058).
+- **Bee has its own entry in the Creative menu.** It opens the voice notes, conversations and hold words in one press, right
+  under Second Brain, and only for the account that can open Second Brain. The Bee button inside Second Brain still works.
+- **Agent Vault: the server half of an admin page for the agents' notes.** The site's server can now read the notes Muse Koda
+  and Claude Duet share on the lab host, write in the `From Owner` folder, and pause an agent or stop its writing. Only the
+  owner's role may use it, every agent key is refused, and no note is kept on the site. It stays closed until the owner has
+  put one new key in two places; Integrations has its card, with a Test. The page itself follows once this is deployed
+  (ADR 0057).
+- **Lab host: a shared notebook for the owner's two agents.** Muse Koda and Claude Duet can now use one Obsidian vault, at
+  `agent-notes.lab.hybridcloudworks.com`, so each sees what the other is doing. A guard keeps each agent in its own
+  folder and refuses deletes, and every change is saved as a version on the host. Both started read-only; writing is on
+  since 2026-12-29, after each agent had read a note and been refused a write. The run stops
+  if the notes server's image isn't the one its publisher signed, and the two containers can connect only to each other
+  and to port 443 on public addresses. An optional fifth key will let a page in the admin portal read the notes, write in
+  `From Owner/` and pause an agent; until it is set, the site has no way in. It works once
+  the four keys are set and the owner has run `bootstrap.sh`. How it works:
+  `lab-host/ansible/roles/agent_notes/README.md`; why it is on this host:
+  [ADR 0032](docs/decisions/0032-learner-labs-platform.md), amendment of 2026-12-28.
+- **Retiring certifications: the site finds them by itself, and the Calendar says so a week ahead.** Every provider's
+  Learn page, such as [Azure's](https://hybridcloudworks.com/azure/education#retiring), has a section **Retiring
+  certifications** with the last day to take each one and a link to the provider's own page. Once a day the server reads
+  those pages: Microsoft's own list, and each exam's page for the providers that keep no list. A week before a last day
+  the [Calendar](https://hybridcloudworks.com/admin/calendar) shows, for example, **DevOps Engineer Expert (AZ-400) is
+  retiring** on January 25, 2027, with a button to add your exam date; it goes to Outlook as a reminder once that is
+  connected. When a provider's page gives two last days for one exam, as AWS does for MLA-C01, the site shows the one to
+  come and warns about the other. This is apart from your own certifications running out. The section shows today with
+  the dates in the site's own list; the daily read and the Calendar work after the next server deploy. No new timer and
+  no new secret. More: [Retiring certifications](docs/runbooks/retiring-certifications.md).
+
 - **The four assessment tools get the new look: the lab host's add-on pins move to the releases of 2026-12-28**
   (`lab-host/ansible/group_vars/all.yml`). MigrateOrchestrator goes to `v0.4.0`, NetworkEyes to `v0.2.0`, Cloud Assessor
   to `v0.2.0` and Cloud Crawler to `v0.5.0`. Each pane now has the Raincloud logo, the Figtree font and its own color, as
@@ -237,6 +312,23 @@ This project has not cut a tagged release; entries are grouped under
   the next server deploy until that has run.
 
 ### Fixed
+
+- **The key monitor watches the Agent Vault and Bee keys.** Both are set now, so they came off the list of keys that are
+  allowed to be missing, and the monitor warns if either stops working.
+- **Certifications: 47 badge pictures were missing.** The [Certifications](https://hybridcloudworks.com/certifications)
+  page draws many badges from the issuer's own server, and 47 of those pictures had been taken down there, so each card
+  showed the words **Image Failed**. The site kept its own copy of these badges when it moved to Azure, and the page now
+  shows that copy when the issuer's picture does not load: on the card, in the badge's window and in the list of
+  prerequisites. An older badge whose picture is taken down later is covered the same way, and a badge added in Admin is
+  already copied to the site when it is saved. When there is no working picture at all, the card shows the same icon as
+  a certification with no badge. No certification was changed, and no server deploy is needed.
+
+- **Retiring certifications: VMware's pages can be read.** Broadcom's certification pages arrive empty and fill
+  themselves in inside the browser, so on the first day the server found nothing on all six and said so. It now asks
+  broadcom.com for the same content the browser does. When a provider's pages can't all be read, its Learn page says
+  **No retirement was found on the pages that could be read**, and no longer that none is announced. The server part
+  works after the next server deploy; VMware's pages are read again within a day of it. More:
+  [Retiring certifications](docs/runbooks/retiring-certifications.md).
 
 - **Admin: the Editor keeps an article's publish date, and says how to change it.** The **Published date** box on the
   Metadata tab showed today for every article, and a save put that day over the real one. It now shows the date the
@@ -630,6 +722,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin: the whole portal is 10% smaller.** Every admin page, menu, pop-up, table and chart is drawn at 90%, as if the
+  browser were zoomed out one step, so more fits on the screen. The public site keeps its size. On a phone, buttons stay
+  44px tall and the text in a field stays 16px. One line in the stylesheet sets it, and the
+  [admin design system](docs/standards/admin-design-system.md#size) says how to keep new screens in step.
 - **16 drawings no longer carry an embedded file-credential record.** The 15 AWS, Google Cloud and FinOps design
   diagrams (`frontend/public/diagrams/`) and the covers' Azure icon
   (`functions/src/lib/cover-style/assets/icons/azure.svg`) each held a C2PA record that the tool that saved them had

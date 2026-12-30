@@ -69,7 +69,12 @@ For any secret referenced by `infra/functionapp.tf`:
    opened first. The tab says when the new value is live.
 2. **Restart the Function App if the tab says the value is not live yet.**
    Azure Functions caches versionless Key Vault references for the life of the
-   process, and a restart makes it read the new version. PowerShell:
+   process, and a restart makes it read the new version. With **Immediate
+   activation** on, **Activate now** beside the key does it without a restart;
+   revoke the leaked key at its service before you press it, because a refused
+   new key makes the site fall back on the newest older one that still works;
+   in an incident, restart anyway, so no copy of the server is left on the
+   leaked key. PowerShell:
    ```powershell
    az functionapp restart --resource-group rg-web-site-prod-cus --name func-site-prod-cus-01
    ```

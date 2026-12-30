@@ -10,8 +10,10 @@ import {
 import CertificationCarouselSection from '@/components/education/CertificationCarouselSection';
 import { useCertificationCarousel } from '@/components/education/useCertificationCarousel';
 import FeaturedCertSection from '@/components/education/FeaturedCertSection';
+import RetiringCertifications from '@/components/education/RetiringCertifications';
+import { useCertRetirements } from '@/hooks/useCertRetirements';
 import PageSection from '@/components/shared/PageSection';
-import { DATA_AS_OF, DATA_SOURCE, certifications } from '@/data/aws/certifications';
+import { DATA_AS_OF, DATA_SOURCE, certifications as catalogue } from '@/data/aws/certifications';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -194,6 +196,7 @@ const certPage = (cert) => `/aws/education/${cert.slug}`;
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AWSEducationPage() {
+  const { certifications, live } = useCertRetirements('aws', catalogue);
   const carousel = useCertificationCarousel(certifications, {
     visibleCount: VISIBLE_COUNT,
     asOf: DATA_AS_OF,
@@ -242,6 +245,15 @@ export default function AWSEducationPage() {
           statusFilters={STATUS_FILTER}
           carousel={carousel}
           hrefFor={certPage}
+        />
+
+        <RetiringCertifications
+          provider="aws"
+          certifications={certifications}
+          live={live}
+          today={carousel.today}
+          asOf={DATA_AS_OF}
+          className="mb-16"
         />
 
         <PageSection

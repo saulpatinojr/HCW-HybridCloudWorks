@@ -1,0 +1,30 @@
+---
+# agent_notes_enabled, agent_notes_writes_enabled, agent_notes_vault_name and
+# the two image pins live in group_vars/all.yml; meta/argument_specs.yml marks
+# them required. The four secrets come from the host's Ansible vault
+# (vars/main.yml names them).
+#
+# The public name. It is one label under the lab domain, so the wildcard DNS
+# record and the wildcard certificate already cover it.
+agent_notes_host: "agent-notes.{{ lab_host_domain }}"
+# Published on 127.0.0.1 only (vars/main.yml). 18081 to 18084 are the add-ons'.
+agent_notes_guard_port: 18091
+agent_notes_server_port: 18092
+agent_notes_server_memory: 1536m
+agent_notes_guard_memory: 192m
+# The network's addresses, beside the add-ons' 172.29.0.0/24. The egress rules
+# match them (tasks/egress.yml).
+agent_notes_network_subnet: 172.29.1.0/24
+agent_notes_cosign_bin: /usr/local/bin/cosign
+# How often a change in the notes is saved as a version.
+agent_notes_history_on_calendar: "*:0/5"
+# caddy_sites_dir and caddy_group are the caddy role's defaults.
+agent_notes_caddy_sites_dir: /etc/caddy/conf.d
+agent_notes_caddy_group: caddy
+agent_notes_caddy_route_file: "{{ agent_notes_caddy_sites_dir }}/30-agent-notes.caddy"
+# The body the name answers while a container is stopped. It names no tool.
+agent_notes_unavailable_response: "This isn't available right now."
+# How long the role waits for each container: retries x delay seconds. The
+# server's first sync runs before it answers, so it gets the longer wait.
+agent_notes_wait_retries: 60
+agent_notes_wait_delay: 5

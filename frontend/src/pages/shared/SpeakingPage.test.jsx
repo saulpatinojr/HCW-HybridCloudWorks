@@ -27,6 +27,10 @@ vi.mock('@/components/widgets/CustomSessionizeWidget', () => ({
   default: () => <div data-testid="session-cards" />,
 }));
 
+// The booking button reads its link by itself, in the browser, like the session
+// cards (BookTimeButton.test.jsx); stood in for here for the same reason.
+vi.mock('./BookTimeButton', () => ({ default: () => <div data-testid="book-time" /> }));
+
 const { default: SpeakingPage } = await import('./SpeakingPage');
 
 const snapshot = (items) => ({ items, publishedAt: '2026-06-01T10:00:00.000Z', meta: null });
@@ -93,6 +97,7 @@ describe('SpeakingPage', () => {
       'href',
       '/about?topic=speaking#contact'
     );
+    expect(screen.getByTestId('book-time')).toBeInTheDocument();
     await screen.findByText('Example Conf 2026');
   });
 

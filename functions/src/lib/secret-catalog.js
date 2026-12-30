@@ -618,6 +618,38 @@ export const SECRET_CATALOG = Object.freeze([
       "Tailscale is not configured and everything else still works.",
     probe: null,
   },
+  // The owner's Bee wearable (ADR 0058). Made with Bee's own command-line
+  // tool; it opens the owner's whole Bee account, and Bee offers no narrower
+  // one, so lib/bee/client.js only reads and a test holds it to that. No
+  // `probe`: the card's own Test (connection-probe.js `bee`) is the check.
+  {
+    setting: "BEE_API_TOKEN",
+    secret: "BEE-API-TOKEN",
+    section: "content",
+    label: "Bee — token",
+    help:
+      "Lets the Second Brain read your Bee's voice notes and conversations. You make it by signing in " +
+      "with Bee's own command-line tool (docs/runbooks/bee.md). It opens your whole Bee account; this " +
+      "site only reads with it. Until it is pasted, the Bee view says Bee is not connected.",
+    probe: null,
+  },
+  // The agents' shared notes on the lab host (ADR 0057). The same value is in
+  // the lab host's own vault (vault_agent_notes_site_key, register.js), which
+  // is why it isn't in GENERATABLE_SECRETS: a value made here would match
+  // nothing there. Not named MCP_…, because the AI engine can send a setting
+  // with that prefix to an address an editor types. No `probe`: the card's
+  // own Test (connection-probe.js `agentNotes`) is the check.
+  {
+    setting: "AGENT_NOTES_SITE_KEY",
+    secret: "AGENT-NOTES-SITE-KEY",
+    section: "labs",
+    label: "Agent Vault — site key",
+    help:
+      "Lets the admin portal read the notes your two agents share, write in the From Owner folder, " +
+      "and pause an agent. You make it yourself: 48 letters and digits. The lab host needs the same " +
+      "value. Until both have it, the Agent Vault page stays closed and the agents work as before.",
+    probe: null,
+  },
 ]);
 
 /** Secrets that may be generated rather than pasted, and why only these. */

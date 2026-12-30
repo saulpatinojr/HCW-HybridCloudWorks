@@ -10,6 +10,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { hardAssign } from '@/lib/hardNavigate';
+import BookTimeButton from '../BookTimeButton';
 
 /**
  * The topic a link can ask the form to start on: `/about?topic=speaking#contact`
@@ -140,6 +141,7 @@ export default function ContactSection() {
             Open to speaking engagements, collaborative projects, or general technical questions.
             Let&apos;s discuss how we can build resilient systems together.
           </p>
+          <BookTimeButton className="mt-6 self-start" />
           <h3 className="type-card-title mt-8 text-ink">Where to find me</h3>
           <p className="mt-2 text-ink-2">
             Reach out through any of these channels for quick inquiries or to follow my latest work.

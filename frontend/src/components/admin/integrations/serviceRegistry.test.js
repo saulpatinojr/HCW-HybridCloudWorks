@@ -47,6 +47,8 @@ describe('the service registry', () => {
       'StreamYard On-Air',
       'YouTube',
       'Plaud',
+      // ADR 0058: the wearable whose voice notes reach the Second Brain.
+      'Bee',
       'Sessionize',
       // #1823: the directory behind Speaking → Events to apply to.
       'Community Days',
@@ -81,6 +83,8 @@ describe('the service registry', () => {
       'Hybrid Lab (Coder)',
       // #2140: the private network the lab host joins.
       'Tailscale',
+      // ADR 0057: the notes the owner's two agents share.
+      'Agent Vault',
       'Hostinger',
       // ADR 0035: the first tool add-on, read through the status proxy.
       'Migration add-on',
@@ -202,6 +206,8 @@ describe('the service registry', () => {
       'podbean',
       'streamyard',
       'plaud',
+      // ADR 0058: nothing here needs Bee Pro, but it is a subscription when the owner has it.
+      'bee',
       'anthropic',
       // The first ledger row the site adds for it asks for its plan and price.
       'elevenlabs',
@@ -290,6 +296,7 @@ describe('the service registry', () => {
       'museReader',
       'terraformRunIdentity',
       'tailscaleAuthKey',
+      'agentVaultKeys',
       'agenticAi',
       ...AGENT_KEY_TABS.map((agent) => agentKeyPanel(agent.id)),
     ];
@@ -554,6 +561,8 @@ describe('the service registry', () => {
         ['qlty', 'qlty'],
         ['aikido', 'aikido'],
         ['tailscale', 'tailscale'],
+        ['agent-notes', 'agentNotes'],
+        ['bee', 'bee'],
         ['community-days', 'communityDays'],
       ]) {
         postJSON.mockResolvedValueOnce({ ok: true, status: 200, data: {} });
@@ -581,6 +590,27 @@ describe('the service registry', () => {
       await expect(runnerFor('tailscale')()).resolves.toBe('Connected to Tailscale.');
     });
 
+    it('says what the Agent Vault probe found, and that an older server cannot run it yet (ADR 0057)', async () => {
+      const answer = (data) => postJSON.mockResolvedValueOnce({ ok: true, status: 200, data });
+      answer({ writesOn: true, paused: 0 });
+      await expect(runnerFor('agent-notes')()).resolves.toBe(
+        'Connected:  writing is on; no agent is paused.'
+      );
+      answer({ writesOn: false, paused: 1 });
+      await expect(runnerFor('agent-notes')()).resolves.toMatch(
+        /off for the whole vault; 1 of 2 agents paused/
+      );
+      postJSON.mockRejectedValueOnce(new Error('probe must be one of telegram, podbean'));
+      await expect(runnerFor('agent-notes')()).rejects.toThrow(/after the next server deploy/);
+    });
+
+    it('says that Bee accepts the token, and that an older server cannot ask yet (ADR 0058)', async () => {
+      postJSON.mockResolvedValueOnce({ ok: true, status: 200, data: {} });
+      await expect(runnerFor('bee')()).resolves.toBe('Connected to Bee.');
+      postJSON.mockRejectedValueOnce(new Error('probe must be one of telegram, podbean'));
+      await expect(runnerFor('bee')()).rejects.toThrow(/after the next server deploy/);
+    });
+
     it('throws on a refusal instead of reporting Connected', async () => {
       // #463 item 1 and #479: the proxies answer HTTP 200 for every outcome,
       // so a runner that does not read `ok` says Connected for a 401. That
@@ -593,6 +623,8 @@ describe('the service registry', () => {
         'qlty',
         'aikido',
         'tailscale',
+        'agent-notes',
+        'bee',
         'replicate',
         'firecrawl',
       ]) {

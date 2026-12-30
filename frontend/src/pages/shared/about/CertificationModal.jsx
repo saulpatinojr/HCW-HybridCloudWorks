@@ -22,12 +22,12 @@
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { motion } from 'framer-motion';
-import { resolveMediaUrl } from '@/lib/functionsBase';
 import { certDates } from './certificationDates';
 import { certificationHref } from './certificationLinks';
 import CertificationEvidence from './CertificationEvidence';
 import CertificationPrerequisites from './CertificationPrerequisites';
 import { shownView, viewsOf } from './certificationViews';
+import { useBadgePicture } from './useBadgePicture';
 
 const TABS = [
   { view: 'evidence', icon: 'description', label: 'Evidence' },
@@ -68,7 +68,8 @@ function useDialogKeys(panel, open, onClose) {
 
 /** The badge, the same size whatever the picture's own size or shape: one square frame, the whole picture inside it. */
 function Badge({ cert }) {
-  if (!cert.image_url) {
+  const picture = useBadgePicture(cert);
+  if (!picture.src) {
     return (
       <p className="py-8 text-center text-sm text-ink-2">This certification has no badge image.</p>
     );
@@ -76,9 +77,11 @@ function Badge({ cert }) {
   return (
     <div className="mx-auto flex aspect-square w-full max-w-[min(22rem,60vh)] items-center justify-center rounded-xl bg-slate-50 p-6 dark:bg-slate-800/60">
       <img
-        src={resolveMediaUrl(cert.image_url)}
+        key={picture.src}
+        src={picture.src}
         alt={`${cert.name} badge`}
         className="h-full w-full object-contain"
+        onError={picture.onError}
       />
     </div>
   );

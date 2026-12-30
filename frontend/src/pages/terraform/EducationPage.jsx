@@ -9,7 +9,13 @@ import {
 import CertificationCarouselSection from '@/components/education/CertificationCarouselSection';
 import { useCertificationCarousel } from '@/components/education/useCertificationCarousel';
 import FeaturedCertSection from '@/components/education/FeaturedCertSection';
-import { DATA_AS_OF, DATA_SOURCE, certifications } from '@/data/terraform/certifications';
+import RetiringCertifications from '@/components/education/RetiringCertifications';
+import { useCertRetirements } from '@/hooks/useCertRetirements';
+import {
+  DATA_AS_OF,
+  DATA_SOURCE,
+  certifications as catalogue,
+} from '@/data/terraform/certifications';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -153,6 +159,7 @@ const OFFICIAL_LINKS = [
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function TerraformEducationPage() {
+  const { certifications, live } = useCertRetirements('terraform', catalogue);
   const carousel = useCertificationCarousel(certifications, {
     visibleCount: VISIBLE_COUNT,
     asOf: DATA_AS_OF,
@@ -200,6 +207,15 @@ export default function TerraformEducationPage() {
           filterLevels={FILTER_LEVELS}
           statusFilters={STATUS_FILTER}
           carousel={carousel}
+        />
+
+        <RetiringCertifications
+          provider="terraform"
+          certifications={certifications}
+          live={live}
+          today={carousel.today}
+          asOf={DATA_AS_OF}
+          className="mb-16"
         />
 
         <LearningPathsSection paths={learningPaths} issuer="HashiCorp Developer" />

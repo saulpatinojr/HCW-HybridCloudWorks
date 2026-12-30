@@ -1,0 +1,20 @@
+---
+galaxy_info:
+  role_name: agent_notes
+  namespace: hcw
+  author: HybridCloudWorks
+  description: >-
+    One Obsidian vault for the owner's two agents: Vault Cortex behind a small guard, on the
+    host's loopback, served through Caddy on its own lab name
+  license: Apache-2.0
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - resolute
+        - noble
+  galaxy_tags:
+    - docker
+    - caddy
+
+dependencies: []

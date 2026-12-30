@@ -1,0 +1,51 @@
+# {{ ansible_managed }}
+# Imported inside the wildcard site block of /etc/caddy/Caddyfile, so TLS and
+# the certificate are the site's. The owner's two agents reach their shared
+# Obsidian notes here (roles/agent_notes/README.md).
+@agent_notes host {{ agent_notes_host }}
+
+# The three pages the owner opens in a browser tab: the Obsidian sign-in
+# (/setup) and the approval of Claude's connector (/authorize, /oauth). A
+# sign-in started by another site can't run in a pane, so lab_panes_only is
+# told to let these paths through at the top level. Every other direct visit
+# to this name still goes to the labs page.
+@agent_notes_sign_in {
+  host {{ agent_notes_host }}
+  path /setup /authorize /oauth/decide /oauth/sign-ins
+}
+vars @agent_notes_sign_in lab_top_level_allowed true
+
+handle @agent_notes {
+  # The tools, always through the guard, at this exact address only.
+  @agent_notes_tools path_regexp ^/mcp$
+  handle @agent_notes_tools {
+    reverse_proxy {{ agent_notes_publish_address }}:{{ agent_notes_guard_port }} {
+      flush_interval -1
+    }
+  }
+
+  # The switches, for the site's own key. The guard answers 404 while no such
+  # key is set.
+  @agent_notes_control path_regexp ^/control$
+  handle @agent_notes_control {
+    reverse_proxy {{ agent_notes_publish_address }}:{{ agent_notes_guard_port }}
+  }
+
+  # The sign-in addresses, straight to the server. Only these are passed on,
+  # so no other spelling of /mcp can reach the server without the guard.
+  @agent_notes_open path /setup /authorize /token /register /revoke /oauth/decide /oauth/sign-ins /healthz /.well-known/oauth-authorization-server* /.well-known/oauth-protected-resource* /.well-known/openid-configuration*
+  handle @agent_notes_open {
+    reverse_proxy {{ agent_notes_publish_address }}:{{ agent_notes_server_port }}
+  }
+
+  handle {
+    respond 404
+  }
+}
+
+handle_errors {
+  @agent_notes_down host {{ agent_notes_host }}
+  handle @agent_notes_down {
+    respond "{{ agent_notes_unavailable_response }}" 503
+  }
+}

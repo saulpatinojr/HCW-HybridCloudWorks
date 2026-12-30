@@ -57,6 +57,7 @@ import { createDeliveryMonitorWatch } from '../lib/timers/delivery-monitor-watch
 import { createServerDeployWatch } from '../lib/server-deploy/watch.js';
 import { createCostWatch } from '../lib/cost/watch.js';
 import { createSecurityFindingsWatch } from '../lib/security-findings/watch.js';
+import { createCertRetirementsWatch } from '../lib/cert-retirements/watch.js';
 import { createMainHistoryReader } from '../lib/labs/drift.js';
 import { createCoderStatusHandlers } from '../lib/labs/coder-status.js';
 import { createTempStorageCleanup } from '../lib/timers/temp-storage.js';
@@ -321,6 +322,9 @@ timer('checkAgentHealth', 'CHECK_AGENT_HEALTH', '0 */5 * * * *', (context) =>
   // 0039; same reasoning, no new timer). And every six hours Aikido's open
   // findings are read for the Dashboard, and said once on Telegram while
   // critical, high or past-due ones are open (security-findings/watch.js).
+  // And once a day each provider's own certification pages are read, one
+  // provider a run, for the retirements they announce
+  // (cert-retirements/watch.js; public pages, no secret, no new timer).
   createAgentHealthCheck({
     store,
     notifier: createNotifier({ store, log: context }),
@@ -339,6 +343,11 @@ timer('checkAgentHealth', 'CHECK_AGENT_HEALTH', '0 */5 * * * *', (context) =>
       log: context,
     }),
     securityWatch: createSecurityFindingsWatch({
+      store,
+      notifier: createNotifier({ store, log: context }),
+      log: context,
+    }),
+    certRetirementsWatch: createCertRetirementsWatch({
       store,
       notifier: createNotifier({ store, log: context }),
       log: context,

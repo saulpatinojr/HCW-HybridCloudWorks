@@ -192,7 +192,10 @@ describe('the rows dated 2026-09-30 (#494)', () => {
     expect(deriveStatus(rowFor(azure, 'AZ-801'), AFTER)).toBe('retired');
     // Not 'active': Google closes the beta before GA, and the row says so (#770).
     expect(deriveStatus(rowFor(gcp, 'PAA'), AFTER)).toBe('upcoming');
-    expect(deriveStatus(rowFor(aws, 'MLA-C01'), AFTER)).toBe('retired');
+    // On 2026-12-29 AWS's page gave January 13, 2027 as the last day in every
+    // language, and September 28, 2026 for English further down. The row keeps
+    // both, and stays "Retiring" until the later one.
+    expect(deriveStatus(rowFor(aws, 'MLA-C01'), AFTER)).toBe('expiring');
   });
 
   it('leaves MLA-C02 alone, because betaStartDate is not a claim about today', () => {
@@ -299,8 +302,8 @@ describe('the facts the 2026-09-09 audit asked for (#461 items 5–9)', () => {
     const a = byCode(aws);
     expect(a['SOA-C02']).toBeUndefined();
     expect(a['SOA-C03']?.title).toContain('CloudOps');
-    expect(a['MLA-C01']).toMatchObject({ status: 'retired', retiredDate: '2026-09-28' });
-    expect(a['MLA-C01'].expiryDate).toBeUndefined();
+    expect(a['MLA-C01']).toMatchObject({ status: 'retired', expiryDate: '2027-01-13' });
+    expect(a['MLA-C01'].retiredDate).toBeUndefined();
     expect(a['MLA-C02']).toMatchObject({ status: 'beta', gaDate: '2027-01-14' });
     // SAP-C02 and SAP-C03 are stored ahead of their days since the 2026-11-03
     // re-read (#1497); the describe block for that re-read holds them.

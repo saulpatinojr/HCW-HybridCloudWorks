@@ -1,10 +1,12 @@
 /**
- * owner-voice.js — the owner's voice, written once.
+ * owner-voice.js — the voice the site writes in when the owner's own voice.md
+ * is not in use (ADR 0060), and the one rule that holds either way.
  *
- * The writing guide an agent key reads (agent-content/writing-guide.js), the
- * AI writers behind New Content and Forge Studio (voice.js) and the draft
- * writer (draft-writer/) all take these lines from here, so an article sounds
- * the same whichever of them wrote it.
+ * writing-guidelines/prompt.js gives OWNER_VOICE and NOT_LIKE_AI to the AI
+ * tasks and agent-content/writing-guide.js to the agents, only while no
+ * voice.md is in use: the owner's file replaces them, never stands beside
+ * them. NO_INVENTED_STORY is a safety rule: the same two files add it to
+ * every voice they hand out, whatever the owner's files say.
  */
 
 export const OWNER_VOICE = `- First person ("I", "my lab") talking to "you". Contractions are fine. Short paragraphs; a one-line paragraph can carry a turn.

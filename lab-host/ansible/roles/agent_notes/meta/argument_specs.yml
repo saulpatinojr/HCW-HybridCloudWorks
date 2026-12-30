@@ -1,0 +1,130 @@
+---
+argument_specs:
+  main:
+    short_description: Run one Obsidian vault for the owner's two agents behind a guard, on the loopback, with a Caddy route on its own lab name
+    description:
+      - Runs Vault Cortex (Obsidian Sync and an MCP server) and a guard in front of it, both published
+        on 127.0.0.1 only, and renders the Caddy route for agent_notes_host.
+      - Verifies that the publisher signed the server's image before pulling it, and lets the two
+        containers connect only to each other and to TCP 443 on public addresses.
+      - Opens /control and a way to write in From Owner/ to the site, only while the optional vault key
+        vault_agent_notes_site_key is set.
+      - Saves every change in the notes as a version in a git repository on the host.
+      - Refuses to run while any of its four vault keys is unset, or a sign-in key is short, shared or
+        holds anything but letters and digits.
+    author: HybridCloudWorks
+    options:
+      agent_notes_enabled:
+        type: bool
+        required: true
+        description: Whether the agents' notes run. False removes both containers and the route and keeps the notes.
+      agent_notes_writes_enabled:
+        type: bool
+        required: true
+        description: Whether the agents may write in their own folders. False is read-only for both.
+      agent_notes_vault_name:
+        type: str
+        required: true
+        description: The remote Obsidian vault's name, exactly as Obsidian Sync shows it.
+      agent_notes_server_image:
+        type: str
+        required: true
+        description: The Vault Cortex image repository.
+      agent_notes_server_image_tag:
+        type: str
+        required: true
+        description: The release the digest was read from. Its signed list of digests must name the digest below.
+      agent_notes_server_image_digest:
+        type: str
+        required: true
+        description: The image index digest that runs.
+      agent_notes_guard_image:
+        type: str
+        required: true
+        description: The Node.js image the guard runs on.
+      agent_notes_guard_image_tag:
+        type: str
+        required: true
+        description: The tag the digest was read from. Recorded, not pulled.
+      agent_notes_guard_image_digest:
+        type: str
+        required: true
+        description: The image index digest that runs.
+      agent_notes_host:
+        type: str
+        required: false
+        default: "agent-notes.{{ lab_host_domain }}"
+        description: The public name, one label under the lab domain.
+      agent_notes_guard_port:
+        type: int
+        required: false
+        default: 18091
+        description: The guard's port on 127.0.0.1.
+      agent_notes_server_port:
+        type: int
+        required: false
+        default: 18092
+        description: The notes server's port on 127.0.0.1.
+      agent_notes_server_memory:
+        type: str
+        required: false
+        default: 1536m
+        description: The notes server's memory limit.
+      agent_notes_guard_memory:
+        type: str
+        required: false
+        default: 192m
+        description: The guard's memory limit.
+      agent_notes_network_subnet:
+        type: str
+        required: false
+        default: 172.29.1.0/24
+        description: The IPv4 subnet of the two containers' network, which the egress rules match.
+      agent_notes_cosign_bin:
+        type: path
+        required: false
+        default: /usr/local/bin/cosign
+        description: Where the cosign binary that checks the server image's publisher is installed.
+      cosign_version:
+        type: str
+        required: true
+        description: The cosign release, pinned in group_vars/all.yml.
+      cosign_checksum:
+        type: str
+        required: true
+        description: The SHA256 of that release's linux amd64 binary, as sha256:<hex>.
+      agent_notes_history_on_calendar:
+        type: str
+        required: false
+        default: "*:0/5"
+        description: When changes are saved as versions, as a systemd calendar line.
+      agent_notes_caddy_sites_dir:
+        type: path
+        required: false
+        default: /etc/caddy/conf.d
+        description: Caddy's conf.d, the caddy role's caddy_sites_dir.
+      agent_notes_caddy_group:
+        type: str
+        required: false
+        default: caddy
+        description: The group the route file is readable by, the caddy role's caddy_group.
+      agent_notes_caddy_route_file:
+        type: path
+        required: false
+        default: "{{ agent_notes_caddy_sites_dir }}/30-agent-notes.caddy"
+        description: Where the route is rendered.
+      agent_notes_unavailable_response:
+        type: str
+        required: false
+        default: "This isn't available right now."
+        description: The 503 body the name answers while a container is stopped.
+      agent_notes_wait_retries:
+        type: int
+        required: false
+        default: 60
+        description: How many times each health read is tried after a start.
+      agent_notes_wait_delay:
+        type: int
+        required: false
+        default: 5
+        description: Seconds between those tries.

@@ -14,7 +14,9 @@
  *
  * And it checks the owner's Outlook calendar (lib/outlook-calendar/sync.js,
  * the owner's calendar design of 2026-12-28): with Outlook not connected that
- * is one small read. It never throws either.
+ * is one small read. It never throws either. The same goes for the business
+ * sign-in that the bookings are read with (lib/work-bookings/connection.js),
+ * which is renewed once a day so that it does not run out.
  *
  * Same gating as every timer (schedulers.js): `FEATURE_FLAG_SCHEDULERS` as
  * the master switch and its own `FEATURE_FLAG_PLATFORM_JOB_SWEEPER`.
@@ -25,6 +27,7 @@ import { createJobSweeper, JOBS_QUEUE } from '../lib/jobs.js';
 import { sweepAgenticJobs } from '../lib/agentic/service.js';
 import { createNotifier } from '../lib/notify.js';
 import { syncOutlook } from '../lib/outlook-calendar/sync.js';
+import { keepSignedIn } from '../lib/work-bookings/connection.js';
 
 const queueOutput = output.storageQueue({
   queueName: JOBS_QUEUE,
@@ -58,11 +61,9 @@ app.timer('platformJobSweeper', {
         `platformJobSweeper: Agentic AI put back or failed ${agentic.lapsed} lapsed job(s), expired ${agentic.expired}`
       );
     }
-    await syncOutlook({
-      store: { createDoc, queryDocs, readDoc, replaceDocIfMatch },
-      log: context,
-      notify: createNotifier({ store: { readDoc, upsertDoc, patchDoc }, log: context }).notifyTelegram,
-    });
+    const notify = createNotifier({ store: { readDoc, upsertDoc, patchDoc }, log: context }).notifyTelegram;
+    await syncOutlook({ store: { createDoc, queryDocs, readDoc, replaceDocIfMatch }, log: context, notify });
+    await keepSignedIn({ store: { createDoc, readDoc, replaceDocIfMatch }, log: context, notify });
     const msg =
       `platformJobSweeper: re-enqueued ${requeued.length} stale job(s), ` +
       `reaped ${reaped.length} abandoned running job(s)`;

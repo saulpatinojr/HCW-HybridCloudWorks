@@ -38,7 +38,7 @@ const THEMES = {
 };
 
 describe.each(Object.entries(THEMES))('the calendar in the %s theme', (_name, { tokens, on }) => {
-  it.each(['talk', 'exam', 'out', 'trip'])('%s can be read', (kind) => {
+  it.each(['talk', 'meet', 'exam', 'out', 'trip'])('%s can be read', (kind) => {
     expect(ratio(tokens[kind], tokens[`on-${kind}`])).toBeGreaterThanOrEqual(4.5);
     for (const background of on) {
       expect(ratio(tokens[kind], background), background).toBeGreaterThanOrEqual(4.5);

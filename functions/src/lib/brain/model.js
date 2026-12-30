@@ -6,6 +6,8 @@ export const SEARCH = 'brain_search';
 export const SYNC_SCOPE = 'brain_sync';
 export const MAX_BODY = 128 * 1024;
 export const ID = /^[a-zA-Z0-9_-]{1,128}$/;
+/** A note that came from the owner's Bee, by its id (lib/bee/notes.js). */
+export const BEE_NOTE = /^bee-(voice|talk)-([0-9a-f]{40})$/;
 export const TYPES = ['note', 'topic', 'project', 'conflict'];
 export const PRIVATE_HEADERS = {
   'Content-Type': 'application/json',
@@ -70,8 +72,10 @@ function checkRecordHead(input) {
   if (!ID.test(input.id || ''))
     fail(400, 'INVALID', 'A stable item id is required.');
   if (
-    ['state', 'indexing', 'sync-status'].includes(input.id) ||
-    /^(ref|revision|mutation|event|provenance|candidate)_/.test(input.id)
+    ['state', 'indexing', 'sync-status', 'bee-state', 'bee-settings'].includes(
+      input.id,
+    ) ||
+    /^(ref|revision|mutation|event|provenance|beemark|candidate)_/.test(input.id)
   )
     fail(400, 'INVALID', 'That item id is reserved for workspace metadata.');
   if (!TYPES.includes(input.type)) fail(400, 'INVALID', 'Unknown item type.');

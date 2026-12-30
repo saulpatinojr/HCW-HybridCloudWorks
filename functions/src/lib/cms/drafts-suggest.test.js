@@ -69,10 +69,10 @@ describe('POST cms/drafts/suggest', () => {
 describe('the prompt', () => {
   const value = (extra) => parseSuggestRequest({ ...BODY, ...extra }).value;
 
-  it('carries the voice, the topics and the lines already shown', () => {
+  it('carries the topics, the lines already shown and the rule against made-up stories', () => {
     const { systemPrompt, prompt } = buildSuggestPrompt(value({ avoid: ['Shown before'] }), { profile: PROFILE, prompts: { extraBannedPhrases: ['secret sauce'] } });
     expect(systemPrompt).toContain('smart and has impact');
-    expect(systemPrompt).toContain('First person');
+    // The voice itself is put in front by the AI router (writing-guidelines/prompt.test.js).
     for (const theme of ['Hybrid Architecture', 'Example talk', 'boring pipelines', 'secret sauce']) expect(systemPrompt).toContain(theme);
     expect(prompt).toContain('Shown before');
     expect(prompt).toContain('The example text.');

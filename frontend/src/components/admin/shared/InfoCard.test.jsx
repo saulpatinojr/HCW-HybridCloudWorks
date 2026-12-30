@@ -602,6 +602,12 @@ describe('cardPlacement', () => {
     expect(left + 320).toBe(624);
   });
 
+  it('ends an end-aligned card at its button’s right edge at the width it is drawn', () => {
+    // The portal is drawn at 90%, so the card is 288 px wide there, not 320.
+    const { left } = cardPlacement(box(600, 100), tablet, 'end', 100, 288);
+    expect(left + 288).toBe(624);
+  });
+
   it('moves a card that would cross the right edge back inside, keeping the gap', () => {
     // Starts at 500, 320 wide: would end at 820 on a 700 px screen.
     const { left } = cardPlacement(box(500, 100), tablet);

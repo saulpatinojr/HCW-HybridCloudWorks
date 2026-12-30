@@ -73,12 +73,13 @@ resource "azurerm_key_vault" "hcw" {
 # Key Vault Secrets User — Function App managed identity.
 #
 # The PLATFORM uses this to resolve every "@Microsoft.KeyVault(SecretUri=...)"
-# app setting before the process starts. No application code holds a vault
-# client any more (src/lib/key-vault.js was deleted 2026-08-29 with its last
-# caller), so this grant is not "the app reading secrets" — it is the host
-# reading them on the app's behalf. Removing it does not break a code path; it
-# leaves every referenced setting unresolved, which /api/health reports as
-# unresolvedSecrets > 0.
+# app setting before the process starts: the host reads them on the app's
+# behalf. Removing it leaves every referenced setting unresolved, which
+# /api/health reports as unresolvedSecrets > 0.
+#
+# One application file reads through it too, since ADR 0059:
+# functions/src/lib/secret-activation/vault-reader.js, for "Activate now" on
+# the Keys tab, and only while the owner has that switched on.
 resource "azurerm_role_assignment" "func_kv_secrets" {
   scope                = azurerm_key_vault.hcw.id
   role_definition_name = "Key Vault Secrets User"
@@ -96,17 +97,14 @@ resource "azurerm_role_assignment" "func_kv_secrets" {
 # network_acls already admits. It was missing permission, not a network path.
 #
 # WHY A CUSTOM ROLE AND NOT "Key Vault Secrets Officer". Officer grants every
-# secret operation — get, list, set, delete, recover, purge. The page promises
-# that a pasted credential cannot be read back out, and a promise the platform
-# does not enforce is a promise one refactor away from being false. This role
-# can create a new secret VERSION and do nothing else: it cannot read, it
-# cannot delete, and it cannot purge, so a compromised app can neither harvest
-# the vault nor destroy it.
+# secret operation — get, list, set, delete, recover, purge. This role can
+# create a new secret VERSION and do nothing else, so a compromised app cannot
+# delete or purge the vault.
 #
-# The honest limit: a secret that resolves into an app setting is in the app's
-# environment by definition, so this does not hide the values the app actively
-# uses. It stops it reading OTHER secrets, OLD versions, and anything it has no
-# reference for.
+# The honest limit: it does not stop the app READING. The same identity holds
+# Key Vault Secrets User (func_kv_secrets, above), which the host needs, and
+# that covers every secret and version in this vault. That a pasted key is
+# never shown is a promise the code keeps: no route returns a value (ADR 0059).
 # THE DEFINITION IS NOT MANAGED HERE, and this is the second time the estate
 # has learned it. `azurerm_role_definition` needs
 # Microsoft.Authorization/roleDefinitions/write, and the Terraform run identity

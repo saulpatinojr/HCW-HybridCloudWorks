@@ -320,7 +320,7 @@ coder_image_digest: sha256:bdd675af05931a02698ee47ece089b22b5d90a0d8738df2925e4d
 # /var/lib/postgresql.
 coder_postgres_image: postgres
 coder_postgres_image_tag: "18.7"
-coder_postgres_image_digest: sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+coder_postgres_image_digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
 # The Docker socket proxy the coder server reaches the daemon through
 # (LAB-5, 2026-10-06): HAProxy with one allow rule per API section, written
 # in lab-host/coder/docker-proxy.haproxy.cfg. Until 2026-11-07 it was
@@ -773,6 +773,27 @@ addons:
       CC_MAX_STORE_MB: "64"
     secret_env:
       TURNSTILE_SECRET: vault_addon_cloud_crawler_turnstile_secret
+
+# The agents' notes (ADR 0032, amendment of 2026-12-28): one Obsidian vault
+# that the owner's two agents, Muse Koda and Claude Duet, share, at
+# agent-notes.lab.hybridcloudworks.com. Needs four vault keys, so set them
+# before the first run (roles/agent_notes/README.md, "The four keys").
+# agent_notes_writes_enabled false is read-only for both agents. It is on since
+# 2026-12-29, after each had read a note and been refused a write.
+# agent_notes_enabled false is the kill switch: it removes both containers and
+# the route, and keeps the notes.
+# Both digests are image INDEX digests, read from the registries on
+# 2026-12-28. No automation moves these two pins: read the release's changes
+# first, because an update can add a tool or change a sign-in.
+agent_notes_enabled: true
+agent_notes_writes_enabled: true
+agent_notes_vault_name: Agent Vault
+agent_notes_server_image: ghcr.io/aliasunder/vault-cortex
+agent_notes_server_image_tag: v1.11.1-remote
+agent_notes_server_image_digest: sha256:a3137ee6aa256ffd44894ccd1fa0b9f2502a3034dbb8fb059266764cc7f20b72
+agent_notes_guard_image: docker.io/library/node
+agent_notes_guard_image_tag: 26.15.1-trixie-slim
+agent_notes_guard_image_digest: sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 
 # HashiCorp Vault, host-native, for lab-host secrets only: production
 # HybridCloudWorks secrets stay in Key Vault kv-site-prod-cus-01 (ADR 0032,

@@ -9,6 +9,9 @@ import OtherCalendarsTab from './OtherCalendarsTab';
 import OutsideLine from './OutsideLine';
 import useOutlook, { OutsideContext } from './useOutlook';
 
+// They read settings of their own (BusinessAccount.test.jsx).
+vi.mock('./BookedMeetings', () => ({ default: () => null }));
+vi.mock('./BusinessAccount', () => ({ default: () => null }));
 vi.mock('@/lib/api', () => ({ getJSON: vi.fn(), postJSON: vi.fn(), sendJSON: vi.fn() }));
 
 const APP_ID = '00000000-0000-0000-0000-000000000001';
@@ -70,7 +73,7 @@ describe('Your other calendars', () => {
 
   it('needs the application id before it can connect', async () => {
     await open(connection());
-    expect(screen.getByRole('button', { name: 'Connect Outlook' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Connect personal account' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Application id'), { target: { value: ` ${APP_ID} ` } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
@@ -88,7 +91,7 @@ describe('Your other calendars', () => {
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce({ connection: CONNECTED, state: 'connected' });
     await open(ready);
-    fireEvent.click(screen.getByRole('button', { name: 'Connect Outlook' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Connect personal account' }));
     expect(await screen.findByText('ABCD-1234')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Microsoft’s page' })).toHaveAttribute(
       'href',
@@ -97,7 +100,7 @@ describe('Your other calendars', () => {
     for (let i = 0; i < 3; i += 1) {
       await act(() => vi.advanceTimersByTimeAsync(ASK_EVERY_MS));
     }
-    expect(await screen.findByText('Outlook is connected')).toBeInTheDocument();
+    expect(await screen.findByText('Connected as owner@example.com.')).toBeInTheDocument();
     expect(postJSON.mock.calls.map(([route]) => route)).toEqual([
       'cms/outlook-calendar/connect',
       'cms/outlook-calendar/collect',
@@ -116,12 +119,14 @@ describe('Your other calendars', () => {
     await open(connection({ clientId: APP_ID, waiting: WAITING }));
     await act(() => vi.advanceTimersByTimeAsync(ASK_EVERY_MS));
     expect(await screen.findByRole('alert')).toHaveTextContent('Press Connect for a new code.');
-    expect(screen.getByRole('button', { name: 'Connect Outlook' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Connect personal account' })).toBeEnabled();
   });
 
   it('says how many dates are out, and warns when Outlook signed it out', async () => {
     await open(CONNECTED);
-    expect(screen.getByText(/As owner@example.com\. 12 dates are on it\./)).toBeInTheDocument();
+    expect(screen.getByText(/12 dates are on it\./)).toHaveTextContent(
+      'Connected as owner@example.com. 12 dates are on it.'
+    );
     getJSON.mockResolvedValue({ connection: { ...CONNECTED, status: 'signed-out' } });
     render(<Page />);
     expect(await screen.findByText(/Outlook is signed out/)).toBeInTheDocument();
@@ -168,7 +173,9 @@ describe('Your other calendars', () => {
     expect(postJSON).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }));
-    expect(await screen.findByRole('button', { name: 'Connect Outlook' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Connect personal account' })
+    ).toBeInTheDocument();
     expect(postJSON).toHaveBeenCalledWith('cms/outlook-calendar/disconnect', {});
   });
 });

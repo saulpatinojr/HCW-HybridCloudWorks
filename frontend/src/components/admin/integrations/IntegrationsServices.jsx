@@ -27,6 +27,7 @@ import {
   HostingerMcpNote,
   MuseReaderNote,
   ReplicateMcpNote,
+  AgentVaultKeysNote,
   TailscaleAuthKeyNote,
   TerraformRunIdentityNote,
 } from './ListedCredential';
@@ -79,6 +80,7 @@ const KEY_GROUP_PANELS = {
   museReader: MuseReaderNote,
   terraformRunIdentity: TerraformRunIdentityNote,
   tailscaleAuthKey: TailscaleAuthKeyNote,
+  agentVaultKeys: AgentVaultKeysNote,
   // ADR 0052: the worker computer's status, the engine picker, the token and the queue.
   agenticAi: AgenticAiPanel,
   // One box per agent key the site issues, on the Agent keys card.

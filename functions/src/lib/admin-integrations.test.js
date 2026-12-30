@@ -321,6 +321,41 @@ describe('the Future Events settings', () => {
   });
 });
 
+describe('the booking link', () => {
+  const setUp = () => {
+    const store = makeStore({ readDoc: vi.fn(async () => ({ id: 'integrations', _etag: '"1"' })) });
+    const h = createAdminIntegrationHandlers({ guard: allowGuard, store, ...fixed });
+    return { store, put: (bookingUrl) => h.putSettings(makeRequest({ body: { bookingUrl } }), context) };
+  };
+
+  it.each([
+    [' https://booking.example/me?anonymous&ep=pcard ', 'https://booking.example/me?anonymous&ep=pcard'],
+    ['', null],
+    ['   ', null],
+    [null, null],
+  ])('saves %j as %j, with a Change history row', async (typed, stored) => {
+    const { store, put } = setUp();
+    expect((await put(typed)).status).toBe(200);
+    expect(store.patchDoc.mock.calls[0][2]).toMatchObject({ bookingUrl: stored });
+    expect(store.upsertDoc.mock.calls.filter(([c]) => c === 'admin_audit_logs')).toHaveLength(1);
+  });
+
+  it.each([
+    ['http://booking.example/me'],
+    ['javascript:alert(1)'],
+    ['booking.example/me'],
+    ['https://user:pass@booking.example/me'],
+    [`https://booking.example/${'a'.repeat(2000)}`],
+    [7],
+    [{}],
+  ])('refuses %j and stores nothing', async (typed) => {
+    const { store, put } = setUp();
+    expect((await put(typed)).status).toBe(400);
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+  });
+});
+
 describe('images', () => {
   it('returns both galleries newest first', async () => {
     const store = makeStore({

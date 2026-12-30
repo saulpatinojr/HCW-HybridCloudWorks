@@ -58,7 +58,7 @@ export function SectionCard({
           aria-hidden="true"
         />
 
-        <span className="font-medium truncate max-w-[120px]">
+        <span className="font-medium truncate max-w-30">
           {section.level > 0 && (
             <span className="text-muted-foreground mr-1">{'#'.repeat(section.level)}</span>
           )}

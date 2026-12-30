@@ -36,7 +36,8 @@ export default function WritingPrompt(props) {
         }
       >
         The words that Forge Studio gives the AI before it writes a draft, with your rules under
-        them. Copy it to write in the same voice with another assistant.
+        them. Your voice.md, tone.md and content-guidelines.md go in front of it, and you can
+        download them there.
       </CardHeading>
       <CardContent className="space-y-3">
         <Body {...props} />

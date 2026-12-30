@@ -92,6 +92,7 @@ export {
 } from './probe-answer.js';
 export { TAILSCALE_PROBE, summarizeTailscaleDevices } from './tailscale-probe.js';
 import { API_KEY_SETTING as COMMUNITY_DAYS_KEY_SETTING, PROBE_URL as COMMUNITY_DAYS_PROBE_URL, sentenceForStatus as communityDaysSentence } from '../community-days/api.js';
+import { PROBE_URL as BEE_PROBE_URL, TOKEN_SETTING as BEE_TOKEN_SETTING, isProfile as isBeeProfile, probeSentence as beeSentence } from '../bee/api.js';
 
 /**
  * The Cloudflare probe's address and settings (#1905). Written here rather
@@ -107,6 +108,20 @@ export const CLOUDFLARE_PROBE = Object.freeze({
 const CLOUDFLARE_API_BASE = CLOUDFLARE_PROBE.apiBase;
 const CLOUDFLARE_TOKEN_SETTING = CLOUDFLARE_PROBE.tokenSetting;
 const CLOUDFLARE_ZONE_SETTING = CLOUDFLARE_PROBE.zoneSetting;
+
+/**
+ * The Agent Vault probe's address and setting (ADR 0057). A copy for the same
+ * reason as Cloudflare's above; connection-probe.test.js holds it equal to
+ * agent-notes/client.js.
+ */
+export const AGENT_NOTES_PROBE = Object.freeze({
+  origin: 'https://agent-notes.lab.hybridcloudworks.com',
+  setting: 'AGENT_NOTES_SITE_KEY',
+});
+const AGENT_NOTES_REFUSALS = Object.freeze({
+  401: 'The lab host did not accept the key: the one on Keys and the one on the lab host are not the same',
+  404: 'The lab host has no key for this site yet',
+});
 
 /** Each Cloudflare setting when it is missing: its short name, and what it is and where it comes from. */
 const CLOUDFLARE_UNSET = Object.freeze({
@@ -215,6 +230,8 @@ export function createProbe({
   notConfigured = null,
   failureSentence = null,
   summarize = null,
+  accepts = null,
+  redirect = 'follow',
 }) {
   return Object.freeze({
     name,
@@ -223,7 +240,7 @@ export function createProbe({
     buildRequest,
     authenticate,
     reportsKeyVerdict,
-    // Three optional refinements, for a probe that can say more than the
+    // Five optional refinements, for a probe that can say more than the
     // defaults (the Community Days probe is the first):
     //   notConfigured    the sentence for "the key is not set", in place of
     //                    the default that only names the setting; or a
@@ -233,9 +250,14 @@ export function createProbe({
     //                    with that HTTP status, or null for the default
     //   summarize        (data) => the few fields a success relays to the
     //                    page, in place of the upstream's whole answer
+    //   accepts          (data) => whether a success is the service's own
+    //                    answer, for one where any page could answer 200
+    //   redirect         'manual' for a key that must not follow a redirect
     notConfigured,
     failureSentence,
     summarize,
+    accepts,
+    redirect,
   });
 }
 
@@ -648,6 +670,50 @@ export const PROBES = Object.freeze({
     failureSentence: tailscaleFailureSentence,
     summarize: summarizeTailscaleDevices,
   }),
+
+  /**
+   * `GET /control` on the lab host's notes guard — does it know the site's
+   * key (ADR 0057)? It reads the switches and changes nothing. A success
+   * relays whether writing is on and how many agents are paused, never the
+   * activity list the same answer holds.
+   */
+  agentNotes: createProbe({
+    name: 'agentNotes',
+    service: 'Agent Vault',
+    settings: [AGENT_NOTES_PROBE.setting],
+    buildRequest: ({ values }) => ({
+      url: `${AGENT_NOTES_PROBE.origin}/control`,
+      headers: { Authorization: `Bearer ${values[AGENT_NOTES_PROBE.setting]}`, Accept: 'application/json' },
+    }),
+    notConfigured: 'No key yet: AGENT-NOTES-SITE-KEY has not been pasted on the Keys tab',
+    failureSentence: (status) => AGENT_NOTES_REFUSALS[status] ?? null,
+    // Only the guard's own answer counts as connected, not any page with a 200.
+    accepts: (data) => typeof data?.writes === 'boolean' && data.agents !== null && typeof data.agents === 'object',
+    redirect: 'manual',
+    summarize: (data) => ({
+      writesOn: data.writes,
+      paused: Object.values(data.agents).filter((agent) => agent?.paused === true).length,
+    }),
+  }),
+
+  /**
+   * `GET /v1/me` — does Bee accept the token (ADR 0058)? The answer is the
+   * owner's own profile, so a success relays nothing from it.
+   */
+  bee: createProbe({
+    name: 'bee',
+    service: 'Bee',
+    settings: [BEE_TOKEN_SETTING],
+    buildRequest: ({ values }) => ({
+      url: BEE_PROBE_URL,
+      headers: { Authorization: `Bearer ${values[BEE_TOKEN_SETTING]}`, Accept: 'application/json' },
+    }),
+    notConfigured: 'No token yet: BEE-API-TOKEN has not been pasted on the Keys tab',
+    failureSentence: beeSentence,
+    accepts: isBeeProfile,
+    redirect: 'manual',
+    summarize: () => ({}),
+  }),
 });
 
 export const PROBE_NAMES = Object.freeze(Object.keys(PROBES));
@@ -751,54 +817,64 @@ export function createConnectionProbe({
   return async function handler(request, context) {
     const auth = await guard.requireRole(request, 'editor');
     if (auth.error) return auth.error;
-
-    const chosen = probeAndValues(await request.json().catch(() => null), env, readKey);
-    if (chosen.answer) return chosen.answer;
-    const { probe, values } = chosen;
-
-    // Per request, so a failed verdict write warns into this invocation's log.
-    const reportVerdict = createKeyVerdictReporter({
-      onKeyVerdict: probe.reportsKeyVerdict ? onKeyVerdict : null,
-      log: context,
-      source: `${probe.name}Probe`,
-    });
-    const secrets = Object.values(values);
-
-    let request_;
-    try {
-      request_ = probe.buildRequest({ values, env });
-    } catch (error) {
-      // A credential that cannot go in a URL is a configuration state, not a
-      // fault: 200 with ok:false, and a sentence that names the setting so the
-      // operator knows which box to look in. The value itself is never quoted.
-      const setting = probe.settings[0];
-      context.warn?.(`${probe.name}Probe refused ${setting} (${errorCode(error)})`);
-      return json(200, {
-        ok: false,
-        error: `${probe.service} cannot be tested: ${setting} ${authoredMessage(error, 'cannot be used in the request')}`,
-        code: 'INTEGRATION_NOT_CONFIGURED',
-      });
-    }
-
-    // The token exchange, for the one kind of probe that needs it (see
-    // `createProbe`). What it mints joins the request built above, and its
-    // values join the redaction list before anything else is sent or said.
-    const step = await probeStep({ probe, values, fetchImpl, secrets }, request, context);
-    if (step.refused) {
-      // A refused exchange is a credential state, not a fault: 200 with
-      // ok:false, like a refused GET, so the page renders "not connected"
-      // with the provider's own sentence. No `data`: nothing past this point
-      // needs the token endpoint's body.
-      // The sentence is this module's; the token endpoint's own words
-      // (`detail`) are the provider's and stay out of the answer (#945).
-      const { refused } = step;
-      context.warn?.(`${probe.name}Probe: token exchange refused (${refused.status ?? 'no status'})`);
-      return json(200, {
-        ok: false,
-        ...(refused.status ? { status: refused.status } : {}),
-        error: `${authoredMessage(refused, 'The token exchange was refused')}.`,
-      });
-    }
-    return runProbe({ probe, request_, step, secrets, fetchImpl, reportVerdict }, request, context);
+    const body = await request.json().catch(() => null);
+    return answerProbe({ body, env, fetchImpl, readKey, onKeyVerdict }, request, context);
   };
+}
+
+/**
+ * The probe itself, after the role check: what the Test button's route runs,
+ * and what "Activate now" runs on a value that is stored and not yet in use
+ * (lib/secret-activation/checks.js passes an `env` holding that value). It
+ * authorises nothing, so only a caller that already has may use it.
+ */
+export async function answerProbe({ body, env, fetchImpl, readKey, onKeyVerdict = null }, request, context) {
+  const chosen = probeAndValues(body, env, readKey);
+  if (chosen.answer) return chosen.answer;
+  const { probe, values } = chosen;
+
+  // Per request, so a failed verdict write warns into this invocation's log.
+  const reportVerdict = createKeyVerdictReporter({
+    onKeyVerdict: probe.reportsKeyVerdict ? onKeyVerdict : null,
+    log: context,
+    source: `${probe.name}Probe`,
+  });
+  const secrets = Object.values(values);
+
+  let request_;
+  try {
+    request_ = probe.buildRequest({ values, env });
+  } catch (error) {
+    // A credential that cannot go in a URL is a configuration state, not a
+    // fault: 200 with ok:false, and a sentence that names the setting so the
+    // operator knows which box to look in. The value itself is never quoted.
+    const setting = probe.settings[0];
+    context.warn?.(`${probe.name}Probe refused ${setting} (${errorCode(error)})`);
+    return json(200, {
+      ok: false,
+      error: `${probe.service} cannot be tested: ${setting} ${authoredMessage(error, 'cannot be used in the request')}`,
+      code: 'INTEGRATION_NOT_CONFIGURED',
+    });
+  }
+
+  // The token exchange, for the one kind of probe that needs it (see
+  // `createProbe`). What it mints joins the request built above, and its
+  // values join the redaction list before anything else is sent or said.
+  const step = await probeStep({ probe, values, fetchImpl, secrets }, request, context);
+  if (step.refused) {
+    // A refused exchange is a credential state, not a fault: 200 with
+    // ok:false, like a refused GET, so the page renders "not connected"
+    // with the provider's own sentence. No `data`: nothing past this point
+    // needs the token endpoint's body.
+    // The sentence is this module's; the token endpoint's own words
+    // (`detail`) are the provider's and stay out of the answer (#945).
+    const { refused } = step;
+    context.warn?.(`${probe.name}Probe: token exchange refused (${refused.status ?? 'no status'})`);
+    return json(200, {
+      ok: false,
+      ...(refused.status ? { status: refused.status } : {}),
+      error: `${authoredMessage(refused, 'The token exchange was refused')}.`,
+    });
+  }
+  return runProbe({ probe, request_, step, secrets, fetchImpl, reportVerdict }, request, context);
 }

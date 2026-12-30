@@ -537,7 +537,7 @@ set of separate tools. A feature is not finished until it is joined up the
 way this section describes.
 
 **Words used here, the owner's own.** A **Blade** is a group in the sidebar
-(Pipeline, Enhanced, Creative, Amplify, Spotlight, Platform). A **Page** is
+(Pipeline, Enhanced, Creative, Amplify, Spotlight, AI, Platform). A **Page** is
 an entry under a Blade (Drafts, Speaking, Ambassador, Health). A **Tab** is a
 section inside a Page (Ambassador's Programs, Evidence, Settings). Every Page
 is one row of the nav registry,
@@ -1121,6 +1121,12 @@ the owner's articles live on the Drafts page and never in a pull request.
   the vault has no switch of its own) or hands the
   owner a file to add; it never writes the text in an issue, a pull request, a
   commit, a review reply or a repository file first.
+- **The owner's writing guidelines are there too.** `voice.md`, `tone.md` and
+  `content-guidelines.md` say how anything a visitor reads should sound. A
+  session that writes such words (a page, a label, an article) reads them first,
+  through the agent key's `get_writing_guide`, or asks the owner for the files.
+  It never copies their text here
+  ([Writing guidelines](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/content/writing-guidelines.md)).
 - **Public text only points at it.** An issue or pull request may say that a
   letter exists and where ("letter filed in the Doc Vault, titled ..."), and
   what is left for the owner to do. It never quotes the letter, the link or the

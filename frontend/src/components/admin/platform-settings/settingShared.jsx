@@ -79,14 +79,17 @@ export const SETTING_LABELS = Object.freeze({
   reminders: 'Reminders',
   'labs-public': 'Labs host referral link',
   integrations: 'Sessionize speaker id (Integrations)',
+  keys: 'API keys (Integrations)',
 });
 
 /**
  * Labels the history list shows that are not offered as a filter.
  * `integrations` is listed by the unfiltered read but is not a registry
- * setting, so asking for it would be a 400.
+ * setting, so asking for it would be a 400. `keys` is offered only when the
+ * server says it lists them (ChangeHistoryTab.jsx): to a super admin, and not
+ * by a server from before it could.
  */
-const NOT_FILTERABLE = new Set(['integrations']);
+const NOT_FILTERABLE = new Set(['integrations', 'keys']);
 
 /**
  * The names the history route's `?setting=` filter accepts: the server's

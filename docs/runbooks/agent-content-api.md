@@ -372,6 +372,12 @@ blocks with their exact syntax, and the word, heading and block limits and
 banned phrases read from the code that enforces them. Change it in that file;
 the next deploy serves the new version.
 
+Your own `voice.md`, `tone.md` and `content-guidelines.md`, when they are in use,
+come at the end of the guide and take the place of the built-in voice. Change them
+in Admin > Forge Studio > Voice & profile; no deploy is needed. The answer names the
+version of each. See [Writing guidelines](../content/writing-guidelines.md). Every
+key you have made can read them.
+
 **If Claude cannot reach the route at all** (it reports a network error or a
 403 page that is not the site's JSON), Cloudflare may be challenging Claude's
 servers before the request reaches the site. Claude's own page on this is

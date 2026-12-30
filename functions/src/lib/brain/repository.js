@@ -1,4 +1,6 @@
 import { getContainer } from '../cosmos-client.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
+import { absent } from './held.js';
 import { RECORDS, SEARCH, BrainError, fail, clean, digest } from './model.js';
 
 // A save, committed once: a mutation id that was already used answers with
@@ -164,6 +166,77 @@ function commitOps({
   ];
 }
 
+/**
+ * Remove an item for good: its history, its events, the receipts of its
+ * saves (each holds the saved text), its search entry, and last the item
+ * itself, so a delete that stops halfway can be pressed again. A final look
+ * catches what a save made while this ran.
+ */
+async function eraseRecord({ store, ownerId, query, read, batch }, id) {
+  const remove = async (container, docId) => {
+    try {
+      await store.deleteDoc(container, docId, ownerId);
+    } catch (error) {
+      if (Number(error.code) !== 404) throw error;
+    }
+  };
+  const traces = () =>
+    query(
+      'SELECT TOP 100 c.id FROM c WHERE c.ownerId = @owner AND ARRAY_CONTAINS(@traces, c.type) AND c.recordId = @id',
+      [
+        { name: '@traces', value: ['revision', 'event', 'receipt'] },
+        { name: '@id', value: id },
+      ],
+    );
+  const removeTraces = async () => {
+    for (let found = await traces(); found.length; found = await traces())
+      for (const doc of found) await remove(RECORDS, doc.id);
+  };
+  await removeTraces();
+  await remove(SEARCH, id);
+  await remove(RECORDS, id);
+  await removeTraces();
+  await recordErased({ read, batch, ownerId }, id);
+}
+
+/**
+ * An event that says only that this id is gone, so the Obsidian plugin hears
+ * of it on its next sync. It takes the workspace's next sequence number under
+ * the same guard as a save.
+ */
+async function recordErased({ read, batch, ownerId }, id) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const state = await read('state');
+    if (!state) return;
+    const seq = state.seq + 1;
+    try {
+      await batch(ownerId, [
+        {
+          operationType: 'Replace',
+          id: 'state',
+          ifMatch: state._etag,
+          resourceBody: { id: 'state', ownerId, type: 'state', seq },
+        },
+        {
+          operationType: 'Create',
+          resourceBody: {
+            id: `event_${String(seq).padStart(16, '0')}`,
+            ownerId,
+            type: 'event',
+            recordId: id,
+            seq,
+            erased: true,
+          },
+        },
+      ]);
+      return;
+    } catch (error) {
+      if (!isLostWriteRace(error) && Number(error.code) !== 424) throw error;
+    }
+  }
+  fail(409, 'BUSY', 'Another save is in progress. Try again.');
+}
+
 /** All authored mutations, revisions, receipts and cursor advancement share one
  * owner partition and one transactional batch. No timestamp-based sync cursor. */
 export function createBrainRepository(store, ownerId, batch) {
@@ -207,7 +280,11 @@ export function createBrainRepository(store, ownerId, batch) {
       ],
     );
     const records = await Promise.all(
-      events.map((event) => read(event.recordId)),
+      events.map(
+        async (event) =>
+          (await read(event.recordId)) ||
+          (event.erased ? absent(event.recordId, event.seq) : null),
+      ),
     );
     return {
       items: [
@@ -225,6 +302,13 @@ export function createBrainRepository(store, ownerId, batch) {
     list,
     commit,
     changes,
+    erase: (id) => eraseRecord({ store, ownerId, query, read, batch }, id),
+    // The recovery copies an owner or the plugin made of an item.
+    copiesOf: (id) =>
+      query(
+        'SELECT TOP 100 * FROM c WHERE c.ownerId = @owner AND c.type = "conflict" AND c.conflictOf = @copied',
+        [{ name: '@copied', value: id }],
+      ),
     history: (id, before = Number.MAX_SAFE_INTEGER) =>
       query(
         'SELECT TOP 50 * FROM c WHERE c.ownerId = @owner AND c.type = "revision" AND c.recordId = @id AND c.seq < @before ORDER BY c.seq DESC',

@@ -1,5 +1,6 @@
 /**
- * Change history — every platform setting save, newest first (#571).
+ * Change history — every platform setting save, and for a super admin every
+ * change to an API key, newest first (#571).
  *
  * Reads `GET cms/platform-settings/history`, which returns the
  * `platform_setting_updated` audit rows as `{ id, at, actor, setting, summary }`
@@ -61,6 +62,8 @@ function useHistory(setting, authReady) {
   const [error, setError] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState('');
+  // Kept through a failed read, so the filter in use never vanishes from its list.
+  const [includesKeys, setIncludesKeys] = useState(false);
   const generation = useRef(0);
   const moreInFlight = useRef(false);
 
@@ -75,6 +78,7 @@ function useHistory(setting, authReady) {
       if (current()) {
         setEntries(Array.isArray(res?.entries) ? res.entries : []);
         setNextAfter(res?.nextAfter ?? null);
+        setIncludesKeys(res?.includesKeys === true);
       }
     } catch (err) {
       if (current()) {
@@ -119,7 +123,17 @@ function useHistory(setting, authReady) {
     }
   }, [nextAfter, setting]);
 
-  return { entries, nextAfter, loading, error, loadingMore, moreError, reload, loadMore };
+  return {
+    entries,
+    nextAfter,
+    includesKeys,
+    loading,
+    error,
+    loadingMore,
+    moreError,
+    reload,
+    loadMore,
+  };
 }
 
 function SummaryChips({ summary }) {
@@ -226,12 +240,16 @@ export default function ChangeHistoryTab() {
   const { authReady } = useAuthReady();
   const [setting, setSetting] = useState('');
   const history = useHistory(setting, authReady);
+  const filters = history.includesKeys ? [...HISTORY_FILTERABLE, 'keys'] : HISTORY_FILTERABLE;
 
   return (
     <Card>
       <CardHeading icon={History} title="Change history">
         Who saved which setting and when, with what the save recorded: counts and choices, never the
         contents. Newest first.
+        {history.includesKeys
+          ? ' Changes to API keys are listed too, by name and never by value.'
+          : null}
       </CardHeading>
       <CardContent className="space-y-4 pt-0">
         <div className="flex flex-wrap items-end gap-3">
@@ -244,7 +262,7 @@ export default function ChangeHistoryTab() {
               onChange={(event) => setSetting(event.target.value)}
             >
               <option value="">All settings</option>
-              {HISTORY_FILTERABLE.map((id) => (
+              {filters.map((id) => (
                 <option key={id} value={id}>
                   {SETTING_LABELS[id]}
                 </option>
