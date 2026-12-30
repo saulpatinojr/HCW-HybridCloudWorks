@@ -5,7 +5,7 @@
 // Claude's is the API trigger of one of the owner's scheduled tasks:
 // https://platform.claude.com/docs/en/api/claude-code/routines-fire
 // Its key can start that one task and nothing else.
-import { LIMITS } from "./doorbell.mjs"
+import { LIMITS } from "./limits.mjs"
 
 const CLAUDE_ADDRESS = /^https:\/\/api\.anthropic\.com\/v1\/claude_code\/routines\/trig_[A-Za-z0-9]+\/fire$/
 const CLAUDE_KEY = /^sk-ant-[A-Za-z0-9_-]{40,}$/

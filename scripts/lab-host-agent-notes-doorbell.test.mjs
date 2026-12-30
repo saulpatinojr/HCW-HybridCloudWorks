@@ -7,8 +7,9 @@ import { afterAll, test } from "vitest"
 import assert from "node:assert/strict"
 import http from "node:http"
 import { claudeBell, doorbellFrom } from "../lab-host/ansible/roles/agent_notes/files/guard/bells.mjs"
-import { askedIn, openDoorbell, topicOf } from "../lab-host/ansible/roles/agent_notes/files/guard/doorbell.mjs"
+import { openDoorbell } from "../lab-host/ansible/roles/agent_notes/files/guard/doorbell.mjs"
 import { createGuard } from "../lab-host/ansible/roles/agent_notes/files/guard/guard.mjs"
+import { askedIn, topicOf } from "../lab-host/ansible/roles/agent_notes/files/guard/message.mjs"
 
 const listen = (server) => new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server.address().port)))
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms) })

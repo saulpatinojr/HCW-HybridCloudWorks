@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { LIMITS } from '../lab-host/ansible/roles/agent_notes/files/guard/doorbell.mjs';
+import { LIMITS } from '../lab-host/ansible/roles/agent_notes/files/guard/limits.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROLE = join(REPO, 'lab-host/ansible/roles/agent_notes');
