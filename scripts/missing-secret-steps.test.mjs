@@ -34,7 +34,8 @@ import { parseJobs, parseSteps } from './lib/workflow-text.mjs';
 const WORKFLOWS = join(dirname(fileURLToPath(import.meta.url)), '..', '.github', 'workflows');
 const APP_TOKEN_ACTION = join(dirname(fileURLToPath(import.meta.url)), '..', '.github', 'actions', 'app-token', 'action.yml');
 // How a job calls the shared action, and the name its calling step carries.
-const APP_TOKEN_USES = './.github/actions/app-token';
+// The call's whole value as the file has it: the path, then the scanner note app-token-action.test.mjs holds the line to.
+const APP_TOKEN_USES = './.github/actions/app-token # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/ (docs/security/scanner-triage.md)';
 const APP_TOKEN_CALL = "Get the App's token";
 
 /**
@@ -133,7 +134,7 @@ describe('each job that needs a secret asks for it in a step that reads it from 
 
 describe('the App step fails only a run that has a pull request to open', () => {
   it.each(APP_GATES)('$file: the job declares the environment its error names, and the step is behind "something changed"', (gate) => {
-    const { text, job } = jobOf(gate);
+    const { text } = jobOf(gate);
     const lines = text.split('\n');
     const start = lines.indexOf(`  ${gate.job}:`);
     expect(start, 'the job is in the file').toBeGreaterThan(-1);

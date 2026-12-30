@@ -314,7 +314,7 @@ jobs:
       - name: Get the App's token
         id: app
         if: steps.changed.outputs.changed == 'true'
-        uses: ./.github/actions/app-token
+        uses: ./.github/actions/app-token # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/ (docs/security/scanner-triage.md)
         with:
           app-id: ${{ vars.MANIFEST_APP_ID }}
           private-key: ${{ secrets.MANIFEST_APP_PRIVATE_KEY }}

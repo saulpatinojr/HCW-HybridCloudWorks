@@ -13,6 +13,14 @@
 # input because an action cannot read `secrets` itself:
 # https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#secrets-context
 #
+# CALLED AS `./.github/actions/app-token`, with one scanner note on the line.
+# GitHub has a newer way to name an action in the same repository, `$/...`,
+# which reads it from the running commit and not from the job's checkout, and
+# zizmor asks for it (its `self-repository` audit). The pinned actionlint
+# (1.7.12) refuses that form, so each call keeps `./` and carries
+# `# zizmor: ignore[self-repository]`. docs/security/scanner-triage.md has the
+# row, the risk and when to switch.
+#
 # THE CALLER KEEPS TWO THINGS, and the test holds it to both:
 #   1. a "Set up Node.js" step before this one (the minter runs on node);
 #   2. a last step that revokes the token, `if: always() && steps.<id>.outputs.token != ''`.

@@ -36,6 +36,13 @@ const ACTION_FILE = fileURLToPath(new URL('../.github/actions/app-token/action.y
 const PROOF_ACTION_FILE = fileURLToPath(new URL('../.github/actions/app-token-proof/action.yml', import.meta.url));
 const PROOF_WORKFLOW = 'app-token-proof.yml';
 const PROOF_USES = './.github/actions/app-token-proof';
+/**
+ * The note every call of the two actions carries, on the `uses:` line itself. zizmor (the workflow scanner) asks for
+ * GitHub's newer `$/...` way of naming an action in the same repository; the pinned actionlint refuses that form, so the
+ * calls keep `./` and say so to zizmor in its own inline form. docs/security/scanner-triage.md has the row.
+ */
+const SCANNER_NOTE = '# zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/ (docs/security/scanner-triage.md)';
+const TRIAGE = fileURLToPath(new URL('../docs/security/scanner-triage.md', import.meta.url));
 const USES = './.github/actions/app-token';
 const KEY = 'secrets.MANIFEST_APP_PRIVATE_KEY';
 
@@ -226,7 +233,8 @@ describe('.github/actions/app-token-proof: the stand-in keeps the real action\'s
     const text = workflows.find(({ file }) => file === PROOF_WORKFLOW).text;
     const workflow = parse(text);
     expect(code(text)).not.toMatch(/\b(secrets|vars)\./);
-    expect(code(text)).not.toContain(`uses: ${USES}\n`);
+    // It never calls the real action, which needs the key.
+    expect(Object.values(workflow.jobs).flatMap((job) => job.steps).filter((step) => step.uses === USES)).toEqual([]);
     expect(Object.keys(workflow.on)).toEqual(['pull_request', 'workflow_dispatch']);
     // It runs when either action or the workflow itself changes.
     expect(workflow.on.pull_request.paths).toEqual(['.github/actions/app-token/**', '.github/actions/app-token-proof/**', `.github/workflows/${PROOF_WORKFLOW}`]);
@@ -247,5 +255,38 @@ describe('.github/actions/app-token-proof: the stand-in keeps the real action\'s
     expect(conditions).toContain("always() && steps.app.outputs.token != ''");
     // The value is handed over through `env:`, as the updaters do, and no script prints it.
     for (const step of job.steps) expect(step.run ?? '', step.name).not.toMatch(/steps\.app\.outputs\.token|echo[^\n]*\$\{?TOKEN\}?[^#]/);
+  });
+});
+
+describe('the scanner note on each call of the two actions', () => {
+  // Every line of every workflow that names an action by a path in this repository.
+  const calls = workflows.flatMap(({ file, text }) =>
+    text
+      .split('\n')
+      .filter((line) => /^\s*(- )?uses:\s+\.\//.test(line))
+      .map((line) => ({ file, line: line.trim() })),
+  );
+
+  it('is on every such line, whole, and each line names one of the two actions', () => {
+    expect(calls.length).toBeGreaterThan(0);
+    for (const { file, line } of calls) {
+      const path = file === PROOF_WORKFLOW ? PROOF_USES : USES;
+      expect(line, file).toBe(`uses: ${path} ${SCANNER_NOTE}`);
+    }
+    // One call in each workflow that reads the key through the action, and one in the proof.
+    expect(calls.map(({ file }) => file).sort()).toEqual([...shared.map(({ file }) => file), PROOF_WORKFLOW].sort());
+  });
+
+  it('silences that one audit on those lines and nowhere else', () => {
+    const noted = workflows.flatMap(({ file, text }) => text.split('\n').filter((line) => /zizmor:\s*ignore\[[^\]]*self-repository/.test(line)).map((line) => ({ file, line: line.trim() })));
+    expect(noted).toEqual(calls);
+    for (const actionFile of [ACTION_FILE, PROOF_ACTION_FILE]) expect(code(read(actionFile))).not.toMatch(/zizmor:\s*ignore/);
+  });
+
+  it('is recorded on the scanner triage page, with the day to take it off', () => {
+    const page = read(TRIAGE);
+    expect(page).toContain('### self-repository (7, low): silenced on the line');
+    expect(page).toContain('# zizmor: ignore[self-repository]');
+    expect(page).toContain('**When to take it off.**');
   });
 });

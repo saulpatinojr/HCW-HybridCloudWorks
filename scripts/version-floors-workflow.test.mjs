@@ -146,7 +146,9 @@ describe('the version floors workflow', () => {
 
   it('pins every action by full commit SHA with a version comment', () => {
     // The repository's own action is named by its path and read from the same commit as this file: there is no SHA to pin.
-    const uses = lines.filter((l) => /^\s*uses:\s/.test(l) && l.trim() !== 'uses: ./.github/actions/app-token');
+    // The line is matched whole, with the scanner note app-token-action.test.mjs holds it to.
+    const APP_TOKEN_CALL_LINE = 'uses: ./.github/actions/app-token # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/ (docs/security/scanner-triage.md)';
+    const uses = lines.filter((l) => /^\s*uses:\s/.test(l) && l.trim() !== APP_TOKEN_CALL_LINE);
     expect(uses.length).toBeGreaterThan(3);
     for (const line of uses) expect(line, `not pinned by SHA: ${line.trim()}`).toMatch(/@[0-9a-f]{40}\s+#\s*v\d/);
   });

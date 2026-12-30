@@ -60,7 +60,7 @@ jobs:
 
       - name: Get the stand-in token
         id: app
-        uses: ./.github/actions/app-token-proof
+        uses: ./.github/actions/app-token-proof # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/ (docs/security/scanner-triage.md)
 
       # The condition and the `env:` hand-over the push steps use.
       - name: A later step runs when armed, and is given the value
