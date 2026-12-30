@@ -33,7 +33,7 @@
  * --label`, which asks GitHub's search, and not with `--search`: search is
  * fuzzy, and its index can lag behind an issue made a minute ago (#1681).
  * That route also lists pull requests, which are left out. It reads the
- * newest 100; an issue older than 100 newer open ones with the same label
+ * newest 100 (one page, the route's largest); an issue older than 100 newer open ones with the same label
  * would not be found, and a second one would be opened.
  *
  *   --match title    (the default) the issue whose title is exactly
@@ -88,6 +88,19 @@ export class UsageError extends Error {}
 
 /** How many open issues with the label are read: one page of the REST route, its largest. */
 export const LIST_LIMIT = 100;
+
+/**
+ * The most text one `gh` call may print before Node gives up on it. Node's own
+ * limit is 1 MiB, which a long list of issues, or an issue with many long
+ * reports, can pass; the call then fails (`ENOBUFS`), and for `--skip-repeat`
+ * that would mean every report is posted again. The reads below also ask
+ * `gh` for only the fields and lines the script uses, so this is headroom,
+ * not the plan.
+ */
+export const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
+
+/** What the script keeps of each listed issue: its number and title, with pull requests (which the route lists too) left out. */
+export const LIST_FIELDS = '[.[] | select(.pull_request | not) | {number, title}]';
 
 /** The REST route that lists a repository's open issues with one label, newest first. No search is involved. */
 export const listRoute = (repo, label) => `repos/${repo}/issues?labels=${encodeURIComponent(label)}&state=open&per_page=${LIST_LIMIT}`;
@@ -144,12 +157,15 @@ function checkStateNeeds(options) {
   if (options.skipRepeat && options.update === 'body') throw new UsageError('--skip-repeat decides whether to comment, so it cannot go with --update body');
 }
 
-/** Runs `gh` for real. A test passes its own function in place of this one. */
-function runGh(args) {
-  const done = spawnSync('gh', args, { encoding: 'utf8' });
+/** Runs one program and returns its exit code and what it printed, however long (up to MAX_OUTPUT_BYTES). */
+export function runProgram(program, args) {
+  const done = spawnSync(program, args, { encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES });
   if (done.error) return { status: 1, stdout: '', stderr: done.error.message };
   return { status: done.status ?? 1, stdout: done.stdout ?? '', stderr: done.stderr ?? '' };
 }
+
+/** Runs `gh` for real. A test passes its own function in place of this one. */
+const runGh = (args) => runProgram('gh', args);
 
 /** What each `gh api` read is for, by the shape of its route; the first that matches names the call. */
 const READS = Object.freeze([
@@ -194,7 +210,7 @@ const MATCHERS = Object.freeze({
 /** The number of the open issue this check keeps, or null when none is open. */
 export function findIssue(gh, { repo, label, title, match }) {
   const wanted = MATCHERS[match];
-  const found = openIssues(call(gh, ['api', listRoute(repo, label)])).find((issue) => wanted(issue, title));
+  const found = openIssues(call(gh, ['api', listRoute(repo, label), '--jq', LIST_FIELDS])).find((issue) => wanted(issue, title));
   return Number.isInteger(found?.number) ? found.number : null;
 }
 
@@ -216,14 +232,21 @@ export function lastMarked(texts, marker) {
   return lines.filter((line) => line.startsWith(marker)).at(-1) ?? '';
 }
 
-/** One post's text, as a line of JSON, when the workflow's own token wrote it; nothing for anyone else's. */
-const OWN_TEXT = `select(.user.login == "${ACTIONS_BOT}") | (.body // "") | @json`;
+/**
+ * The `--jq` that keeps, of one post, only the lines that start with `marker`,
+ * and only when the workflow's own token wrote the post. So `gh` hands back a
+ * few short lines, not every report in full. The marker is written into the
+ * expression as a quoted string (JSON's quoting is also jq's).
+ */
+export const ownMarkedLines = (marker) =>
+  `select(.user.login == "${ACTIONS_BOT}") | (.body // "") | split("\n")[] | select(startswith(${JSON.stringify(marker)}))`;
 
-/** Every report the workflow itself posted on the issue, oldest first: its text if the workflow opened it, then its comments, every page. */
-function ownReports(gh, repo, number) {
-  const issue = call(gh, ['api', `repos/${repo}/issues/${number}`, '--jq', OWN_TEXT]);
-  const comments = call(gh, ['api', `repos/${repo}/issues/${number}/comments?per_page=100`, '--paginate', '--jq', `.[] | ${OWN_TEXT}`]);
-  return `${issue}\n${comments}`.split('\n').filter(Boolean).map((line) => JSON.parse(line));
+/** The marker lines of every report the workflow itself posted on the issue, oldest first: from its text if the workflow opened it, then from its comments, every page. */
+function ownReports(gh, repo, number, marker) {
+  const lines = ownMarkedLines(marker);
+  const issue = call(gh, ['api', `repos/${repo}/issues/${number}`, '--jq', lines]);
+  const comments = call(gh, ['api', `repos/${repo}/issues/${number}/comments?per_page=100`, '--paginate', '--jq', `.[] | ${lines}`]);
+  return [issue, comments];
 }
 
 /** Whether the issue's last report by the workflow already carries this report's marker line (`--skip-repeat`). */
@@ -231,7 +254,7 @@ function isRepeat(gh, options, number, read) {
   const mine = lastMarked([read(options.bodyFile)], options.skipRepeat);
   if (!mine) return false;
   try {
-    return lastMarked(ownReports(gh, options.repo, number), options.skipRepeat) === mine;
+    return lastMarked(ownReports(gh, options.repo, number, options.skipRepeat), options.skipRepeat) === mine;
   } catch (error) {
     console.log(`::warning::The earlier reports on #${number} could not be read, so this one is posted. ${error.message}`);
     return false;

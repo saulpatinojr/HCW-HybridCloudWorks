@@ -332,7 +332,17 @@ the allowlist"; until 2026-12-30 it was a workflow of its own,
 `cloudflare-dns-audit.yml`). It was added 2026-10-18 as the LAB-1 interim
 (#948). To run it alone by hand, choose **Run workflow** on that page and
 set **Which check to run** to `dns-audit`, or from a terminal (PowerShell
-or bash): `gh workflow run checks-daily.yml -f check=dns-audit`. Until that evening
+or bash): `gh workflow run checks-daily.yml -f check=dns-audit`.
+
+**The first run after the move (2026-12-30).** The first scheduled run of
+the new file has no earlier run of its own to resume from, so it starts 26
+hours back. That covers the old audit's last successful scheduled run
+(2026-12-30) only if the change does not merge between 05:35 and 05:50 UTC
+and GitHub does not drop that first run. Open the first run, read the
+"Choose the window" step's `Window start:` line, and if the start is later
+than 2026-12-30 05:50 UTC, start one run by hand (PowerShell or bash):
+`gh workflow run checks-daily.yml -f check=dns-audit -f since=2026-12-30`.
+Once a scheduled run of the new file has succeeded, this paragraph can go. Until that evening
 the lab host's Caddy held a token with DNS edit on `hybridcloudworks.com`
 ([ADR 0032](../decisions/0032-learner-labs-platform.md)); the challenge names
 are now delegated into the lab zone `hybridcloudinsights.com`, the runtime

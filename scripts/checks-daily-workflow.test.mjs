@@ -185,11 +185,13 @@ describe('checks-daily.yml: the certificate check is two jobs, so only main hold
     expect(step('swa-certificates', 'Read the two certificates').env.ORIGIN_HOST).toBe('${{ vars.STATIC_WEB_APP_DEFAULT_HOSTNAME }}');
   });
 
-  it('the issue job runs only for main, after its check, even when the check went red, and never when the check was skipped', () => {
+  it('the issue job runs only for main, after its check ended in success or failure, and never when the check was skipped or cancelled', () => {
     expect(issue.needs).toBe('swa-certificates');
-    // Without the `skipped` test a run by hand of the DNS audit alone would
-    // reach the issue step with no exit code, which it reports as a problem.
-    expect(issue.if).toBe("${{ !cancelled() && needs.swa-certificates.result != 'skipped' && github.ref == 'refs/heads/main' }}");
+    // A skipped check (a run by hand of the DNS audit alone) and a cancelled
+    // one (its concurrency group can cancel a waiting run of it) hand on no
+    // exit code, which the issue step reports as a problem. So the job names
+    // the two results it accepts, not the ones it refuses.
+    expect(issue.if).toBe("${{ !cancelled() && (needs.swa-certificates.result == 'success' || needs.swa-certificates.result == 'failure') && github.ref == 'refs/heads/main' }}");
   });
 
   it('keeps its name and time limit, and holds issues: write and nothing else', () => {

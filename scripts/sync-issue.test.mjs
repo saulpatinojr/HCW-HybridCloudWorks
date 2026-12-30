@@ -20,12 +20,12 @@
  * asked of GitHub.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { ACTIONS_BOT, LIST_LIMIT, UsageError, findIssue, lastMarked, listRoute, main, parseArgs, syncIssue } from './sync-issue.mjs';
+import { ACTIONS_BOT, LIST_FIELDS, LIST_LIMIT, MAX_OUTPUT_BYTES, UsageError, findIssue, lastMarked, listRoute, main, ownMarkedLines, parseArgs, runProgram, syncIssue } from './sync-issue.mjs';
 
 const REPO = 'example-owner/example-repo';
 const TITLE = 'Example check: something needs doing';
 // The REST route that lists a repository's issues. `gh issue list --label` is not used: it asks GitHub's search.
-const LIST = ['api', 'repos/example-owner/example-repo/issues?labels=Platform&state=open&per_page=100'];
+const LIST = ['api', 'repos/example-owner/example-repo/issues?labels=Platform&state=open&per_page=100', '--jq', LIST_FIELDS];
 // The script hands this path to gh and never opens it, so it need not exist.
 const BODY = 'report/body.md';
 
@@ -158,12 +158,14 @@ describe('sync-issue --skip-repeat: a report already on the issue is not posted 
 
   /**
    * A stand-in for `gh` that also answers the two reads of the issue's
-   * earlier reports. It applies the script's own filter by hand: a post by
-   * anyone but the workflow gives no line, as the `--jq` would.
+   * earlier reports. It applies the script's own filter by hand, as the
+   * `--jq` would: only the lines that start with the marker, and none from a
+   * post by anyone but the workflow.
    */
   function withReports(issue, comments = [], { readFails = false } = {}) {
     const base = fakeGh(ISSUE);
-    const lines = (posts) => posts.filter((p) => p.user.login === ACTIONS_BOT).map((p) => JSON.stringify(p.body ?? '')).join('\n');
+    const marked = (p) => String(p.body ?? '').split('\n').filter((line) => line.startsWith(MARKER));
+    const lines = (posts) => posts.filter((p) => p.user.login === ACTIONS_BOT).flatMap(marked).join('\n');
     const gh = (args) => {
       const route = args[0] === 'api' ? args[1] : '';
       if (!route.includes('/issues/12')) return base.gh(args);
@@ -248,6 +250,14 @@ describe('sync-issue --skip-repeat: a report already on the issue is not posted 
       ['api', 'repos/example-owner/example-repo/issues/12/comments?per_page=100', '--paginate', '--jq'],
     ]);
     for (const args of reads) expect(args.at(-1)).toContain(`select(.user.login == "${ACTIONS_BOT}")`);
+  });
+
+  it('asks gh for the marker lines alone, not every report in full, with the marker quoted so jq reads it as text', () => {
+    expect(ownMarkedLines(MARKER)).toBe(`select(.user.login == "${ACTIONS_BOT}") | (.body // "") | split("\n")[] | select(startswith("<!-- example findings:"))`);
+    expect(ownMarkedLines('say "hi"')).toContain('startswith("say \\"hi\\""))');
+    const fake = withReports(post('opened'));
+    run(fake);
+    expect(fake.calls.filter((args) => String(args[1]).includes('/issues/12')).map((args) => args.at(-1))).toEqual([ownMarkedLines(MARKER), `.[] | ${ownMarkedLines(MARKER)}`]);
   });
 
   it('with none open it opens the issue and reads no earlier report', () => {
@@ -338,6 +348,27 @@ describe('sync-issue --state closed: the check found nothing', () => {
     const fake = fakeGh([{ number: 12, title: TITLE }]);
     syncIssue(options(CLOSED), { gh: fake.gh, ref: 'refs/heads/feature' });
     expect(fake.writes().map((args) => args[1])).toEqual(['close']);
+  });
+});
+
+describe('sync-issue: a long answer from gh is read whole', () => {
+  it('asks the list for the number and title of each issue only, and leaves pull requests out before they are printed', () => {
+    expect(LIST_FIELDS).toBe('[.[] | select(.pull_request | not) | {number, title}]');
+  });
+
+  it('reads more than Node’s default of 1 MiB from a program without failing', () => {
+    // A stand-in for `gh`: this Node, printing 3 MiB. With the default limit the call ends in ENOBUFS.
+    const big = 3 * 1024 * 1024;
+    const done = runProgram(process.execPath, ['-e', `process.stdout.write('x'.repeat(${big}))`]);
+    expect(done.status).toBe(0);
+    expect(done.stdout).toHaveLength(big);
+    expect(MAX_OUTPUT_BYTES).toBeGreaterThan(big);
+  });
+
+  it('a program that cannot be started is a failed call that says why, not a crash', () => {
+    const done = runProgram('no-such-program-for-this-test', []);
+    expect(done.status).toBe(1);
+    expect(done.stderr).toMatch(/ENOENT/);
   });
 });
 

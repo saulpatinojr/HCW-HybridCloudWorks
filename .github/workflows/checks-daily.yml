@@ -276,11 +276,13 @@ jobs:
     # The boundary: only a run of main gets this job, and with it the write
     # token. `!cancelled()` so it also runs when the job above went red,
     # which is when it is needed; it then reads the outputs that job set
-    # before failing. Not when the job above was SKIPPED (a run by hand of
-    # the other check alone): a skipped check hands on no exit code, and a
-    # missing exit code is reported as a problem, so without this line a run
-    # of the DNS audit alone would open a certificate issue.
-    if: ${{ !cancelled() && needs.swa-certificates.result != 'skipped' && github.ref == 'refs/heads/main' }}
+    # before failing. Only when the job above ENDED, in success or failure.
+    # Not when it was skipped (a run by hand of the other check alone) and
+    # not when it was cancelled (its concurrency group can cancel a waiting
+    # run of it without cancelling this run): either way it hands on no exit
+    # code, and a missing exit code is reported as a problem, so the issue
+    # would be opened or commented on for a check that never looked.
+    if: ${{ !cancelled() && (needs.swa-certificates.result == 'success' || needs.swa-certificates.result == 'failure') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     concurrency:
@@ -430,6 +432,14 @@ jobs:
       # 14 days back), and takes the newest finished one whose job with this
       # job's name ended in success. AUDIT_JOB is that name;
       # scripts/checks-daily-workflow.test.mjs holds it to the `name:` above.
+      #
+      # NO SUCCESS AMONG THOSE 20 means the audit has been failing for about
+      # three weeks (an expired token, say), and the last success is older
+      # than the page read. The window then starts at the 14-day limit, as it
+      # did when the step could see every earlier run: the longest it may
+      # read, never the 26-hour default, which would skip the days nobody
+      # read. The 26-hour default is only for no earlier scheduled run at
+      # all, which is the first run of this file.
       - name: Choose the window
         id: window
         env:
@@ -471,6 +481,9 @@ jobs:
             resume=$(date -u -d "${last} - 2 hours" +%Y-%m-%dT%H:%M:%SZ)
             if [[ "$resume" < "$since" ]]; then since="$resume"; fi
             if [[ "$since" < "$floor" ]]; then since="$floor"; fi
+          elif [ -n "$runs" ]; then
+            since="$floor"
+            echo "::warning::The DNS audit succeeded in none of the newest 20 scheduled runs, so this run reads the longest window it may, 14 days. Days before that were not read by any run: read them with a run started by hand and a \`since\` date."
           fi
           echo "since=${since}" >> "$GITHUB_OUTPUT"
           echo "Window start: ${since} (last scheduled run in which the audit succeeded: ${last:-none})"

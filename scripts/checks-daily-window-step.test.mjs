@@ -52,8 +52,10 @@ describe.skipIf(!READY)(`checks-daily.yml window step: run with bash -e${SKIPPED
   beforeAll(() => {
     work = forward(mkdtempSync(join(tmpdir(), 'daily-window-')));
     mkdirSync(`${work}/bin`);
-    // A stand-in for gh: the list of runs comes from $FAKE_RUNS, and the jobs
-    // of run N from the file jobs-N.json beside the log.
+    // A stand-in for gh: the list of runs comes from $FAKE_RUNS, cut to the
+    // newest 20 as `per_page=20` cuts the real answer, and the jobs of run N
+    // from the file jobs-N.json beside the log. $FAKE_JOBS_FAIL_ID names one
+    // run whose jobs cannot be read.
     writeFileSync(
       `${work}/bin/gh`,
       [
@@ -64,8 +66,9 @@ describe.skipIf(!READY)(`checks-daily.yml window step: run with bash -e${SKIPPED
         'args=("$@")',
         'for i in "${!args[@]}"; do [ "${args[$i]}" = "--jq" ] && expr="${args[$((i + 1))]}"; done',
         'case "$2" in',
-        '  *"/actions/workflows/"*) answer="$FAKE_RUNS" ;;',
-        '  *"/actions/runs/"*) id="${2#*actions/runs/}"; answer=$(cat "$(dirname "$GH_LOG")/jobs-${id%%/*}.json") ;;',
+        '  *"/actions/workflows/"*"per_page=20"*) answer=$(jq -c ".workflow_runs |= .[:20]" <<< "$FAKE_RUNS") ;;',
+        '  *"/actions/runs/"*) id="${2#*actions/runs/}"; id="${id%%/*}"; if [ "$id" = "$FAKE_JOBS_FAIL_ID" ]; then exit 1; fi; answer=$(cat "$(dirname "$GH_LOG")/jobs-${id}.json") ;;',
+        '  *) echo "the stand-in gh has no answer for $2" >&2; exit 1 ;;',
         'esac',
         'if [ -n "$expr" ]; then jq -r "$expr" <<< "$answer"; else printf "%s\\n" "$answer"; fi',
         '',
@@ -79,7 +82,7 @@ describe.skipIf(!READY)(`checks-daily.yml window step: run with bash -e${SKIPPED
   const scheduled = (id, hoursAgo, audit, certs = 'success', status = 'completed') => ({ id, created_at: ago(hoursAgo), status, jobs: [{ name: CERTS, conclusion: certs }, { name: AUDIT, conclusion: audit }] });
 
   /** Runs the step with these earlier runs (newest first) and returns the `since` it chose and the reads it made. */
-  function choose(earlier = [], { since = '', fails = false } = {}) {
+  function choose(earlier = [], { since = '', fails = false, jobsFailFor = '' } = {}) {
     const dir = `${work}/run-${++runs}`;
     mkdirSync(dir);
     for (const run of earlier) writeFileSync(`${dir}/jobs-${run.id}.json`, JSON.stringify({ jobs: run.jobs }));
@@ -94,6 +97,7 @@ describe.skipIf(!READY)(`checks-daily.yml window step: run with bash -e${SKIPPED
         GITHUB_OUTPUT: `${dir}/output`,
         FAKE_RUNS: JSON.stringify({ workflow_runs: earlier.map(({ id, created_at, status }) => ({ id, created_at, status })) }),
         FAKE_GH_FAILS: fails ? '1' : '',
+        FAKE_JOBS_FAIL_ID: String(jobsFailFor),
         GH_TOKEN: 'not-a-real-token',
         REPO: 'saulpatinojr/HCW-HybridCloudWorks',
         SINCE_INPUT: since,
@@ -148,8 +152,39 @@ describe.skipIf(!READY)(`checks-daily.yml window step: run with bash -e${SKIPPED
     expect(offBy(got, 74)).toBeLessThan(120);
   });
 
-  it('never more than 14 days back, however long ago the last success was', () => {
+  it('never more than 14 days back, when the last success among the runs read is older than that', () => {
+    // Two runs only, so both are on the page: scheduled runs were missed for weeks.
     expect(offBy(choose([scheduled(2, 24, 'failure'), scheduled(1, 40 * 24, 'success')]), 14 * 24)).toBeLessThan(120);
+  });
+
+  /** `count` daily runs, newest first, in each of which the audit failed. */
+  const failedDays = (count) => Array.from({ length: count }, (_unused, at) => scheduled(100 + count - at, 24 * (at + 1), 'failure'));
+
+  it('the audit failed in all of the newest 20 runs: the window is the longest allowed, 14 days, not the 26-hour default', () => {
+    // The last success is the 21st run back, which a page of 20 does not hold.
+    const got = choose([...failedDays(20), scheduled(1, 24 * 21, 'success')]);
+    expect(got.status, got.stderr).toBe(0);
+    expect(offBy(got, 14 * 24)).toBeLessThan(120);
+    expect(got.reads.filter((route) => route.includes('/actions/runs/'))).toHaveLength(20);
+    expect(got.stdout).toContain('::warning::The DNS audit succeeded in none of the newest 20 scheduled runs');
+    // Twenty-one starts of the stand-in `gh`, which is slow on Windows; the default limit is five seconds.
+  }, 60_000);
+
+  it('a few failed runs and no success at all, as in the first days after a broken start: also 14 days', () => {
+    expect(offBy(choose(failedDays(3)), 14 * 24)).toBeLessThan(120);
+  });
+
+  it('only a run that has not finished yet is no earlier run: 26 hours, and no warning', () => {
+    const got = choose([scheduled(1, 1, 'success', 'success', 'in_progress')]);
+    expect(offBy(got, 26)).toBeLessThan(120);
+    expect(got.stdout).not.toContain('::warning::');
+  });
+
+  it('fails the step, choosing nothing, when the jobs of a run cannot be read part-way through', () => {
+    const got = choose([scheduled(3, 24, 'failure'), scheduled(2, 48, 'failure'), scheduled(1, 72, 'success')], { jobsFailFor: 2 });
+    expect(got.status).not.toBe(0);
+    expect(got.output).toBe('');
+    expect(got.reads.filter((route) => route.includes('/actions/runs/'))).toHaveLength(2);
   });
 
   it('asks for the scheduled runs of this file, then one run’s jobs at a time', () => {
