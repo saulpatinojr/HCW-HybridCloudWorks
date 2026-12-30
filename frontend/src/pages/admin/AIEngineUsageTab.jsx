@@ -16,10 +16,6 @@ import {
 
 const WARN = toneClasses('warn');
 
-// The chart's colours are the shared ones (components/admin/shared/
-// chartTheme.js). Its axis labels are one size larger than the shared tick.
-const AXIS_TICK = { ...CHART_TICK, fontSize: 12 };
-
 function fmtCost(usd) {
   if (!usd) return '$0.00';
   if (usd < 0.000001) return usd < 0.00000001 ? '<$0.00000001' : `$${usd.toFixed(8)}`;
@@ -241,27 +237,29 @@ export default function AIEngineUsageTab() {
         <Card>
           <CardHeading title="Tokens by provider" titleClassName="text-sm" />
           <CardContent>
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={chartData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
-                <XAxis dataKey="provider" tick={AXIS_TICK} stroke={CHART_GREY} />
-                <YAxis
-                  tick={AXIS_TICK}
-                  stroke={CHART_GREY}
-                  tickFormatter={(value) => fmtTokens(value)}
-                />
-                <Tooltip
-                  formatter={(value, name) => [
-                    name === 'tokens' ? fmtTokens(value) : `$${value.toFixed(6)}`,
-                    name === 'tokens' ? 'Tokens' : 'Est. Cost',
-                  ]}
-                  contentStyle={CHART_TOOLTIP}
-                  itemStyle={CHART_TOOLTIP_ITEM}
-                  cursor={{ fill: 'hsl(var(--muted))' }}
-                />
-                <Bar dataKey="tokens" fill={CHART_GREY} radius={[3, 3, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <div className="h-45">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
+                  <XAxis dataKey="provider" tick={CHART_TICK} stroke={CHART_GREY} />
+                  <YAxis
+                    tick={CHART_TICK}
+                    stroke={CHART_GREY}
+                    tickFormatter={(value) => fmtTokens(value)}
+                  />
+                  <Tooltip
+                    formatter={(value, name) => [
+                      name === 'tokens' ? fmtTokens(value) : `$${value.toFixed(6)}`,
+                      name === 'tokens' ? 'Tokens' : 'Est. Cost',
+                    ]}
+                    contentStyle={CHART_TOOLTIP}
+                    itemStyle={CHART_TOOLTIP_ITEM}
+                    cursor={{ fill: 'hsl(var(--muted))' }}
+                  />
+                  <Bar dataKey="tokens" fill={CHART_GREY} radius={[3, 3, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </CardContent>
         </Card>
       )}

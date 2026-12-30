@@ -696,6 +696,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin: the whole portal is 10% smaller.** Every admin page, menu, pop-up, table and chart is drawn at 90%, as if the
+  browser were zoomed out one step, so more fits on the screen. The public site keeps its size. On a phone, buttons stay
+  44px tall and the text in a field stays 16px. One line in the stylesheet sets it, and the
+  [admin design system](docs/standards/admin-design-system.md#size) says how to keep new screens in step.
 - **16 drawings no longer carry an embedded file-credential record.** The 15 AWS, Google Cloud and FinOps design
   diagrams (`frontend/public/diagrams/`) and the covers' Azure icon
   (`functions/src/lib/cover-style/assets/icons/azure.svg`) each held a C2PA record that the tool that saved them had

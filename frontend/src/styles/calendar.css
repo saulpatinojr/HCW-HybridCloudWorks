@@ -80,7 +80,7 @@
   width: 100%;
   padding: 0.25rem 0.5rem;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: var(--c);
   color: var(--c-on);
   font-size: 0.875rem;
@@ -106,7 +106,7 @@
 }
 
 .cal-item:is(.cal-s-hold) {
-  padding: 2px 6px;
+  padding: 2px 0.375rem;
   border: 2px dashed var(--c);
   background: hsl(var(--card));
   color: var(--c);
@@ -128,10 +128,10 @@
 .cal-item:is(.cal-s-flag)::before {
   content: '';
   position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 11px;
-  height: 13px;
+  top: 0.375rem;
+  left: 0.375rem;
+  width: 0.6875rem;
+  height: 0.8125rem;
 }
 
 .cal-item:is(.cal-s-quiet) {
@@ -191,9 +191,9 @@
 .cal-swatch {
   display: block;
   flex: none;
-  width: 12px;
-  height: 40px;
-  border-radius: 6px;
+  width: 0.75rem;
+  height: 2.5rem;
+  border-radius: 0.375rem;
   background: var(--c);
 }
 
@@ -203,8 +203,8 @@
 }
 
 .cal-swatch.cal-s-flag {
-  height: 14px;
-  margin-top: 5px;
+  height: 0.875rem;
+  margin-top: 0.3125rem;
   border-radius: 0;
 }
 
@@ -215,9 +215,9 @@
 .cal-square {
   display: block;
   flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.25rem;
   background: var(--c);
 }
 
@@ -228,9 +228,9 @@
 .cal-key-mark {
   display: block;
   flex: none;
-  width: 28px;
-  height: 16px;
-  border-radius: 5px;
+  width: 1.75rem;
+  height: 1rem;
+  border-radius: 0.3125rem;
   background: var(--cal-talk);
 }
 
@@ -240,8 +240,8 @@
 }
 
 .cal-key-mark.cal-s-flag {
-  width: 11px;
-  height: 13px;
+  width: 0.6875rem;
+  height: 0.8125rem;
   border-radius: 0;
   background: var(--cal-out);
   clip-path: polygon(0 0, 100% 0, 68% 50%, 100% 100%, 0 100%);
@@ -295,7 +295,7 @@
   display: inline-block;
   min-width: 1.75rem;
   padding: 0 0.25rem;
-  border-radius: 14px;
+  border-radius: 0.875rem;
   color: var(--ink);
   font-size: 1rem;
   line-height: 1.75rem;
@@ -331,16 +331,16 @@
 .cal-dots {
   display: flex;
   align-items: center;
-  gap: 3px;
-  height: 12px;
+  gap: 0.1875rem;
+  height: 0.75rem;
   margin-top: 0.25rem;
 }
 
 .cal-dot {
   display: block;
-  width: 9px;
-  height: 9px;
-  border-radius: 3px;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 0.1875rem;
   background: var(--c);
 }
 
@@ -394,7 +394,7 @@
   display: block;
   width: 2.5rem;
   margin: 0.25rem auto 0;
-  border-radius: 20px;
+  border-radius: 1.25rem;
   font-size: 1.25rem;
   line-height: 2.5rem;
 }
@@ -460,11 +460,11 @@
 .cal-now::before {
   content: '';
   position: absolute;
-  top: -4px;
-  left: -4px;
-  width: 10px;
-  height: 10px;
-  border-radius: 5px;
+  top: -0.25rem;
+  left: -0.25rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 0.3125rem;
   background: inherit;
 }
 
@@ -483,7 +483,7 @@
 .cal-tile {
   align-self: start;
   padding: 0.5rem 0 0.75rem;
-  border-radius: 16px;
+  border-radius: 1rem;
   background: var(--mid);
   color: var(--ink-2);
   font-size: 0.875rem;
@@ -513,7 +513,7 @@
 .cal-tile-big {
   width: 5.5rem;
   padding: 0.75rem 0 1rem;
-  border-radius: 20px;
+  border-radius: 1.25rem;
   background: var(--soft);
   color: var(--on-soft);
   font-size: 1rem;
@@ -537,7 +537,7 @@
   width: 100%;
   min-height: 3.5rem;
   padding: 0.5rem;
-  border-radius: 12px;
+  border-radius: 0.75rem;
   text-align: left;
 }
 
@@ -596,7 +596,7 @@
   min-height: 2.75rem;
   padding: 0.5rem 1rem;
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: 1.375rem;
   background: hsl(var(--card));
   color: var(--ink-2);
   font-weight: 500;
@@ -650,7 +650,7 @@
   display: block;
   width: 2.25rem;
   margin: 0 auto;
-  border-radius: 18px;
+  border-radius: 1.125rem;
   color: var(--ink-2);
   font-size: 0.875rem;
   line-height: 2.25rem;
@@ -714,26 +714,26 @@
 }
 
 .cal-year-valid {
-  top: 8px;
-  height: 16px;
-  border-radius: 0 8px 8px 0;
+  top: 0.5rem;
+  height: 1rem;
+  border-radius: 0 0.5rem 0.5rem 0;
   background: var(--tone);
 }
 
 .cal-year-voucher {
-  top: 34px;
-  height: 8px;
-  border-radius: 0 4px 4px 0;
+  top: 2.125rem;
+  height: 0.5rem;
+  border-radius: 0 0.25rem 0.25rem 0;
   background: var(--cal-out);
 }
 
 .cal-year-exam {
   top: 2px;
-  width: 28px;
-  height: 28px;
-  margin-left: -14px;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: -0.875rem;
   border: 3px solid hsl(var(--card));
-  border-radius: 9px;
+  border-radius: 0.5625rem;
   background: var(--cal-exam);
 }
 

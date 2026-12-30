@@ -6,10 +6,37 @@ wording rules and the three levels of navigation. It is for anyone adding or
 changing an admin screen.
 
 The portal and the public site are one look (owner decision, 2026-12-28): the
-same font, headings, corners, spacing, buttons, fields and cards, at the same
-sizes, from the [Site design system](site-design-system.md). Start there. This
-page says what is the portal's own: what marks it as Admin, its menu, its rows,
-its status colours and its wording.
+same font, headings, corners, spacing, buttons, fields and cards, from the
+[Site design system](site-design-system.md). Start there. This page says what is
+the portal's own: its size, what marks it as Admin, its menu, its rows, its
+status colours and its wording.
+
+## Size
+
+The whole portal is drawn at 90% of the site's sizes (owner request,
+2026-12-29), as if the browser were zoomed out one step. So where a page here or
+in the Site design system says 16px, the portal draws 14.4px. The public site
+stays at 100%.
+
+One line does it: `font-size: 90%` on `html[data-admin]` in
+[`index.css`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/index.css).
+Tailwind's sizes and the stylesheet's are in `rem`, a unit that is a share of
+that one number, so text, spaces, icons, menus, dialogs and charts all follow it.
+
+- **Write a size as a Tailwind step or in `rem`, never in pixels.** A size in
+  pixels stays as it is while everything around it shrinks. Write `h-45`, not
+  `h-[180px]`. A border, a ring and a gap of 1 or 2px may stay in pixels.
+- **Code that places something on the screen measures it.** It must not assume
+  a width in pixels: `w-80` is 320px on the site and 288px here.
+- **Under a finger, two things don't shrink.** What is pressed stays 44px tall
+  (the `--touch` token), and the text in a field stays 16px, because a phone
+  zooms the page in when a field with smaller text takes focus.
+- **Three things keep their own size**, because what they show isn't the
+  portal's: the preview of a newsletter's email, a PDF, and the lab console
+  that Coder draws. The words on the Second Brain map have a size setting of
+  their own.
+
+`e2e/admin-size.spec.js` measures it in a browser.
 
 ## What marks it as Admin
 
@@ -827,7 +854,8 @@ both themes.
 - **The site's one spacing scale and its sizes**, from the
   [Site design system](site-design-system.md#spacing). A card has 24px inside
   (16px on a phone, where it sets its own padding), a button is 48px tall and
-  44px in a row, and a field is 48px.
+  44px in a row, and a field is 48px, each before the portal's 90%
+  ([Size](#size)).
 - **A paragraph adds no space of its own, on a Page that has had the spacing
   pass.** The site's base style gives every paragraph (a `<p>`) 16px of space
   underneath, which the public pages rely on. In the portal the gap between

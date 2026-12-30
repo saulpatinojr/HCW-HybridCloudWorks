@@ -78,7 +78,7 @@ export default function TelegramReconnectPanel({ children = null }) {
       aria-labelledby="telegram-reconnect-heading"
       className="grid gap-4 rounded-xl border border-border p-4 md:p-6 sm:grid-cols-[auto_minmax(0,1fr)]"
     >
-      <figure className="mx-auto w-[60vw] max-w-full sm:mx-0 sm:w-[220px]">
+      <figure className="mx-auto w-[60vw] max-w-full sm:mx-0 sm:w-55">
         <div className="relative rounded-md border border-border bg-white p-2 shadow-sm">
           <img
             src={BOT_QR_SRC}

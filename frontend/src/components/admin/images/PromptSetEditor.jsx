@@ -100,7 +100,7 @@ export default function PromptSetEditor(props) {
 
         <TabsContent
           value="prompts"
-          className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_minmax(0,1fr)]"
+          className="grid grid-cols-1 gap-4 lg:grid-cols-[13.75rem_minmax(0,1fr)]"
         >
           <PromptsTab
             prompts={prompts}
