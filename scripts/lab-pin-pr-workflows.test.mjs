@@ -329,7 +329,9 @@ describe('lab-supply-chain.yml', () => {
     const pr = source.slice(source.indexOf('  pull-request:'), source.indexOf('  check:'));
     const judge = pr.indexOf("- name: The patch touches only this set's recorded paths, and no code this job runs");
     const apply = pr.indexOf("- name: Apply this set's patch");
-    const mint = pr.indexOf('- name: Mint an App installation token');
+    // The token comes from the shared action (app-token-action.test.mjs holds its masking), after the patch is applied.
+    const mint = pr.indexOf("- name: Get the App's token");
+    expect(mint).toBeGreaterThan(-1);
     expect(judge).toBeGreaterThan(-1);
     expect(judge).toBeLessThan(apply);
     expect(apply).toBeLessThan(mint);
@@ -399,8 +401,8 @@ describe('lab-supply-chain.yml', () => {
     expect(pullRequest).toContain('environment: automation');
     expect(pullRequest).toContain('contents: read');
     expect(pullRequest).toContain('node scripts/open-lab-pin-pr.mjs --set "$SET"');
-    expect(pullRequest.indexOf('::add-mask::')).toBeGreaterThan(-1);
-    expect(pullRequest.indexOf('::add-mask::')).toBeLessThan(pullRequest.indexOf('token=${token}'));
+    expect(pullRequest).toContain('uses: ./.github/actions/app-token');
+    expect(pullRequest).toContain("if: always() && steps.app.outputs.token != ''");
     expect(pullRequest).toContain('node scripts/github-app-token.mjs --revoke');
     expect(pullRequest).toContain("if: needs.propose.outputs.sets != '[]'");
   });
@@ -418,7 +420,8 @@ describe('lab-supply-chain.yml', () => {
     expect(lines.some((l) => /contents:\s*write/.test(l))).toBe(false);
     expect(lines.some((l) => /pull-requests:\s*write/.test(l))).toBe(false);
     expect(lines.some((l) => /^permissions:\s*\{\}/.test(l))).toBe(true);
-    const uses = lines.filter((l) => /^\s*(- )?uses:\s/.test(l));
+    // The repository's own action is named by its path and read from the same commit as this file: there is no SHA to pin.
+    const uses = lines.filter((l) => /^\s*(- )?uses:\s/.test(l) && l.trim() !== 'uses: ./.github/actions/app-token');
     expect(uses.length).toBeGreaterThan(5);
     for (const line of uses) expect(line, line.trim()).toMatch(/@[0-9a-f]{40}\s+#\s*v\d/);
   });
