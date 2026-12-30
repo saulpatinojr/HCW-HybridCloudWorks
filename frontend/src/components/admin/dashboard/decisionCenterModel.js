@@ -54,6 +54,8 @@ export const KIND_LABELS = Object.freeze({
   server_deploy: 'Server deploy',
   // Aikido's critical, high or past-due findings (security-findings/watch.js).
   security_findings: 'Security findings',
+  // A voucher about to be lost unused, or a portal to check (#2436). Owner only.
+  cert_tracker: 'Cert tracker',
 });
 
 /** Where each item waits. Content stages are lib/status.js's; the rest are the API's. */
@@ -77,6 +79,7 @@ export const STAGE_LABELS = Object.freeze({
   overdue: 'Overdue',
   deadline: 'Deadline',
   deploy: 'Run the deploy',
+  check: 'Check the portal',
 });
 
 const humanize = (value) => {
@@ -160,6 +163,7 @@ export const SOURCE_PAGES = Object.freeze({
   'security-findings': '/admin/health?tab=security-findings',
   reminders: '/admin/platform-settings?tab=reminders',
   ambassador: '/admin/ambassador?tab=applications',
+  'cert-tracker': '/admin/cert-tracker',
 });
 
 /** The source rows a tab speaks for: every row on Needs a decision, its own category's otherwise. */

@@ -518,11 +518,12 @@ describe('what each key may see on other Pages', () => {
   const sections = [...new Set(ORIGIN_PAGE_IDS.map((id) => ORIGIN_PAGES[id].agentSection))].filter(Boolean);
   const on = (ids) => Object.fromEntries(CAPABILITY_IDS.map((id) => [id, ids.includes(id)]));
   // A Page that names no switch (the Recording Hub: recordings are private,
-  // ADR 0038's amendment of 2026-12-01) is hidden from every key, whatever is on.
+  // ADR 0038's amendment of 2026-12-01; the Cert tracker: the owner's alone,
+  // #2436) is hidden from every key, whatever is on.
   const closed = ORIGIN_PAGE_IDS.filter((id) => !ORIGIN_PAGES[id].agentSection);
 
   it('hides Pipeline references by the asking key’s own switches', async () => {
-    expect(closed).toEqual(['recording-hub']);
+    expect(closed).toEqual(['recording-hub', 'cert-tracker']);
     const store = memoryStore(kodaRecord(allSwitches(true)), claudeRecord(allSwitches(false)));
     expect(await hiddenOriginPages(store, AGENT_USER)).toEqual(closed);
     expect((await hiddenOriginPages(store, agentUserOf(CLAUDE))).sort()).toEqual([...ORIGIN_PAGE_IDS].sort());

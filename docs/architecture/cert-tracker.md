@@ -11,10 +11,13 @@ the same day made the routes live. **T3 (the admin Page) is built**, in
 row, the five tabs, the editor, the Dashboard box and the calendar file. **The
 Calendar and Telegram part of T4b is built** (`collector.js`, `attention.js`
 and `reminder-rows.js` in `functions/src/lib/cert-tracker/`); section 2 says
-where it differs from the first plan. The rest of T4 and T5 are still to come:
-the Decision Center source, and the move of the exam-date and voucher
-stopgap's records with the stopgap's removal (see "Since this note" in point 1
-below). The Second Brain
+where it differs from the first plan. **The server half of the rest of T4 is
+built** too: the pass and fail routes (T4a), the Decision Center source (T4b)
+and the Pipeline's entry for the tracker (T4c). Its website half and T5 come
+next. **One part of T4b is not built:** the move of the exam-date and voucher
+stopgap's records with the stopgap's removal. It waits for the owner, because
+the stopgap keeps things the tracker has no field for (see "Since this note"
+in point 1 below). The Second Brain
 capture button (section 4 says "T3 needs a small change on the Second Brain
 page") is built with T4c, where the build plan below lists it.
 
@@ -110,6 +113,13 @@ know. Each changes the design, so they come first.
    those few records into the tracker's own, T4b's collector takes over their
    Calendar items, and the `cert-plans` folder, its routes and its forms go, so
    that no date is kept twice.
+   *Not done yet, on purpose.* An exam on the Dates tab also has its hours, its
+   time zone and its place, and the Calendar sends it to the owner's Outlook.
+   The tracker has only the day, and its dates stay in HCW. Moving the records
+   as the tracker stands would lose the hours and the place, and exams would
+   stop reaching Outlook. So this step first needs an owner decision: give the
+   tracker those fields, or let them go. Until then both places work, and a
+   date kept in both shows on the Calendar once (`same-date.js`).
 2. **The "admin key store" cannot hold voucher codes.** The Keys tab
    ([Integrations → Keys](https://hybridcloudworks.com/admin/integrations?tab=keys))
    only lists secrets that code and Terraform already declare
@@ -437,6 +447,7 @@ All on the API host, registered with `httpRouteByMethod` in a new
 | `DELETE cms/cert-tracker/{id}` | Remove `{ etag }`. Does not touch the Certifications record or any draft. |
 | `POST cms/cert-tracker/{id}/sparks` | Add one study spark. Read, change, write under the ETag, retried on a lost race (the Events trip-item rule), so two tabs both land. |
 | `DELETE cms/cert-tracker/{id}/sparks/{sparkId}` | Remove one spark, the same way. |
+| `PUT cms/cert-tracker/{id}/sparks/{sparkId}` | Keep the id of the Second Brain note a spark was written up in, `{ brainNoteRef }`. Added while building T4c: section 4 keeps that id on the spark once the note is saved, and no route could write it on a spark already there. Nothing else of the spark can change. |
 | `POST cms/cert-tracker/{id}/vouchers/{voucherId}/checked` | **Checked today** on a portal check, the same read-change-write way. |
 | `GET cms/cert-tracker/deadlines` | The next dated deadlines across all open records, for the Dashboard box (at most 10, plus a count of those inside their warning time), and, separately, the count of portal checks due. |
 | `POST cms/cert-tracker/{id}/fail` | Record a fail: adds the attempt with its `retakeFrom` day, marks the attempt's voucher `used`, sets `failed`. |
@@ -465,12 +476,15 @@ warning time (the table in section 1).
   amber once inside their warning time, and below them one line "Portal
   checks due: 2" when any are due. Each line links to the record with
   `?tracker=`, and the portal line to the Portal checks tab.
-- **Decision Center ("waiting on you").** A new source in `OTHER_SOURCES`
+- **Decision Center ("waiting on you", built).** A source in `OTHER_SOURCES`
   ([`decision-center/sources.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/decision-center/sources.js))
   listing live vouchers whose booking deadline or expiry is inside its
   warning time while the record is still `holding` or `studying` (so a
   voucher about to be lost unused is not missed), and portal checks that are
-  due.
+  due. *As built* (`decision-source.js`): a `failed` record counts too, because
+  a voucher bought for the retake can be lost the same way; a portal check is
+  listed whatever the status; and the source is `ownerOnly`, so nobody below
+  the owner's role is even told it exists.
 - **Calendar (built).** A collector `cert-tracker` in `COLLECTORS`
   ([`calendar/collectors.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/calendar/collectors.js),
   [`calendar.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/calendar.js)),
@@ -576,6 +590,26 @@ the optional steps.
 6. **Offer the "how I passed" draft.** A **Draft a piece** button (section 4)
    that starts a draft in the Pipeline. Never published.
 
+*As built (the server, `pass.js`, `pass-certification.js`, `results.js`):*
+
+- **The order of the writes** is the Certifications entry, then the renewal
+  record, then the tracker record. A passed record cannot be passed again, so
+  it is written last: a press that is cut short can simply be made again.
+- **The match** needs both a vendor and an exam code on the record. A record
+  with neither, or only one, matches nothing and gets a new hidden entry. The
+  new entry's id is worked out from the tracker record's id, so a second try
+  finds it even when nothing can be matched.
+- **The exam day** cannot be after today, and it becomes the record's
+  `dates.examDate`, so the Calendar shows the day the exam was sat.
+- **A renewal record is started** only when the entry has a renewal day after
+  the exam day. Without a new day the entry still carries the one just
+  renewed, and a record for that would be wrong from the start. It is not
+  started when the Certifications step is unticked.
+- **An entry that ran out before the exam day** is refused with a sentence
+  that asks for its new expiry day.
+- **The two offers** (Notion and Ambassador) are stamped when the pass is
+  saved, because the dialog's last screen follows at once.
+
 `transition` holds `{ passedAt, certificationAction: 'created' | 'updated' |
 'skipped', renewalId, notionSuggestedAt, ambassadorOfferedAt }`.
 
@@ -587,8 +621,8 @@ and the renewal record in step 3 has a fixed id, for the same reason.
 
 **A fail** is the smaller **Record a fail** button beside it: it asks for the
 exam date, the voucher used and the first day a retake is allowed
-(`retakeFrom`), adds the attempt, marks the voucher `used` and sets
-`failed`. The retake is then a new attempt on the same record, usually with a
+(`retakeFrom`, which may be left empty), adds the attempt, marks the voucher
+`used` and sets `failed`. The retake is then a new attempt on the same record, usually with a
 new voucher added to its list.
 
 ### Notion: read-only, and is a read even possible?
