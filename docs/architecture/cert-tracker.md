@@ -8,10 +8,13 @@ storage, the record model, the routes and the deadlines answer. The owner's
 Terraform apply created `cert_tracker` on 2026-12-30, and the server deploy of
 the same day made the routes live. **T3 (the admin Page) is built**, in
 `frontend/src/pages/admin/certTracker/` and `CertTrackerPage.jsx`: the nav
-row, the five tabs, the editor, the Dashboard box and the calendar file. T4
-and T5 are still to come, and so is the move of the
-exam-date and voucher stopgap's records (see "Since this note" in point 1
-below), which is left to T4b with the stopgap's removal. The Second Brain
+row, the five tabs, the editor, the Dashboard box and the calendar file. **The
+Calendar and Telegram part of T4b is built** (`collector.js`, `attention.js`
+and `reminder-rows.js` in `functions/src/lib/cert-tracker/`); section 2 says
+where it differs from the first plan. The rest of T4 and T5 are still to come:
+the Decision Center source, and the move of the exam-date and voucher
+stopgap's records with the stopgap's removal (see "Since this note" in point 1
+below). The Second Brain
 capture button (section 4 says "T3 needs a small change on the Second Brain
 page") is built with T4c, where the build plan below lists it.
 
@@ -468,27 +471,46 @@ warning time (the table in section 1).
   warning time while the record is still `holding` or `studying` (so a
   voucher about to be lost unused is not missed), and portal checks that are
   due.
-- **Calendar.** A collector `cert-tracker` in `COLLECTORS` and the kind in
-  `CALENDAR_KINDS`
+- **Calendar (built).** A collector `cert-tracker` in `COLLECTORS`
   ([`calendar/collectors.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/calendar/collectors.js),
   [`calendar.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/calendar.js)),
-  listed in `OWNER_ONLY_SOURCES` like Events. One item per typed date, with
+  listed in `OWNER_ONLY_SOURCES` like Events. *As built,* it uses the kinds
+  the Dates tab already has, `exam` for an exam and `voucher` for every other
+  date, so an exam looks and filters the same wherever it is kept. An exam and
+  a voucher's last day that the Dates tab also has, on the same day and for the
+  same certification, show once, from the Dates tab (`same-date.js`). The
+  dates stay in HCW: they are not sent to the owner's Outlook, which would also
+  invite the work address to an exam. One item per typed date, with
   its label. `renewalDue` is left out, because the Calendar already shows
   the Certifications record's renewal date (`collectCertifications`) and a
   second item would be a duplicate. It reads only the name, the labels and
   the dates, never the source pointer or notes.
-- **Telegram.** A reminder-row provider in `REMINDER_PROVIDERS` and
+- **Telegram (built).** A reminder-row provider in `REMINDER_PROVIDERS` and
   `PROVIDED_ROWS` (prefix `cert-tracker-`, `agentSection: null` so no agent
-  key ever sees the rows, `ownDashboardSource: true` because the Decision
-  Center source lists the same items), built on `syncProvidedRows`. One row
-  per open record's nearest deadline, and one per portal check due, titled
-  with the name and the deadline's label only.
+  key ever sees the rows, `ownDashboardSource: true` because the Dashboard box
+  lists the same dates), built on `syncProvidedRows`. *As built:*
+  - **One row for each date,** not only a record's nearest one. With the
+    nearest alone, an exam the day after a voucher runs out would first be
+    said on the morning of the exam.
+  - A date is said twice: once when its warning time starts (the table in
+    section 1) and once on the day. The daily check runs at 13:00 UTC, which
+    is 7 or 8 in the morning Central. A date that has passed is dropped, never
+    called overdue. A portal check is said on its day and then weekly until
+    **Checked today** is pressed.
+  - "Book by" goes once the record is `scheduled`, because the exam is booked.
+  - A row is titled with the deadline's label and the certification's name
+    only, and links to the record.
+  - `ownerOnly: true`: the reminders sheet and the alert log are open to
+    editors, so both leave the tracker's rows out for anyone below the owner's
+    role.
+  - At most 30 rows, the soonest first.
 
-What each one reads is worked out once, in one pure function
-(`trackerAttention`, beside the store, reading the warning times from
-`DEADLINE_KINDS`), so the Dashboard, the Decision Center and the reminder
-rows cannot disagree. That is the Ambassador pattern
-(`ambassadorAttention`).
+The dates and their warning times are worked out in one place
+(`recordDeadlines` in `deadlines.js`, reading `DEADLINE_KINDS`), which the
+Dashboard box, the Calendar and the reminder rows all use, so they cannot
+disagree. What is worth reminding of is one pure function on top of it
+(`trackerAttention`), the Ambassador pattern (`ambassadorAttention`), and the
+Decision Center source is to read the same one.
 
 ## 3. The pass transition
 

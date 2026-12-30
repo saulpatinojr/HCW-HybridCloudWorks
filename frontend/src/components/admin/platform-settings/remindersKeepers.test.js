@@ -22,6 +22,7 @@ describe('the kept rows on the reminders sheet', () => {
     );
     expect(keeperOf({ id: 'ambassador-0123456789ab' }).label).toBe('Ambassador');
     expect(keeperOf({ id: 'server-deploy-main' }).label).toBe('the server deploy check');
+    expect(keeperOf({ id: 'cert-tracker-0123456789ab' }).label).toBe('the Cert tracker');
     expect(isRegisterRow({ id: 'my-own-row' })).toBe(false);
     expect(isRegisterRow({})).toBe(false);
   });

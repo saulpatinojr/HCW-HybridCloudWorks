@@ -7,8 +7,9 @@
  * schedules and publishes, newsletter sends, social posts, speaking events and
  * their CFP deadlines, certification expirations and renewals, the
  * certifications providers are retiring, Ambassador deadlines, Listen & Learn releases, the owner's own calendar alerts and,
- * for the owner alone, the events they mean to attend (#2228), their exam dates,
- * their vouchers and the meetings booked with them. Each source is ONE collector
+ * for the owner alone, the events they mean to attend (#2228), their exam dates
+ * and vouchers (from the Dates tab of Certifications and from the Cert
+ * tracker) and the meetings booked with them. Each source is ONE collector
  * (./calendar/collectors.js) — a small function over the store that answers
  * calendar items — so adding a source is adding a collector to COLLECTORS and
  * nothing else. The item shape and the date arithmetic are
@@ -27,6 +28,7 @@
  */
 import { EVENTS_ROLE } from './attend-events/lists.js';
 import { CERT_PLANS_ROLE } from './cert-plans/fields.js';
+import { TRACKER_ROLE } from './cert-tracker/lists.js';
 import { satisfiesRole } from './auth/roles.js';
 import { COLLECTORS } from './calendar/collectors.js';
 import { errorCode } from './http/error-response.js';
@@ -65,11 +67,17 @@ export const CALENDAR_KINDS = Object.freeze([
 ]);
 
 /**
- * Item kinds that one collector emits beside its own (#2228): the `attend`
- * collector also emits `attend-deadline`, and `exam` also emits `voucher`. Asking for such a kind alone runs
- * its collector and keeps only the items of that kind.
+ * Item kinds a collector emits that are not its own name (#2228), each with
+ * the collectors that do: `attend` also emits `attend-deadline`, `exam` also
+ * emits `voucher`, and `cert-tracker` (#2436) emits both `exam` and
+ * `voucher`. Asking for such a kind alone runs those collectors and keeps
+ * only their items of that kind.
  */
-export const KIND_COLLECTOR = Object.freeze({ 'attend-deadline': 'attend', voucher: 'exam' });
+export const KIND_COLLECTOR = Object.freeze({
+  'attend-deadline': Object.freeze(['attend']),
+  exam: Object.freeze(['cert-tracker']),
+  voucher: Object.freeze(['exam', 'cert-tracker']),
+});
 
 /**
  * The collectors a `kinds` filter runs, each with the item kinds it keeps
@@ -78,7 +86,7 @@ export const KIND_COLLECTOR = Object.freeze({ 'attend-deadline': 'attend', vouch
 function collectorsWanted(collectors, kinds) {
   return Object.entries(collectors).flatMap(([kind, collect]) => {
     if (!kinds || kinds.includes(kind)) return [[kind, collect, null]];
-    const extra = kinds.filter((asked) => KIND_COLLECTOR[asked] === kind);
+    const extra = kinds.filter((asked) => KIND_COLLECTOR[asked]?.includes(kind));
     return extra.length ? [[kind, collect, extra]] : [];
   });
 }
@@ -88,7 +96,12 @@ function collectorsWanted(collectors, kinds) {
  * The owner's events to attend (#2228), exam dates, vouchers and booked meetings are the owner's own: an editor
  * reading the Calendar, or an agent key, gets the other sources without them.
  */
-export const OWNER_ONLY_SOURCES = Object.freeze({ attend: EVENTS_ROLE, exam: CERT_PLANS_ROLE, booking: BOOKINGS_ROLE });
+export const OWNER_ONLY_SOURCES = Object.freeze({
+  attend: EVENTS_ROLE,
+  exam: CERT_PLANS_ROLE,
+  'cert-tracker': TRACKER_ROLE,
+  booking: BOOKINGS_ROLE,
+});
 
 /**
  * The collectors a caller may run. An owner-only source needs a person (never

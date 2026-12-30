@@ -11,6 +11,7 @@ import { collectAttendEvents } from '../attend-events/collector.js';
 import { collectAlerts } from '../calendar-alerts/collector.js';
 import { collectCertPlans } from '../cert-plans/collector.js';
 import { collectCertRetirements } from '../cert-retirements/collector.js';
+import { collectTrackerDates } from '../cert-tracker/collector.js';
 import { collectOpportunities } from '../community-days/collector.js';
 import { collectRenewals } from '../cost/collector.js';
 import { timedSpan } from '../wall-time.js';
@@ -540,6 +541,9 @@ export const COLLECTORS = Object.freeze({
   // The owner's exam dates (kind exam) and vouchers' last days (kind voucher).
   // Owner only, like attend below.
   exam: collectCertPlans,
+  // The Cert tracker's dates (lib/cert-tracker, #2436), as the same two kinds,
+  // without the ones the source above already shows. Owner only too.
+  'cert-tracker': collectTrackerDates,
   ambassador: collectAmbassadorDeadlines,
   audio: collectListenAndLearnReleases,
   // The owner's own dated alerts (lib/calendar-alerts); read-only, like every source.

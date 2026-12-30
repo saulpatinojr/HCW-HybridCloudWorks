@@ -39,7 +39,8 @@ export {
 
 export const REMINDERS_CONFIG_ID = 'reminders';
 /**
- * 230 since 2026-12-29: 180 rows for the owner (unchanged since #1886), 29
+ * 260 since 2026-12-30, when the Cert tracker's 30 joined (#2436): 180 rows
+ * for the owner (unchanged since #1886), 29
  * for the credential register (two more on 2026-12-29 for the Agent Vault
  * site key, ADR 0057, and the Bee token, ADR 0058; one more on 2026-12-21 for the Agentic AI
  * worker token, ADR 0052; one more on 2026-12-20 for NetworkEyes'
@@ -47,10 +48,10 @@ export const REMINDERS_CONFIG_ID = 'reminders';
  * real one-year expiry was recorded, and the owner's laptop terraform login
  * token; the HCP Terraform token in the Claude cloud environment came
  * earlier that day in #2199, Hermes's agent key in #2149 and the
- * Tailscale OAuth client secret in #2140), 20 for Ambassador, and 1 for the
- * server deploy check (PROVIDED_ROWS below).
+ * Tailscale OAuth client secret in #2140), 20 for Ambassador, 1 for the
+ * server deploy check and 30 for the Cert tracker (PROVIDED_ROWS below).
  */
-export const MAX_REMINDERS = 230;
+export const MAX_REMINDERS = 260;
 /**
  * Rows kept for the credential register's own reminders, which an editor's
  * save of the sheet cannot use (review of #1039): without the reserve, a
@@ -197,6 +198,18 @@ export const PROVIDED_ROWS = Object.freeze([
     agentSection: 'admin.platform',
     ownDashboardSource: true,
   }),
+  // The owner's exam dates and voucher deadlines (#2436,
+  // cert-tracker/reminder-rows.js). The tracker is the owner's alone, so no
+  // agent key's switch opens these rows and an editor does not see them. The
+  // Dashboard has them in its Cert tracker box.
+  Object.freeze({
+    prefix: 'cert-tracker-',
+    reserved: 30,
+    keeper: 'the Cert tracker',
+    agentSection: null,
+    ownDashboardSource: true,
+    ownerOnly: true,
+  }),
 ]);
 
 /*
@@ -205,10 +218,14 @@ export const PROVIDED_ROWS = Object.freeze([
  *                       from. While it is off, the key's reads of the sheet
  *                       and of the alert log leave the rows out
  *                       (reminders/agent-visibility.js), because a row names
- *                       a record on that Page.
+ *                       a record on that Page. `null` when no switch opens
+ *                       it, so no key ever sees the rows.
  *   ownDashboardSource  true when the Page already puts the same items on the
  *                       Dashboard itself, so the reminders source there skips
  *                       the rows instead of listing each item twice.
+ *   ownerOnly           true when the Page is the owner's alone: a person
+ *                       below the owner's role does not see the rows, or the
+ *                       alerts sent for them, either.
  */
 
 /** The rows kept for every provider together. */

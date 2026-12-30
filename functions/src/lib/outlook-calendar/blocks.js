@@ -9,8 +9,9 @@
  * nothing about where: `Hold: speaking`.
  *
  * Not sent at all: ideas, anything declined, a trip's flights and dinners,
- * an event's own reminders, the owner's alerts, and everything the site
- * publishes by itself.
+ * an event's own reminders, the owner's alerts, everything the site
+ * publishes by itself, and an item its source marks `inHcwOnly` (the Cert
+ * tracker's dates, which the owner has not asked to send out).
  */
 
 /** What the owner can switch on and off, in the order the page lists it. All on to begin with. */
@@ -70,6 +71,7 @@ function spanOf({ start, end, allDay }) {
 
 /** The block one Calendar item becomes, or null when it stays in HCW. */
 export function blockOf(item) {
+  if (item.meta?.inHcwOnly) return null;
   const words = Object.hasOwn(WORDS, item.kind) ? WORDS[item.kind]({ ...item, meta: item.meta || {} }) : null;
   if (!words) return null;
   return { id: item.id, ...words, subject: words.subject.slice(0, TITLE_MAX), ...spanOf(item) };

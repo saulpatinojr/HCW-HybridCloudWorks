@@ -21,6 +21,8 @@ const ITEMS = [
   item('opportunity', 'Dev Days', { meta: { talkStatus: 'proposed' } }),
   item('exam', 'AZ-305'),
   item('voucher', 'AZ-305 voucher runs out'),
+  // The Cert tracker's dates stay on this Calendar (#2436).
+  item('exam', 'EX-100', { meta: { inHcwOnly: true } }),
   item('certification', 'Expires: Azure Architect'),
   item('certification', 'Renew: Azure Architect'),
   item('cert-retirement', 'DevOps Engineer Expert (AZ-400) is retiring'),

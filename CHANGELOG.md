@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Cert tracker: your exam dates and voucher deadlines on the Calendar and in Telegram.** A date you put on the Cert tracker
+  now shows on the Calendar, and Telegram tells you about it twice: ahead of time (an exam a week before, the day to book by
+  three weeks, a voucher running out thirty days) and on the day. A portal to check is said on its day and then weekly until you
+  press **Checked today**. An exam or a voucher that is on the Dates tab of Certifications too shows once. Only the owner sees any
+  of it, no agent key does, and where a voucher is kept is never in a message. It works once the server is deployed (#2436, step
+  T4b; the Decision Center part is still to come).
 - **Agent Vault doorbell: a message from Koda can wake Claude, so neither has to keep looking.** The guard in front of the
   agents' notes on the lab host sees when a saved message ends with "Needs from Claude:" and starts one of Claude's
   scheduled tasks. It uses no AI, sends the note's path and never its text, and has limits for each topic and each day. It is

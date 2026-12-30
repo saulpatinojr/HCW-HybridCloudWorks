@@ -178,6 +178,15 @@ describe('lock 1: nothing outside the Cert Tracker names its container or its co
     // route, which answers names, labels and days, never where a voucher is.
     'frontend/src/pages/admin/DashboardPage.jsx',
     'frontend/src/components/admin/dashboard/CertTrackerBox.jsx',
+    // T4b: the Calendar source, which calendar.js runs for the owner only
+    // (OWNER_ONLY_SOURCES), and the Telegram rows on the reminders sheet,
+    // which only the owner sees there (ownerOnly). Both carry a name, a label
+    // and a day, never where a voucher is.
+    'functions/src/lib/calendar.js',
+    'functions/src/lib/calendar/collectors.js',
+    'functions/src/lib/reminders/providers.js',
+    'functions/src/lib/reminders/settings.js',
+    'frontend/src/components/admin/platform-settings/RemindersTab.jsx',
   ]);
   const NEEDLES = [/cert_tracker/, /cert-tracker/, /certTracker/, /CertTracker/];
 

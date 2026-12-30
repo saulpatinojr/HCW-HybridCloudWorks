@@ -12,10 +12,11 @@
  *
  * Tabs (components/admin/cert-tracker/tabs.js), selected by `?tab=`: Queue,
  * Portal checks, Vouchers, Passed, Closed. `?tracker=<id>` opens one record
- * (the Dashboard box links here that way).
+ * (the Dashboard box, the Calendar and the Telegram reminders link here that
+ * way).
  *
- * The pass and fail actions, the Pipeline hand-off and the reminders are
- * T4; until then Passed and Failed cannot be chosen here.
+ * The pass and fail actions and the Pipeline hand-off are still to come (T4a
+ * and T4c); until then Passed and Failed cannot be chosen here.
  */
 import React from 'react';
 import { CalendarArrowDown, Lock, Plus, RefreshCw, Server, ShieldAlert } from 'lucide-react';
