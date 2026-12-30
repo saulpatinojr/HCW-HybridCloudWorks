@@ -30,7 +30,12 @@
 import { randomUUID } from "node:crypto";
 import { authoredMessage, errorResponse } from "../http/error-response.js";
 import { actorName } from "../auth/actor-name.js";
-import { MAX_SETTLE_ROUNDS, addOnce, settleRound } from "./linked-blogs.js";
+import {
+  MAX_SETTLE_ROUNDS,
+  addOnce,
+  pieceForLegacyBlog,
+  settleRound,
+} from "./linked-blogs.js";
 import {
   CHANGED_SINCE_READ,
   PUBLISHING_ROLES,
@@ -379,23 +384,25 @@ function transitionRequestRefusal(auth, { normalizedStatus, ...request }) {
 /**
  * The content id a transition applies to. Older API calls pass blogId
  * instead of contentId; the document carrying it as publishedBlogId is
- * looked up, or the 404 says there is none.
+ * looked up, or the 404 says there is none. Where the blog names a document
+ * back, that is the one (linked-blogs.js pieceForLegacyBlog).
  */
 async function resolveTransitionTarget(store, contentId, blogId) {
   if (contentId) return { resolvedContentId: contentId, legacyBlogId: null };
   const rows = await store.queryDocs(
     "content",
-    "SELECT TOP 1 c.id FROM c WHERE c.publishedBlogId = @blogId",
+    "SELECT TOP 20 c.id FROM c WHERE c.publishedBlogId = @blogId",
     [{ name: "@blogId", value: blogId }],
   );
-  if (rows.length === 0) {
+  const resolvedContentId = await pieceForLegacyBlog(store, blogId, rows);
+  if (!resolvedContentId) {
     return {
       error: json(404, {
         error: "legacy content document not found for this blogId",
       }),
     };
   }
-  return { resolvedContentId: rows[0].id, legacyBlogId: blogId };
+  return { resolvedContentId, legacyBlogId: blogId };
 }
 
 /** The transitioner's outcome as the handler's response, the success logged. */

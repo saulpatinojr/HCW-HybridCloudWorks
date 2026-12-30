@@ -70,6 +70,33 @@ export function carriesLinkedBlogs(from, to) {
 }
 
 /**
+ * Whether the blog a piece names as its `publishedBlogId` goes with that
+ * piece. A blog that names a piece back (`sourceContentId` or
+ * `publishedContentId`) goes with the piece it names, and only with that
+ * one. A blog that names no piece, as the older records do, goes with the
+ * piece that names it, as it always has.
+ */
+export function blogGoesWithPiece(blog, contentId) {
+  const named = [blog?.sourceContentId, blog?.publishedContentId].filter(
+    Boolean,
+  );
+  return named.length === 0 || named.includes(contentId);
+}
+
+/**
+ * The piece an older call's `blogId` stands for, out of the pieces that name
+ * that blog (`rows`): the one the blog names back when it names one, the
+ * first otherwise, as before. Null when there is none, or when the blog
+ * names a piece that is not among them.
+ */
+export async function pieceForLegacyBlog(store, blogId, rows) {
+  const ids = (rows || []).map((row) => row?.id).filter(Boolean);
+  if (ids.length === 0) return null;
+  const blog = await store.readDoc("blogs", blogId, blogId);
+  return ids.find((id) => blogGoesWithPiece(blog, id)) || null;
+}
+
+/**
  * Every blog linked to the content, once each, with the fields the choice
  * below reads and the `_etag` its write is conditioned on.
  */
@@ -81,7 +108,7 @@ export async function readLinkedBlogs(store, data, contentId) {
       data.publishedBlogId,
       data.publishedBlogId,
     );
-    if (blog) byId.set(blog.id, blog);
+    if (blog && blogGoesWithPiece(blog, contentId)) byId.set(blog.id, blog);
   }
   const rows = await store.queryDocs(
     "blogs",

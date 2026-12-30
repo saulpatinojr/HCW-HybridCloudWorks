@@ -524,11 +524,24 @@ describe("createContentItem and the list", () => {
     expect(auditRows(store)).toHaveLength(0);
   });
 
-  it("records a field the server sets itself when a create names one", async () => {
+  it("does not count a field the server sets itself when a create names one, and leaves it out", async () => {
     const store = createStore();
-    const response = await create(store, { ...NEW_PIECE, reviewedBy: "someone" });
+    const response = await create(store, { ...NEW_PIECE, reviewedBy: "someone", forgeGrade: { overall: 1 } });
     expect(response.status).toBe(200);
-    expect(auditRows(store)[0].details.fields).toEqual(["reviewedBy"]);
+    expect(JSON.parse(response.body).ignoredFields).toEqual(
+      expect.arrayContaining(["reviewedBy", "forgeGrade"]),
+    );
+    expect(stored(store).reviewedBy).toBeUndefined();
+    expect(stored(store).forgeGrade).toBeUndefined();
+    expect(auditRows(store)).toHaveLength(0);
+  });
+
+  it("still records a name outside the list beside a field a create leaves out", async () => {
+    const store = createStore();
+    const response = await create(store, { ...NEW_PIECE, reviewedBy: "someone", madeUpByCaller: 1 });
+    expect(response.status).toBe(200);
+    expect(stored(store).madeUpByCaller).toBe(1);
+    expect(auditRows(store)[0].details.fields).toEqual(["madeUpByCaller"]);
   });
 
   it("still refuses an address field before the list is read", async () => {

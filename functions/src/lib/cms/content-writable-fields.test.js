@@ -6,7 +6,6 @@
 import { describe, expect, it } from "vitest";
 import {
   CREATE_HANDLED_FIELDS,
-  CREATE_STORED_PROTECTED_FIELDS,
   FIELD_LIST_ROUTES,
   KNOWN_FIELD_NAMES,
   UNDECIDED_FIELDS,
@@ -21,6 +20,7 @@ import {
   SCHEDULE_AND_DELETE_FIELDS,
   validateAndNormalizeUpdateContentItemUpdates,
 } from "./content-update-validation.js";
+import { CREATE_HANDLES_ITSELF, CREATE_SERVER_FIELDS } from "./content-create-fields.js";
 import { DRAFT_FIELDS } from "./drafts.js";
 import { POLICY } from "../agent-content/admin-access.js";
 
@@ -122,33 +122,104 @@ describe("the protected names and the list cannot drift apart", () => {
     expect(both).toEqual([]);
   });
 
-  // A name added to FORBIDDEN_CONTENT_UPDATE_KEYS fails here until someone
-  // decides what a CREATE does with it: writable (in a create group), dropped
-  // or overwritten (CREATE_HANDLED_FIELDS), or one of the fields the server
-  // sets itself (CREATE_STORED_PROTECTED_FIELDS).
+  // Every protected name has one decision for a CREATE: writable (in a
+  // create group), or handled (CREATE_HANDLED_FIELDS: dropped, refused or
+  // overwritten). A name added to FORBIDDEN_CONTENT_UPDATE_KEYS is dropped
+  // by a create by default (content-create-fields.js), so it is handled here
+  // without an edit; the written-out lists below and in
+  // content-create-fields.test.js are what fail, so that someone looks.
   it("has a decision for a create on every protected name", () => {
-    const decided = (name) =>
-      create.has(name) ||
-      CREATE_HANDLED_FIELDS.includes(name) ||
-      CREATE_STORED_PROTECTED_FIELDS.includes(name);
+    const decided = (name) => create.has(name) || CREATE_HANDLED_FIELDS.includes(name);
     expect([...FORBIDDEN_CONTENT_UPDATE_KEYS].filter((name) => !decided(name))).toEqual([]);
   });
 
   it("gives each protected name one decision for a create, not two", () => {
     for (const name of FORBIDDEN_CONTENT_UPDATE_KEYS) {
-      const decisions = [
-        create.has(name),
-        CREATE_HANDLED_FIELDS.includes(name),
-        CREATE_STORED_PROTECTED_FIELDS.includes(name),
-      ].filter(Boolean);
+      const decisions = [create.has(name), CREATE_HANDLED_FIELDS.includes(name)].filter(Boolean);
       expect(decisions.length, name).toBe(1);
     }
   });
 
-  it("lists as fields the server sets itself only names a save refuses", () => {
-    for (const name of CREATE_STORED_PROTECTED_FIELDS) {
-      expect(FORBIDDEN_CONTENT_UPDATE_KEYS.has(name), name).toBe(true);
+  it("counts every field a create leaves alone as handled, and none as writable", () => {
+    for (const name of CREATE_SERVER_FIELDS) {
+      expect(isHandledField("create", name), name).toBe(true);
+      expect(create.has(name), name).toBe(false);
     }
+  });
+
+  // The other half of content-create-fields.js: a protected name a create
+  // deals with itself is either writable here (the status, the type, the
+  // source's date, the origin) or handled here (refused, overwritten or
+  // dropped by the route). The two files agree on which is which.
+  it("agrees with the create's own list on the protected names it deals with itself", () => {
+    const writable = [...CREATE_HANDLES_ITSELF.keys()].filter((name) => create.has(name)).sort();
+    expect(writable).toEqual([
+      "Live",
+      "Published At",
+      "Status",
+      "contentStatus",
+      "originRef",
+      "publishedAt",
+      "type",
+    ]);
+    const handled = [...CREATE_HANDLES_ITSELF.keys()].filter((name) => !create.has(name));
+    for (const name of handled) expect(isHandledField("create", name), name).toBe(true);
+  });
+
+  it("names each handled field once", () => {
+    expect(new Set(CREATE_HANDLED_FIELDS).size).toBe(CREATE_HANDLED_FIELDS.length);
+  });
+
+  it("holds the handled list to this written-out copy", () => {
+    expect([...CREATE_HANDLED_FIELDS].sort()).toEqual([
+      "Created At",
+      "Slug",
+      "approvedForNews",
+      "archivedAt",
+      "articleAudio",
+      "blogUrl",
+      "consent",
+      "contentQuality",
+      "createdAt",
+      "createdBy",
+      "curatedSubpagePath",
+      "deepReview",
+      "deletionReason",
+      "deletionRequestedBy",
+      "draftWriter",
+      "forgeGrade",
+      "forgeMeta",
+      "forgeReadyNotifyTrigger",
+      "id",
+      "imageLineage",
+      "imageQuality",
+      "imageReadiness",
+      "interview",
+      "listenAudio",
+      "movedToBlogsAt",
+      "provenance",
+      "publicUrl",
+      "publishedBlogId",
+      "publishedToBlogs",
+      "publishedUrl",
+      "rejectedAt",
+      "reviewNotes",
+      "reviewedAt",
+      "reviewedBy",
+      "scheduledPublishCompletedAt",
+      "scheduledPublishDate",
+      "slug",
+      "slugPageUrl",
+      "socialCaptionGeneratedAt",
+      "socialCaptionTrigger",
+      "softDeleteExpiresAt",
+      "softDeletedAt",
+      "softDeletedReason",
+      "sourceRecordingId",
+      "transcription",
+      "updatedAt",
+      "updatedBy",
+    ]);
   });
 
   it("counts the address, schedule and delete fields as handled on a create", () => {
