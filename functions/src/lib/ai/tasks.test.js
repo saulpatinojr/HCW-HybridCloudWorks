@@ -135,6 +135,37 @@ describe('every task says what it needs', () => {
   });
 });
 
+describe('every task that answers in words says whether it reads the owner\'s writing guidelines (ADR 0060)', () => {
+  it('has a row for each, with the reason when it does not, and none for sound and pictures', () => {
+    for (const [id, task] of Object.entries(AI_TASKS)) {
+      if (isMediaTask(task)) {
+        expect(task.writing, `${id} writes no words`).toBeUndefined();
+        continue;
+      }
+      expect(typeof task.writing?.reads, `${id} must say readsGuidelines() or noGuidelines(why)`).toBe('boolean');
+      if (!task.writing.reads) expect(task.writing.why.length, id).toBeGreaterThan(20);
+    }
+  });
+
+  it('a task anonymous visitors can start never reads them: they are private', () => {
+    for (const id of PUBLIC_TASKS) expect(AI_TASKS[id].writing.reads, id).toBe(false);
+  });
+
+  it('these are the tasks that do', () => {
+    expect(TASK_NAMES.filter((id) => AI_TASKS[id].writing?.reads)).toEqual([
+      'draftWriter',
+      'inspector',
+      'deepReview',
+      'forgeDrafting',
+      'socialCaption',
+      'listenAndLearn',
+      'sourceGrounding',
+      'podcastScript',
+      'forgeAssist',
+    ]);
+  });
+});
+
 describe('recommendations are claims with a date, naming a priced model', () => {
   it('every task but the planned ones recommends a provider the resolver knows and a model the catalogue prices', () => {
     for (const [id, task] of Object.entries(AI_TASKS)) {

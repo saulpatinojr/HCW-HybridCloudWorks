@@ -232,6 +232,8 @@
     "cmsUploadFile",
     "cmsWorkBookings",
     "cmsWorkBookingsAction",
+    "cmsWritingGuideline",
+    "cmsWritingGuidelines",
     "codeQualitySummary",
     "completeLabJob",
     "connectionProbe",

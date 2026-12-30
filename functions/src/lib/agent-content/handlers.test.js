@@ -472,7 +472,19 @@ describe('the writing guide route', () => {
     const res = await handlers.writingGuide(request(), context);
     expect(res.status).toBe(200);
     expect(res.headers['Cache-Control']).toBe('private, no-store');
-    expect(JSON.parse(res.body).format).toBe('markdown');
+    expect(JSON.parse(res.body)).toMatchObject({ format: 'markdown', guidelines: [] });
+  });
+
+  it('carries the owner\'s own guidelines, with the version of each', async () => {
+    const { handlers, store } = setup({ guard: allowingGuard() });
+    const readDoc = store.readDoc;
+    store.readDoc = async (container, id, partition) =>
+      id === 'writing_guideline_voice'
+        ? { id, active: 2, versions: [{ version: 2, text: '# Voice\n\nSay it plainly.\n' }] }
+        : readDoc(container, id, partition);
+    const { guide, guidelines } = JSON.parse((await handlers.writingGuide(request(), context)).body);
+    expect(guide).toContain('Say it plainly.');
+    expect(guidelines).toEqual([{ file: 'voice.md', version: 2 }]);
   });
 });
 

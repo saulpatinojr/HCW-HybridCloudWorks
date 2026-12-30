@@ -224,6 +224,7 @@ nav:
           - 0057 Agent Vault page: decisions/0057-agent-vault-page.md
           - 0058 Bee in the Second Brain: decisions/0058-bee-in-the-second-brain.md
           - 0059 Activate a saved key: decisions/0059-activate-a-saved-key.md
+          - 0060 Writing guidelines: decisions/0060-writing-guidelines.md
       - Runbooks:
           - Deployment: runbooks/deployment-runbook.md
           - Admin sign-in rollback: runbooks/admin-signin-rollback.md
@@ -323,6 +324,7 @@ nav:
           - Design diagrams: content/design-diagrams.md
           - Prompt library: content/prompt-library.md
           - Style packs: content/style-packs.md
+          - Writing guidelines: content/writing-guidelines.md
       - Repository:
           - README: repo/readme.md
           - CHANGELOG: repo/changelog.md
