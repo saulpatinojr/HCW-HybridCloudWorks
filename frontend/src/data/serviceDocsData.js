@@ -126,7 +126,7 @@ export const SERVICE_DOCS = {
           },
           {
             heading: 'Choose what each task uses',
-            body: 'AI engine → Tasks shows the model each task uses now. The Second Brain, the Draft writer and the Document reader stay on Microsoft Foundry and cannot be moved here.',
+            body: 'AI engine → Tasks shows the model each task uses now. The Second Brain and the Document reader stay on Microsoft Foundry, and the Draft writer on Claude; none of them can be moved here.',
             codes: [],
           },
         ],
@@ -328,7 +328,7 @@ export const SERVICE_DOCS = {
           },
           {
             heading: 'What it cannot do here',
-            body: 'Web research is Claude’s, reading aloud is ElevenLabs’ and transcripts are Plaud’s. The private tools stay on Microsoft Foundry.',
+            body: 'Web research is Claude’s, reading aloud is ElevenLabs’ and transcripts are Plaud’s. The Second Brain and the Document reader stay on Microsoft Foundry, and the Draft writer on Claude.',
             codes: [],
           },
         ],
@@ -683,7 +683,7 @@ export const SERVICE_DOCS = {
       {
         feature: 'Admin pipeline',
         usage:
-          'The backup when Claude cannot write or check, and the only provider for the private tools: the Second Brain, the Draft writer and the Document reader. Never used for the public “explain” buttons or for web research.',
+          'The backup when Claude cannot write or check, and the only provider for the Second Brain and the Document reader. Never used for the public “explain” buttons or for web research.',
         files: ['functions/src/lib/ai/router.js', 'functions/src/lib/ai/features-catalogue.js'],
         status: HCW_STATUS.ACTIVE,
       },

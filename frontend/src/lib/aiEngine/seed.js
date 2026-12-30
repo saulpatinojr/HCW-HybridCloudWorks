@@ -67,7 +67,7 @@ export const DEFAULT_PROVIDERS = [
   {
     // Microsoft Foundry (#849, owner decision 2026-10-04): a PAID provider
     // under its own USD 75 budget, the backup for the content features,
-    // the only one for the private tools, and off the public route (features-catalogue.js). No key: the Function App's
+    // the only one for the Second Brain and the Document reader, and off the public route (features-catalogue.js). No key: the Function App's
     // identity authenticates, and Terraform sets the endpoint this card's
     // apiKeyEnvVar names.
     id: 'foundry',
@@ -85,7 +85,7 @@ export const DEFAULT_PROVIDERS = [
     order: 2,
     schemaVersion: PROVIDER_SCHEMA_VERSION,
     notes:
-      'Nothing to seed: the app signs in with its own identity, and FOUNDRY_ENDPOINT is set by Terraform. A USD 75 monthly budget on its resource group alerts at 50, 90 and 100 %; a budget alerts, it does not stop spend. The backup for content features, the only provider for the private tools, and never the public explain route.',
+      'Nothing to seed: the app signs in with its own identity, and FOUNDRY_ENDPOINT is set by Terraform. A USD 75 monthly budget on its resource group alerts at 50, 90 and 100 %; a budget alerts, it does not stop spend. The backup for content features, the only provider for the Second Brain and the Document reader, and never the public explain route.',
   },
   {
     id: 'openai',

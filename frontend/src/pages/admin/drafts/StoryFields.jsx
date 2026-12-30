@@ -129,7 +129,7 @@ export default function StoryFields({ story, onStory }) {
     <div className="space-y-3">
       <p className="mb-0 text-sm text-muted-foreground">
         All optional. The writer uses only this for anything personal. Leave it empty and the
-        article tells no personal story. It goes to Microsoft Foundry and to no other AI service.
+        article tells no personal story. It goes to Claude and to no other AI service.
       </p>
       {STORY_QUESTIONS.map(([key, question]) => (
         <div key={key} className="space-y-1">

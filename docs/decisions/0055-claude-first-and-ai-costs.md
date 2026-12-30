@@ -20,7 +20,7 @@ Two facts shaped how. The AI choices saved on the AI Engine page win over the de
 ## Decision
 
 1. **Claude leads all text work.** Claude Sonnet 5.6 reads or writes whole pieces; Claude Haiku 5.5 writes short answers. Microsoft Foundry's GPT-5 mini is the backup.
-2. **Three private tools stay on Microsoft Foundry only:** the Second Brain assistant, the Draft writer and the Document reader. The code holds this, whatever is saved on the AI Engine page.
+2. **Two private tools stay on Microsoft Foundry only:** the Second Brain assistant and the Document reader. The code holds this, whatever is saved on the AI Engine page. The Draft writer was the third until 2026-12-30, when the owner moved it to Claude only ([ADR 0053](0053-draft-writer.md), amendment).
 3. **The two public "Explain" tasks** use Claude Haiku 5.5 with OpenAI as the backup, because the owner keeps Foundry off public pages and NVIDIA's trial tier may not serve visitors. The visitor limits and caching are unchanged.
 4. **Web research has no backup.** Claude searches and opens pages itself. Another provider would answer from memory, which would look like a check that never happened. A page counts as read only when the API returns its content.
 5. **An answer that was refused, cut off, empty or in the wrong shape is never used.** The backup is asked instead, and what the failed attempt cost is still recorded.

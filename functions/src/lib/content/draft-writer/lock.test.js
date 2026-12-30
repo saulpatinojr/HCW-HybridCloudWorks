@@ -1,6 +1,6 @@
 /**
  * The draft writer is given the owner's private words, so these hold it to
- * Microsoft Foundry through the real resolver and router. No network.
+ * Claude through the real resolver and router. No network.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createAiRouter } from '../../ai/router.js';
@@ -16,19 +16,23 @@ import { buildFixPrompt, buildWriterPrompt } from './prompt.js';
 
 const ALL = [...KNOWN_PROVIDERS];
 
-describe('Foundry only', () => {
+describe('Claude only', () => {
   it.each([
     [{ mode: 'global' }],
+    [{ mode: 'recommended' }],
     [{ mode: 'custom', chain: [{ provider: 'gemini', model: null }], thenGlobal: true }],
+    // What a page saved while the writer was Foundry's: it must not leave the writer with no model.
+    [{ mode: 'custom', chain: [{ provider: 'foundry', model: null }], thenGlobal: true, exclude: ['nvidia'] }],
+    [{ mode: 'custom', chain: [{ provider: 'foundry', model: 'gpt-5-mini' }], thenGlobal: false }],
     [undefined],
   ])('whatever the AI Engine page stores (%j)', (entry) => {
     const priority = ['gemini', 'openai', 'anthropic', 'nvidia', 'foundry'].map((provider) => ({ provider, model: null }));
     const selection = { version: 2, global: { priority }, tasks: entry ? { draftWriter: entry } : {} };
     const { chain } = selectChain({ task: 'draftWriter', catalog: null, availability: { keyed: ALL, enabled: ALL }, selection });
-    expect([...new Set(chain.map((step) => step.provider))]).toEqual(['foundry']);
+    expect([...new Set(chain.map((step) => step.provider))]).toEqual(['anthropic']);
   });
 
-  it('and with Foundry down, no other provider is asked', async () => {
+  it('and with Claude down, no other provider is asked', async () => {
     const hosts = [];
     const fetch = vi.fn(async (url) => {
       hosts.push(new URL(url).host);
@@ -43,7 +47,7 @@ describe('Foundry only', () => {
       store: null,
     });
     await expect(router.generateJsonResponse({ feature: 'draftWriter', prompt: 'x' })).rejects.toThrow();
-    expect([...new Set(hosts)]).toEqual(['ais-test.openai.azure.com']);
+    expect([...new Set(hosts)]).toEqual(['api.anthropic.com']);
   });
 
   it('a whole article gets longer than a chat reply, and other tasks keep the usual limit', async () => {
@@ -53,7 +57,7 @@ describe('Foundry only', () => {
         let aborted = null;
         const started = Date.now();
         const router = createAiRouter({
-          env: { FOUNDRY_ENDPOINT: 'https://ais-test.openai.azure.com/' },
+          env: { ANTHROPIC_API_KEY: 'a' },
           fetch: (_url, { signal }) =>
             new Promise((_resolve, reject) => {
               signal.addEventListener('abort', () => {
@@ -63,7 +67,6 @@ describe('Foundry only', () => {
             }),
           sleep: async () => {},
           log: { warn: vi.fn() },
-          getToken: async () => ({ token: 'tok', expiresOnTimestamp: Date.now() + 3_600_000 }),
           store: null,
         });
         const call = router.generateJsonResponse({ feature, prompt: 'x' }).catch(() => {});
@@ -71,7 +74,7 @@ describe('Foundry only', () => {
         await call;
         return aborted;
       };
-      expect(await limitOf('draftWriter')).toBe(200_000);
+      expect(await limitOf('draftWriter')).toBe(280_000);
       expect(await limitOf('telegram')).toBe(60_000);
     } finally {
       vi.useRealTimers();

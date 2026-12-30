@@ -93,13 +93,12 @@ describe('the change', () => {
   it('never touches a task locked to Foundry', () => {
     const tasks = {
       brainAssistant: { mode: 'custom', chain: [step('foundry', 'gpt-5-nano')], thenGlobal: false },
-      draftWriter: { mode: 'recommended' },
+      documentScan: { mode: 'recommended' },
     };
     const after = read(saved({ tasks })).tasks;
     expect(after.brainAssistant).toEqual(tasks.brainAssistant);
-    expect(after.draftWriter).toEqual(tasks.draftWriter);
-    expect(after.documentScan).toBeUndefined();
-    for (const task of ['brainAssistant', 'draftWriter', 'documentScan']) expect(CLAUDE_FIRST_TASKS).not.toContain(task);
+    expect(after.documentScan).toEqual(tasks.documentScan);
+    for (const task of ['brainAssistant', 'documentScan']) expect(CLAUDE_FIRST_TASKS).not.toContain(task);
   });
 
   it('a locked or public task has nothing behind its own order', () => {

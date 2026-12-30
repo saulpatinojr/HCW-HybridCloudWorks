@@ -969,7 +969,7 @@ export const SERVICES = Object.freeze([
     icon: Bot,
     name: 'Anthropic',
     description:
-      'Claude: the first choice for writing, checking and web research. Microsoft Foundry is the backup for all but the web research.',
+      'Claude: the first choice for writing, checking and web research. Microsoft Foundry is the backup for all but the web research and the Draft writer.',
     url: 'https://console.anthropic.com/settings/keys',
     // The Test is the API key's: the site holds that one and can ask.
     test: testAiProvider('anthropic', 'Anthropic'),
@@ -985,6 +985,7 @@ export const SERVICES = Object.freeze([
     ],
     capabilities: [
       'Draft, summarise and grade content (Claude Sonnet 5.6 for whole pieces, Haiku 5.5 for short jobs)',
+      'Write a draft from a web page and your own answers and notes (Draft writer), with no backup',
       'Deep review, Source grounding and reference search: searches the web and opens the official pages itself, with no backup',
       'Write podcast and Listen & Learn scripts',
       'Answer the public “explain” buttons (OpenAI is the backup there)',
@@ -995,7 +996,7 @@ export const SERVICES = Object.freeze([
     ],
     usedIn: [
       'Forge Studio',
-      'Drafts (Deep review)',
+      'Drafts (Draft writer, Deep review)',
       'Review queue (inspector, Deep review, Source grounding)',
       'Listen & Learn (scripts)',
       'Recording hub (scripts)',
@@ -1004,7 +1005,7 @@ export const SERVICES = Object.freeze([
       'GitHub (@claude comments)',
     ],
     dataDirection:
-      'Outbound: article text and prompts go to Anthropic; drafts come back. A Deep review or a Source grounding check sends a piece’s claims as web searches, and Anthropic opens the pages. When the owner presses “Write notes with AI” on a stored Doc vault file, the text or picture of that one private file goes to Anthropic and short notes come back. On GitHub, a run sends the repository’s code and the comment to Anthropic.',
+      'Outbound: article text and prompts go to Anthropic; drafts come back. The Draft writer also sends the story answers you typed and the Second Brain notes you ticked for that draft. A Deep review or a Source grounding check sends a piece’s claims as web searches, and Anthropic opens the pages. When the owner presses “Write notes with AI” on a stored Doc vault file, the text or picture of that one private file goes to Anthropic and short notes come back. On GitHub, a run sends the repository’s code and the comment to Anthropic.',
     cost: 'The API key is billed per token against credit bought ahead on the Anthropic account, plus a charge for each web search; with no credit left, every call is refused. Type the balance on the Cost page’s AI tab to see what is left. Claude Code is separate: it uses the Claude subscription’s limits, with no bill per call.',
     costOnLedger: true,
     // The button below the boxes opens the Keys tab, which holds the API key
@@ -1059,27 +1060,20 @@ export const SERVICES = Object.freeze([
     icon: Cloud,
     name: 'Microsoft Foundry (Azure OpenAI)',
     description:
-      'OpenAI models hosted in this site’s own Azure subscription. The backup when Claude cannot write or check, and the only one used for private work: Second Brain, the Draft writer, and filling a form from a stored Doc vault document.',
+      'OpenAI models hosted in this site’s own Azure subscription. The backup when Claude cannot write or check, and the only one that answers questions in Second Brain or fills a form from a stored Doc vault document.',
     // The portal where the account and its model deployments are managed.
     url: 'https://ai.azure.com/',
     test: testAiProvider('foundry', 'Microsoft Foundry'),
     secrets: [],
     capabilities: [
       'Draft, summarise and grade content (the backup for Claude)',
-      'Write a draft from your own notes (Draft writer)',
       'Answer questions from private notes, with citations',
       // The server's scan route (2026-12-24): Foundry only, and a scan saves nothing.
       'Read a Doc vault document the owner adds to a form, and suggest values for the form’s fields',
       // The server's notes route (owner decision 2026-12-24): second, after the Claude API.
       'Write short notes about a stored Doc vault file when the Claude API cannot (the backup for “Write notes with AI”)',
     ],
-    usedIn: [
-      'Forge Studio',
-      'Drafts (Draft writer)',
-      'Second Brain (Ask)',
-      'Doc vault',
-      'AI engine',
-    ],
+    usedIn: ['Forge Studio', 'Second Brain (Ask)', 'Doc vault', 'AI engine'],
     dataDirection:
       'Outbound: article text, prompts, private note excerpts and the text or picture of one Doc vault document go to the model deployments in this Azure subscription; drafts, answers and suggested field values come back.',
     cost: 'Billed per token to the Azure subscription; the AI engine page shows what each call cost.',
