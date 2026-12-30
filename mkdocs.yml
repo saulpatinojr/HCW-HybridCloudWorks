@@ -284,6 +284,7 @@ nav:
           - Naming convention: standards/naming-convention.md
           - Variables and secrets: standards/variables-and-secrets.md
           - Required inputs: standards/required-inputs.md
+          - Content fields a request may write: standards/content-writable-fields.md
           - AddOn integration standard: standards/addon-integration-standard.md
           - HCW field application standard: standards/hcw-field-application-standard.md
           - Open-source Docker app dossier: standards/oss-docker-app-dossier.md

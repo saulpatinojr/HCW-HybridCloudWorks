@@ -60,6 +60,7 @@ import {
   TaxonomyFieldError,
   validateTaxonomyFieldsWithStore,
 } from "./taxonomy-fields.js";
+import { checkFieldList } from "./content-field-list.js";
 
 const json = (status, body) => ({
   status,
@@ -365,6 +366,9 @@ export function createContentCreateHandler({
   critiqueDraft = nullCritique,
   now = () => new Date(),
   uuid = randomUUID,
+  // Read for the field list's mode (content-field-list.js): report-only
+  // unless the setting says enforce.
+  env = process.env,
 }) {
   return async function createContentItem(request, context) {
     const auth = await guard.requireRole(request, "editor");
@@ -391,6 +395,19 @@ export function createContentCreateHandler({
 
       const refusal = refuseCreate(data, auth.role);
       if (refusal) return refusal;
+
+      // The list of writable fields (content-writable-fields.js). Report-only
+      // by default: a field outside it is recorded and the create goes on.
+      const offList = await checkFieldList({
+        route: "create",
+        sent: data,
+        user,
+        store,
+        context,
+        env,
+        now,
+      });
+      if (offList) return offList;
 
       // Where the piece came from (#1886): checked against the record it
       // names before anything else is read or written.

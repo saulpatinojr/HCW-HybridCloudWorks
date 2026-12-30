@@ -45,6 +45,7 @@ import {
   normalizeStatusForBlogOnly,
 } from "./content-update-validation.js";
 import { validateTransitionRequest } from "./content-status.js";
+import { checkFieldList } from "./content-field-list.js";
 import {
   TaxonomyFieldError,
   hasTaxonomyFields,
@@ -94,6 +95,8 @@ function parseUpdateBody(body) {
   }
   return {
     contentId,
+    // The fields as the caller named them, for the list of writable fields.
+    sentUpdates: updates,
     normalizedUpdates: normalizeContentBodyFields(
       normalizeContentUpdatesForBlogOnly(validatedUpdates),
     ),
@@ -164,12 +167,15 @@ async function readUpdateTarget(store, contentId, normalizedUpdates) {
  * @param {{ readDoc: Function, patchDoc: Function, upsertDoc: Function }} deps.store
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
+ * @param {Record<string, string|undefined>} [deps.env] - read for the field
+ *   list's mode (content-field-list.js); report-only unless it says enforce
  */
 export function createContentUpdateHandler({
   guard,
   store,
   now = () => new Date(),
   uuid = randomUUID,
+  env = process.env,
 }) {
   return async function updateContentItem(request, context) {
     const auth = await guard.requireRole(request, "editor");
@@ -180,6 +186,19 @@ export function createContentUpdateHandler({
       const parsed = parseUpdateBody(await request.json().catch(() => null));
       if (parsed.error) return parsed.error;
       const { contentId, normalizedUpdates } = parsed;
+
+      // The list of writable fields (content-writable-fields.js). Report-only
+      // by default: a field outside it is recorded and the save goes on.
+      const offList = await checkFieldList({
+        route: "update",
+        sent: parsed.sentUpdates,
+        user,
+        store,
+        context,
+        env,
+        now,
+      });
+      if (offList) return offList;
 
       const target = await readUpdateTarget(
         store,
