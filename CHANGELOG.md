@@ -406,6 +406,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Site: no two files differ only by capital letters, so the website builds on Windows and macOS.** Four folders of the admin
+  pages held a component beside a module with the same name in lower case (`EvidenceDocs.jsx` beside `evidenceDocs.js`). Linux,
+  which CI and the live site use, treats those as two names; Windows and macOS treat them as one, so there the build stopped
+  with `MISSING_EXPORT` and 15 admin test files failed. The four modules are now `evidenceDocsModel.js`,
+  `programChecklistModel.js` (with its test), `fileNotesModel.js` and `legacyStatusCleanupModel.js`, named like the `...Model.js`
+  modules beside them. Only file names and import lines changed; nothing a visitor or the owner sees is different. A new check,
+  `scripts/no-case-only-file-names.test.mjs`, fails when two tracked names differ only by capitals. Works against the server
+  that is live today; no server change.
+
 - **Frameworks: one written on the admin board can now be published, and no score is made up.** The board's Pillars tab was
   two boxes of plain lines, and the publish check asks for a summary on every pillar, so a framework filled in there was
   always refused with nothing on the board to fix it. The tab is now a row for each part, with its name, a summary and optional

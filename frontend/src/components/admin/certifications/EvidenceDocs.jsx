@@ -1,7 +1,7 @@
 /**
  * Evidence "From Docs": the documents and files in the Doc vault that a
  * certification points at, and the button that adds more. The certification
- * keeps a reference to each (evidenceDocs.js); nothing is copied, and Remove
+ * keeps a reference to each (evidenceDocsModel.js); nothing is copied, and Remove
  * takes the document off this certification only.
  *
  * `useEvidenceDocs` holds what the two parts share. `EvidenceDocRows` is the
@@ -31,7 +31,7 @@ import {
   vaultDocumentHref,
 } from '@/components/admin/shared/vault-files/vaultFiles';
 import { attachmentFileName, saveBlob } from '@/pages/admin/docVault/saveBlob';
-import { EVIDENCE_DOCS_MAX, notViewableReason, withDocs, withPublic } from './evidenceDocs';
+import { EVIDENCE_DOCS_MAX, notViewableReason, withDocs, withPublic } from './evidenceDocsModel';
 
 /** The certification editor has no Upload files button, so the picker's two sentences that name one are replaced. */
 const PICKER_WORDS = Object.freeze({
