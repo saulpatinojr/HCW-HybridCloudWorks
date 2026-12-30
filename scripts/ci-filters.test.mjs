@@ -123,6 +123,13 @@ const REVIEWED_READS = [
       'repository file, and the tests pass a fake reader or a temporary folder, so the filter has nothing to match.',
   })),
   {
+    file: 'lab-host/ansible/roles/agent_notes/files/guard/switches.mjs',
+    expression: 'readFileSync(file, "utf8")',
+    reason:
+      'The agents\u2019 notes guard reads the switches the owner set, from a file in its own container ' +
+      '(SWITCHES_FILE), never from this repository. Its test hands in a file in a temporary folder.',
+  },
+  {
     file: 'scripts/workflow-runtime-setup.test.mjs',
     expression: "readFileSync(file, 'utf8')",
     reason:

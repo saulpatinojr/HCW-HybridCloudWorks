@@ -33,6 +33,11 @@ import { noteWrite } from '@/lib/writeEvents';
 const DEFAULT_TIMEOUT_MS = 20000;
 const FUNCTION_TIMEOUT_MS = {
   'cms/brain/ask': 95000,
+  // The Bee view (ADR 0058) reads Bee live. The waiting list may read five pages of
+  // conversations and then the held voice notes, each call at most 10 s (lib/bee/client.js);
+  // Collect now starts nothing new after 25 s. Neither is retried.
+  'cms/brain/bee/waiting': 65000,
+  'cms/brain/bee/collect': 65000,
   generateReviewerDigestManual: 30000,
   deleteRejectedContent: 90000,
   // One apply removes a label from up to 200 pieces, one write and one audit row each.
@@ -134,6 +139,17 @@ const FUNCTION_TIMEOUT_MS = {
   // 30 s to read the open issues and 30 s for the workspace's name (75 s at
   // worst, lib/security-findings/); the client waits a little longer.
   'cms/security-findings': 80000,
+  // The Agent vault page (ADR 0057). Each call the server makes to the lab host may take 15 s
+  // (functions/src/lib/agent-notes/client.js), one after another: about 60 s at worst for the page
+  // and 90 s for a save with its read back. The browser waits a little longer, so the server's own
+  // answer arrives. Not retried: a save sent twice would be refused the second time.
+  'cms/agent-notes': 65000,
+  'cms/agent-notes/note': 95000,
+  'cms/agent-notes/switches': 35000,
+  // "Activate now" (ADR 0059): Key Vault, then the service's own check (30 s at most for a model),
+  // and the same again for the previous key when the new one is refused. Not retried: the server
+  // refuses a second run of the same key while the first is going.
+  'cms/secrets/activation': 98000,
 };
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 const SAFE_RETRY_FUNCTIONS = new Set([
@@ -151,6 +167,8 @@ const SAFE_RETRY_FUNCTIONS = new Set([
  * Function host's 230 s cap. Not retried: a second completion answers 409.
  */
 const PATTERN_TIMEOUT_MS = [
+  // One conversation read live from Bee, and saved on Keep.
+  [/^cms\/brain\/bee\/(conversations|voice-notes)\/[^/]+$/, 30000],
   [/^cms\/interviews\/uploads\/[^/]+\/complete$/, 200000],
   // A Cloudflare change makes three calls of up to 15 s each, one after the
   // other: the zone check, the read of the current value (or, for a phase,

@@ -39,7 +39,7 @@ describe('TelegramReconnectPanel', () => {
     expect(img.getAttribute('width')).toBe('1024');
     expect(img.getAttribute('height')).toBe('1536');
     const figure = img.closest('figure');
-    expect(figure.className).toContain('sm:w-[220px]');
+    expect(figure.className).toContain('sm:w-55');
     expect(figure.className).toContain('w-[60vw]');
   });
 

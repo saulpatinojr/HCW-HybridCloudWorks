@@ -96,6 +96,21 @@
  *   - `leaderShare`       the part Claude gets when it leads. Half is the rule;
  *     a task that writes a long text takes three quarters, because half of the
  *     time is not enough for a real draft and the attempt would be wasted.
+ *
+ * WHOSE WORDS THEY ARE (`writing`, ADR 0060). Every task that answers in words
+ * says whether it reads the owner's writing guidelines (voice.md, tone.md and
+ * content-guidelines.md, lib/writing-guidelines/), or why it does not. The
+ * router puts them in front of the task's own instructions, so this row is the
+ * whole of the connection, and the page in Forge Studio shows the owner the
+ * same rows. tasks.test.js refuses a text task with no `writing`. A task reads
+ * all three files or none: they are written as one set, and the first says
+ * which wins.
+ *   - `note`          what is different about this task's use of them.
+ *   - `except`        said to the owner on the page: when this task writes without them.
+ *   - `twoHosts`      two characters speak, not the author.
+ *   - `builtInVoice`  the task wrote in the built-in voice (content/owner-voice.js)
+ *                     before the owner's files existed, and still does while
+ *                     voice.md is not in use.
  */
 
 /** The kinds of answer a task asks for, the audio and image ones included (ADR 0034 §2). */
@@ -188,11 +203,21 @@ const LONG_ATTEMPT = Object.freeze({ attemptTimeoutMs: 180_000, backgroundMs: 40
 /** A long text somebody may be waiting for (header: HOW LONG A CALL MAY TAKE). */
 const LONG_ANSWER = Object.freeze({ leaderShare: 0.75 });
 
+/** The owner's guidelines, read (header: WHOSE WORDS THEY ARE). */
+const readsGuidelines = ({ note = '', except = '', builtInVoice = false, twoHosts = false } = {}) => Object.freeze({ reads: true, note, except, builtInVoice, twoHosts });
+/** Not read, and why, in the words the owner sees. */
+const noGuidelines = (why) => Object.freeze({ reads: false, why });
+const TWO_HOSTS =
+  'the hosts are two characters, not the author. Take the teaching style, the plain words and the quality rules. Never give a host the author\u2019s name, opinions or experience.';
+const PUBLIC_VISITORS =
+  'Anyone on the internet can press this button. Your guidelines are private, and a visitor could try to make the answer repeat them.';
+
 const task = (fields) => Object.freeze(fields);
 
 export const AI_TASKS = Object.freeze({
   brainAssistant: task({
     label: 'Second Brain assistant',
+    writing: noGuidelines('It answers you, from your own notes. Nothing is published.'),
     description: 'Answers owner-requested questions from private creator notes with source citations.',
     route: 'Second Brain → Ask. Off leaves search and notes available.',
     modality: 'json', needs: ['text', 'json'], public: false,
@@ -204,6 +229,7 @@ export const AI_TASKS = Object.freeze({
   // else, like the two private tasks around it.
   draftWriter: task({
     label: 'Draft writer',
+    writing: readsGuidelines({ builtInVoice: true }),
     description: 'Writes a draft from a web link, or suggests a better version of one, using the owner’s own answers and the notes they picked.',
     route: 'Drafts → Start from a web link, and Improve this draft. Off leaves both buttons answering that the feature is switched off; drafts can still be typed.',
     modality: 'json', needs: ['text', 'json'], public: false,
@@ -215,6 +241,7 @@ export const AI_TASKS = Object.freeze({
   }),
   documentScan: task({
     label: 'Document reader',
+    writing: noGuidelines('It copies what a document says into a form.'),
     description: 'Reads one of the owner’s stored documents and suggests values for a form the owner is filling in.',
     route: 'Adding a stored document to an evidence item or an application. Off leaves every field to be filled by hand.',
     modality: 'json', needs: ['text', 'json', 'vision'], public: false,
@@ -228,6 +255,7 @@ export const AI_TASKS = Object.freeze({
   // A TASK WITH AN ORDER OF ITS OWN).
   documentNotes: task({
     label: 'Document notes',
+    writing: noGuidelines('It notes what a private file says, for you.'),
     description: 'Reads one file the owner stored and suggests a few short notes about it: what it is, who issued it, its dates and numbers. This task has its own order: the Claude API first, then Microsoft Foundry, and no other provider, whatever the Priority list says.',
     route: 'The "Write notes with AI" button on a stored file in the Doc Vault. Off leaves the notes to be typed by hand.',
     modality: 'text', needs: ['text', 'vision'], public: false,
@@ -243,6 +271,7 @@ export const AI_TASKS = Object.freeze({
   }),
   inspector: task({
     label: 'Content Inspector',
+    writing: readsGuidelines({ builtInVoice: true }),
     description: 'Generates title, summary and tags for an ingested article.',
     route: 'Article ingest (change feed) and the Inspect action in the portal.',
     modality: 'json',
@@ -254,6 +283,7 @@ export const AI_TASKS = Object.freeze({
   }),
   altText: task({
     label: 'Image alt text',
+    writing: noGuidelines('One factual line about a picture, with rules of its own.'),
     description: 'Writes alt text for images found on an inspected page.',
     route: 'Runs with the inspector; accessibility text on article images.',
     modality: 'vision',
@@ -267,6 +297,7 @@ export const AI_TASKS = Object.freeze({
   }),
   critique: task({
     label: 'Inspector critique',
+    writing: noGuidelines('It scores a draft and writes none of it. Deep review is the check that reads your files.'),
     description: 'Second pass that judges and improves the inspector output.',
     route: 'Article ingest. Turning it off keeps the inspector, drops the review.',
     modality: 'json',
@@ -279,6 +310,7 @@ export const AI_TASKS = Object.freeze({
   // ── the Deep review (ADR 0051) ─────────────────────────────────────────────
   deepReview: task({
     label: 'Deep review',
+    writing: readsGuidelines({ builtInVoice: true, note: 'you are reviewing, not writing. Hold the draft\u2019s voice, format and quality to these guidelines, and say in your own words what a passage gets wrong. Do not write your findings in the author\u2019s voice.' }),
     description:
       'Reads a whole draft, lists every checkable claim with where it sits, and reviews its code, voice and format against the writing guide.',
     route:
@@ -299,6 +331,7 @@ export const AI_TASKS = Object.freeze({
   }),
   deepReviewSources: task({
     label: 'Deep review source check',
+    writing: noGuidelines('It checks facts against official pages.'),
     description:
       'Checks each claim a Deep review listed against official documentation: searches for the page, reads it, and says whether it supports, contradicts or does not settle the claim. Also searches for official pages when Drafts looks for references, sending only the title and tags.',
     route:
@@ -311,6 +344,7 @@ export const AI_TASKS = Object.freeze({
   }),
   forgeDrafting: task({
     label: 'Forge drafting',
+    writing: readsGuidelines({ builtInVoice: true }),
     description: 'Writes the draft body for a Content Forge job.',
     route: 'Forge jobs and the nightly Auto-Forge timer. This is the writing.',
     modality: 'text',
@@ -323,6 +357,7 @@ export const AI_TASKS = Object.freeze({
   }),
   forgeGrading: task({
     label: 'Forge grading',
+    writing: noGuidelines('It scores how well a topic fits your profile.'),
     description: 'Scores a forged draft before it is offered for publication.',
     route: 'Forge jobs. Off means drafts arrive ungraded, not that they stop.',
     modality: 'json',
@@ -334,6 +369,7 @@ export const AI_TASKS = Object.freeze({
   }),
   telegram: task({
     label: 'Telegram assistant',
+    writing: noGuidelines('It answers you on Telegram. Nothing is published.'),
     description: 'Free-form replies to messages sent to the Telegram bot.',
     route: 'The bot answers commands either way; only AI replies stop.',
     modality: 'text',
@@ -345,6 +381,7 @@ export const AI_TASKS = Object.freeze({
   }),
   voiceCalibration: task({
     label: 'Voice calibration',
+    writing: noGuidelines('It reads your published posts and suggests words. You decide what to keep.'),
     description: 'Suggests voice-profile additions from recent published posts.',
     route: 'The Calibrate button in Forge Studio. Suggestions only, never auto-applied.',
     modality: 'json',
@@ -356,6 +393,8 @@ export const AI_TASKS = Object.freeze({
   }),
   socialCaption: task({
     label: 'Social captions',
+    // ADR 0052: a job for the owner's own computer carries only what a visitor can already read.
+    writing: readsGuidelines({ except: 'Captions made by Agentic AI on your own computer are written without them, because its queue only carries text that is already public.' }),
     description: 'Writes a social-media caption for a published article.',
     route: 'The Social Hub Generate button and the on-publish auto-queue to Publer.',
     modality: 'text',
@@ -372,6 +411,7 @@ export const AI_TASKS = Object.freeze({
   }),
   coverBrief: task({
     label: 'Cover plan',
+    writing: noGuidelines('It picks a picture and the few words drawn on it, with rules of its own.'),
     description:
       'Reads an article and plans its cover: the everyday object that stands for the idea, and the tag, title lines, stamp and meter drawn around it.',
     route:
@@ -385,6 +425,7 @@ export const AI_TASKS = Object.freeze({
   }),
   speakingEstimate: task({
     label: 'Speaking acceptance estimate',
+    writing: noGuidelines('It gives you a number and three short reasons. Nothing is published.'),
     description:
       'Reads one event from the Speaking page’s “Future Events” tab and gives a rough percentage chance that it would accept a talk, with two or three reasons.',
     route:
@@ -398,6 +439,7 @@ export const AI_TASKS = Object.freeze({
   }),
   listenAndLearn: task({
     label: 'Listen & Learn scripts',
+    writing: readsGuidelines({ note: TWO_HOSTS, twoHosts: true }),
     description: 'Scripts a two-host study episode for one skill area of a certification guide.',
     route:
       'The Generate button on the Listen & Learn page, and Regenerate on one area. Off means the run fails before the model is called; existing episodes stay.',
@@ -410,6 +452,7 @@ export const AI_TASKS = Object.freeze({
   }),
   sourceGrounding: task({
     label: 'Source grounding',
+    writing: readsGuidelines({ note: TWO_HOSTS, twoHosts: true }),
     description: 'Reads the web pages the owner chose, and the text of a YouTube video, to ground a generation.',
     route: 'Listen & Learn source-grounded episodes (#433).',
     modality: 'json',
@@ -420,6 +463,7 @@ export const AI_TASKS = Object.freeze({
   }),
   podcastScript: task({
     label: 'Podcast transcripts',
+    writing: readsGuidelines({ note: TWO_HOSTS, twoHosts: true }),
     description: 'Scripts a two-host podcast episode from a published article.',
     route:
       'The Podcast transcript action on the Publish page. Off means the job fails before the model is called; existing transcripts stay.',
@@ -434,6 +478,7 @@ export const AI_TASKS = Object.freeze({
   }),
   pricingExplain: task({
     label: 'Pricing explanations',
+    writing: noGuidelines(PUBLIC_VISITORS),
     description:
       'Explains a priced scenario on the public cloud pricing comparison: which provider is cheapest and what could flip it.',
     route:
@@ -448,6 +493,7 @@ export const AI_TASKS = Object.freeze({
   }),
   forgeAssist: task({
     label: 'Forge Studio assist',
+    writing: readsGuidelines({ builtInVoice: true, note: 'do only what is asked. When the answer is a list, a set of fields or a check, the guidelines apply to the words inside it.' }),
     description:
       'Outlines, expands, condenses, rewrites, retitles or fact-checks a draft from an action in Forge Studio, and suggests a title or subtitle on Drafts.',
     route:
@@ -461,6 +507,7 @@ export const AI_TASKS = Object.freeze({
   }),
   landingZoneExplain: task({
     label: 'Landing zone explanations',
+    writing: noGuidelines(PUBLIC_VISITORS),
     description:
       'Explains one Landing Zone Builder component for the learner’s selection and options: why it matters, and what changes without it.',
     route:
@@ -579,6 +626,7 @@ export const AI_TASKS = Object.freeze({
   }),
   interviewDrafting: task({
     label: 'Interview drafting',
+    writing: noGuidelines('The words are the guest\u2019s and are not changed.'),
     description: 'Turns an interview transcript into a question-and-answer draft in the guest\u2019s own words.',
     route:
       'The interview-draft job, run after a transcription or from Draft again on the Interviews admin page (ADR 0040). Off means the job fails before the model is called; the transcript stays.',

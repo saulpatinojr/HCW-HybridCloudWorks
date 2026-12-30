@@ -63,6 +63,7 @@ import {
   listPodcasts,
 } from './public-read-audio.js';
 import { getInterview, listInterviews } from './public-read-interviews.js';
+import { listCertRetirements } from './cert-retirements/public.js';
 
 export {
   CONTENT_VISIBILITY_FIELDS,
@@ -117,5 +118,6 @@ export function createPublicReadHandlers({ store }) {
     getListenAndLearn: (request, context) => getListenAndLearn(store, request, context),
     listListenAndLearnEpisodes: (request, context) => listListenAndLearnEpisodes(store, request, context),
     listCertEvents: (request, context) => listCertEvents(store, request, context),
+    listCertRetirements: (request, context) => listCertRetirements(store, request, context),
   };
 }

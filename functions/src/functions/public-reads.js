@@ -93,6 +93,17 @@ httpRoute('publicListCertEvents', {
   handler: (request, context) => handlers().listCertEvents(request, context),
 });
 
+// The certifications each provider has announced it is retiring, read from the
+// providers' own pages once a day (lib/cert-retirements). Anonymous, platform
+// validated against the known provider list, one point read, a listing
+// projection.
+httpRoute('publicListCertRetirements', {
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  route: 'public/cert-retirements',
+  handler: (request, context) => handlers().listCertRetirements(request, context),
+});
+
 httpRoute('publicGetCuratedImage', {
   methods: ['GET'],
   authLevel: 'anonymous',

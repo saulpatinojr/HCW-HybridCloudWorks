@@ -9,7 +9,9 @@ import {
 import CertificationCarouselSection from '@/components/education/CertificationCarouselSection';
 import { useCertificationCarousel } from '@/components/education/useCertificationCarousel';
 import FeaturedCertSection from '@/components/education/FeaturedCertSection';
-import { DATA_AS_OF, DATA_SOURCE, certifications } from '@/data/finops/education';
+import RetiringCertifications from '@/components/education/RetiringCertifications';
+import { useCertRetirements } from '@/hooks/useCertRetirements';
+import { DATA_AS_OF, DATA_SOURCE, certifications as catalogue } from '@/data/finops/education';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -165,6 +167,7 @@ const OFFICIAL_LINKS = [
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function FinOpsEducationPage() {
+  const { certifications, live } = useCertRetirements('finops', catalogue);
   const carousel = useCertificationCarousel(certifications, {
     visibleCount: VISIBLE_COUNT,
     asOf: DATA_AS_OF,
@@ -212,6 +215,15 @@ export default function FinOpsEducationPage() {
           filterLevels={FILTER_LEVELS}
           statusFilters={STATUS_FILTER}
           carousel={carousel}
+        />
+
+        <RetiringCertifications
+          provider="finops"
+          certifications={certifications}
+          live={live}
+          today={carousel.today}
+          asOf={DATA_AS_OF}
+          className="mb-16"
         />
 
         <LearningPathsSection paths={learningPaths} issuer="FinOps Foundation" />

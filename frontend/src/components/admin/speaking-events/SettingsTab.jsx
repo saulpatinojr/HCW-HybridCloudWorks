@@ -33,6 +33,7 @@ import { useSpeakerId } from '@/components/admin/integrations/SessionizeSetting'
 import { tabHref as integrationsTabHref } from '@/components/admin/integrations/tabs';
 import { TabLoading } from '@/components/admin/integrations/TabNotice';
 import { sessionizeUrl } from './eventModel';
+import BookingLinkCard from './BookingLinkCard';
 import FutureEventsCard from './FutureEventsCard';
 import IntakeSendersCard from './IntakeSendersCard';
 import OffListCard from './OffListCard';
@@ -324,6 +325,7 @@ export default function SettingsTab({ data, editor, settings }) {
       <SpeakerProfile />
       <DisplayRules />
       <PublicProfileCard />
+      <BookingLinkCard />
       <IntakeSendersCard />
     </div>
   );

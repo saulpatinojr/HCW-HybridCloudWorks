@@ -122,6 +122,14 @@ export const DIRECTORY = Object.freeze([
     docsUrl: null,
   },
   {
+    id: 'bee',
+    category: 'productivity',
+    summary: 'A small wearable that writes down what you say and what it hears.',
+    powers:
+      'The Bee view of Second Brain: your voice notes arrive in the Inbox, and conversations wait for you to keep or dismiss.',
+    docsUrl: 'https://docs.bee.computer/docs/api',
+  },
+  {
     id: 'sessionize',
     category: 'productivity',
     summary: 'Speaker profiles and conference sessions.',
@@ -313,6 +321,15 @@ export const DIRECTORY = Object.freeze([
     powers:
       'The private network the lab host joins; the card reads how many devices are on it and whether the lab host is connected.',
     docsUrl: 'https://tailscale.com/docs/features/oauth-clients',
+  },
+  {
+    id: 'agent-notes',
+    category: 'cloud',
+    summary: 'A shared notebook, an Obsidian vault served from the lab host, for your two agents.',
+    powers:
+      'The notes Muse Koda and Claude Duet keep for each other; the card checks that the site can reach them.',
+    docsUrl:
+      'https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/ansible/roles/agent_notes/README.md',
   },
   {
     id: 'hostinger',

@@ -28,6 +28,7 @@ import { errorResponse } from '../http/error-response.js';
 import { describePolicy } from './admin-access.js';
 import { API_BASE_PATH, REQUESTS_PER_MINUTE, enabledCapabilities } from './keys.js';
 import { createAgentPublishing } from './publishing.js';
+import { createGuidelinesLoader } from '../writing-guidelines/library.js';
 import { WRITING_GUIDE_VERSION, writingGuide } from './writing-guide.js';
 
 /** What the transition audit rows record as the credential for each agent key's moves. */
@@ -131,6 +132,7 @@ export function withoutBody(response) {
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
  * @param {object} [deps.log]
+ * @param {(log: object) => Promise<object>} [deps.loadGuidelines] one for the process, so a failed read has a last text to fall back on
  */
 export function createAgentContentHandlers({
   guard,
@@ -141,6 +143,7 @@ export function createAgentContentHandlers({
   now,
   uuid,
   log = {},
+  loadGuidelines = createGuidelinesLoader({ store }),
 }) {
   const published = createPublicReadHandlers({ store: publicStore });
   const publishing = createAgentPublishing({
@@ -219,10 +222,16 @@ export function createAgentContentHandlers({
     getPublished: withCapability('published.read', 'read the published post', (request, context) =>
       published.getContent(request, context),
     ),
-    /** GET writing-guide — how to write for the site; every key may read it. */
-    writingGuide: guarded('read the writing guide', (request) => guard.authenticate(request), async () =>
-      privateJson(200, { version: WRITING_GUIDE_VERSION, format: 'markdown', guide: writingGuide() }),
-    ),
+    /** GET writing-guide — how to write for the site, with the owner's own guidelines in use; every key may read it. */
+    writingGuide: guarded('read the writing guide', (request) => guard.authenticate(request), async () => {
+      const files = await loadGuidelines(log);
+      return privateJson(200, {
+        version: WRITING_GUIDE_VERSION,
+        format: 'markdown',
+        guide: writingGuide({ files }),
+        guidelines: Object.values(files).filter(Boolean).map(({ name, version }) => ({ file: name, version })),
+      });
+    }),
     checkReadiness: withCapability('drafts.read', 'check whether the post is ready to publish', (request) =>
       publishing.readiness(request),
     ),

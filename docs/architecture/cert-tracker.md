@@ -335,7 +335,7 @@ record once the owner chooses to work on it there. The role is one constant,
   `LINK_PARAM_NAMES` in
   [`itemLinks.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/lib/itemLinks.js),
   so the Calendar, the Dashboard and Telegram can all link to one record.
-- **Tabs** (a `tabs.js` joined in `adminTabs.js`):
+- **Tabs** (a `tabs.js` given to `HubTabs`):
   - **Queue** (default): records in `holding`, `studying`, `scheduled` and
     `failed`, of both kinds, sorted by the nearest dated deadline (the
     earliest of the typed deadlines in section 1, except the portal check,
@@ -697,8 +697,8 @@ T3 is merged only after T2 is **deployed**, not just merged, because every
 screen calls the new routes; until then the Page shows "The server for this
 Page is not deployed yet" and nothing else.
 
-- **T3a: nav, tabs and lists.** The `adminNav.js` row, `tabs.js` joined in
-  `adminTabs.js`, `?tracker=` in `LINK_PARAM_NAMES`, the Queue, Portal
+- **T3a: nav, tabs and lists.** The `adminNav.js` row, `tabs.js` given to
+  `HubTabs`, `?tracker=` in `LINK_PARAM_NAMES`, the Queue, Portal
   checks, Vouchers, Passed and Closed tabs, and
   `frontend/src/pages/admin/certTracker/trackerModel.js` (the browser's copy
   of the lists, the deadline sort and the portal-check list). Tests:

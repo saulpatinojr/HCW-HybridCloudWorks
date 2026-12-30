@@ -41,7 +41,7 @@ function renderEditingSurface({
           value={fields.draft}
           onChange={(e) => setField('draft', e.target.value)}
           aria-label="Full raw draft"
-          className="min-h-[400px] font-mono resize-y"
+          className="min-h-100 font-mono resize-y"
           placeholder="Full markdown draft..."
         />
       </div>
@@ -65,7 +65,7 @@ function renderEditingSurface({
           value={selectedSection.content}
           onChange={(e) => updateSelectedSection(e.target.value)}
           aria-label={`Content of section ${selectedSectionIndex + 1}: ${selectedSection.title}`}
-          className="min-h-[320px] font-mono resize-y"
+          className="min-h-80 font-mono resize-y"
           placeholder="Write section content in Markdown..."
         />
       </div>

@@ -199,6 +199,10 @@ describe('the issue’s list', () => {
         // The Tailscale OAuth client the card's Test reads with (#2140).
         // Tailscale sets no expiry on an OAuth client; the 180-day rule.
         'kv-tailscale-client-secret',
+        // The Agent Vault page's key (ADR 0057), made by the owner: the 180-day rule.
+        'kv-agent-notes-site-key',
+        // The Bee token (ADR 0058). Bee publishes no lifetime: the 180-day rule.
+        'kv-bee-api-token',
         'gh-manifest-app-private-key',
         'gh-claude-code-oauth-token',
         'gh-copilot-review-app-private-key',
@@ -427,6 +431,16 @@ describe('the issue’s list', () => {
     for (const name of ['TELEGRAM-CHAT-ID', 'PUBLER-WORKSPACE-ID', 'PODBEAN-CLIENT-ID', 'CODER-URL']) {
       expect(findCredential(keyVaultCredentialId(name)).renewal).toBe('none');
     }
+  });
+});
+
+describe('the tool add-ons (lab-host/ansible/group_vars/all.yml)', () => {
+  it('has one row for each vault key an add-on is given, and no other', () => {
+    const vars = readFileSync(new URL('../../../../lab-host/ansible/group_vars/all.yml', import.meta.url), 'utf8');
+    const given = [...vars.matchAll(/^ +[A-Z_]+: (vault_addon_\w+)$/gm)].map(([, name]) => name).sort();
+    const listed = CREDENTIAL_REGISTER.filter(({ name }) => name.startsWith('vault_addon_')).map(({ name }) => name).sort();
+    expect(given.length).toBeGreaterThan(0);
+    expect(listed).toEqual(given);
   });
 });
 

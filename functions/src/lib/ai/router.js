@@ -172,6 +172,13 @@
  * model back, with the reason and the rejected candidates. The adapters
  * keep their own voices, licences and settings; only the model moved.
  *
+ * THE OWNER'S WRITING GUIDELINES (ADR 0060). A text call whose task writes for
+ * the owner gets voice.md, tone.md and content-guidelines.md in front of its
+ * system prompt, read here at call time (lib/writing-guidelines/). The task's
+ * row says so (tasks.js `writing`); a call site adds nothing. The repair of
+ * malformed JSON does not get them, and neither does a call that says
+ * `writesWords: false`: it lists or sorts, and they are 8,000 tokens.
+ *
  * A Key Vault reference that did not resolve arrives as the literal
  * `@Microsoft.KeyVault(...)` string. That is not a key; `readKey` says so.
  */
@@ -196,6 +203,8 @@ import { recommendedModelFor } from './provider-recommendations.js';
 import { MIN_ATTEMPT_MS, startBackgroundLimit, startBudget } from './time-budget.js';
 import { attemptLimitMs, timesFor } from './task-times.js';
 import { createKeyVerdictReporter, recordKeyVerdict } from '../key-verdict.js';
+import { createGuidelinesLoader } from '../writing-guidelines/library.js';
+import { withGuidelines } from '../writing-guidelines/prompt.js';
 import {
   KEYLESS_PROVIDERS,
   KEY_ENV,
@@ -399,6 +408,7 @@ function createRouterContext({
     // The router's clock, handed to withRetry so a test can drive the backoff.
     clock: { sleep, now },
     config,
+    guidelines: createGuidelinesLoader({ store, now, log }),
     nvidiaLimit,
     nvidiaPacer,
     reportKeyVerdict: (provider, verdict) =>
@@ -736,16 +746,17 @@ async function generateText(
     engineOverride = null,
   } = {}
 ) {
+  const budget = budgetFor(ctx, budgetMs, feature);
   return generate(ctx, {
     feature,
     engineOverride,
     parts,
     model,
-    budget: budgetFor(ctx, budgetMs, feature),
+    budget,
     prompt,
     purpose,
     expectJson: false,
-    systemPrompt,
+    systemPrompt: await withGuidelines(ctx.guidelines, feature, systemPrompt),
     usageOut,
     signal,
   });
@@ -765,6 +776,7 @@ async function generateJson(
     budgetMs = null,
     signal = null,
     engineOverride = null,
+    writesWords = true,
   } = {}
 ) {
   const budget = budgetFor(ctx, budgetMs, feature);
@@ -777,7 +789,7 @@ async function generateJson(
     prompt,
     purpose,
     expectJson: true,
-    systemPrompt,
+    systemPrompt: writesWords ? await withGuidelines(ctx.guidelines, feature, systemPrompt) : systemPrompt,
     usageOut,
     signal,
   });

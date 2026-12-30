@@ -41,6 +41,8 @@
  * whenever the scan runs.
  */
 
+import { VAULT } from '../../src/components/admin/agent-vault/fixture.js';
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** `YYYY-MM-DD` for the day `days` from now (UTC), negative for the past. */
@@ -288,7 +290,7 @@ const LABS_PAGE = {
   api: { getLabsSnapshot: labsSnapshot },
 };
 
-// ── Creative: AI engine ──────────────────────────────────────────────────────
+// ── AI: AI engine ────────────────────────────────────────────────────────────
 
 /** One provider card. `id` is one the vendor badge knows, so its mark is drawn. */
 const provider = (id, name, order, extra = {}) => ({
@@ -437,11 +439,13 @@ const CALENDAR_ROWS = [
   ['newsletter', 'scheduled', 'Example issue 2', 16, 8],
   ['speaking', 'approved', 'Example talk', 18, 14],
   ['opportunity', 'pending', 'Example talk applied for', 20],
+  ['booking', 'booked', '30 minutes meeting: Example Guest', 20, 11],
   ['exam', 'booked', 'Example exam', 21, 9],
   ['voucher', 'deadline', 'Example voucher runs out', 22],
   ['attend', 'attending', 'Example event', 25],
   ['audio', 'scheduled', 'Example audio chapter', 19, 7],
   ['certification', 'deadline', 'Example Certification expires', 23],
+  ['cert-retirement', 'deadline', 'Example Exam (EX-100) is retiring', 23],
   ['ambassador', 'deadline', 'Example Program: applications close', 24],
   ['alert', 'open', 'Example alert', 26],
   ['renewal', 'scheduled', 'Example Service renews', 27],
@@ -464,6 +468,18 @@ const CALENDAR_PAGE = {
     'cms/calendar': calendar,
     'cms/cert-plans': { exams: [], vouchers: [] },
     'cms/outlook-calendar': { ok: true, connection: null },
+    'cms/work-bookings': {
+      ok: true,
+      bookings: {
+        enabled: true,
+        mailbox: 'owner@example.com',
+        names: ['30 minutes meeting', '15 minutes meeting'],
+        clientId: '00000000-0000-0000-0000-000000000001',
+        status: 'connected',
+        account: 'owner@example.com',
+        connectedAt: '2027-01-04T15:00:00.000Z',
+      },
+    },
   },
 };
 
@@ -665,11 +681,40 @@ const HEALTH_PAGE = {
   },
 };
 
+// ── Creative: Image gallery ──────────────────────────────────────────────────
+
+const IMAGE_GALLERY_PAGE = {
+  route: '/admin/image-gallery',
+  ready: ['input[aria-label="Select Example cover"]'],
+  api: {
+    'cms/images': {
+      items: ['Example cover', 'Example diagram'].map((title, index) => ({
+        id: `example-${index}`,
+        galleryCollection: 'curated_article_images',
+        title,
+        imageUrl: '',
+        customTags: ['example'],
+      })),
+      total: 2,
+      hasMore: false,
+      facets: {},
+    },
+  },
+};
+
+// ── AI: Agent vault ──────────────────────────────────────────────────────────
+
+const AGENT_VAULT_PAGE = {
+  route: '/admin/agent-vault',
+  ready: ['strong:has-text("Working on:")'],
+  api: { 'cms/agent-notes': VAULT },
+};
+
 // ── The list ─────────────────────────────────────────────────────────────────
 
 /**
  * `{ route, ready?, notices?, api? }`, in the sidebar's order: Home,
- * Pipeline, Enhanced, Creative, Amplify, Spotlight, Platform. `route` is the
+ * Pipeline, Enhanced, Creative, Amplify, Spotlight, AI, Platform. `route` is the
  * Page's own address in the nav registry. Every Page is given records
  * (the Dashboard, the Review queue and Health since #2041), so its tables
  * and chips are drawn and checked, not only its "nothing here yet" lines.
@@ -678,9 +723,11 @@ export const SCANNED_ADMIN_PAGES = Object.freeze([
   DASHBOARD_PAGE,
   REVIEW_QUEUE_PAGE,
   LABS_PAGE,
-  AI_ENGINE_PAGE,
+  IMAGE_GALLERY_PAGE,
   CALENDAR_PAGE,
   CERTIFICATIONS_PAGE,
+  AGENT_VAULT_PAGE,
+  AI_ENGINE_PAGE,
   HEALTH_PAGE,
 ]);
 

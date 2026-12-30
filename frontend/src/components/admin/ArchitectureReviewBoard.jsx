@@ -334,13 +334,12 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
             <label htmlFor="arch-overview" className="sr-only">
               HTML overview
             </label>
-            {/* 11px is the admin card's 12px corner less its 1px border. If the
-                admin's corner in ui/card.jsx changes, change this with it. */}
+            {/* The card's corner less its 1px border. */}
             <Textarea
               id="arch-overview"
               value={formData.overviewHtml}
               onChange={(e) => handleChange('overviewHtml', e.target.value)}
-              className="w-full h-full min-h-100 rounded-[23px] border-none resize-none p-4 font-mono"
+              className="w-full h-full min-h-100 rounded-[calc(var(--r-card)-1px)] border-none resize-none p-4 font-mono"
               placeholder="HTML Overview..."
             />
           </CardContent>
@@ -508,7 +507,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
               value={formData.terraformCode}
               onChange={(e) => handleChange('terraformCode', e.target.value)}
               aria-label="Terraform code"
-              className="w-full h-full min-h-100 rounded-t-none rounded-b-[15px] border-none resize-none p-4 font-mono bg-muted text-foreground"
+              className="w-full h-full min-h-100 rounded-t-none rounded-b-[calc(var(--r-in)-1px)] border-none resize-none p-4 font-mono bg-muted text-foreground"
               placeholder="# Resource definitions..."
               spellCheck={false}
             />

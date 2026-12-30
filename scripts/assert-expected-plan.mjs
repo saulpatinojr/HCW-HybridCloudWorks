@@ -862,6 +862,50 @@ export const DECLARED = [
     reason: "#1977: CLEANUP_UNUSED_MIRROR_IMAGES added to enabled_timers, arming the daily dry run",
   },
 
+  // The Agent Vault page's key (ADR 0057): a Key Vault reference, never a
+  // value. Delete this entry once the owner's run has applied it.
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.AGENT_NOTES_SITE_KEY",
+    before: undefined,
+    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AGENT-NOTES-SITE-KEY)",
+    reason: "ADR 0057: the Agent Vault page's key reference is new",
+  },
+
+  // The owner's Bee (ADR 0058): its token's reference, its timer catalogued
+  // and off, and the timer's row on alert-timer-overdue. Delete these three
+  // once the owner's run has applied them, and fold the row into
+  // TIMER_SCHEDULES_APPLIED. The last entry is the arming plan: it stays until
+  // the owner adds COLLECT_BEE_NOTES to enabled_timers and that run applies.
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.BEE_API_TOKEN",
+    before: undefined,
+    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/BEE-API-TOKEN)",
+    reason: "ADR 0058: the Bee token's reference is new",
+  },
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.FEATURE_FLAG_COLLECT_BEE_NOTES",
+    before: undefined,
+    after: "false",
+    reason: "ADR 0058: collectBeeNotes catalogued, off",
+  },
+  {
+    address: "azurerm_monitor_scheduled_query_rules_alert_v2.timer_overdue",
+    path: "criteria[0].query",
+    before: overdueQuery(TIMER_SCHEDULES_APPLIED),
+    after: overdueQuery([...TIMER_SCHEDULES_APPLIED, ["collectBeeNotes", "30m", "2026-01-01 00:00"]]),
+    reason: "ADR 0058: alert-timer-overdue watches collectBeeNotes",
+  },
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.FEATURE_FLAG_COLLECT_BEE_NOTES",
+    before: "false",
+    after: "true",
+    reason: "ADR 0058: COLLECT_BEE_NOTES added to enabled_timers, turning the collector on",
+  },
+
   // Aikido's three settings, Tailscale's two references (#2140) and the
   // Speaking email intake reference (#2163) applied in the owner's run of
   // 2026-12-15 (run-ssKC9exdhQEc6XbW; the next speculative plan, on #2200,

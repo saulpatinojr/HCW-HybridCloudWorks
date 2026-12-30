@@ -20,6 +20,7 @@ import { AiNotConfiguredError, getCostEstimate, parseJsonWithFallbacks } from '.
 import { chainDetails, keyedProviders } from './router-chain.js';
 import { logUsage, modelFor, recordClaudeUsage } from './router-callers.js';
 import { claudeResearch, emptyUsage } from './claude-research.js';
+import { withGuidelines } from '../writing-guidelines/prompt.js';
 
 /**
  * Every call that reaches a model is recorded in `ai_usage` HERE, once
@@ -212,7 +213,8 @@ async function researched(ctx, { purpose, model, usageOut, feature, ...run }) {
   const usage = emptyUsage();
   const spend = { selectedModel, usage, selection: model ? 'explicit' : claude.selection, feature, purpose, usageOut };
   try {
-    const answer = await claudeResearch(ctx, { ...run, model: selectedModel, usage });
+    const systemPrompt = await withGuidelines(ctx.guidelines, feature, run.systemPrompt);
+    const answer = await claudeResearch(ctx, { ...run, systemPrompt, model: selectedModel, usage });
     await ctx.reportKeyVerdict('anthropic', { ok: true });
     await keepResearchUsage(ctx, spend);
     return { ...answer, model: selectedModel };

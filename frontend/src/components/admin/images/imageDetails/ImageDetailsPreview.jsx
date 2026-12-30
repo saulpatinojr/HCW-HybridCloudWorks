@@ -89,7 +89,7 @@ export default function ImageDetailsPreview({
           <MediaImage
             src={item.imageUrl}
             alt={item.altText || item.title}
-            className="max-h-[420px] min-h-48 w-full object-contain"
+            className="max-h-105 min-h-48 w-full object-contain"
             showMissingBadge
           />
         ) : (

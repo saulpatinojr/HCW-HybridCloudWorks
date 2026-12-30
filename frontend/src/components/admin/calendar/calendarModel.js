@@ -9,9 +9,11 @@
  * toolbar so a reader in another zone knows what they are looking at.
  */
 import {
+  Archive,
   Award,
   BadgeCheck,
   BellRing,
+  CalendarCheck,
   CalendarClock,
   CalendarDays,
   FileText,
@@ -63,6 +65,12 @@ export const KIND_META = Object.freeze({
     label: 'Speaking opportunity',
     Icon: Handshake,
   },
+  // A meeting somebody booked with the owner in Microsoft Bookings, read from
+  // there each time and shown to the owner only.
+  booking: {
+    label: 'Booked with you',
+    Icon: CalendarCheck,
+  },
   // The owner's exam dates, and the days their vouchers run out, both kept on
   // the Dates tab of Certifications and shown to the owner only.
   exam: {
@@ -76,6 +84,12 @@ export const KIND_META = Object.freeze({
   certification: {
     label: 'Certification',
     Icon: Award,
+  },
+  // A provider ending a certification for everyone, a week before its last
+  // day. Not one of the owner's own running out: that is `certification`.
+  'cert-retirement': {
+    label: 'Retiring certification',
+    Icon: Archive,
   },
   ambassador: {
     label: 'Ambassador',
@@ -137,6 +151,7 @@ const KIND_STATUSES = Object.freeze({
   alert: ['open', 'snoozed', 'done'],
   // Events to attend (#2228); `declined` is already in the shared list.
   attend: ['interested', 'submitted', 'accepted', 'registered', 'attending', 'attended'],
+  booking: ['booked'],
   exam: ['booked', 'passed', 'missed'],
 });
 
@@ -231,8 +246,8 @@ export function itemStatus(item) {
     attended: { id: 'attended', label: 'Went', tone: 'ok', help: 'You went to this event.' },
     registered: { id: 'registered', label: 'Registered', tone: 'warn', help: 'You have a place.' },
     attending: { id: 'attending', label: 'Going', tone: 'ok', help: 'You are going.' },
-    // An exam date (kind `exam`).
-    booked: { id: 'booked', label: 'Booked', tone: 'warn', help: 'You have a day for this exam.' },
+    // An exam date (kind `exam`), or a meeting booked with the owner (kind `booking`).
+    booked: { id: 'booked', label: 'Booked', tone: 'warn', help: 'The day and time are set.' },
     passed: { id: 'passed', label: 'Passed', tone: 'ok', help: 'You passed this exam.' },
     missed: {
       id: 'missed',

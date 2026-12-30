@@ -51,6 +51,7 @@ export default function DockerEducationPage() {
           </p>
         </header>
         <EducationTracks
+          provider="docker"
           certifications={certifications}
           learningPaths={learningPaths}
           resources={resources}

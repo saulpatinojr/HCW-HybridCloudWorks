@@ -19,9 +19,11 @@ import React, { useMemo, useState } from 'react';
 import { CertButton } from '@/components/education/CertButton';
 import CertStatusBadge from '@/components/education/CertStatusBadge';
 import CatalogueFreshness from '@/components/education/CatalogueFreshness';
+import RetiringCertifications from '@/components/education/RetiringCertifications';
 import FilterChips from '@/components/shared/FilterChips';
 import PageSection from '@/components/shared/PageSection';
 import { LearningResourcesSection } from '@/pages/shared/education/EducationSections';
+import { useCertRetirements } from '@/hooks/useCertRetirements';
 import { useToday } from '@/lib/certStatus';
 
 /**
@@ -89,7 +91,8 @@ function PathCard({ path }) {
 }
 
 export default function EducationTracks({
-  certifications = [],
+  provider,
+  certifications: catalogue = [],
   learningPaths = [],
   resources = [],
   filterLevels = ['All'],
@@ -97,6 +100,7 @@ export default function EducationTracks({
   dataSource,
 }) {
   const [level, setLevel] = useState('All');
+  const { certifications, live } = useCertRetirements(provider, catalogue);
   // "Today" for the status badges: the catalogue's own date while
   // pre-rendering and hydrating, the viewer's date after (see certStatus.js).
   // Every caller passes its DATA_AS_OF; useToday still pins a fixed day if
@@ -130,6 +134,14 @@ export default function EducationTracks({
           </div>
         )}
       </PageSection>
+
+      <RetiringCertifications
+        provider={provider}
+        certifications={certifications}
+        live={live}
+        today={today}
+        asOf={dataAsOf}
+      />
 
       {learningPaths.length > 0 && (
         <PageSection title="Learning paths">

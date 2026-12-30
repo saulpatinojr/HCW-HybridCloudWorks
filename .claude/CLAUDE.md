@@ -537,7 +537,7 @@ set of separate tools. A feature is not finished until it is joined up the
 way this section describes.
 
 **Words used here, the owner's own.** A **Blade** is a group in the sidebar
-(Pipeline, Enhanced, Creative, Amplify, Spotlight, Platform). A **Page** is
+(Pipeline, Enhanced, Creative, Amplify, Spotlight, AI, Platform). A **Page** is
 an entry under a Blade (Drafts, Speaking, Ambassador, Health). A **Tab** is a
 section inside a Page (Ambassador's Programs, Evidence, Settings). Every Page
 is one row of the nav registry,
@@ -545,17 +545,14 @@ is one row of the nav registry,
 which holds its label, route, icon, description and lowest role. The nav
 stays in code; the owner does not want it editable from the portal.
 
-**How the menu draws them** (#1951). On a desktop the shell
-(`AdminLayout.jsx` and `components/admin/shell/`) shows a narrow rail: every
-Blade first, then the chosen Blade pinned with its Pages beneath, and a
-second sidebar with the open Page's Tabs. Back steps out one level at a
-time. The rail's content is the nav registry; a Page's Tabs come from its
-own `tabs.js` (exports `TABS` and `resolveTab`), joined to the Page's nav id
-by one line in
-[`frontend/src/config/adminTabs.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminTabs.js).
-A Page with Tabs that is not in that file keeps its in-page tab bar and gets
-no Tabs sidebar. Colours, spacing and the three-word limit on Blade, Page
-and Tab labels are in the
+**How the menu draws them** (#1951, redrawn in #2457). The shell
+(`AdminLayout.jsx` and `components/admin/shell/`) has a side bar with every
+Blade, a row at the top of the page with the open Blade's Pages, and the open
+Page's Tabs under its title. On a phone the side bar is a row at the foot of
+the screen, with a **Menu** drawer. The menu's content is the nav registry; a
+Page's Tabs come from its own `tabs.js` (exports `TABS` and `resolveTab`),
+given to `HubTabs`, and nothing else has to list them. Colours, spacing and
+the three-word limit on Blade, Page and Tab labels are in the
 [admin design system](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/standards/admin-design-system.md).
 
 **The four ways Pages connect.** The owner asked for all four:
@@ -767,7 +764,7 @@ above does.
 
 1. **The Page exists in the nav registry** (`adminNav.js`), so its name,
    icon and route are known everywhere. Its label is three words at most,
-   and if it has Tabs its `tabs.js` is joined in `adminTabs.js`.
+   and if it has Tabs they are in its own `tabs.js`, given to `HubTabs`.
 2. **It can be opened at one record** through a named `LINK_PARAMS`
    parameter, read with `linkedId` or `useLinkedItem`, or with the router's
    search parameters when the link opens an editor, which then drops the
@@ -1121,6 +1118,12 @@ the owner's articles live on the Drafts page and never in a pull request.
   the vault has no switch of its own) or hands the
   owner a file to add; it never writes the text in an issue, a pull request, a
   commit, a review reply or a repository file first.
+- **The owner's writing guidelines are there too.** `voice.md`, `tone.md` and
+  `content-guidelines.md` say how anything a visitor reads should sound. A
+  session that writes such words (a page, a label, an article) reads them first,
+  through the agent key's `get_writing_guide`, or asks the owner for the files.
+  It never copies their text here
+  ([Writing guidelines](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/content/writing-guidelines.md)).
 - **Public text only points at it.** An issue or pull request may say that a
   letter exists and where ("letter filed in the Doc Vault, titled ..."), and
   what is left for the owner to do. It never quotes the letter, the link or the

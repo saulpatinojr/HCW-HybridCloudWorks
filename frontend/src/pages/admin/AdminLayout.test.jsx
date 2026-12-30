@@ -26,7 +26,7 @@ import AdminLayout, { NAV_GROUPS } from './AdminLayout';
 const group = (label) => NAV_GROUPS.find((g) => g.label === label);
 
 describe('the navigation registry', () => {
-  it('has the seven groups, in the order the owner chose', () => {
+  it('has the eight groups, in the order the owner chose', () => {
     expect(NAV_GROUPS.map((g) => g.label)).toEqual([
       'Home',
       'Pipeline',
@@ -34,6 +34,8 @@ describe('the navigation registry', () => {
       'Creative',
       'Amplify',
       'Spotlight',
+      // ADR 0057: the agents and the models behind the site.
+      'AI',
       'Platform',
     ]);
   });
@@ -64,10 +66,8 @@ describe('the navigation registry', () => {
       'Platform settings',
       'Health',
       'Integrations',
-      // #1905: the agent keys and the Cloudflare zone, beside Integrations.
       // #1951: no Page is named for a vendor, so the zone's Page is
       // Networking and Google's figures are Search insights.
-      'Agents',
       'Networking',
       'Cost',
       'Search insights',
@@ -81,6 +81,14 @@ describe('the navigation registry', () => {
       'Certifications',
       'Ambassador',
       'Doc vault',
+    ]);
+  });
+
+  it('keeps the agents and the models together, at the addresses they had (ADR 0057)', () => {
+    expect(group('AI').items.map((i) => i.to)).toEqual([
+      '/admin/agent-vault',
+      '/admin/ai-engine',
+      '/admin/agents',
     ]);
   });
 
@@ -381,7 +389,7 @@ describe('cut to the signed-in role (AP-F4)', () => {
     renderAdmin('/admin', 'viewer');
     // Platform is down to one Page for a viewer, so it opens that Page.
     expect(blades()).toEqual(['/admin', '/admin/health']);
-    for (const blade of ['Pipeline', 'Enhanced', 'Creative', 'Amplify', 'Spotlight']) {
+    for (const blade of ['Pipeline', 'Enhanced', 'Creative', 'Amplify', 'Spotlight', 'AI']) {
       expect(inBar().queryByText(blade)).not.toBeInTheDocument();
     }
     expect(await everyHref()).toEqual(['/admin', '/admin/health']);
@@ -398,16 +406,16 @@ describe('cut to the signed-in role (AP-F4)', () => {
     expect(screen.getByText('Your role: Publisher')).toBeInTheDocument();
   });
 
-  it('shows an editor everything but Publish, the Doc vault, the Session catalog and Events', async () => {
+  it('shows an editor everything but Publish, the Doc vault and the owner-only Pages', async () => {
     renderAdmin('/admin', 'editor');
     const offered = await everyHref();
-    for (const kept of ['publish', 'doc-vault', 'session-catalog', 'events']) {
+    for (const kept of ['publish', 'doc-vault', 'session-catalog', 'events', 'agent-vault']) {
       expect(offered).not.toContain(`/admin/${kept}`);
     }
     expect(offered).toContain('/admin/integrations');
     expect(offered).toContain('/admin/review-queue');
     expect(offered).toHaveLength(
-      NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.requiresBrain).length - 4
+      NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.requiresBrain).length - 5
     );
   });
 

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -11,6 +13,7 @@ import {
   updateSecretRecord,
   writeCatalogSecret,
 } from './admin-secrets.js';
+import { recordKeySaved } from './key-history.js';
 
 const STARTED = Date.parse('2026-08-29T10:00:00.000Z');
 const before = (iso) => iso; // readability at call sites
@@ -108,6 +111,31 @@ describe('the value never comes back', () => {
       request({ secret: 'GEMINI-API-KEY', value: 'gem-BRANDNEW-9999999999' })
     );
     expect(JSON.stringify(deps._store.current())).not.toContain('BRANDNEW');
+  });
+
+  it('records who saved which key for the Change history, without the value, and still answers when that fails', async () => {
+    const deps = buildDeps();
+    const rows = [];
+    const upsertDoc = vi.fn(async (container, row) => rows.push([container, row]));
+    deps.recordSaved = recordKeySaved({ upsertDoc });
+    const save = (body) => createAdminSecretHandlers(deps).putSecret(request(body));
+    await save({ secret: 'GEMINI-API-KEY', value: 'gem-BRANDNEW-9999999999' });
+    expect(rows).toEqual([
+      ['admin_audit_logs', expect.objectContaining({ action: 'secret_saved', userId: 'admin-1', details: { secret: 'GEMINI-API-KEY', generated: false } })],
+    ]);
+    expect(JSON.stringify(rows)).not.toContain('BRANDNEW');
+
+    upsertDoc.mockRejectedValue(new Error('down'));
+    expect((await save({ secret: 'GEMINI-API-KEY', value: 'gem-BRANDNEW-9999999999' })).status).toBe(200);
+    upsertDoc.mockClear();
+    deps.vault.setVaultSecret.mockRejectedValue(new Error('HTTP 403'));
+    await save({ secret: 'GEMINI-API-KEY', value: 'gem-BRANDNEW-9999999999' });
+    expect(upsertDoc).not.toHaveBeenCalled();
+  });
+
+  it('is given that recorder by the live route: without it a save would leave no trace and nothing would say so', () => {
+    const route = readFileSync(new URL('../functions/admin-secrets-http.js', import.meta.url), 'utf8');
+    expect(route).toContain('recordSaved: recordKeySaved({ upsertDoc })');
   });
 
   it('does not name the value in an error when Key Vault refuses the write', async () => {

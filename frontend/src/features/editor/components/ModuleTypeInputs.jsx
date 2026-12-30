@@ -73,7 +73,7 @@ function PlainContentInputs(props) {
     <FieldTextarea
       field="content"
       {...props}
-      className="min-h-[100px] text-sm"
+      className="min-h-25 text-sm"
       placeholder="Write the module content..."
     />
   );
@@ -85,7 +85,7 @@ function CodeInputs(props) {
       field="content"
       {...props}
       label="Code snippet"
-      className="min-h-[100px] text-sm font-mono"
+      className="min-h-25 text-sm font-mono"
       placeholder="Paste a code snippet here..."
     />
   );
@@ -101,7 +101,7 @@ function LinksInputs(props) {
           One link per line. Markdown format: <code className="text-xs">- [Title](url)</code>
         </>
       }
-      className="min-h-[80px] text-sm font-mono"
+      className="min-h-20 text-sm font-mono"
       placeholder="- [AWS Docs](https://docs.aws.amazon.com)"
     />
   );
@@ -274,7 +274,7 @@ function PullQuoteInputs(props) {
         field="content"
         {...props}
         label="Quote"
-        className="min-h-[80px] text-sm"
+        className="min-h-20 text-sm"
         placeholder="The one sentence worth restating large..."
       />
       <FieldInput
@@ -298,7 +298,7 @@ function StatBoardInputs(props) {
           (sublabel optional)
         </>
       }
-      className="min-h-[80px] text-sm font-mono"
+      className="min-h-20 text-sm font-mono"
       placeholder={'40% | lower cost\n3x | faster deploys'}
     />
   );
@@ -315,7 +315,7 @@ function ComparisonInputs(props) {
           line: one row.
         </>
       }
-      className="min-h-[100px] text-sm font-mono"
+      className="min-h-25 text-sm font-mono"
       placeholder={'Dimension | Option A | Option B\nCost | $ | $$'}
     />
   );
@@ -332,7 +332,7 @@ function TimelineInputs(props) {
           optional)
         </>
       }
-      className="min-h-[100px] text-sm font-mono"
+      className="min-h-25 text-sm font-mono"
       placeholder={'Assess :: Inventory what you run today\nMigrate :: Move workloads in waves'}
     />
   );
@@ -352,7 +352,7 @@ function CalloutInputs(props) {
         field="content"
         {...props}
         label="Callout detail"
-        className="min-h-[80px] text-sm"
+        className="min-h-20 text-sm"
         placeholder="One or two sentences of detail..."
       />
     </div>
@@ -366,7 +366,7 @@ function DesignInputs(props) {
       {...props}
       label="Diagram source"
       hint="Mermaid diagram source."
-      className="min-h-[100px] text-sm font-mono"
+      className="min-h-25 text-sm font-mono"
       placeholder={'graph TD;\n  A[Start] --> B[Finish]'}
     />
   );

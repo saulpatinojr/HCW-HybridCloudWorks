@@ -62,6 +62,7 @@ const EXPECTED_SHIM_FILES = [
   "admin-snapshots-http.js",
   "admin-uploads-http.js",
   "agent-content-http.js",
+  "agent-notes-http.js",
   "agentic-http.js",
   "ai-model-catalog-http.js",
   "ai-proxy-http.js",
@@ -71,6 +72,7 @@ const EXPECTED_SHIM_FILES = [
   "article-audio-http.js",
   "article-audio-jobs.js",
   "attend-events-http.js",
+  "bee-http.js",
   "blog-sources-http.js",
   "brain-http.js",
   "calendar-alerts-http.js",
@@ -144,6 +146,7 @@ const EXPECTED_SHIM_FILES = [
   "rss-jobs.js",
   "schedulers.js",
   "search-console-http.js",
+  "secret-activation-http.js",
   "security-findings-http.js",
   "session-catalog-http.js",
   "social-caption-http.js",
@@ -152,7 +155,9 @@ const EXPECTED_SHIM_FILES = [
   "style-packs-http.js",
   "telegram-http.js",
   "visitor-session-sweep.js",
+  "work-bookings-http.js",
   "write-draft-jobs.js",
+  "writing-guidelines-http.js",
 ];
 
 const allFiles = fs.readdirSync(here);

@@ -1,0 +1,305 @@
+---
+# Fail closed before touching the host.
+- name: Refuse to run the agents' notes without the four vault keys
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.vars', item, default='') | length > 0
+    fail_msg: >-
+      agent_notes_enabled is true but {{ item }} is not in the host's vault. Set all four keys
+      (roles/agent_notes/README.md, "The four keys"), then re-run bootstrap.sh.
+    quiet: true
+  loop: "{{ agent_notes_vault_keys }}"
+  when: agent_notes_enabled | bool
+
+# The server reads its secrets from environment variables that use a comma
+# and a colon as separators, so only letters and digits are accepted.
+- name: Refuse a sign-in key that is short or holds anything but letters and digits
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.vars', item, default='') is match('^[A-Za-z0-9]{40,}$')
+    fail_msg: >-
+      {{ item }} must be at least 40 letters and digits and nothing else. Make a new one and set it
+      again (roles/agent_notes/README.md, "The four keys").
+    quiet: true
+  loop: "{{ agent_notes_vault_keys | reject('equalto', 'vault_agent_notes_obsidian_password') | list }}"
+  when: agent_notes_enabled | bool
+
+- name: Refuse one key used for two of the three sign-ins
+  ansible.builtin.assert:
+    that:
+      - >-
+        [vault_agent_notes_server_token, vault_agent_notes_claude_secret, vault_agent_notes_koda_key]
+        | unique | length == 3
+    fail_msg: >-
+      Two of the three sign-in keys are the same. Each agent needs its own, and neither may have the
+      server token (roles/agent_notes/README.md, "The four keys").
+    quiet: true
+  when: agent_notes_enabled | bool
+
+# The site's key is optional: without it the guard has no /control and the
+# site can't reach the notes. When it is there it is held to the same shape.
+- name: Refuse a site key that is short, shared or holds anything but letters and digits
+  ansible.builtin.assert:
+    that:
+      - vault_agent_notes_site_key is match('^[A-Za-z0-9]{40,}$')
+      - >-
+        vault_agent_notes_site_key not in
+        [vault_agent_notes_server_token, vault_agent_notes_claude_secret, vault_agent_notes_koda_key]
+    fail_msg: >-
+      vault_agent_notes_site_key must be at least 40 letters and digits, nothing else, and different from
+      the other keys. Make a new one and set it again (roles/agent_notes/README.md, "The site's key").
+    quiet: true
+  when: agent_notes_enabled | bool and vault_agent_notes_site_key | default('', true) | length > 0
+
+- name: Create the folders for the guard's program and the saved versions
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - "{{ agent_notes_etc_dir }}"
+    - "{{ agent_notes_history_dir }}"
+  when: agent_notes_enabled | bool
+
+# Readable by everyone because the container's user is a remapped one. It
+# holds no secret; the keys are in the containers' environment only.
+- name: Install the guard's program
+  ansible.builtin.copy:
+    src: guard/
+    dest: "{{ agent_notes_etc_dir }}/guard/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  when: agent_notes_enabled | bool
+
+- name: Check that the notes server's image is the one its publisher signed
+  ansible.builtin.include_tasks: signature.yml
+  when: agent_notes_enabled | bool
+
+- name: Pull both images by digest
+  community.docker.docker_image_pull:
+    name: "{{ item }}"
+    platform: linux/amd64
+    pull: not_present
+  loop:
+    - "{{ agent_notes_server_image }}@{{ agent_notes_server_image_digest }}"
+    - "{{ agent_notes_guard_image }}@{{ agent_notes_guard_image_digest }}"
+  when: agent_notes_enabled | bool
+
+- name: Create the agents' notes' own network
+  community.docker.docker_network:
+    name: "{{ agent_notes_network }}"
+    driver: bridge
+    driver_options:
+      com.docker.network.bridge.name: "{{ agent_notes_network_bridge }}"
+    # The addresses the egress rules match (tasks/egress.yml). IPv4 only.
+    ipam_config:
+      - subnet: "{{ agent_notes_network_subnet }}"
+    enable_ipv6: false
+  when: agent_notes_enabled | bool
+
+- name: Limit where the two containers can connect to
+  ansible.builtin.include_tasks: egress.yml
+  when: agent_notes_enabled | bool
+
+# Vault Cortex: Obsidian Sync and the tools, in one container. Its volumes
+# hold the notes, the search index and the Obsidian sign-in, so a new
+# container keeps all three. It starts as root inside the container and drops
+# to its own user; under the daemon's remap that root is an unprivileged user
+# on the host.
+- name: Run the notes server, published on the host's loopback only
+  community.docker.docker_container:
+    name: hcw-agent-notes-server
+    hostname: hcw-agent-notes
+    image: "{{ agent_notes_server_image }}@{{ agent_notes_server_image_digest }}"
+    pull: false
+    state: started
+    restart_policy: unless-stopped
+    network_mode: "{{ agent_notes_network }}"
+    published_ports:
+      - "{{ agent_notes_publish_address }}:{{ agent_notes_server_port }}:8000"
+    volumes:
+      - "{{ agent_notes_notes_volume }}:/vault"
+      - hcw-agent-notes-index:/data
+      - hcw-agent-notes-sign-in:/home/obsidian/.config
+    memory: "{{ agent_notes_server_memory }}"
+    pids_limit: 512
+    cpus: 1
+    log_driver: json-file
+    log_options:
+      max-size: 10m
+      max-file: "3"
+    env:
+      VAULT_NAME: "{{ agent_notes_vault_name }}"
+      VAULT_PASSWORD: "{{ vault_agent_notes_obsidian_password }}"
+      DEVICE_NAME: hcw-lab-agent-notes
+      SYNC_MODE: bidirectional
+      CONFLICT_STRATEGY: merge
+      SYNC_CONFIGS: none
+      SYNC_FILE_TYPES: image,pdf
+      MCP_AUTH_TOKEN: "{{ vault_agent_notes_server_token }}"
+      MEMBER_SECRETS: "claude:{{ vault_agent_notes_claude_secret }}"
+      PUBLIC_URL: "https://{{ agent_notes_host }}"
+      TRUST_PROXY_HOPS: "1"
+      MEMORY_ENABLED: "false"
+      FILE_TOOLS_ENABLED: "false"
+      UPLOAD_LINKS_ENABLED: "false"
+      DISABLED_TOOLS: >-
+        vault_delete_note,vault_move_note,vault_delete_span,vault_get_daily_note,vault_list_tasks,vault_create_task,vault_update_task
+      EMBEDDING_ENABLED: "false"
+      LOG_RETENTION_DAYS: "30"
+      TZ: America/Chicago
+    comparisons:
+      env: strict
+      published_ports: strict
+      volumes: strict
+      network_mode: strict
+  no_log: true
+  when: agent_notes_enabled | bool
+
+# The guard decides who may write where. Its one volume holds the switches the
+# owner sets from the site, so a pause outlives a new container. It is mounted
+# on the image's own home folder, because Docker gives a new volume the owner
+# of the folder it covers, and that one belongs to the guard's user. The
+# guard's log goes to the journal so that a new container doesn't lose what
+# the last one saw. The label makes a changed program a changed container.
+- name: Run the guard, published on the host's loopback only
+  community.docker.docker_container:
+    name: hcw-agent-notes-guard
+    image: "{{ agent_notes_guard_image }}@{{ agent_notes_guard_image_digest }}"
+    pull: false
+    state: started
+    restart_policy: unless-stopped
+    user: "1000:1000"
+    command: [node, /app/guard.mjs]
+    network_mode: "{{ agent_notes_network }}"
+    published_ports:
+      - "{{ agent_notes_publish_address }}:{{ agent_notes_guard_port }}:8080"
+    volumes:
+      - "{{ agent_notes_etc_dir }}/guard:/app:ro"
+      - "{{ agent_notes_switches_volume }}:/home/node"
+    labels:
+      hcw.guard-sha256: "{{ agent_notes_guard_sha256 }}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opts:
+      - no-new-privileges:true
+    memory: "{{ agent_notes_guard_memory }}"
+    pids_limit: 128
+    cpus: 1
+    log_driver: journald
+    env:
+      KODA_KEY: "{{ vault_agent_notes_koda_key }}"
+      MCP_AUTH_TOKEN: "{{ vault_agent_notes_server_token }}"
+      SITE_KEY: "{{ vault_agent_notes_site_key | default('', true) }}"
+      UPSTREAM: http://hcw-agent-notes-server:8000
+      SWITCHES_FILE: /home/node/switches.json
+      WRITES: "{{ 'on' if agent_notes_writes_enabled | bool else 'off' }}"
+    comparisons:
+      env: strict
+      published_ports: strict
+      volumes: strict
+      network_mode: strict
+  no_log: true
+  when: agent_notes_enabled | bool
+
+- name: Install the owner's command and the version keeper
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - { src: hcw-agent-notes, dest: /usr/local/sbin/hcw-agent-notes }
+    - { src: hcw-agent-notes-history, dest: /usr/local/libexec/hcw-agent-notes-history }
+  loop_control:
+    label: "{{ item.dest }}"
+  when: agent_notes_enabled | bool
+
+- name: Render the version keeper's units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - hcw-agent-notes-history.service
+    - hcw-agent-notes-history.timer
+  when: agent_notes_enabled | bool
+
+- name: Start the version keeper's timer
+  ansible.builtin.systemd_service:
+    name: hcw-agent-notes-history.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: agent_notes_enabled | bool and not ansible_check_mode
+
+- name: Render the Caddy route
+  ansible.builtin.template:
+    src: 30-agent-notes.caddy.j2
+    dest: "{{ agent_notes_caddy_route_file }}"
+    owner: root
+    group: "{{ agent_notes_caddy_group }}"
+    mode: "0640"
+  when: agent_notes_enabled | bool
+  notify: Reload caddy for the agent notes route
+
+- name: Wait for the notes server and the guard to answer on the loopback
+  # checkov:skip=CKV2_ANSIBLE_1:both ports are on 127.0.0.1 (vars/main.yml); nothing leaves the host. docs/security/scanner-triage.md#checkov
+  ansible.builtin.uri:
+    url: "http://{{ agent_notes_publish_address }}:{{ item }}"
+    follow_redirects: none
+    status_code: 200
+  register: agent_notes_health
+  until: agent_notes_health.status == 200
+  retries: "{{ agent_notes_wait_retries }}"
+  delay: "{{ agent_notes_wait_delay }}"
+  loop:
+    - "{{ agent_notes_server_port }}/healthz"
+    - "{{ agent_notes_guard_port }}/guard-health"
+  when: agent_notes_enabled | bool and not ansible_check_mode
+
+# Off means both agents are cut off. The volumes and the saved versions stay,
+# so turning it on again loses nothing; README.md says how to delete them.
+- name: Remove the Caddy route while the agents' notes are off
+  ansible.builtin.file:
+    path: "{{ agent_notes_caddy_route_file }}"
+    state: absent
+  when: not agent_notes_enabled | bool
+  notify: Reload caddy for the agent notes route
+
+- name: Remove both containers while the agents' notes are off
+  community.docker.docker_container:
+    name: "{{ item }}"
+    state: absent
+  loop:
+    - hcw-agent-notes-guard
+    - hcw-agent-notes-server
+  when: not agent_notes_enabled | bool
+
+- name: Remove the version keeper's units while the agents' notes are off
+  ansible.builtin.include_tasks: units_off.yml
+  when: not agent_notes_enabled | bool
+
+- name: Remove the egress rules while the agents' notes are off
+  ansible.builtin.include_tasks: egress_off.yml
+  when: not agent_notes_enabled | bool
+
+- name: Say what runs
+  ansible.builtin.debug:
+    msg: >-
+      {% if agent_notes_enabled | bool %}
+      The agents' notes run at https://{{ agent_notes_host }}/mcp, and writing is
+      {{ 'on' if agent_notes_writes_enabled | bool else 'off' }}. The site's key is
+      {{ 'set' if vault_agent_notes_site_key | default('', true) | length > 0 else 'not set, so the site has no way in' }}.
+      State: sudo hcw-agent-notes status.
+      {% else %}
+      The agents' notes are off (agent_notes_enabled is false in group_vars/all.yml).
+      {% endif %}

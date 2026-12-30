@@ -26,7 +26,7 @@ vi.mock('@/hooks/useAuthReady', () => ({ useAuthReady: () => ({ authReady: true 
 const entry = (over = {}) => ({
   id: 'a1',
   at: '2026-09-14T10:00:00.000Z',
-  actor: 'Saul Patino',
+  actor: 'Sam Example',
   setting: 'social-autopost',
   summary: { enabled: true, accounts: 2, scheduleDelayMinutes: 60 },
   ...over,
@@ -75,7 +75,7 @@ describe('the Change history tab', () => {
     pending.resolve({ success: true, entries: [entry()], nextAfter: null });
     const table = await screen.findByRole('table');
     const [, row] = within(table).getAllByRole('row');
-    expect(within(row).getByText('Saul Patino')).toBeTruthy();
+    expect(within(row).getByText('Sam Example')).toBeTruthy();
     expect(within(row).getByText('Social autoposting')).toBeTruthy();
     const chips = within(row)
       .getAllByRole('listitem')
@@ -119,7 +119,7 @@ describe('the Change history tab', () => {
     fireEvent.change(screen.getByLabelText('Setting'), { target: { value: 'default-heroes' } });
     expect((await screen.findByRole('alert')).textContent).toBe('HTTP 500');
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.queryByText('Saul Patino')).toBeNull();
+    expect(screen.queryByText('Sam Example')).toBeNull();
   });
 
   it('keeps only the latest filter’s rows when an older request answers last', async () => {
@@ -167,6 +167,34 @@ describe('the Change history tab', () => {
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });
 
+  it('offers API keys as a filter only when the server says it lists them', async () => {
+    const { unmount } = render(<ChangeHistoryTab />);
+    await screen.findByRole('table');
+    expect(screen.queryByRole('option', { name: 'API keys (Integrations)' })).toBeNull();
+    unmount();
+
+    const saved = entry({
+      setting: 'keys',
+      summary: { key: 'RESEND-API-KEY', change: 'activation', result: 'accepted' },
+    });
+    getJSON.mockResolvedValue({
+      success: true,
+      entries: [saved],
+      includesKeys: true,
+      nextAfter: null,
+    });
+    render(<ChangeHistoryTab />);
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('API keys (Integrations)')).toBeTruthy();
+    expect(within(table).getByText('key: RESEND-API-KEY')).toBeTruthy();
+    getJSON.mockRejectedValue(new Error('HTTP 500'));
+    const filter = screen.getByLabelText('Setting');
+    fireEvent.change(filter, { target: { value: 'keys' } });
+    await screen.findByRole('alert');
+    expect(getJSON).toHaveBeenLastCalledWith(historyRoute({ setting: 'keys' }));
+    expect(filter.value).toBe('keys');
+  });
+
   it('keeps the rows it has when Load more fails', async () => {
     getJSON.mockResolvedValueOnce({
       success: true,
@@ -178,7 +206,7 @@ describe('the Change history tab', () => {
     getJSON.mockRejectedValueOnce(new Error('HTTP 503'));
     fireEvent.click(more);
     expect((await screen.findByRole('alert')).textContent).toBe('HTTP 503');
-    expect(screen.getByText('Saul Patino')).toBeTruthy();
+    expect(screen.getByText('Sam Example')).toBeTruthy();
   });
 
   it('refreshes on demand, so a save made meanwhile appears', async () => {

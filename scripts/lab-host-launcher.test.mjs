@@ -356,7 +356,7 @@ describe('codeServerUrl', () => {
   });
 
   it('refuses everything without a learner to match', () => {
-    for (const owner of [null, undefined, '', 'a--b', 'Saul']) {
+    for (const owner of [null, undefined, '', 'a--b', 'Sam']) {
       expect(codeServerUrl(app(`code-server--lab-tfv--${owner}`), 'lab-tfv', owner)).toBeNull();
     }
   });

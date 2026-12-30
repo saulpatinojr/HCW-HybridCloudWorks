@@ -24,14 +24,14 @@ describe('parseBookPatch', () => {
   it('keeps only the fields the body names, validated', () => {
     const { value } = parseBookPatch({
       title: '  Azure for  Architects ',
-      author: 'Saul',
+      author: 'Sam',
       tags: ['Azure', 'azure', ' Design '],
       coverImageUrl: '/api/public/media/covers/x/cover.png',
       kind: 'book',
     });
     expect(value).toEqual({
       title: 'Azure for Architects',
-      author: 'Saul',
+      author: 'Sam',
       tags: ['azure', 'design'],
       coverImageUrl: '/api/public/media/covers/x/cover.png',
       kind: 'book',
