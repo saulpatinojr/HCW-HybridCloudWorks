@@ -17,7 +17,8 @@ pasted on Recording Hub → Connect and refreshed by Plaud's own endpoint.
 
 ## What the owner does
 
-Once per server, as a super_admin:
+Once per server, as a super_admin. The same Connect is on [Setup](admin-setup.md),
+and a sign-in started there comes back there.
 
 1. Open [AI Engine → MCP Servers](https://hybridcloudworks.com/admin/ai-engine?tab=mcp).
 2. On the **Replicate MCP** card press **Connect**. The browser goes to

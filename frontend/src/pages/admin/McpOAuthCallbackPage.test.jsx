@@ -9,6 +9,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
+import { rememberReturn } from '@/lib/signInReturn';
+
 const completeMcpOAuth = vi.fn();
 vi.mock('@/lib/aiEngine', () => ({
   aiEngine: { completeMcpOAuth: (...a) => completeMcpOAuth(...a) },
@@ -37,6 +39,7 @@ function renderCallback(search, { strict = false } = {}) {
       <Routes>
         <Route path="/admin/ai-engine/oauth/callback" element={<McpOAuthCallbackPage />} />
         <Route path="/admin/ai-engine" element={<McpTabProbe />} />
+        <Route path="/admin/integrations" element={<McpTabProbe />} />
       </Routes>
     </MemoryRouter>
   );
@@ -65,6 +68,16 @@ describe('McpOAuthCallbackPage', () => {
     expect(screen.getByTestId('message').textContent).toBe(
       'Hostinger MCP is connected. 12 tools synced.'
     );
+  });
+
+  it('goes back to Setup when the sign-in started there', async () => {
+    completeMcpOAuth.mockResolvedValue({ serverName: 'Hostinger MCP', toolCount: 3 });
+    rememberReturn('/admin/integrations?tab=setup');
+    renderCallback('?code=c&state=s');
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toBe('/admin/integrations?tab=setup')
+    );
+    expect(screen.getByTestId('tone').textContent).toBe('success');
   });
 
   it('forwards the issuer the provider named (RFC 9207) for the API to check', async () => {

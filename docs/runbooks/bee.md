@@ -43,9 +43,10 @@ collector on and off, and what to do when it stops. The decision behind it is
 4. Open **Creative → Bee** and save your hold words: every employer and
    client whose name must stay out. Nothing is collected before that.
 5. Press **Collect now** and look at the Inbox.
-6. When that looks right, turn the timer on: add `"COLLECT_BEE_NOTES"` to
-   `enabled_timers` in the HCP Terraform workspace `hcw-azure`, start a run and
-   confirm it. New voice notes then arrive every 30 minutes.
+6. When that looks right, turn the timer on: open
+   [Integrations → Setup](https://hybridcloudworks.com/admin/integrations?tab=setup)
+   and turn on **Collect Bee voice notes** under **Switches**. New voice notes
+   then arrive every 30 minutes. No Terraform run is needed for this.
 
 ## What stays out, and how
 
@@ -88,11 +89,11 @@ from the note stays. The original in the Bee app is separate.
 | **Bee is limiting how often this site may ask** | Nothing. The next run tries again |
 | **Bee could not be reached**, or **failed on its side** | Nothing, unless it lasts a day |
 | **The answer from Bee could not be read** | Bee may have changed its API: `functions/src/lib/bee/client.js` holds the shapes the site expects |
-| Nothing new arrives and there is no error | Look at **Last looked** on the Bee view. If it is old, `COLLECT_BEE_NOTES` is not in `enabled_timers` |
+| Nothing new arrives and there is no error | Look at **Last looked** on the Bee view. If it is old, **Collect Bee voice notes** is off on [Setup](admin-setup.md) |
 
 ## Switch it off
 
-- **Stop collecting:** take `"COLLECT_BEE_NOTES"` out of `enabled_timers`, start
-  a run and confirm it.
+- **Stop collecting:** turn off **Collect Bee voice notes** on
+  [Integrations → Setup](https://hybridcloudworks.com/admin/integrations?tab=setup).
 - **Cut the connection:** remove the sign-in in the Bee app. The token on the
   site then opens nothing. Notes already saved stay.

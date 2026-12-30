@@ -64,6 +64,10 @@ kind matters: under **Web** Microsoft asks for a secret, and Connect fails.
 
 ## 3. Connect your business account
 
+This is for the first time. Once the address and the application id are saved,
+you can connect, check and disconnect from [Setup](admin-setup.md) as well: it is
+the same connection.
+
 1. Open [Calendar, Your other calendars](https://hybridcloudworks.com/admin/calendar?tab=outside#business-account)
    and find **Business account**.
 2. Type its email address, paste the application id and press **Save**.

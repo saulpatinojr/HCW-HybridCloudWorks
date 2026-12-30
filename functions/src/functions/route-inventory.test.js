@@ -1142,19 +1142,32 @@ describe("the Events (attend) routes", () => {
 });
 
 /**
- * Exam dates and vouchers, the Dates tab of /admin/certifications. A voucher
- * holds a code worth the price of an exam, so every route, reads included,
- * sits behind requireRole at super_admin and none is public.
+ * The routes that hold one of the owner's own connections or switches: every
+ * one, reads included, sits behind requireRole at super_admin, and none is
+ * public.
  */
-describe("the owner's Outlook connection routes", () => {
-  const VERBS = {
-    "cms/outlook-calendar": ["GET", "PUT"],
-    "cms/outlook-calendar/{action}": ["POST"],
-  };
-
+describe.each([
+  [
+    "the owner's Outlook connection routes",
+    "cms/outlook-calendar",
+    {
+      "cms/outlook-calendar": ["GET", "PUT"],
+      "cms/outlook-calendar/{action}": ["POST"],
+    },
+  ],
+  [
+    "the Setup tab's own routes",
+    "cms/setup",
+    {
+      "cms/setup/switches": ["GET", "PUT"],
+      "cms/setup/telegram": ["GET"],
+      "cms/setup/telegram/{action}": ["POST"],
+    },
+  ],
+])("%s", (_name, start, VERBS) => {
   it("registers exactly these, and none is public", () => {
     const found = [...httpRegistrations.values()].filter((o) =>
-      o.route.startsWith("cms/outlook-calendar"),
+      o.route.startsWith(start),
     );
     expect(Object.fromEntries(found.map((o) => [o.route, o.methods]))).toEqual(
       Object.fromEntries(

@@ -62,6 +62,10 @@ Overview.
 
 ## 2. Connect your personal account
 
+This is for the first time. Once the application id is saved, you can connect,
+check and disconnect from [Setup](admin-setup.md) as well: it is the same
+connection.
+
 1. Open [Calendar, Your other calendars](https://hybridcloudworks.com/admin/calendar?tab=outside)
    and find **Personal account**.
 2. Paste the application id and press **Save**.

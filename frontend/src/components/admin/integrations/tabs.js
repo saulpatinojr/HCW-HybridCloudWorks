@@ -9,6 +9,9 @@ export const INTEGRATIONS_PATH = '/admin/integrations';
 
 export const TABS = Object.freeze([
   { id: 'overview', label: 'Overview' },
+  // Second, not first: Overview stays what the page opens on, because a
+  // broken service matters more on most days than one more to connect.
+  { id: 'setup', label: 'Setup' },
   { id: 'services', label: 'Services' },
   { id: 'keys', label: 'Keys' },
   // Every credential's age and expiry, Key Vault and beyond (#1026). Beside
@@ -37,6 +40,7 @@ export const MOVED_TABS = Object.freeze({
   status: 'overview',
   'api-keys': 'keys',
   secrets: 'keys',
+  connect: 'setup',
   entra: 'identity',
 });
 
