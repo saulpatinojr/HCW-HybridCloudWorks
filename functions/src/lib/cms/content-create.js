@@ -46,6 +46,7 @@ import { PUBLISHING_ROLES } from "./content-status-transition.js";
 import {
   addressFieldNamedIn,
   PIECE_ADDRESS_REASON,
+  SCHEDULE_AND_DELETE_FIELDS,
 } from "./content-update-validation.js";
 import {
   originRefRefusalStatus,
@@ -304,7 +305,20 @@ export async function createContentDocument({
   // New doc with a fresh uuid — upsert can never overwrite (matches .add()).
   await store.upsertDoc("content", doc);
 
-  return { status: 200, body: { success: true, contentId: doc.id } };
+  // A caller that sent a schedule or delete field is told it was left out,
+  // so nobody takes a 200 to mean "scheduled". Only fields sent with a value
+  // are named: a copied document often carries them as null.
+  const ignoredFields = SCHEDULE_AND_DELETE_FIELDS.filter(
+    (field) => Object.hasOwn(data, field) && data[field] != null,
+  );
+  return {
+    status: 200,
+    body: {
+      success: true,
+      contentId: doc.id,
+      ...(ignoredFields.length > 0 ? { ignoredFields } : {}),
+    },
+  };
 }
 
 /**

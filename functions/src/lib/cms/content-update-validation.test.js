@@ -457,6 +457,12 @@ describe("the schedule and soft-delete fields belong to their own routes", () =>
     );
   });
 
+  it.each(SCHEDULE_AND_DELETE_FIELDS)("refuses %s when its name is padded with spaces", (field) => {
+    expect(() =>
+      validateAndNormalizeUpdateContentItemUpdates({ [` ${field} `]: "2020-01-01T00:00:00.000Z" }),
+    ).toThrow(new RegExp(`protected field: ${field}`));
+  });
+
   it("leaves the other date fields a save may set alone", () => {
     expect(
       validateAndNormalizeUpdateContentItemUpdates({ publishedDate: "2026-08-06" }),

@@ -627,6 +627,8 @@ describe("createContentItem and the schedule and soft-delete fields", () => {
       context,
     );
     expect(res.status).toBe(200);
+    // The answer names the field it left out, so a caller cannot take the 200 for "scheduled".
+    expect(JSON.parse(res.body).ignoredFields).toEqual([field]);
     const doc = store.upsertDoc.mock.calls[0][1];
     expect(doc).toMatchObject({ Title: "T", contentStatus: "approved" });
     for (const name of SCHEDULE_AND_DELETE_FIELDS) expect(doc).not.toHaveProperty(name);
@@ -647,6 +649,8 @@ describe("createContentItem and the schedule and soft-delete fields", () => {
       context,
     );
     expect(res.status).toBe(200);
+    // Sent as null (a copied document carries them so): dropped, and not worth a note.
+    expect(JSON.parse(res.body)).not.toHaveProperty("ignoredFields");
     const doc = store.upsertDoc.mock.calls[0][1];
     expect(doc).toMatchObject({ Title: "T", publishedDate: "2026-08-06", contentStatus: "draft" });
     for (const name of SCHEDULE_AND_DELETE_FIELDS) expect(doc).not.toHaveProperty(name);
