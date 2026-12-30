@@ -65,8 +65,9 @@ describe('RelatedPieces', () => {
     expect(screen.queryByText(/example server text/)).toBeNull();
   });
 
-  it('reads nothing without a record to ask about', () => {
-    render(<RelatedPieces source="speaking" id="" />);
+  // `id` is the record's id. A record not saved yet has none: '', undefined or null.
+  it.each([[''], [undefined], [null]])('reads nothing without a record to ask about (%j)', (id) => {
+    render(<RelatedPieces source="speaking" id={id} />);
     expect(getJSON).not.toHaveBeenCalled();
   });
 });
