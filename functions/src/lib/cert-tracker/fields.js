@@ -8,9 +8,11 @@
  *
  * THERE IS NO FIELD FOR A VOUCHER CODE (owner decision 3, 2026-12-28). A
  * voucher keeps only a pointer to where its code already is: the mailbox and
- * folder, or the vendor's portal. As a second guard, a voucher's label, hint
- * and folder, and a study spark, are refused when they hold text shaped like
- * a code.
+ * folder, or the vendor's portal. As a second guard, a voucher's label, hint,
+ * folder and portal link, and a study spark, are refused when they hold text
+ * shaped like a code. The other text and links are held to a gentler check
+ * (`plainText`, `pageLink`) that lets a page's own long id through. Ids of
+ * records on other Pages are not checked: an id is long by nature.
  *
  * SERVER-KEPT FIELDS. `attempts`, `transition`, `previousId` and the study
  * sparks are written only by their own routes. A save may send them back as
@@ -18,6 +20,10 @@
  * refused, with a sentence naming the action that does. Each voucher's
  * `portalCheckedAt` is written only by **Checked today**: whatever a save
  * sends for it is replaced by the stored value.
+ *
+ * A SAVE REPLACES THE WHOLE RECORD'S EDITABLE FIELDS. One left out is cleared,
+ * except `kind` and `status`, which stay as stored, and `vouchers`, which a
+ * save must send: leaving the list out is refused, and `[]` removes them all.
  *
  * A refusal names the field and the rule, never the value sent.
  */
@@ -32,16 +38,16 @@ import {
   dayOf,
   fail,
   guardedText,
-  httpsUrl,
   isObject,
   listOf,
   missing,
   notionUrl,
   oneOf,
   onlyKnown,
+  pageLink,
+  plainText,
   refOf,
   same,
-  textOf,
 } from './checks.js';
 import { checkStatus } from './lifecycle.js';
 import { vouchersOf } from './vouchers.js';
@@ -72,13 +78,13 @@ function studyOf(value, { storedSparks }) {
     fail('Study sparks are added and removed one at a time with their own buttons, so nothing was saved.');
   }
   const domains = listOf(v.domains, 'Topic tags', LIMITS.domains)
-    .map((d, i) => textOf(d, `Topic tag ${i + 1}`, LIMITS.domain))
+    .map((d, i) => plainText(d, `Topic tag ${i + 1}`, LIMITS.domain))
     .filter(Boolean);
   const resources = listOf(v.resources, 'Study resources', LIMITS.resources)
     .map((r, i) => {
       const label = `Study resource ${i + 1}`;
       onlyKnown(r, RESOURCE_FIELDS, label);
-      const out = { label: textOf(r.label, `${label} label`, LIMITS.resourceLabel), url: httpsUrl(r.url, `${label} link`) };
+      const out = { label: plainText(r.label, `${label} label`, LIMITS.resourceLabel), url: pageLink(r.url, `${label} link`) };
       if (!out.label && !out.url) return null;
       if (!out.url) fail(`${label} needs a link.`);
       return out;
@@ -103,7 +109,7 @@ function contentHooksOf(value) {
     const entry = missing(v[hook]) ? {} : v[hook];
     onlyKnown(entry, HOOK_FIELDS, `Content tick ${hook}`);
     if (entry.done !== undefined && typeof entry.done !== 'boolean') fail(`Content tick ${hook} must be ticked or not.`);
-    out[hook] = { done: entry.done === true, note: textOf(entry.note, `Content tick ${hook} note`, LIMITS.hookNote) };
+    out[hook] = { done: entry.done === true, note: plainText(entry.note, `Content tick ${hook} note`, LIMITS.hookNote) };
   }
   return out;
 }
@@ -198,6 +204,9 @@ export function validateFields(input, { current = null, uuid }) {
   const unknown = Object.keys(input).filter((k) => !EDITABLE_FIELDS.includes(k) && !SERVER_KEPT_FIELDS.includes(k));
   if (unknown.length) fail('The save names a field this page does not know, so nothing was saved.');
   checkServerKept(input, current);
+  if (current && !Array.isArray(input.vouchers)) {
+    fail('The save leaves out the list of vouchers, so nothing was saved. Send every voucher to keep, or an empty list to remove them all.');
+  }
 
   const kind = oneOf(input.kind, 'Kind', KINDS, { fallback: current?.kind ?? 'earn' });
   if (current && kind !== current.kind) fail('A record cannot change kind. Start a new record instead.');
@@ -210,9 +219,9 @@ export function validateFields(input, { current = null, uuid }) {
   const attempts = Array.isArray(current?.attempts) ? current.attempts : [];
   return {
     kind,
-    name: textOf(input.name, 'Name', LIMITS.name, { required: true }),
-    vendor: textOf(input.vendor, 'Vendor', LIMITS.vendor),
-    examCode: textOf(input.examCode, 'Exam code', LIMITS.examCode),
+    name: plainText(input.name, 'Name', LIMITS.name, { required: true }),
+    vendor: plainText(input.vendor, 'Vendor', LIMITS.vendor),
+    examCode: plainText(input.examCode, 'Exam code', LIMITS.examCode),
     notionUrl: notionUrl(input.notionUrl),
     vouchers: vouchersOf(input.vouchers, { stored: current?.vouchers ?? [], attempts, uuid }),
     dates,
@@ -221,6 +230,6 @@ export function validateFields(input, { current = null, uuid }) {
     contentHooks: contentHooksOf(input.contentHooks),
     ambassadorProgramId: refOf(input.ambassadorProgramId, 'Ambassador program') || null,
     certificationId,
-    notes: textOf(input.notes, 'Notes', LIMITS.notes),
+    notes: plainText(input.notes, 'Notes', LIMITS.notes),
   };
 }

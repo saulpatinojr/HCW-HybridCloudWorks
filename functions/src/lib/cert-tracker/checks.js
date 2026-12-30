@@ -27,33 +27,79 @@ export const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? 
 const CODE_MESSAGE = (label) =>
   `${label} looks like a voucher code. Codes stay in the email or portal; write where to find it instead.`;
 
-/** Twelve or more letters, digits and dashes in a row, with a digit among them. */
-const codeRun = (text) =>
-  (text.match(/[A-Za-z0-9-]+/g) || []).some((run) => run.replaceAll('-', '').length >= 12 && /\d/.test(run));
+/** The runs of twelve or more letters, digits and dashes in a row that hold a digit. */
+const codeRuns = (text) =>
+  (text.match(/[A-Za-z0-9-]+/g) || []).filter((run) => run.replaceAll('-', '').length >= 12 && /\d/.test(run));
+
+const SLUG_WORD = /^[A-Za-z]?[a-z]{3,}$/;
+const SLUG_SMALL = /^(?:[A-Za-z]{1,3}|\d{1,4}|[A-Za-z]{1,3}\d{1,4}[a-z]?)$/;
+
+/**
+ * Whether a run reads as the name of a page ("example-cloud-associate-2027"):
+ * at least one ordinary word, and otherwise only short words and numbers.
+ * Groups all of one length ("abcd-efgh-1234") are how codes are printed, so
+ * those are never a page name, in capitals or not.
+ */
+function isPageName(run) {
+  const groups = run.split('-').filter(Boolean);
+  if (groups.length < 2 || groups.every((g) => g.length === groups[0].length)) return false;
+  return groups.some((g) => SLUG_WORD.test(g)) && groups.every((g) => SLUG_WORD.test(g) || SLUG_SMALL.test(g));
+}
+
+const hasCode = (text) => codeRuns(text).some((run) => !isPageName(run));
+
+/** Text with %2D and the like undone, so an escaped dash hides nothing. */
+function unescaped(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+/** Whether any word of `text` holds a code: `inUrl` judges a web address, `inWord` the rest. */
+const anyWord = (text, { inUrl, inWord }) =>
+  String(text ?? '')
+    .split(/\s+/)
+    .some((word) => {
+      const at = word.search(/https?:\/\//i);
+      if (at < 0) return inWord(word);
+      return inWord(word.slice(0, at)) || inUrl(word.slice(at));
+    });
 
 /**
  * Whether text holds something shaped like a voucher code: twelve or more
  * letters, digits and dashes in a row with a digit among them (the same rule
  * the exam-voucher stopgap on the Certifications page uses). The digit is
  * required so that an ordinary long word ("Certifications") passes; so a code
- * of letters alone, or one split by dots or underscores, is not caught, and
- * the field list stays the real guard.
+ * of letters alone, or one split by spaces, dots or underscores, is not
+ * caught, and the field list stays the real guard.
  *
  * A web address is let through, because a portal's page is a good place to
  * name, but only its host and path: an address with anything after `?` or
  * `#` (where a redemption link carries its code) counts as code-shaped, and
- * so does a code-shaped run in its host or path.
+ * so does a code-shaped run in its host or path that is not a page's name.
  */
-export function looksLikeVoucherCode(text) {
-  return String(text ?? '')
-    .split(/\s+/)
-    .some((word) => {
-      if (!/^https?:\/\//i.test(word)) return codeRun(word);
-      if (/[?#]/.test(word)) return true;
-      const rest = word.replace(/^https?:\/\//i, '');
-      // Only whole path segments and host labels are read, so a long page name with no digit passes.
-      return rest.split(/[/.]/).some((part) => codeRun(part) && !/[a-z]{4,}-[a-z]/i.test(part));
-    });
+export const looksLikeVoucherCode = (text) =>
+  anyWord(text, { inWord: (word) => codeRuns(word).length > 0, inUrl: (url) => /[?#]/.test(url) || hasCode(unescaped(url)) });
+
+const CODE_PARAM = /^(?:code|voucher|coupon|promo|token|redeem)|(?:code|voucher|coupon|token)$/i;
+const REDEEM_PATH = /\/(?:redeem|redemption|vouchers?|coupons?)\/([^/?#]+)/gi;
+
+/**
+ * Whether a link carries a code where a redemption link does: in a part named
+ * for one (`?code=`, `?couponCode=`), or as the path part after `/redeem/` or
+ * `/voucher/`. Narrower than looksLikeVoucherCode on purpose: a course video
+ * or a Notion page has a long id of its own in its address, and that id must
+ * not be refused.
+ */
+export function linkCarriesCode(link) {
+  const [path, ...rest] = String(link ?? '').split(/[?#&]/);
+  if ([...path.matchAll(REDEEM_PATH)].some(([, part]) => hasCode(unescaped(part)))) return true;
+  return rest.some((pair) => {
+    const [name, ...value] = pair.split('=');
+    return CODE_PARAM.test(name) && unescaped(value.join('=')).replace(/[^A-Za-z0-9]/g, '').length >= 8;
+  });
 }
 
 export function onlyKnown(value, allowed, label) {
@@ -80,6 +126,27 @@ export function guardedText(value, label, max, options) {
   const text = textOf(value, label, max, options);
   if (looksLikeVoucherCode(text)) fail(CODE_MESSAGE(label));
   return text;
+}
+
+/** An email address: a mailbox name with a year in it ("examplevouchers2027@") is not a code. */
+const EMAIL = /[\w.+-]{1,64}@[a-z0-9-]{1,63}\.[a-z0-9.-]{2,190}/gi;
+
+/**
+ * Text beside a voucher's own words (a name, a note, a mailbox), where links,
+ * page names and email addresses are ordinary: refused for a code on its own
+ * or in a link that carries one, never for the long id a page's address has.
+ */
+export function plainText(value, label, max, options) {
+  const text = textOf(value, label, max, options);
+  if (anyWord(text.replace(EMAIL, ''), { inWord: hasCode, inUrl: linkCarriesCode })) fail(CODE_MESSAGE(label));
+  return text;
+}
+
+/** An https:// link to a page, refused when it carries a code. */
+export function pageLink(value, label) {
+  const href = httpsUrl(value, label);
+  if (linkCarriesCode(href)) fail(`${label} carries a code or a token. Link the page without it.`);
+  return href;
 }
 
 export function oneOf(value, label, allowed, { fallback } = {}) {
@@ -134,7 +201,7 @@ const NOTION_HOSTS = ['notion.so', 'notion.site'];
 
 /** A link to a Notion page: https, on notion.so or notion.site (or a workspace's subdomain of either). */
 export function notionUrl(value) {
-  const href = httpsUrl(value, 'Notion link');
+  const href = pageLink(value, 'Notion link');
   if (!href) return '';
   const host = new URL(href).hostname.toLowerCase();
   if (!NOTION_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) {
@@ -145,7 +212,8 @@ export function notionUrl(value) {
 
 /**
  * A portal's sign-in page. Nothing after `?` or `#` is kept, because that is
- * where a code or a token would ride in a link.
+ * where a code or a token would ride in a link, and a code in the path is
+ * refused too.
  */
 export function portalUrl(value) {
   const href = httpsUrl(value, 'Portal link');
@@ -154,6 +222,7 @@ export function portalUrl(value) {
   if (parsed.search || parsed.hash) {
     fail("Portal link must be the portal's sign-in page with nothing after ? or #, so no code or token is stored.");
   }
+  if (looksLikeVoucherCode(href)) fail(CODE_MESSAGE('Portal link'));
   return href;
 }
 

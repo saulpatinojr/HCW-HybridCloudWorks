@@ -3,6 +3,7 @@
  * placeholder: "Example Cloud Associate", EX-100, "Example Vendor".
  */
 import { describe, expect, it } from 'vitest';
+import { linkCarriesCode } from './checks.js';
 import { EDITABLE_FIELDS, isDay, looksLikeVoucherCode, validateFields, validateSpark } from './fields.js';
 import { LIMITS } from './lists.js';
 
@@ -89,6 +90,73 @@ describe('the fields of a new record', () => {
     expect(() => check({ vouchers: [voucher] })).toThrow(/looks like a voucher code/);
   });
 
+  it.each([
+    'https://portal.example.com/redeem/ABCD-EFGH-1234-5678',
+    'https://portal.example.com/redeem/abcd-efgh-1234-5678',
+    'https://portal.example.com/redeem/abcde-fghij-12345',
+    'https://portal.example.com/redeem/ab12-cd34-ef56',
+    'https://portal.example.com/redeem/ABCD%2DEFGH%2D1234',
+    '(https://portal.example.com/redeem/ABCD-EFGH-1234-5678)',
+  ])('catches a dashed code in a web address, in capitals or not: %s', (text) => {
+    expect(looksLikeVoucherCode(text)).toBe(true);
+  });
+
+  it.each([
+    'https://portal.example.com/en-us/sign-in',
+    'https://portal.example.com/candidate-dashboard-2027',
+    'https://learn.example.com/exams/Example-Cloud-Associate-EX-100',
+    'https://learn.example.com/study-guide-ex-100-2027',
+  ])('lets an ordinary page name through: %s', (text) => {
+    expect(looksLikeVoucherCode(text)).toBe(false);
+  });
+
+  const CODE = 'ABCD-EFGH-1234-5678';
+  const withSource = (source) => ({ vouchers: [{ ...VOUCHER, source: { ...VOUCHER.source, ...source } }] });
+
+  it.each([
+    ['name', { name: `Example ${CODE}` }],
+    ['vendor', { vendor: CODE }],
+    ['exam code', { examCode: CODE }],
+    ['notes', { notes: `the code is ${CODE.toLowerCase()}` }],
+    ['a link in the notes', { notes: 'https://portal.example.com/x?couponCode=ABCD1234' }],
+    ['mailbox', withSource({ mailbox: CODE })],
+    ['portal', withSource({ portal: CODE })],
+    ['content tick note', { contentHooks: { blogDraft: { done: true, note: CODE } } }],
+    ['topic tag', { study: { domains: [CODE] } }],
+    ['resource label', { study: { resources: [{ label: CODE, url: 'https://learn.example.com/' }] } }],
+    ['resource link', { study: { resources: [{ label: 'x', url: `https://learn.example.com/course?voucher=${CODE}` }] } }],
+    ['resource path', { study: { resources: [{ label: 'x', url: `https://learn.example.com/redeem/${CODE}` }] } }],
+    ['Notion link', { notionUrl: `https://www.notion.so/example?code=${CODE}` }],
+  ])('refuses a code in the %s, and never repeats it', (_what, over) => {
+    let message = '';
+    try {
+      check(over);
+    } catch (error) {
+      message = error.message;
+    }
+    expect(message).toMatch(/looks like a voucher code|carries a code or a token/);
+    expect(message.toUpperCase()).not.toContain('ABCD');
+  });
+
+  it('keeps ordinary values: exam codes, dates, and links whose page has a long id', () => {
+    const notion = 'https://www.notion.so/example/Example-Cloud-Associate-0123456789abcdef0123456789abcdef?pvs=4';
+    const video = 'https://video.example.com/watch?v=a1B2c3D4e5F&list=PL0123456789abcdefABCDEF';
+    const out = check({
+      name: 'Example Cloud Associate (EX-100)',
+      examCode: '1X0-1085-27',
+      notionUrl: notion,
+      notes: `Booked 2027-01-10 at 09:00. See ${notion} and ${video}, and the hands-on-labs-2027 folder.`,
+      study: { resources: [{ label: 'Example video', url: video }] },
+      ...withSource({ mailbox: 'examplevouchers2027@example.com' }),
+    });
+    expect(out.vouchers[0].source.mailbox).toBe('examplevouchers2027@example.com');
+    expect(out.notionUrl).toBe(notion);
+    expect(out.notes).toContain(video);
+    expect(out.study.resources[0].url).toBe(video);
+    expect(linkCarriesCode('https://learn.example.com/find?examCode=EX-100')).toBe(false);
+    expect(linkCarriesCode('https://learn.example.com/voucher/how-to-use-your-voucher-2027')).toBe(false);
+  });
+
   it('takes dates only as real calendar days', () => {
     expect(isDay('2027-02-28')).toBe(true);
     expect(isDay('2027-02-30')).toBe(false);
@@ -123,6 +191,10 @@ describe('the fields of a new record', () => {
     expect(() => check({ vouchers: [portal('http://portal.example.com/')] })).toThrow(/https/);
     expect(() => check({ vouchers: [portal('https://portal.example.com/redeem?token=x')] })).toThrow(/nothing after \?/);
     expect(() => check({ vouchers: [portal('https://portal.example.com/#x')] })).toThrow(/nothing after \?/);
+    expect(() => check({ vouchers: [portal('https://portal.example.com/en-us/candidate-sign-in-2027')] })).not.toThrow();
+    for (const path of ['ABCD1234EFGH5678', 'ABCD-EFGH-1234-5678', 'abcd-efgh-1234-5678']) {
+      expect(() => check({ vouchers: [portal(`https://portal.example.com/redeem/${path}`)] })).toThrow(/looks like a voucher code/);
+    }
   });
 
   it('takes a Notion link only on notion.so or notion.site', () => {
@@ -159,6 +231,16 @@ describe('a save of an existing record', () => {
     expect(() =>
       validateFields(fields({ vouchers: [{ ...VOUCHER, id: 'v_00000000-0000-4000-8000-999999999999' }] }), { current: stored, uuid })
     ).toThrow(/not on this record/);
+  });
+
+  it('refuses a save that leaves out the vouchers, and takes an empty list as removing them', () => {
+    const stored = current();
+    for (const vouchers of [undefined, null]) {
+      expect(() => validateFields(fields({ vouchers }), { current: stored, uuid })).toThrow(/leaves out the list of vouchers/);
+    }
+    expect(validateFields(fields({ vouchers: [] }), { current: stored, uuid }).vouchers).toEqual([]);
+    // A new record may have none yet.
+    expect(check({ vouchers: undefined }).vouchers).toEqual([]);
   });
 
   it('keeps portalCheckedAt from the stored voucher whatever is sent', () => {

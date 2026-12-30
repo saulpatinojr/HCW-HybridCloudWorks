@@ -4,11 +4,11 @@
  *
  * THERE IS NO FIELD FOR A VOUCHER CODE (owner decision 3, 2026-12-28). A
  * voucher keeps only a pointer to where its code already is: the mailbox and
- * folder, or the vendor's portal. Its label, hint and folder are refused when
- * they hold text shaped like a code. A refusal names the field and the rule,
- * never the value sent.
+ * folder, or the vendor's portal. Its label, hint, folder, mailbox, portal and
+ * portal link are refused when they hold text shaped like a code. A refusal
+ * names the field and the rule, never the value sent.
  */
-import { dayOf, fail, guardedText, listOf, missing, oneOf, onlyKnown, portalUrl, textOf } from './checks.js';
+import { dayOf, fail, guardedText, listOf, missing, oneOf, onlyKnown, plainText, portalUrl } from './checks.js';
 import { LIMITS, OBTAINED_VIA, SOURCE_KINDS, VOUCHER_STATUSES } from './lists.js';
 
 // ── the source pointer ────────────────────────────────────────────────────
@@ -20,9 +20,9 @@ function sourceOf(value, label) {
   onlyKnown(value, SOURCE_FIELDS, `${label} source`);
   const source = {
     kind: oneOf(value.kind, `${label} source kind`, SOURCE_KINDS),
-    mailbox: textOf(value.mailbox, `${label} mailbox`, LIMITS.mailbox),
+    mailbox: plainText(value.mailbox, `${label} mailbox`, LIMITS.mailbox),
     folder: guardedText(value.folder, `${label} folder`, LIMITS.folder),
-    portal: textOf(value.portal, `${label} portal`, LIMITS.portal),
+    portal: plainText(value.portal, `${label} portal`, LIMITS.portal),
     portalUrl: portalUrl(value.portalUrl),
     hint: guardedText(value.hint, `${label} hint`, LIMITS.hint),
   };
