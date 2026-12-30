@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Admin: the search finds Tabs and settings by name.** Search (Ctrl+K, or **Search** in the menu) used to list Pages and
+  content only, so typing "DNS", "credentials" or "voices" found nothing. Once something is typed it now also lists the
+  Tabs and the settings whose name matches. Each says where it is ("Networking → DNS", "Platform settings → Audio") and
+  opens the Page on that Tab. The Tabs are read from every Page's own tab list and the settings from the list
+  **Platform settings → All settings** already shows, so a Tab added later is found with no second list to keep. A result
+  is offered only when its Page is one the signed-in role can open. Website only; nothing new is asked of the server.
 - **Second Brain: a router decides what happens to each capture an agent sends** ([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476),
   Part A, slice one, steps 2 and 3). Until now a capture was stored and stayed `received`. A background job now reads its words
   against the vault's 14 topic tags, whole words only. Two or more words for one tag: it becomes a private note in the Inbox, which
@@ -917,6 +923,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin: the menu is grouped by task, and each Blade opens on its most-used Page.** A Blade is a group of Pages in the side
+  bar. The Pages that start a piece were spread over three Blades; they are now together under **Creative**: New content,
+  Drafts and Interviews (from Pipeline) and Blogs (from Enhanced), beside Forge Studio. **Pipeline** is the four Pages a piece
+  is decided on (Review queue, Editor, Publish, Live pages), so its count is what waits for a decision. The Prompt library
+  moved from Creative to **AI**. Second Brain and Bee are last in Creative, so the Blade no longer opens on a notes tool, and
+  **Platform** opens on Health and not on the settings list. No Blade was renamed and no Page's name, address, icon or role
+  changed, so every bookmark and link works as before, and the search still finds a moved Page by the Blade it left. The
+  four AI rows on **Platform settings → All settings** now open the AI engine on the Tab they are about. Website only.
 - **Site: one list of providers, read everywhere.** The home page called Terraform, Docker and Ansible "service providers" while
   the search list gave that name to GitHub and FinOps, and the nine providers came in four different orders: the router's, the
   home page strip's, the search list's and the one under "Quick Access Hubs". One file now holds the providers, their order, their

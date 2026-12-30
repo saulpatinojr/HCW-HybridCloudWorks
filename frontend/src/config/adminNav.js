@@ -7,15 +7,22 @@
  * menu, under the page's own title, and on Home: the same sentence in all
  * three places.
  *
- * Groups answer the question a first-time user has at the menu:
+ * Groups answer the question a first-time user has at the menu, and each
+ * holds the Pages of one task (regrouped by task on 2026-12-30; no Page's
+ * route, id, label, icon or role changed, and no Blade was renamed):
  *
- *   Pipeline   where a piece of content moves from idea to live page
+ *   Pipeline   the decisions on a piece: review it, edit it, publish it, see it live
  *   Enhanced   tools that turn published content into something more
- *   Creative   where new content and images are made
+ *   Creative   where new content and images are made: every way to start a piece
  *   Amplify    where finished content reaches an audience
  *   Spotlight  the author's own visibility: talks, credentials, programs
  *   AI         the agents that work for the owner, and the AI models behind the site
  *   Platform   how the system itself is configured and watched
+ *
+ * A Blade opens its default Page (the fifth column of GROUPS), not whichever
+ * Page happens to be first in the list: Platform opens on Health. A Page that
+ * moved to another Blade names the one it left (`was`), so the search still
+ * finds it by the old Blade's name.
  *
  * Item order inside Pipeline is the order the work happens. No text tags
  * beside an item (#566): a badge is state, a tag naming the product behind a
@@ -90,39 +97,59 @@ import {
 } from 'lucide-react';
 
 /**
- * `[id, label, description, icon]`, in menu order. A group is a Blade in the
- * owner's words; the icon is what the side bar shows for it, with the label
- * beneath.
+ * `[id, label, description, icon, defaultPage]`, in menu order. A group is a
+ * Blade in the owner's words; the icon is what the side bar shows for it, with
+ * the label beneath. `defaultPage` is the id of the Page the Blade opens on
+ * when it is pressed: the one used most, chosen here by name. A role that
+ * cannot open it lands on the first Page it can (`landingItemFor`).
  */
 const GROUPS = [
-  ['home', 'Home', 'Where you are, what is waiting, and what to do next.', House],
+  ['home', 'Home', 'Where you are, what is waiting, and what to do next.', House, 'dashboard'],
   [
     'pipeline',
     'Pipeline',
     'Every piece of content moves through these stages, in this order, to a live page.',
     Workflow,
+    'review-queue',
   ],
   [
     'enhanced',
     'Enhanced',
     'Tools that turn published content into something more: audio, labs, structured guides.',
     Sparkles,
+    'listen-and-learn',
   ],
-  ['creative', 'Creative', 'Where new content and images are made.', Palette],
+  ['creative', 'Creative', 'Where new content and images are made.', Palette, 'new-content'],
   [
     'amplify',
     'Amplify',
     'Where finished content reaches an audience: the calendar, the newsletter, social.',
     Megaphone,
+    'calendar',
   ],
   [
     'spotlight',
     'Spotlight',
     'Your own visibility: the talks you give, the credentials you hold, the programs you pursue.',
     Star,
+    'speaking',
   ],
-  ['ai', 'AI', 'The agents that work for you, and the AI models behind the site.', BrainCircuit],
-  ['platform', 'Platform', 'How the system itself is configured, connected and watched.', Server],
+  // Agent vault is what the owner looks at every day (ADR 0057); every other role lands on AI engine.
+  [
+    'ai',
+    'AI',
+    'The agents that work for you, and the AI models behind the site.',
+    BrainCircuit,
+    'agent-vault',
+  ],
+  // Health, not the settings index: the Blade opens on "is anything broken".
+  [
+    'platform',
+    'Platform',
+    'How the system itself is configured, connected and watched.',
+    Server,
+    'health',
+  ],
 ];
 
 /**
@@ -165,8 +192,9 @@ export function roleLabel(role) {
 /**
  * `[group, to, icon, label, description, extra]`, in the order each group
  * shows them. `extra` carries `minRole` (every row), `end` (exact match for
- * the dashboard route) and `badgeKey` (which count the sidebar shows beside
- * the item).
+ * the dashboard route), `badgeKey` (which count the sidebar shows beside
+ * the item) and `was` (the id of the Blade the Page was under before the
+ * regrouping of 2026-12-30, kept so the search finds it by that name).
  *
  * `minRole` is the lowest role the menu shows the item to (AP-F4, #928): the
  * role the server's guard (`functions/src/lib/auth/require-role.js`) asks for
@@ -262,22 +290,6 @@ export function roleLabel(role) {
  */
 const ITEMS = [
   [
-    'creative',
-    '/admin/second-brain',
-    Brain,
-    'Second Brain',
-    'Your private notes, connected content, projects, and research.',
-    { minRole: 'editor', requiresBrain: true },
-  ],
-  [
-    'creative',
-    '/admin/bee',
-    AudioLines,
-    'Bee',
-    'What your Bee recorded: voice notes to collect, and conversations to keep or dismiss. Private: not shown on the site.',
-    { minRole: 'editor', requiresBrain: true },
-  ],
-  [
     'home',
     '/admin',
     LayoutDashboard,
@@ -286,31 +298,34 @@ const ITEMS = [
     { end: true, minRole: 'viewer' },
   ],
 
-  // Pipeline, in the order the work happens.
+  // Creative: every way to start a piece, then what a piece is made with.
+  // New content, Drafts and Interviews were under Pipeline until 2026-12-30.
   [
-    'pipeline',
+    'creative',
     '/admin/new-content',
     Zap,
     'New content',
     'Start something: import a URL or document, or draft from a source.',
-    { minRole: 'editor' },
+    { minRole: 'editor', was: 'pipeline' },
   ],
   [
-    'pipeline',
+    'creative',
     '/admin/drafts',
     FilePen,
     'Drafts',
     'Your writing desk. Articles you are still writing, before anyone reviews them.',
-    { minRole: 'editor' },
+    { minRole: 'editor', was: 'pipeline' },
   ],
   [
-    'pipeline',
+    'creative',
     '/admin/interviews',
     MessageSquareQuote,
     'Interviews',
     'Make an interview from a recording or a transcript: the site transcribes it, drafts the questions and answers, and you review and publish.',
-    { minRole: 'editor' },
+    { minRole: 'editor', was: 'pipeline' },
   ],
+
+  // Pipeline, in the order the work happens.
   [
     'pipeline',
     '/admin/review-queue',
@@ -378,30 +393,21 @@ const ITEMS = [
     { minRole: 'editor' },
   ],
 
+  // Creative again. Blogs takes in feeds, so it starts pieces; it was under Enhanced.
   [
-    'enhanced',
+    'creative',
     '/admin/blogs',
     Newspaper,
     'Blogs',
     'Review articles, manage blog sources, and choose fallback images for intake.',
-    { minRole: 'editor' },
+    { minRole: 'editor', was: 'enhanced' },
   ],
-
-  // Creative
   [
     'creative',
     '/admin/forge-studio',
     Flame,
     'Forge Studio',
     'Plan, draft and shape a piece with AI help, then send it for review.',
-    { minRole: 'editor' },
-  ],
-  [
-    'creative',
-    '/admin/prompt-library',
-    LibraryBig,
-    'Prompt library',
-    'Every prompt in one place, by what it makes: diagrams, pictures in a style, writing, and the jobs built into the site.',
     { minRole: 'editor' },
   ],
   [
@@ -419,6 +425,23 @@ const ITEMS = [
     'Image gallery',
     'Every image the site holds: generated, uploaded or imported, with where it is used.',
     { minRole: 'editor' },
+  ],
+  // The owner's own notes, last: the Blade opens on New content, not on a private tool.
+  [
+    'creative',
+    '/admin/second-brain',
+    Brain,
+    'Second Brain',
+    'Your private notes, connected content, projects, and research.',
+    { minRole: 'editor', requiresBrain: true },
+  ],
+  [
+    'creative',
+    '/admin/bee',
+    AudioLines,
+    'Bee',
+    'What your Bee recorded: voice notes to collect, and conversations to keep or dismiss. Private: not shown on the site.',
+    { minRole: 'editor', requiresBrain: true },
   ],
 
   // Amplify
@@ -540,6 +563,15 @@ const ITEMS = [
     'The outside agents that can use the site: what each one does, what it may do, and its key.',
     { minRole: 'editor' },
   ],
+  // An index over every prompt and the AI routing behind it; under Creative until 2026-12-30.
+  [
+    'ai',
+    '/admin/prompt-library',
+    LibraryBig,
+    'Prompt library',
+    'Every prompt in one place, by what it makes: diagrams, pictures in a style, writing, and the jobs built into the site.',
+    { minRole: 'editor', was: 'creative' },
+  ],
 
   // Platform
   [
@@ -638,15 +670,20 @@ const navItem = ([, to, icon, label, description, extra = {}]) => {
   };
 };
 
-export const NAV_GROUPS = Object.freeze(
-  GROUPS.map(([id, label, description, icon]) => ({
-    id,
-    label,
-    description,
-    icon,
-    items: ITEMS.filter(([group]) => group === id).map(navItem),
-  }))
-);
+/**
+ * One row of GROUPS as the Blade the menu draws, with its Pages. A default
+ * Page that is not one of the Blade's own fails here at module load, like a
+ * misspelt role: a Blade must never open on a Page from another Blade.
+ */
+const navGroup = ([id, label, description, icon, defaultPage]) => {
+  const items = ITEMS.filter(([group]) => group === id).map(navItem);
+  if (!items.some((item) => item.id === defaultPage)) {
+    throw new Error(`adminNav: ${label} needs a default Page from its own list`);
+  }
+  return { id, label, description, icon, defaultPage, items };
+};
+
+export const NAV_GROUPS = Object.freeze(GROUPS.map(navGroup));
 
 /** Every item across every group, flat. */
 export const NAV_ITEMS = Object.freeze(NAV_GROUPS.flatMap((group) => group.items));
@@ -676,6 +713,24 @@ export function navItemById(id) {
 /** The group an item belongs to. */
 export function navGroupFor(item) {
   return NAV_GROUPS.find((group) => group.items.includes(item)) || null;
+}
+
+/**
+ * The Page a Blade opens on when it is pressed: its default Page, or the
+ * first Page in `group.items` when the default is not among them. Give it a
+ * group from `visibleNavFor` and the answer is a Page the role can open.
+ */
+export function landingItemFor(group) {
+  return group.items.find((item) => item.id === group.defaultPage) || group.items[0] || null;
+}
+
+/**
+ * The Blade a Page was under before it moved (its `was`), or null for a Page
+ * that never moved. The search reads it, so a Page is still found by the name
+ * of the Blade the owner used to open for it.
+ */
+export function formerGroupFor(item) {
+  return NAV_GROUPS.find((group) => group.id === item?.was) || null;
 }
 
 /**

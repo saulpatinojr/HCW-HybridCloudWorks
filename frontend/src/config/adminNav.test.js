@@ -6,7 +6,9 @@ import {
   NAV_GROUPS,
   NAV_ITEMS,
   ROLE_NAMES,
+  formerGroupFor,
   labelSlug,
+  landingItemFor,
   navGroupFor,
   navItemById,
   navItemFor,
@@ -432,10 +434,201 @@ describe('owner-only Second Brain navigation', () => {
       visibleNavFor(role, capabilities)
         .find((g) => g.id === 'creative')
         .items.map((i) => i.to);
-    expect(creative('super_admin', { brain: true }).slice(0, 2)).toEqual([
+    // Last in Creative since 2026-12-30, so the Blade opens on New content and not on a notes tool.
+    expect(creative('super_admin', { brain: true }).slice(-2)).toEqual([
       '/admin/second-brain',
       '/admin/bee',
     ]);
     expect(creative('super_admin')).not.toContain('/admin/bee');
+  });
+});
+
+/**
+ * The regrouping by task (2026-12-30). Pages moved between Blades; nothing
+ * about a Page itself changed. The list below is every Page's id and route as
+ * they were before the regrouping, written out, so a route or an id that
+ * changes, a Page that goes missing and a Page listed twice all fail here.
+ */
+describe('regrouped by task, with every route unchanged', () => {
+  const ROUTES_BEFORE = {
+    dashboard: '/admin',
+    'new-content': '/admin/new-content',
+    drafts: '/admin/drafts',
+    interviews: '/admin/interviews',
+    'review-queue': '/admin/review-queue',
+    editor: '/admin/editor',
+    publish: '/admin/publish',
+    'live-pages': '/admin/live-pages',
+    'listen-and-learn': '/admin/listen-and-learn',
+    labs: '/admin/labs',
+    frameworks: '/admin/frameworks',
+    'coder-corner': '/admin/coder-corner',
+    blogs: '/admin/blogs',
+    'forge-studio': '/admin/forge-studio',
+    'prompt-library': '/admin/prompt-library',
+    'image-prompts': '/admin/image-prompts',
+    'image-gallery': '/admin/image-gallery',
+    'second-brain': '/admin/second-brain',
+    bee: '/admin/bee',
+    calendar: '/admin/calendar',
+    'newsletter-hub': '/admin/newsletter-hub',
+    'social-hub': '/admin/social-hub',
+    'link-hub': '/admin/link-hub',
+    'recording-hub': '/admin/recording-hub',
+    speaking: '/admin/speaking',
+    'session-catalog': '/admin/session-catalog',
+    events: '/admin/events',
+    certifications: '/admin/certifications',
+    'cert-tracker': '/admin/cert-tracker',
+    ambassador: '/admin/ambassador',
+    'doc-vault': '/admin/doc-vault',
+    'agent-vault': '/admin/agent-vault',
+    'ai-engine': '/admin/ai-engine',
+    agents: '/admin/agents',
+    'platform-settings': '/admin/platform-settings',
+    health: '/admin/health',
+    integrations: '/admin/integrations',
+    networking: '/admin/networking',
+    cost: '/admin/cost',
+    'search-insights': '/admin/search-insights',
+  };
+
+  /** The Blade each Page is under, by the Page's id. */
+  const bladeOf = (id) => navGroupFor(navItemById(id)).id;
+
+  it('holds the same forty Pages, each exactly once, at the id and route it had', () => {
+    expect(Object.keys(ROUTES_BEFORE)).toHaveLength(40);
+    expect(NAV_ITEMS).toHaveLength(40);
+    expect(Object.fromEntries(NAV_ITEMS.map((item) => [item.id, item.to]))).toEqual(ROUTES_BEFORE);
+    const inBlades = NAV_GROUPS.flatMap((group) => group.items.map((item) => item.id));
+    expect(inBlades.slice().sort()).toEqual(Object.keys(ROUTES_BEFORE).sort());
+  });
+
+  it('keeps the eight Blades and their names', () => {
+    expect(NAV_GROUPS.map((group) => group.label)).toEqual([
+      'Home',
+      'Pipeline',
+      'Enhanced',
+      'Creative',
+      'Amplify',
+      'Spotlight',
+      'AI',
+      'Platform',
+    ]);
+  });
+
+  it('puts every Page that starts a piece under Creative', () => {
+    for (const id of ['new-content', 'drafts', 'interviews', 'blogs', 'forge-studio']) {
+      expect(bladeOf(id), id).toBe('creative');
+    }
+  });
+
+  it('leaves Pipeline the four Pages a piece is decided on, in the order the work happens', () => {
+    expect(NAV_GROUPS.find((group) => group.id === 'pipeline').items.map((i) => i.id)).toEqual([
+      'review-queue',
+      'editor',
+      'publish',
+      'live-pages',
+    ]);
+  });
+
+  it('names the Blade each moved Page left, and none for a Page that stayed', () => {
+    const moved = Object.fromEntries(
+      NAV_ITEMS.filter((item) => item.was).map((item) => [item.id, formerGroupFor(item).label])
+    );
+    expect(moved).toEqual({
+      'new-content': 'Pipeline',
+      drafts: 'Pipeline',
+      interviews: 'Pipeline',
+      blogs: 'Enhanced',
+      'prompt-library': 'Creative',
+    });
+    // A moved Page is under another Blade now, never the one it names.
+    for (const item of NAV_ITEMS.filter((i) => i.was)) {
+      expect(navGroupFor(item).id, item.label).not.toBe(item.was);
+    }
+    expect(formerGroupFor(navItemById('labs'))).toBeNull();
+    expect(formerGroupFor(null)).toBeNull();
+  });
+});
+
+/**
+ * A Blade opens its default Page, chosen by name, not whichever Page is first
+ * in the list (the Platform Blade used to open on the settings index).
+ */
+describe('the Page a Blade opens on', () => {
+  /** The route each Blade opens for `role`, by the Blade's id. */
+  const landings = (role, capabilities) =>
+    Object.fromEntries(
+      visibleNavFor(role, capabilities).map((group) => [group.id, landingItemFor(group).to])
+    );
+
+  it('opens each Blade on its most-used Page for the owner', () => {
+    expect(landings('super_admin', { brain: true })).toEqual({
+      home: '/admin',
+      pipeline: '/admin/review-queue',
+      enhanced: '/admin/listen-and-learn',
+      creative: '/admin/new-content',
+      amplify: '/admin/calendar',
+      spotlight: '/admin/speaking',
+      ai: '/admin/agent-vault',
+      platform: '/admin/health',
+    });
+  });
+
+  it('names a default Page of its own on every Blade', () => {
+    for (const group of NAV_GROUPS) {
+      expect(
+        group.items.map((item) => item.id),
+        group.label
+      ).toContain(group.defaultPage);
+    }
+  });
+
+  it('opens the first Page a role can open when the default is not one of them', () => {
+    // Agent vault is the owner's alone, so an editor's AI Blade opens on AI engine.
+    expect(landings('editor').ai).toBe('/admin/ai-engine');
+    expect(landings('editor').platform).toBe('/admin/health');
+    expect(landings('viewer')).toEqual({ home: '/admin', platform: '/admin/health' });
+    expect(landingItemFor({ items: [] })).toBeNull();
+  });
+});
+
+/**
+ * Acceptance: every Page is at most two presses from Home. On a computer the
+ * first press is a Blade in the side bar, which opens the Blade's default
+ * Page and shows the row of that Blade's Pages; the second press is a Page in
+ * that row. On a phone the first press is Menu, which lists every Page, and
+ * the second is the Page.
+ */
+describe('every Page is at most two presses from Home', () => {
+  /** How many presses reach `item` through the side bar and the row of Pages. */
+  const pressesTo = (item, groups) => {
+    const blade = groups.find((group) => group.items.includes(item));
+    if (!blade) return Infinity;
+    return landingItemFor(blade) === item ? 1 : 2;
+  };
+
+  const CASES = [
+    ['viewer', {}],
+    ['editor', {}],
+    ['publisher', {}],
+    ['super_admin', {}],
+    ['super_admin', { brain: true }],
+  ];
+
+  it.each(CASES)('reaches every Page a %s is shown in one or two presses', (role, capabilities) => {
+    const groups = visibleNavFor(role, capabilities);
+    const pages = groups.flatMap((group) => group.items);
+    expect(pages.length).toBeGreaterThan(1);
+    for (const page of pages) {
+      expect(pressesTo(page, groups), page.label).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('reaches all forty Pages for the owner, and a Page in no Blade would not count', () => {
+    const groups = visibleNavFor('super_admin', { brain: true });
+    expect(groups.flatMap((group) => group.items)).toHaveLength(40);
+    expect(pressesTo({ id: 'nowhere' }, groups)).toBe(Infinity);
   });
 });

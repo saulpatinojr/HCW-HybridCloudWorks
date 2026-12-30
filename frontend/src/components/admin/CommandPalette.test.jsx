@@ -24,8 +24,13 @@ vi.mock('@/lib/api', () => ({ listContentItems: (...args) => listContentItems(..
 
 /** The router's current path, printed so a test can read where Enter or a click went. */
 function Probe() {
-  const { pathname } = useLocation();
-  return <output data-testid="location">{pathname}</output>;
+  const { pathname, search } = useLocation();
+  return (
+    <>
+      <output data-testid="location">{pathname}</output>
+      <output data-testid="address">{`${pathname}${search}`}</output>
+    </>
+  );
 }
 
 /** What the shell keeps: whether the palette is open, and the button in the menu that opens it. */
@@ -66,7 +71,8 @@ function renderPalette(role = 'super_admin') {
 const pressShortcut = (modifier = { ctrlKey: true }) =>
   fireEvent.keyDown(window, { key: 'k', ...modifier });
 /** The palette's search box, by its accessible name. */
-const input = () => screen.getByRole('combobox', { name: 'Search pages and content' });
+const input = () =>
+  screen.getByRole('combobox', { name: 'Search pages, tabs, settings and content' });
 /** Every option in the palette's listbox, in order. */
 const options = () => within(screen.getByRole('listbox')).getAllByRole('option');
 /** Set what the search box holds, as typing it would. */
@@ -88,6 +94,22 @@ describe('filterPages', () => {
     expect(filterPages('zzzz')).toEqual([]);
   });
 
+  it('still finds a Page by the Blade it was under before the regrouping (2026-12-30)', () => {
+    // Five Pages moved to another Blade. Each is found by the old Blade's
+    // name as well as the new one, so the habit of typing it still works.
+    const found = (query) => filterPages(query).map((i) => i.label);
+    for (const label of ['New content', 'Drafts', 'Interviews']) {
+      expect(found('pipeline'), label).toContain(label);
+      expect(found('creative'), label).toContain(label);
+    }
+    expect(found('enhanced')).toContain('Blogs');
+    expect(found('creative')).toContain('Blogs');
+    expect(found('creative')).toContain('Prompt library');
+    expect(found('ai prompt library')).toEqual(['Prompt library']);
+    // A Page that never moved is not found under a Blade it was never in.
+    expect(found('pipeline')).not.toContain('Labs');
+  });
+
   it('still finds a renamed Page by the product name it used to carry (#1951)', () => {
     // Three Pages lost a vendor's name from their label. Each keeps the name
     // in its description, so typing the old name still finds the Page.
@@ -103,7 +125,9 @@ describe('CommandPalette', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     pressShortcut({ ctrlKey: true });
-    const dialog = await screen.findByRole('dialog', { name: 'Go to a page or open content' });
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Go to a page, tab or setting, or open content',
+    });
     expect(dialog).toBeInTheDocument();
     await waitFor(() => expect(input()).toHaveFocus());
     expect(input()).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
@@ -250,11 +274,11 @@ describe('CommandPalette', () => {
       expect.stringMatching(/^Home/),
       expect.stringMatching(/^Health/),
     ]);
-    expect(input()).toHaveAttribute('placeholder', 'Go to a page…');
+    expect(input()).toHaveAttribute('placeholder', 'Page, tab or setting…');
     type('azure');
     await new Promise((resolve) => setTimeout(resolve, 80));
     expect(listContentItems).not.toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent('No page matches.');
+    expect(screen.getByRole('status')).toHaveTextContent('No page, tab or setting matches.');
   });
 
   it('lists an editor every page but Publish, and searches content for it', async () => {
@@ -266,8 +290,14 @@ describe('CommandPalette', () => {
     const editorPages = visibleNavFor('editor').flatMap((g) => g.items);
     expect(options()).toHaveLength(editorPages.length);
     type('publish');
+    // The Publish Page is not offered. Tabs named Published and Publishing
+    // are, since the search lists Tabs too, so the pattern is the Page's name
+    // followed by its sentence, which starts with a capital.
     expect(options().map((o) => o.textContent)).not.toContainEqual(
-      expect.stringMatching(/^Publish/)
+      expect.stringMatching(/^Publish(?![a-z])/)
+    );
+    expect(options().map((o) => o.textContent)).toContainEqual(
+      expect.stringMatching(/^PublishedNewsletter hub → PublishedTab$/)
     );
     await waitFor(() => expect(listContentItems).toHaveBeenCalledTimes(1));
   });
@@ -290,5 +320,76 @@ describe('CommandPalette', () => {
     await screen.findByRole('dialog');
     expect(input()).toHaveValue('');
     expect(options()).toHaveLength(NAV_ITEMS.filter((i) => !i.requiresBrain).length);
+  });
+});
+
+/**
+ * Tabs and settings by name (2026-12-30). The index they come from is tested
+ * in config/adminSearchIndex.test.js; these are the palette showing it.
+ */
+describe('Tabs and settings in the palette', () => {
+  /** What every option says, in order: its name, where it is, and its kind. */
+  const texts = () => options().map((o) => o.textContent);
+
+  it('lists no Tab or setting until something is typed', async () => {
+    renderPalette();
+    pressShortcut();
+    await screen.findByRole('dialog');
+    expect(texts().some((text) => /(Tab|Setting)$/.test(text))).toBe(false);
+  });
+
+  it('finds a Tab by its name, says the Page it is on, and opens the Page on that Tab', async () => {
+    renderPalette();
+    pressShortcut();
+    await screen.findByRole('dialog');
+    type('dns');
+    // Networking's own sentence names DNS, so the Page is listed first.
+    expect(texts()).toEqual([expect.stringMatching(/^Networking/), 'DNSNetworking → DNSTab']);
+    fireEvent.keyDown(input(), { key: 'ArrowDown' });
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByTestId('address')).toHaveTextContent('/admin/networking?tab=dns');
+  });
+
+  it('finds a setting by its name and opens the Tab that holds it', async () => {
+    renderPalette();
+    pressShortcut();
+    await screen.findByRole('dialog');
+    type('podcast voices');
+    expect(texts()).toEqual(['Podcast voicesPlatform settings → AudioSetting']);
+    expect(screen.queryByRole('status')).not.toHaveTextContent('No page');
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByTestId('address')).toHaveTextContent('/admin/platform-settings?tab=audio');
+  });
+
+  it('puts Pages first, then Tabs and settings, and the arrows reach them', async () => {
+    renderPalette();
+    pressShortcut();
+    await screen.findByRole('dialog');
+    type('reminders');
+    const shown = texts();
+    // Platform settings names reminders in its sentence, so the Page leads.
+    expect(shown[0]).toMatch(/^Platform settings/);
+    expect(shown).toContain('RemindersPlatform settings → RemindersTab');
+    const tabRow = options().find((o) => o.textContent.endsWith('RemindersTab'));
+    const steps = options().indexOf(tabRow);
+    for (let step = 0; step < steps; step += 1) fireEvent.keyDown(input(), { key: 'ArrowDown' });
+    expect(tabRow).toHaveAttribute('aria-selected', 'true');
+    expect(input()).toHaveAttribute('aria-activedescendant', tabRow.id);
+  });
+
+  it('offers a viewer no Tab or setting of a Page a viewer cannot open', async () => {
+    renderPalette('viewer');
+    pressShortcut();
+    await screen.findByRole('dialog');
+    // Health is a viewer's Page, so its Tabs are offered.
+    type('checks');
+    expect(texts()).toEqual(['ChecksHealth → ChecksTab']);
+    // Platform settings and Networking are not.
+    for (const query of ['dns', 'podcast voices', 'reminders', 'keys']) {
+      type(query);
+      expect(screen.queryAllByRole('option'), query).toEqual([]);
+    }
   });
 });
