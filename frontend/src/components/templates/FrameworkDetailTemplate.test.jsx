@@ -104,9 +104,78 @@ describe('parts on the framework page (FWK-01)', () => {
     expect(screen.getByText('Two')).toBeInTheDocument();
   });
 
-  it('says so when there are none', async () => {
+  it('has no parts tab, and no sentence in its place, when there are none', async () => {
     await renderPage(framework({ frameworkConcepts: [] }));
-    openTab('Pillars');
-    expect(screen.getByText('Framework pillars are coming soon.')).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Overview',
+      'Resources',
+    ]);
+    expect(document.body.textContent).not.toMatch(/coming soon/i);
+  });
+});
+
+describe('only what the record holds is shown (FWK-04, FWK-06)', () => {
+  const tabNames = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
+
+  it('has no Implementation tab and no code button when the record has no command and no code', async () => {
+    await renderPage(framework());
+    expect(tabNames()).toEqual(['Overview', 'Pillars', 'Resources']);
+    expect(screen.queryByRole('button', { name: /IaC/ })).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/coming soon/i);
+  });
+
+  it('shows the summary and nothing made up when the record has no overview', async () => {
+    await renderPage(framework());
+    for (const invented of ['Framework Overview', 'What It Covers', 'Target Audience']) {
+      expect(screen.queryByText(invented)).not.toBeInTheDocument();
+    }
+    expect(document.body.textContent).not.toMatch(/Cloud architects|Operational best practices/);
+    // The summary: once under the title and once on the Overview tab.
+    expect(screen.getAllByText('A made-up framework for tests.')).toHaveLength(2);
+  });
+
+  it('has no button that does nothing: no "View IaC Example", no "Assessment Checklist"', async () => {
+    await renderPage(framework({ terraformCode: 'resource "example" "mine" {}' }));
+    expect(screen.queryByRole('button', { name: /IaC|Checklist/ })).not.toBeInTheDocument();
+  });
+
+  it('reads the filler text the admin board used to save as no code', async () => {
+    await renderPage(framework({ terraformCode: '# IaC example' }));
+    expect(tabNames()).toEqual(['Overview', 'Pillars', 'Resources']);
+    expect(document.body.textContent).not.toContain('# IaC example');
+  });
+
+  it('shows the code the owner typed, and only that', async () => {
+    await renderPage(framework({ terraformCode: 'resource "example" "mine" {}' }));
+    expect(tabNames()).toEqual(['Overview', 'Pillars', 'Implementation', 'Resources']);
+    openTab('Implementation');
+    expect(screen.getByText('resource "example" "mine" {}')).toBeInTheDocument();
+    expect(screen.queryByText('CLI Command Reference')).not.toBeInTheDocument();
+  });
+
+  it('shows a command without making up code to go with it', async () => {
+    await renderPage(framework({ commandExample: 'example list --all' }));
+    openTab('Implementation');
+    expect(screen.getByText('CLI Command Reference')).toBeInTheDocument();
+    expect(screen.queryByText('IaC Example')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['pillars', 'Pillars'],
+    ['lifecycle', 'Stages'],
+    ['domains', 'Domains'],
+    ['layers', 'Layers'],
+    ['perspectives', 'Perspectives'],
+    ['maturity', 'Levels'],
+  ])('names the parts tab for a %s framework', async (structure, name) => {
+    await renderPage(framework({ structure }));
+    expect(tabNames()[1]).toBe(name);
+    openTab(name);
+    expect(screen.getByText('Discover')).toBeInTheDocument();
+  });
+
+  it('keeps "Pillars" for a record that does not say, or says something unknown', async () => {
+    await renderPage(framework({ structure: 'matrix' }));
+    expect(tabNames()[1]).toBe('Pillars');
   });
 });

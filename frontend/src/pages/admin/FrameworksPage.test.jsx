@@ -1,12 +1,13 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import FrameworksPage, { FrameworkCard } from './FrameworksPage';
 
 vi.mock('@/components/admin/TypedReviewList', () => ({
-  default: ({ type, nouns, help }) => (
+  default: ({ type, nouns, help, headerActions }) => (
     <div data-testid="typed-review-list">
+      <div data-testid="header-actions">{headerActions}</div>
       <span>{type}</span>
       <span>{nouns.singular}</span>
       <ul>
@@ -39,7 +40,11 @@ describe('FrameworksPage', () => {
     expect(screen.getByTestId('typed-review-list')).toBeInTheDocument();
     expect(screen.getAllByText('framework')).toHaveLength(2);
     expect(
-      screen.getByText(/What arrives here: content created with the Framework type/i)
+      screen.getByText(/What arrives here: a framework started with New framework on this page/i)
+    ).toBeInTheDocument();
+    // The way to start a framework is on this Page, beside Refresh.
+    expect(
+      within(screen.getByTestId('header-actions')).getByRole('button', { name: 'New framework' })
     ).toBeInTheDocument();
   });
 

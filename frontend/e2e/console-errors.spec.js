@@ -20,6 +20,7 @@ const ROUTES = [
   '/certifications',
   '/designs',
   '/articles',
+  '/frameworks',
   '/tools',
   '/aws',
   '/aws/blog',

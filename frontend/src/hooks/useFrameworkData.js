@@ -49,26 +49,11 @@ const inferProviderFromDoc = (doc = {}) => {
 
 // Which fields hold a framework's parts, and the shape each is read into, are
 // in lib/frameworkShape.js, the same definition the admin board and the
-// publish check use.
-const normalizeConcepts = (doc = {}) => {
-  const concepts = frameworkPartsOf(doc);
-
-  if (concepts.length > 0) return concepts;
-
-  return [
-    {
-      id: 'problem-statement',
-      label: 'Problem Statement',
-      summary: 'Define the challenge and desired outcomes before implementation.',
-      details: 'Detailed framework concepts are coming soon.',
-      recommendation: '',
-      sources: [],
-    },
-  ];
-};
-
+// publish check use. A framework with no parts has none here either: until
+// 2026-12-30 one was made up for it, a "Problem Statement" with a sentence
+// nobody had written.
 const normalizeFramework = (doc = {}) => {
-  const concepts = normalizeConcepts(doc);
+  const concepts = frameworkPartsOf(doc);
   const title = firstPresent(doc.title, doc.Title, 'Untitled Framework');
   const slug = firstPresent(doc.slug, doc.Slug, toSlug(title));
   const summary = firstPresent(doc.summary, doc.Summary, doc.description, '');

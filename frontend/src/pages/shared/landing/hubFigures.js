@@ -20,6 +20,7 @@
  * a "+". `hubFigures.test.jsx` holds every hub to this.
  */
 import { getFramework } from '@/config/wellArchitectedPillars';
+import { comparedFrameworks, FRAMEWORKS_COMPARE_PATH } from '@/lib/frameworkComparison';
 import { labsForProvider } from '@/data/labs/catalogue';
 import { sectionCount } from '@/data/sectionContent';
 import { AVAILABLE_STATUS_WORD, availableCertifications } from '@/lib/certAvailability';
@@ -106,10 +107,14 @@ export function frameworkGuides(provider) {
   const framework = getFramework(provider);
   if (!framework) return [];
   const names = framework.pillars.map((pillar) => pillar.label).join(', ');
+  // The card opens the page that sets the clouds' pillars side by side
+  // (`/frameworks`), for a provider that page shows. FinOps is not on it.
+  const compared = comparedFrameworks().some((set) => set.provider === provider);
   return [
     {
       name: framework.frameworkName,
       description: `${framework.pillars.length} ${frameworkUnit(provider)}: ${names}.`,
+      ...(compared && { to: FRAMEWORKS_COMPARE_PATH }),
     },
   ];
 }

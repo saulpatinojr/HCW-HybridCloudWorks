@@ -94,7 +94,7 @@ describe("what the screens send is inside the list", () => {
       // FrameworkReviewBoard.jsx initialFrameworkForm
       "featured", "docLink", "commandExample", "keyPillars", "frameworkConcepts", "patterns",
       "architectureRecommendation", "frameworkSourceUrls", "frameworkKnowledgePrompt",
-      "frameworkDiagramPrompt", "frameworkImagePrompt", "maturityScores",
+      "frameworkDiagramPrompt", "frameworkImagePrompt", "maturityScores", "structure",
       // ReviewPage.jsx TaxonomyEditor; blog-review/useBlogReviewActions.js
       "kind", "ideaOrigin", "Cloud Provider", "keyTopics",
     ];

@@ -2,6 +2,11 @@
  * The framework explorer's sections: the map of a framework's concepts, the
  * picked concepts side by side, and the architecture recommendation. Split
  * out of FrameworksPage.jsx, which only arranges them.
+ *
+ * ONLY WHAT THE RECORD HOLDS IS SHOWN. A concept with no summary shows its
+ * name alone, and a framework with no recommendation and no sources has no
+ * recommendation panel. These sections used to fill each gap with a sentence
+ * of their own ("coming soon"), which read as the framework's text.
  */
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
@@ -41,9 +46,7 @@ function ConceptButton({ concept, selected, onToggle }) {
       }`}
     >
       <span className={`block font-semibold ${selected ? '' : 'text-ink'}`}>{concept.label}</span>
-      <span className="mt-1 line-clamp-3 block">
-        {concept.summary || 'Click to inspect implementation guidance.'}
-      </span>
+      {concept.summary && <span className="mt-1 line-clamp-3 block">{concept.summary}</span>}
     </button>
   );
 }
@@ -86,10 +89,8 @@ function ConceptCard({ concept }) {
   return (
     <section className={PANEL}>
       <h2 className="type-card-title text-ink">{concept.label}</h2>
-      <p className="mt-3 text-ink-2">{concept.summary || 'No summary yet.'}</p>
-      <p className="mt-3 text-ink-2">
-        {concept.details || 'Detailed implementation guidance is coming soon.'}
-      </p>
+      {concept.summary && <p className="mt-3 text-ink-2">{concept.summary}</p>}
+      {concept.details && <p className="mt-3 text-ink-2">{concept.details}</p>}
       {concept.sources.length > 0 && (
         <div className="mt-6">
           <h3 className="mb-2 font-semibold text-ink">Sources</h3>
@@ -116,14 +117,16 @@ export function ConceptCards({ concepts }) {
   );
 }
 
-/** The architecture recommendation, and up to six of the framework's official sources. */
+/**
+ * The architecture recommendation, and up to six of the framework's official
+ * sources. Nothing at all when the framework has neither.
+ */
 export function RecommendationCard({ recommendation, officialSources }) {
+  if (!recommendation && officialSources.length === 0) return null;
   return (
     <section className="rounded-xl bg-low p-6 md:p-8">
       <h2 className="type-section-title text-ink">Architecture Recommendation</h2>
-      <p className="mt-3 page-text text-ink-2">
-        {recommendation || 'Architecture recommendations are coming soon.'}
-      </p>
+      {recommendation && <p className="mt-3 page-text text-ink-2">{recommendation}</p>}
       {officialSources.length > 0 && (
         <div className="mt-6">
           <h3 className="mb-2 font-semibold text-ink">Official Sources</h3>

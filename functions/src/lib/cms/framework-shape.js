@@ -43,6 +43,24 @@ export const PART_BODY_KEYS = Object.freeze(['summary', 'description', 'details'
 export const MIN_FRAMEWORK_PARTS = 3;
 
 /**
+ * The optional field that says how a framework is organised. A record
+ * without it reads as before; a save may set it to one of
+ * FRAMEWORK_STRUCTURES and nothing else: a save and a create both check it
+ * (framework-fields.js).
+ */
+export const FRAMEWORK_STRUCTURE_FIELD = 'structure';
+
+/** The ways a framework may be organised. */
+export const FRAMEWORK_STRUCTURES = Object.freeze([
+  'pillars',
+  'lifecycle',
+  'domains',
+  'layers',
+  'perspectives',
+  'maturity',
+]);
+
+/**
  * A stored value as a list: a list as it is, text as one entry per non-empty
  * line. Anything else (an object, a number, nothing) holds no parts; it is
  * not turned into text, which would make a part named "[object Object]".

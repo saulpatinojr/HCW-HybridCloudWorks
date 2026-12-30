@@ -53,6 +53,7 @@ const ROUTES = [
   '/certifications',
   '/designs',
   '/articles',
+  '/frameworks',
   '/login',
   '/not-found-deliberate',
   // The Learn index (its catalogue lines failed contrast until 2026-09-29).

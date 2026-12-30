@@ -203,6 +203,7 @@ export const WRITABLE_FIELD_GROUPS = Object.freeze([
       "patterns",
       "architectureRecommendation",
       "maturityScores",
+      "structure",
     ],
   ),
   group(

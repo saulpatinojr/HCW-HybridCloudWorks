@@ -283,6 +283,8 @@ export const staticRoutes = {
   // Every design and every article, across providers.
   designs: '/designs',
   articles: '/articles',
+  // The cloud vendors' pillar sets side by side (lib/frameworkComparison.js).
+  frameworks: '/frameworks',
   comparison: '/tools/comparison',
   // AddOn panes (ADR 0035): one entry per row of data/addons/catalogue.js,
   // `/tools/<id>` with the id camel-cased; the catalogue test holds them to
