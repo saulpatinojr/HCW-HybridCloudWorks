@@ -1,10 +1,15 @@
 # Session Profiles: design note
 
-**Status:** Design, waiting for the owner's review. Nothing here is built
-yet. This is task T1 of
-[#2451](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2451);
-tasks T2 to T4 build it once this note is merged and the decisions at the
-end are answered.
+**Status:** Approved by the owner and merged on 2026-12-29 (task T1 of
+[#2451](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2451)),
+with the recommendation of each decision at the end taken as the answer.
+T2, the server half, is built: `profile.js` (with its parts
+`profile-checks.js`, `based-on.js` and `profile-view.js`), `sheet.js`, and the
+routes in `handlers.js` and `sheet-routes.js`, all under
+`functions/src/lib/session-catalog/`. The checklist's
+default items are still placeholders until the owner gives the real list
+(D4). T4's guardrail tests were built together with T2. T3 (the admin
+screens) and T4's runbook are still to come.
 
 **Server deploys are manual.** The server code (the Azure Functions app) goes
 live only when the owner runs
@@ -241,6 +246,11 @@ so there is still one way of telling a PDF from its bytes.
   tab changed it, answer 412), the new blob is removed again before the
   answer, so no bytes are left that nothing names (the vault's own rule, in
   [`attachment-store.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/attachment-store.js)).
+  Any other failure may mean the save worked and only its answer was lost, so
+  the entry is read again: if it names the new blob, the upload is answered as
+  a success and the old blob is removed; if it does not, the new blob is
+  removed; if it cannot be read, both blobs stay, because a spare file is
+  better than an entry whose file is gone.
   If removing the old blob fails after the entry is saved, the entry already
   names the new sheet, so the owner sees the right file; the old blob is
   left in place and the audit row says so (`oldSheetLeft: true`), so it can
@@ -265,7 +275,8 @@ today's delete route does), so a tab with an old copy is refused before
 anything is touched. Then the blob is removed, then the entry is saved or
 deleted. That is the order the vault uses: a failure part-way leaves an
 entry whose download answers 404 (Remove finishes it), never bytes that
-nothing names.
+nothing names. When another tab changes the entry in that short gap, the 412
+answer says that the PDF was deleted and nothing else was saved.
 
 ### Why there is no public path to it
 

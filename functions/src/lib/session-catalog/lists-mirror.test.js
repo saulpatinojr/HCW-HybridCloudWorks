@@ -11,12 +11,23 @@ import * as server from "./lists.js";
 import { CATALOG_ROLE } from "./model.js";
 
 describe("the browser copy of the Session Catalog lists", () => {
-  it.each(["STATUSES", "LEVELS", "FORMATS", "TRACKS", "INTERNAL_FIELDS"])(
+  it.each(["STATUSES", "LEVELS", "FORMATS", "TRACKS", "INTERNAL_FIELDS", "TRACKER_STATUSES"])(
     "%s matches lists.js",
     (name) => {
       expect([...browser[name]]).toEqual([...server[name]]);
     },
   );
+
+  it("has the same profile checklist and limits (#2451)", () => {
+    expect(browser.PROFILE_CHECKLIST.map((item) => ({ ...item }))).toEqual(
+      server.PROFILE_CHECKLIST.map((item) => ({ ...item })),
+    );
+    expect({ ...browser.PROFILE_LIMITS }).toEqual({ ...server.PROFILE_LIMITS });
+  });
+
+  it("has a label for every tracker status, and no other", () => {
+    expect(Object.keys(browser.TRACKER_LABELS)).toEqual([...server.TRACKER_STATUSES]);
+  });
 
   it("has the same 750 limit", () => {
     expect(browser.SHORT_750_MAX).toBe(server.SHORT_750_MAX);

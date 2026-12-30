@@ -41,6 +41,15 @@ This project has not cut a tagged release; entries are grouped under
   its service and uses it straight away, instead of waiting for the server to restart. It is behind a switch at the top of
   the tab, off until you turn it on, and turning it off brings the old way back (ADR 0059). The switch and the button
   appear after the next server deploy.
+- **Session Catalog: the server can now store a session profile sheet and its PDF (#2451, step T2)**
+  (`functions/src/lib/session-catalog/profile.js`, `sheet.js`, `handlers.js`). A catalog entry may carry an optional
+  profile: the year the talk was created, the sheet's version, the earlier talk it is based on, the pre-submission
+  checklist, and the submission tracker (each row exactly a venue, a date and one of Planned, Submitted, Approved, Not
+  approved). The sheet PDF (PDF only, at most 10 MB) is kept in private storage under a reserved folder and is reached
+  only by three owner-only routes; no public route names it. Entries without a profile are answered exactly as before,
+  and the entry's own save never wipes a profile. Nothing on the website uses this yet: the screens come in T3, after
+  the owner deploys the server. Design: `docs/architecture/session-profiles.md`.
+
 - **Agent vault: the admin page for the agents' notes, in a new AI section of the menu.** Four tabs: Now (what Muse Koda
   and Claude Duet are working on), Activity (every note, and what was changed or refused), Direction (the owner's own notes to
   both) and Controls (pause an agent, or stop its writing). AI engine and Agents moved into the same section and keep their
