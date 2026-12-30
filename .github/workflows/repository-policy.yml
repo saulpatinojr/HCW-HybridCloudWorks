@@ -37,9 +37,10 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10 # slowest 1.9 min, Oct 2026 (#1441)
     steps:
-      # fetch-depth: 0 for two gates below: the TODO/CHANGELOG one reads
-      # TODO.md at the pull request's base commit, and the sole-author one
-      # reads every commit of the pull request.
+      # fetch-depth: 0 for three gates below: the TODO/CHANGELOG one reads
+      # TODO.md at the pull request's base commit, the changelog entries one
+      # reads CHANGELOG.md where the branch left main, and the sole-author
+      # one reads every commit of the pull request.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -65,7 +66,7 @@ jobs:
       # was prose until 2026-09-02, which means it held exactly as long as
       # every editor remembered it. This makes it a gate: any T-identifier
       # that leaves TODO.md in a pull request must appear in CHANGELOG.md at
-      # the same head. The script fails loudly when it cannot read the base
+      # the same head, or in an entry file waiting in changelog.d/. The script fails loudly when it cannot read the base
       # (a gate that cannot evaluate has not evaluated). A pull request and
       # a merge queue entry are the two events with a base to compare
       # against; a push to main has none.
@@ -85,6 +86,23 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: node scripts/check-todo-changelog-movement.mjs --base "${BASE_SHA}"
+
+      # A changelog entry is a file of its own in changelog.d/, so that two
+      # pull requests never edit the same lines of CHANGELOG.md (until
+      # 2026-12-30 nearly every merge put the other open pull requests into
+      # conflict on that one file). This holds it: every file in changelog.d/
+      # is one well-formed entry, and CHANGELOG.md itself changes only by the
+      # gather (`node scripts/changelog-gather.mjs --gather`, recognised by
+      # doing it again on the base and comparing) or by a correction that
+      # adds no entry. An entry typed into CHANGELOG.md fails here, and the
+      # message says where it goes instead. Same events and base as the step
+      # above, and the same exit 2 when the base cannot be read.
+      # scripts/changelog-gather.test.mjs holds this step.
+      - name: Changelog entries are files in changelog.d
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: node scripts/changelog-gather.mjs --check --base "${BASE_SHA}"
 
       # Parses every .ps1/.psm1 and checks its bytes. Four defects were found in
       # cutover/05-verify-timer.ps1 in one evening on 2026-08-30 — one of them a

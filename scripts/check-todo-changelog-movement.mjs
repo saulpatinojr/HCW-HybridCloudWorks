@@ -9,6 +9,11 @@
 // at the head and pass; identifiers recorded in the CHANGELOG at any earlier
 // point also pass, because the CHANGELOG only grows.
 //
+// Since 2026-12-30 a pull request adds its changelog entry as a file of its
+// own in changelog.d/ (scripts/changelog-gather.mjs moves them into
+// CHANGELOG.md later). An entry waiting there is a changelog entry, so its
+// text is read with CHANGELOG.md's.
+//
 // Failure mode is deliberate: if the base version of TODO.md cannot be read
 // (a bad ref, a shallow clone), this exits non-zero with a message naming
 // the environment problem rather than passing silently — a policy gate that
@@ -20,7 +25,8 @@
 
 import './lib/require-new-node.mjs';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 const T_ID = /\bT-\d+\b/g;
 
@@ -36,6 +42,18 @@ export function findUnrecordedRemovals(baseTodo, headTodo, changelog) {
   return [...extractIds(baseTodo)]
     .filter((id) => !headIds.has(id) && !changelogIds.has(id))
     .sort();
+}
+
+// CHANGELOG.md and every entry file waiting in changelog.d/, as one text.
+export function recordedText(root = '.') {
+  const folder = path.join(root, 'changelog.d');
+  const waiting = existsSync(folder)
+    ? readdirSync(folder)
+        .filter((name) => name.endsWith('.md') && name !== 'README.md')
+        .sort()
+        .map((name) => readFileSync(path.join(folder, name), 'utf8'))
+    : [];
+  return [readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), ...waiting].join('\n');
 }
 
 function main() {
@@ -62,21 +80,22 @@ function main() {
   }
 
   const headTodo = readFileSync('TODO.md', 'utf8');
-  const changelog = readFileSync('CHANGELOG.md', 'utf8');
+  const changelog = recordedText();
 
   const missing = findUnrecordedRemovals(baseTodo, headTodo, changelog);
   if (missing.length > 0) {
     console.error(
-      `These identifiers left TODO.md without a CHANGELOG.md entry: ${missing.join(', ')}\n` +
+      `These identifiers left TODO.md without a changelog entry: ${missing.join(', ')}\n` +
         "TODO.md's handling rule: completed items are removed only after the " +
         'corresponding entry is present in CHANGELOG.md. Add the entry in ' +
-        'the same pull request, or restore the item.'
+        'the same pull request, as a file in changelog.d/ (its README.md ' +
+        'says how), or restore the item.'
     );
     process.exit(1);
   }
 
   console.log(
-    'OK: every identifier removed from TODO.md is recorded in CHANGELOG.md.'
+    'OK: every identifier removed from TODO.md is recorded in CHANGELOG.md or in an entry waiting in changelog.d/.'
   );
 }
 

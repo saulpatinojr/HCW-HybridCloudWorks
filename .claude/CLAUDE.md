@@ -175,7 +175,10 @@ trips. The session is the orchestrator of a team of agents and does the work.
   change, opens the pull request, works the review, merges on the merge
   signal and closes the ticket. The line in such a request that says
   someone else will open the pull request is history, not an instruction.
-  Such branches all add to `CHANGELOG.md` at the same place, so they are
+  Such a branch may still type its entry into `CHANGELOG.md`, which the
+  policy check now refuses; the session moves the entry into a file of its
+  own while it brings the branch up to date ("A changelog entry is a file
+  of its own", at the end). Branches that change the same code are still
   grouped into one pull request per area or taken one at a time.
 - **Use the team.** Hand each ticket, review, build and test run to the
   matching agent (see "Use the specialist agents"), brief it fully, run
@@ -371,7 +374,7 @@ never does on its own.
   issues that security scanners open the same way ("A Copilot
   review that recommends approval" and "The ruleset requires no approval, but
   a review that asks for changes still blocks", below); and two
-  pull requests that touch the same lines, above all `CHANGELOG.md`, go one at a
+  pull requests that touch the same lines go one at a
   time ("Several PRs at once, but conflicts are resolved one at a time", at the
   end); and a session starts the server deploy only on the owner's word for
   that run and never approves it ("A website change must work against the
@@ -891,7 +894,7 @@ There are two kinds.
   `Closes #<issue>` in the body and the same labels, brings it up to date
   with `main`, reviews it and merges it like any pull request. Facts the
   owner adds later on the issue go into the same pull request. Requests
-  touch the same list, test counts and `CHANGELOG.md`, so they are stacked
+  touch the same list and test counts, so they are stacked
   (each branch merges the one before it) or merged one at a time.
 - **An owner-action task** is something only the owner can do for a program
   (an application, a pitch, a quarter's contributions). It also carries
@@ -1765,10 +1768,46 @@ to be re-derived rather than repeated.
   first through to merge, then fix the conflict on the next, then the next.
   One at a time, in a decided order, rather than all of them at once against
   a base that keeps moving.
-- **`CHANGELOG.md` is the file this happens on.** Nearly every PR appends to
-  the same `[Unreleased]` section, so two PRs open together will collide
-  there even when they share no code. Treat a second changelog entry as the
-  signal to serialise, not as a surprise when the merge button goes red.
+- **A changelog entry is a file of its own, so the changelog is no longer
+  where this happens.** Until 2026-12-30 nearly every pull request typed its
+  entry into `CHANGELOG.md` at the top of the same section, so two that
+  were open together collided there even when they shared no code; on the
+  day this changed, more than twenty pull requests merged, and the session
+  working them reported that almost every merge put the other open ones
+  into conflict on that one file. Now each pull request adds its
+  entry as a new file,
+  `changelog.d/<slug>.<section>.md`, for example
+  `changelog.d/fix-login-redirect.fixed.md`: the slug is a few words in
+  lower-case letters, digits and hyphens that no other open pull request
+  would pick (the branch name or the issue number in front helps), the
+  section is one of `added`, `changed`, `deprecated`, `removed`,
+  `fixed` and `security`, and the text is the entry exactly as it reads
+  in `CHANGELOG.md` (one bullet, its first sentence in bold, later lines
+  starting with two spaces). The steps are in the folder's
+  [README](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/changelog.d/README.md).
+  Check a file with `node scripts/changelog-gather.mjs --check` (the same
+  line in PowerShell and bash). Three things follow:
+  - **Do not type an entry into `CHANGELOG.md`.** The required check
+    "Validate root and documentation policy" refuses it, and its message
+    says to add the file instead. Correcting an entry that is already
+    there (a typo, a link, a redaction) is still an ordinary edit.
+  - **Gathering is one command, in a pull request of its own.**
+    `node scripts/changelog-gather.mjs --gather`, run on a new branch from
+    an up-to-date `main`, moves every waiting entry to the top of its
+    section in `CHANGELOG.md` and deletes the entry files. Commit exactly
+    what it changed and nothing else; the check recognises a gather by
+    doing it again and comparing. Never run it inside a feature pull
+    request. Nothing breaks while entries wait, so there is no deadline: a
+    session gathers when asked, or when it sees the folder has grown past
+    about fifty files. (When and by whom is a session's proposal of
+    2026-12-30, not an owner instruction; a scheduled job that opens the
+    gather pull request was left for the owner to decide.)
+  - **A pull request written before this still edits `CHANGELOG.md`.**
+    Bring it up to date with `main`, take its entry out of
+    `CHANGELOG.md` (so the file reads as it does on `main`), and put the
+    same text in a new file in `changelog.d/`.
+  The general rule above is unchanged: two pull requests that would edit the
+  same lines of any other file still go one at a time.
 - **Rebases follow the same rule: complete one, then rebase the next onto
   it.** Rebasing every open branch onto a new `main` at once means resolving
   the same upstream change several times over, once per branch, with no way

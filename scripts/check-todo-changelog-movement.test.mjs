@@ -2,9 +2,13 @@
 // when CHANGELOG.md carries it. The pure function is tested here; the CLI
 // wrapper is a thin git-show + file-read around it.
 import { describe, it, expect } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import {
   extractIds,
   findUnrecordedRemovals,
+  recordedText,
 } from './check-todo-changelog-movement.mjs';
 
 describe('extractIds', () => {
@@ -50,5 +54,22 @@ describe('findUnrecordedRemovals', () => {
     expect(
       findUnrecordedRemovals(base, 'open: T-518 T-719', 'old entry: T-519 closed long ago')
     ).toEqual([]);
+  });
+});
+
+describe('recordedText', () => {
+  it('reads CHANGELOG.md and the entries waiting in changelog.d/, but not its README', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'hcw-todo-gate-'));
+    try {
+      writeFileSync(path.join(root, 'CHANGELOG.md'), 'closed T-100\n');
+      expect(extractIds(recordedText(root))).toEqual(new Set(['T-100']));
+      mkdirSync(path.join(root, 'changelog.d'));
+      writeFileSync(path.join(root, 'changelog.d', 'close-item.fixed.md'), '- **T-200 closed.**\n');
+      writeFileSync(path.join(root, 'changelog.d', 'README.md'), 'An example names T-300.\n');
+      expect(extractIds(recordedText(root))).toEqual(new Set(['T-100', 'T-200']));
+      expect(findUnrecordedRemovals('T-200 T-300', '', recordedText(root))).toEqual(['T-300']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

@@ -86,4 +86,5 @@ or someone "fixes" it without knowing it was a choice.
 ---
 
 Completed items are removed from this file after the corresponding regular
-entry is present in `CHANGELOG.md`; item numbers are not reused.
+entry is present in `CHANGELOG.md`, or in an entry file waiting in
+`changelog.d/`; item numbers are not reused.

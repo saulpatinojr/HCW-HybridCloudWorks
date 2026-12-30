@@ -106,7 +106,10 @@ The reasoning behind each choice is in the
 | [`.qlty/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/.qlty) | Configuration for Qlty, which reports maintainability and coverage | none |
 | `.claude/`, `hooks/`, `tooling/` | The agent harness that Claude Code sessions in this repository use | none |
 
-At the root, [CHANGELOG.md](../repo/changelog.md) records completed work,
+At the root, [CHANGELOG.md](../repo/changelog.md) records completed work
+(each new entry waits as a file of its own in
+[`changelog.d/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/changelog.d)
+until it is gathered into that file),
 [TODO.md](../repo/todo.md) records the accepted risks, and `mkdocs.yml`
 configures this site. Open work is tracked as
 [GitHub issues](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues)
