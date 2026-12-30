@@ -7,63 +7,91 @@ import { vi } from 'vitest';
 import { CERTIFICATIONS } from './live-certification.js';
 import { CONTAINER } from './model.js';
 
+const err = (code) => Object.assign(new Error(`code ${code}`), { code });
+const paramReader = (params) => (name) => params.find((p) => p.name === name)?.value;
+
+// Each answer below is its own small function, so the store itself stays a
+// plain list of methods.
+function certificationRows(state, value) {
+  const ids = value('@ids') ?? [];
+  return ids
+    .filter((id) => state.certs.has(id))
+    .map((id) => ({ id, renewalDate: state.certs.get(id).renewalDate ?? null }));
+}
+
+function trackerRows(state, value) {
+  const id = value('@id');
+  if (id !== undefined) return state.docs.has(id) ? [structuredClone(state.docs.get(id))] : [];
+  const open = value('@open');
+  if (open) return state.all().filter((d) => open.includes(d.status));
+  return state.all();
+}
+
+function queryDocs(state, container, params) {
+  const value = paramReader(params);
+  if (container === CERTIFICATIONS) return certificationRows(state, value);
+  if (container === CONTAINER) return trackerRows(state, value);
+  return [];
+}
+
+function queryDocsPage(state, container, params) {
+  const value = paramReader(params);
+  let rows = container === CONTAINER ? state.all() : [];
+  if (value('@status')) rows = rows.filter((d) => d.status === value('@status'));
+  if (value('@kind')) rows = rows.filter((d) => d.kind === value('@kind'));
+  return { resources: rows, continuationToken: null, hasMoreResults: false };
+}
+
+function replaceIfMatch(state, store, doc) {
+  const cur = state.docs.get(doc.id);
+  if (!cur) throw err(404);
+  if (store.raceNext > 0) {
+    store.raceNext -= 1;
+    // Someone else's write lands first: the stored version moves on.
+    state.docs.set(doc.id, state.stamp(cur));
+    throw err(412);
+  }
+  if (cur._etag !== doc._etag) throw err(412);
+  state.docs.set(doc.id, state.stamp(doc));
+  return structuredClone(state.docs.get(doc.id));
+}
+
+function createOnly(state, doc) {
+  if (state.docs.has(doc.id)) throw err(409);
+  state.docs.set(doc.id, state.stamp(doc));
+  return structuredClone(state.docs.get(doc.id));
+}
+
+function deleteIfMatch(state, id, etag) {
+  const cur = state.docs.get(id);
+  if (!cur) throw err(404);
+  if (cur._etag !== etag) throw err(412);
+  state.docs.delete(id);
+}
+
 export function memoryStore({ certifications = [] } = {}) {
   const docs = new Map();
   const certs = new Map(certifications.map((c) => [c.id, c]));
   const audits = [];
   let n = 0;
-  const stamp = (doc) => ({ ...doc, _etag: `"etag-${++n}"` });
-  const err = (code) => Object.assign(new Error(`code ${code}`), { code });
-  const all = () => [...docs.values()].map((d) => structuredClone(d));
+  const state = {
+    docs,
+    certs,
+    stamp: (doc) => ({ ...doc, _etag: `"etag-${++n}"` }),
+    all: () => [...docs.values()].map((d) => structuredClone(d)),
+  };
   const store = {
     docs,
     certs,
     audits,
     /** Set before a write to make the next N replaces lose a race (a write lands in between). */
     raceNext: 0,
-    queryDocs: vi.fn(async (container, query, params = []) => {
-      const value = (name) => params.find((p) => p.name === name)?.value;
-      if (container === CERTIFICATIONS) {
-        const ids = value('@ids') ?? [];
-        return ids.filter((id) => certs.has(id)).map((id) => ({ id, renewalDate: certs.get(id).renewalDate ?? null }));
-      }
-      if (container !== CONTAINER) return [];
-      if (value('@id') !== undefined) return docs.has(value('@id')) ? [structuredClone(docs.get(value('@id')))] : [];
-      if (value('@open')) return all().filter((d) => value('@open').includes(d.status));
-      return all();
-    }),
-    queryDocsPage: vi.fn(async (container, query, params = []) => {
-      const value = (name) => params.find((p) => p.name === name)?.value;
-      let rows = container === CONTAINER ? all() : [];
-      if (value('@status')) rows = rows.filter((d) => d.status === value('@status'));
-      if (value('@kind')) rows = rows.filter((d) => d.kind === value('@kind'));
-      return { resources: rows, continuationToken: null, hasMoreResults: false };
-    }),
+    queryDocs: vi.fn(async (container, query, params = []) => queryDocs(state, container, params)),
+    queryDocsPage: vi.fn(async (container, query, params = []) => queryDocsPage(state, container, params)),
     readDoc: vi.fn(async (container, id) => (container === CERTIFICATIONS && certs.has(id) ? structuredClone(certs.get(id)) : null)),
-    createDoc: vi.fn(async (container, doc) => {
-      if (docs.has(doc.id)) throw err(409);
-      docs.set(doc.id, stamp(doc));
-      return structuredClone(docs.get(doc.id));
-    }),
-    replaceDocIfMatch: vi.fn(async (container, doc) => {
-      const cur = docs.get(doc.id);
-      if (!cur) throw err(404);
-      if (store.raceNext > 0) {
-        store.raceNext -= 1;
-        // Someone else's write lands first: the stored version moves on.
-        docs.set(doc.id, stamp(cur));
-        throw err(412);
-      }
-      if (cur._etag !== doc._etag) throw err(412);
-      docs.set(doc.id, stamp(doc));
-      return structuredClone(docs.get(doc.id));
-    }),
-    deleteDocIfMatch: vi.fn(async (container, id, etag) => {
-      const cur = docs.get(id);
-      if (!cur) throw err(404);
-      if (cur._etag !== etag) throw err(412);
-      docs.delete(id);
-    }),
+    createDoc: vi.fn(async (container, doc) => createOnly(state, doc)),
+    replaceDocIfMatch: vi.fn(async (container, doc) => replaceIfMatch(state, store, doc)),
+    deleteDocIfMatch: vi.fn(async (container, id, etag) => deleteIfMatch(state, id, etag)),
     upsertDoc: vi.fn(async (container, doc) => {
       audits.push(doc);
       return doc;

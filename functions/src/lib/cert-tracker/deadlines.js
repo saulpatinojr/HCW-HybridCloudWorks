@@ -102,6 +102,24 @@ export function portalChecksDue(record, { today }) {
 const isOpen = (record) => OPEN_STATUSES.includes(record?.status);
 
 /**
+ * One open record's part of the Dashboard answer: its dated deadlines from
+ * today on, and how many of its portal checks (undated) are due.
+ */
+function openRecordPart(record, { today, renewalDates }) {
+  const renewalDate = record.certificationId ? renewalDates.get(record.certificationId) ?? null : null;
+  const dated = [];
+  let portalChecks = 0;
+  for (const d of recordDeadlines(record, { renewalDate })) {
+    if (!d.dated) {
+      if (d.date <= today) portalChecks += 1;
+    } else if (d.date >= today) {
+      dated.push({ recordId: record.id, name: record.name ?? '', ...d });
+    }
+  }
+  return { dated, portalChecks };
+}
+
+/**
  * The Dashboard box's answer: the next dated deadlines across all open
  * records (at most DEADLINES_LISTED), how many of all of them are inside
  * their warning time, and, apart, how many portal checks are due.
@@ -113,15 +131,9 @@ export function deadlinesAnswer(records, { today, renewalDates = new Map() }) {
   const dated = [];
   let portalChecks = 0;
   for (const record of records.filter(isOpen)) {
-    const renewalDate = record.certificationId ? renewalDates.get(record.certificationId) ?? null : null;
-    for (const d of recordDeadlines(record, { renewalDate })) {
-      if (!d.dated) {
-        if (d.date <= today) portalChecks += 1;
-        continue;
-      }
-      if (d.date < today) continue;
-      dated.push({ recordId: record.id, name: record.name ?? '', ...d });
-    }
+    const found = openRecordPart(record, { today, renewalDates });
+    dated.push(...found.dated);
+    portalChecks += found.portalChecks;
   }
   dated.sort((a, b) => byDayThenKind(a, b) || String(a.recordId).localeCompare(String(b.recordId)));
   const all = dated.map((d) => ({ recordId: d.recordId, name: d.name, ...measured(d, today) }));
