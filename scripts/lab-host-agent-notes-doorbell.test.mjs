@@ -9,12 +9,14 @@ import http from "node:http"
 import { claudeBell, doorbellFrom } from "../lab-host/ansible/roles/agent_notes/files/guard/bells.mjs"
 import { openDoorbell } from "../lab-host/ansible/roles/agent_notes/files/guard/doorbell.mjs"
 import { createGuard } from "../lab-host/ansible/roles/agent_notes/files/guard/guard.mjs"
+import { openMailbox } from "../lab-host/ansible/roles/agent_notes/files/guard/mailbox.mjs"
 import { askedIn, topicOf } from "../lab-host/ansible/roles/agent_notes/files/guard/message.mjs"
 
 const listen = (server) => new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server.address().port)))
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms) })
 const FROM_KODA = "Koda/Notes/To Claude - Website.md"
 const FROM_CLAUDE = "Claude/Notes/To Koda - Website.md"
+const FOR_KODA = "## 2027-01-05 09:32 Central\n\nPrivate words.\n\nNeeds from Koda: an answer.\n"
 const FOR_CLAUDE = "## 2027-01-05 09:30 Central\n\nPrivate words.\n\nNeeds from Claude: an answer.\n"
 
 // ── What a message asks for ─────────────────────────────────────────────────
@@ -277,8 +279,75 @@ test("the doorbell is off unless it is switched on and has a whole key", () => {
   assert.deepEqual([own.quietMs, own.holdMs, own.topicPerHour, own.agentPerDay], [5_000, 60_000, 0, 20])
 })
 
+// ── Koda's bell, which is asked for ─────────────────────────────────────────
+const openForKoda = (settings = {}) => open({ bells: {}, mailboxes: { Koda: openMailbox("Koda") }, ...settings })
+
+test("Koda's script hears yes from the ring until Koda has opened the message, and never its path or text", async () => {
+  const { doorbell, log } = openForKoda()
+  assert.deepEqual(doorbell.mailFor("Koda"), { mail: "no", ring: 0 })
+  doorbell.saved("Claude", FROM_CLAUDE, FOR_KODA)
+  assert.equal(doorbell.mailFor("Koda").mail, "no")
+  await pause(60)
+  const first = doorbell.mailFor("Koda")
+  assert.deepEqual([first.mail, Object.keys(first)], ["yes", ["mail", "ring"]])
+  assert.deepEqual(doorbell.mailFor("Koda"), first)
+  assert.deepEqual([log[0].bell, log[0].result], ["Koda", "rung"])
+  doorbell.read("Claude", FROM_CLAUDE)
+  assert.equal(doorbell.mailFor("Koda").mail, "yes")
+  doorbell.read("Koda", FROM_CLAUDE)
+  assert.deepEqual(doorbell.mailFor("Koda"), { mail: "no", ring: first.ring })
+})
+test("a new ring has a new number, even when no look came between the two", async () => {
+  const { doorbell } = openForKoda({ quietMs: 5 })
+  doorbell.saved("Claude", FROM_CLAUDE, FOR_KODA)
+  await pause(40)
+  const first = doorbell.mailFor("Koda")
+  doorbell.read("Koda", FROM_CLAUDE)
+  doorbell.saved("Koda", FROM_KODA, "Needs from Claude: x")
+  doorbell.saved("Claude", FROM_CLAUDE, FOR_KODA)
+  await pause(40)
+  const second = doorbell.mailFor("Koda")
+  assert.equal(second.mail, "yes")
+  assert.ok(second.ring > first.ring)
+})
+test("an answer, or a message that is closed, takes the yes back; other conversations keep it", async () => {
+  const other = "Claude/Notes/To Koda - Other.md"
+  const { doorbell } = openForKoda()
+  doorbell.saved("Claude", FROM_CLAUDE, FOR_KODA)
+  doorbell.saved("Claude", other, FOR_KODA)
+  await pause(60)
+  doorbell.saved("Koda", "Koda/Now.md", "")
+  doorbell.saved("Koda", FROM_KODA, "Closed")
+  assert.equal(doorbell.mailFor("Koda").mail, "yes")
+  doorbell.saved("Claude", other, "Closed")
+  assert.equal(doorbell.mailFor("Koda").mail, "no")
+})
+test("Koda's bell keeps the limits, and says no while Koda may not answer", async () => {
+  let may = true
+  const { doorbell, log } = openForKoda({ mayAnswer: () => may, holdMs: 0, topicPerHour: 1 })
+  doorbell.saved("Claude", FROM_CLAUDE, FOR_KODA)
+  await pause(50)
+  may = false
+  assert.equal(doorbell.mailFor("Koda").mail, "no")
+  may = true
+  assert.equal(doorbell.mailFor("Koda").mail, "yes")
+  doorbell.read("Koda", FROM_CLAUDE)
+  doorbell.saved("Claude", FROM_CLAUDE, FOR_KODA)
+  await pause(50)
+  assert.equal(doorbell.mailFor("Koda").mail, "no")
+  assert.match(log.at(-1).why, /topic's limit/)
+})
+test("Koda's bell works without Claude's, and only with a whole key", () => {
+  const good = { DOORBELL: "on", KODA_BELL_KEY: "m".repeat(48) }
+  const own = doorbellFrom(good)
+  assert.deepEqual([Object.keys(own.bells), Object.keys(own.mailboxes), own.mailKey], [[], ["Koda"], good.KODA_BELL_KEY])
+  for (const env of [{ ...good, DOORBELL: "off" }, { ...good, KODA_BELL_KEY: "" }, { ...good, KODA_BELL_KEY: "short" }, { ...good, KODA_BELL_KEY: `${"m".repeat(48)}:` }]) {
+    assert.equal(doorbellFrom(env), undefined)
+  }
+})
+
 // ── Through the guard ───────────────────────────────────────────────────────
-const kodaKey = "k".repeat(64), ownerToken = "o".repeat(64), siteKey = "s".repeat(64)
+const kodaKey = "k".repeat(64), ownerToken = "o".repeat(64), siteKey = "s".repeat(64), mailKey = "m".repeat(64)
 let vaultSays
 const vault = http.createServer(async (req, res) => {
   let body = ""
@@ -380,4 +449,34 @@ test("only with the doorbell on is a compressed answer not asked for", async () 
   }
   assert.equal(asked[0], undefined)
   assert.match(asked[1], /gzip/)
+})
+test("/mail answers its own key only, and that key opens nothing else", async () => {
+  let passedOn = 0
+  vaultSays = (res, id) => { passedOn++; asJson(saved)(res, id) }
+  const doorbell = { mailboxes: { Koda: openMailbox("Koda") }, mailKey, quietMs: 10, log: () => {} }
+  await withGuard({ doorbell }, async ({ tool, send }) => {
+    for (const token of [kodaKey, ownerToken, siteKey, "wrong"]) assert.equal((await send("/mail", "GET", token)).status, 401)
+    for (const method of ["POST", "PUT", "DELETE"]) assert.equal((await send("/mail", method, mailKey)).status, 405)
+    for (const path of ["/mail/", "/mail?x=1"]) assert.equal((await send(path, "GET", mailKey)).status, 404)
+    assert.equal((await send("/control", "GET", mailKey)).status, 401)
+    assert.equal((await tool("vault_read_note", { path: "Rules.md" }, mailKey)).status, 401)
+    assert.equal((await send("/mcp", "GET", mailKey)).status, 401)
+    assert.equal(passedOn, 0)
+
+    assert.deepEqual(JSON.parse((await send("/mail", "GET", mailKey)).text), { mail: "no", ring: 0 })
+    await tool("vault_write_note", { path: FROM_CLAUDE, body: FOR_KODA }, "claudes-sign-in")
+    await pause(60)
+    const { status, text } = await send("/mail", "GET", mailKey)
+    assert.equal(status, 200)
+    assert.match(text, /^\{"mail":"yes","ring":\d{13}\}$/)
+    await tool("vault_read_note", { path: FROM_CLAUDE })
+    await pause(20)
+    assert.equal(JSON.parse((await send("/mail", "GET", mailKey)).text).mail, "no")
+  })
+})
+test("without the key of Koda's bell there is no /mail, and it can't be one of the other keys", async () => {
+  await withGuard({}, async ({ send }) => { assert.equal((await send("/mail", "GET", mailKey)).status, 404) })
+  await withGuard({ doorbell: undefined }, async ({ send }) => { assert.equal((await send("/mail", "GET", mailKey)).status, 404) })
+  const shared = { mailboxes: { Koda: openMailbox("Koda") }, mailKey: kodaKey }
+  await assert.rejects(withGuard({ doorbell: shared }, async () => {}), /every key must be different/)
 })
