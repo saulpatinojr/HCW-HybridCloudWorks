@@ -723,3 +723,64 @@ describe('no workflow decides with `if grep` (#1429)', () => {
     for (const name of ['ci.yml', 'codeql.yml', 'iac-validate.yml']) expect(REMAINING_IF_GREP[name], `${name} must have no \`if grep\` at all`).toBeUndefined();
   });
 });
+
+// A second merge that changed infra/ used to cancel the IaC Validation run on the merge before it: every push to
+// main shared one concurrency group with `cancel-in-progress: true`. The rule is now the one ci.yml has.
+describe('iac-validate.yml: a newer run replaces an older one on a pull request, never on main', () => {
+  const TEXT = read('iac-validate.yml');
+  const block = TEXT.slice(TEXT.indexOf('\nconcurrency:\n') + 1, TEXT.indexOf('\njobs:\n'));
+
+  it('names the group after the commit on a push and after the ref otherwise, and cancels only what is not a push', () => {
+    expect(block).toBe(
+      [
+        'concurrency:',
+        "  group: iac-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}",
+        "  cancel-in-progress: ${{ github.event_name != 'push' }}",
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('is the only concurrency rule in the file, and the only event that pushes is a push to main', () => {
+    expect(TEXT.split('\n').filter((line) => /^\s*concurrency:/.test(line))).toEqual(['concurrency:']);
+    const on = TEXT.slice(TEXT.indexOf('\non:\n') + 1, TEXT.indexOf('\npermissions:\n'));
+    expect(on.split('\n').filter((line) => /^ {2}[^\s#]/.test(line))).toEqual(['  pull_request:', '  push:', '  merge_group:']);
+    // The whole push entry, up to the next event: a tag or another branch added under it fails here.
+    const push = on.slice(on.indexOf('\n  push:\n') + 1, on.indexOf('\n  # A merge queue entry'));
+    expect(push.split('\n').filter((line) => line.trim() && !line.trim().startsWith('#'))).toEqual([
+      '  push:',
+      '    branches: [main]',
+      '    paths:',
+      "      - 'infra/**'",
+      "      - 'infra-lab/**'",
+    ]);
+  });
+});
+
+// The docs site workflow deploys on main. A build on a pull request may be cancelled by a newer push; a run on
+// main is a deploy and must never be. A wrong value here cuts a deploy off half-way, so the block is held.
+describe('docs-pages.yml: a pull request build can be cancelled, a deploy on main never', () => {
+  const TEXT = read('docs-pages.yml');
+  const block = TEXT.slice(TEXT.indexOf('\nconcurrency:\n') + 1, TEXT.indexOf('\njobs:\n'));
+
+  it('names a pull request group after its number and cancels only on a pull request', () => {
+    expect(block).toBe(
+      [
+        'concurrency:',
+        '  group: docs-pages-${{ github.event.pull_request.number || github.ref }}',
+        "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+        '',
+      ].join('\n'),
+    );
+    expect(TEXT.split('\n').filter((line) => /^\s*concurrency:/.test(line))).toEqual(['concurrency:']);
+  });
+
+  it('deploys only when the event is not a pull request, and lists no pull request types of its own', () => {
+    const deploy = TEXT.slice(TEXT.indexOf('\n  deploy:\n') + 1);
+    expect(deploy).toContain("    if: github.event_name != 'pull_request'\n");
+    // With the default types (opened, synchronize, reopened) no pull request event fires once it is merged.
+    const on = TEXT.slice(TEXT.indexOf('\non:\n') + 1, TEXT.indexOf('\npermissions:\n'));
+    const pull = on.slice(on.indexOf('\n  pull_request:\n') + 1, on.indexOf('\n  push:\n') + 1);
+    expect(pull).not.toMatch(/^\s*types:/m);
+  });
+});

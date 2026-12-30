@@ -9,9 +9,13 @@ on:
     paths: ['obsidian-plugin/**', '.github/workflows/second-brain-plugin.yml', 'docs/standards/vault-samples/**']
 permissions:
   contents: read
+# A new push to a pull request cancels that pull request's older run. A push
+# to `main` is never cancelled: its group is named after the commit, so a
+# second merge cannot remove the result of the first (the same rule as
+# ci.yml).
 concurrency:
-  group: second-brain-plugin-${{ github.ref }}
-  cancel-in-progress: true
+  group: second-brain-plugin-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 jobs:
   plugin:
     runs-on: ubuntu-26.04
