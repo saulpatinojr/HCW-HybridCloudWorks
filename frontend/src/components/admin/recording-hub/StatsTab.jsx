@@ -137,21 +137,23 @@ function DownloadsCard({ data }) {
           </p>
         )}
         {data.downloads && series.length > 0 && (
-          <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={series} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
-              <XAxis dataKey="label" tick={CHART_TICK} stroke={CHART_GREY} minTickGap={16} />
-              <YAxis tick={CHART_TICK} stroke={CHART_GREY} allowDecimals={false} />
-              <Tooltip
-                formatter={(value) => [value, 'Downloads']}
-                contentStyle={CHART_TOOLTIP}
-                itemStyle={CHART_TOOLTIP_ITEM}
-                cursor={{ fill: 'hsl(var(--muted))' }}
-              />
-              {/* One series, so no key is needed: the card's title names it. */}
-              <Bar dataKey="count" fill={CHART_INK} radius={[3, 3, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="h-45">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={series} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
+                <XAxis dataKey="label" tick={CHART_TICK} stroke={CHART_GREY} minTickGap={16} />
+                <YAxis tick={CHART_TICK} stroke={CHART_GREY} allowDecimals={false} />
+                <Tooltip
+                  formatter={(value) => [value, 'Downloads']}
+                  contentStyle={CHART_TOOLTIP}
+                  itemStyle={CHART_TOOLTIP_ITEM}
+                  cursor={{ fill: 'hsl(var(--muted))' }}
+                />
+                {/* One series, so no key is needed: the card's title names it. */}
+                <Bar dataKey="count" fill={CHART_INK} radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         )}
       </CardContent>
     </Card>

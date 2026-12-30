@@ -105,7 +105,7 @@ function JobOutputPane({ activeJobId, activeJob, cancelling, onCancel, pollError
         onCancel={onCancel}
       />
       <PollErrorNotice pollError={pollError} />
-      <pre className="bg-muted/60 border border-border rounded-md p-3 text-xs font-mono whitespace-pre-wrap break-words min-h-[200px] max-h-[400px] overflow-auto">
+      <pre className="bg-muted/60 border border-border rounded-md p-3 text-xs font-mono whitespace-pre-wrap break-words min-h-50 max-h-100 overflow-auto">
         {activeJob?.output ??
           (isTerminal ? '(no output)' : 'Waiting for the agent to pick this up…')}
       </pre>

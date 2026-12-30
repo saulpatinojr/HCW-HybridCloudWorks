@@ -87,7 +87,7 @@
  *   - when neither side has room for the whole card, it takes the side with
  *     more room and scrolls inside itself (a pinned card does not scroll
  *     with the page), and it is never taller than that room;
- *   - from `sm` up it is 320 px wide and starts at the button's edge (`align`
+ *   - from `sm` up it is 320 px wide, less the portal's 10%, and starts at the button's edge (`align`
  *     says which), moved back inside the screen if it would cross an edge;
  *   - on a phone it spans the screen, less a gap each side.
  *
@@ -106,7 +106,11 @@ import { createPortal } from 'react-dom';
 import { HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-/** The card's width from `sm` up (Tailwind's w-80), and the gap kept from the screen's edge. */
+/**
+ * The card's width from `sm` up (Tailwind's w-80) when it cannot be measured,
+ * and the gap kept from the screen's edge. Drawn, it is narrower: the portal
+ * is at 90% (`html[data-admin]` in index.css).
+ */
 const CARD_WIDTH = 320;
 const EDGE = 16;
 /**
@@ -200,9 +204,9 @@ function steerTab(event, { button, card }) {
   return leaving;
 }
 
-/** Where a card that wants to start at `wanted` can start, to stay EDGE inside a screen `width` wide. */
-function insideScreen(wanted, width) {
-  const furthestRight = width - EDGE - CARD_WIDTH;
+/** Where a card `cardWidth` wide that wants to start at `wanted` can start, to stay EDGE inside a screen `width` wide. */
+function insideScreen(wanted, width, cardWidth) {
+  const furthestRight = width - EDGE - cardWidth;
   // The left gap wins on a screen narrower than the card.
   return Math.max(EDGE, Math.min(wanted, furthestRight));
 }
@@ -216,8 +220,9 @@ function coveredByTabs() {
 
 /**
  * Where an open card goes, from where its button's wrapper is on screen and
- * how tall the card wants to be (`cardHeight`, in px; ASSUMED_HEIGHT when not
- * known). Distances are in px.
+ * how tall the card wants to be and how wide it is (`cardHeight` and
+ * `cardWidth`, in px; ASSUMED_HEIGHT and CARD_WIDTH when not known).
+ * Distances are in px.
  *
  * `side`: 'below' the button when the whole card fits under it; otherwise
  * 'above' when it fits over it; otherwise whichever side has more room
@@ -236,7 +241,13 @@ function coveredByTabs() {
  * measured one is what is actually on screen. `viewport.covered` is how much
  * of the foot is under a phone's row of tabs, which is no room for a card.
  */
-export function cardPlacement(box, viewport, align = 'start', cardHeight = ASSUMED_HEIGHT) {
+export function cardPlacement(
+  box,
+  viewport,
+  align = 'start',
+  cardHeight = ASSUMED_HEIGHT,
+  cardWidth = CARD_WIDTH
+) {
   const top = Math.max(0, box.bottom + GAP);
   const bottom = Math.max(0, viewport.height - box.top + GAP);
   const roomBelow = Math.max(0, viewport.height - (viewport.covered ?? 0) - top - EDGE);
@@ -244,12 +255,12 @@ export function cardPlacement(box, viewport, align = 'start', cardHeight = ASSUM
   const fitsBelow = roomBelow >= cardHeight;
   const fitsAbove = roomAbove >= cardHeight;
   const side = fitsBelow || (!fitsAbove && roomBelow >= roomAbove) ? 'below' : 'above';
-  const wanted = align === 'end' ? box.right - CARD_WIDTH : box.left;
+  const wanted = align === 'end' ? box.right - cardWidth : box.left;
   return {
     side,
     top,
     bottom,
-    left: insideScreen(wanted, viewport.width),
+    left: insideScreen(wanted, viewport.width, cardWidth),
     room: side === 'below' ? roomBelow : roomAbove,
   };
 }
@@ -299,7 +310,12 @@ function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
     // The button has been scrolled off the screen: a card left behind would
     // sit over the top bar, explaining something no longer in view.
     if (isOffScreen(box, viewport)) close();
-    else setPlacement(cardPlacement(box, viewport, align, naturalHeight(cardRef.current)));
+    else {
+      const card = cardRef.current;
+      setPlacement(
+        cardPlacement(box, viewport, align, naturalHeight(card), card?.offsetWidth || CARD_WIDTH)
+      );
+    }
   };
 
   // The first measure is a layout effect: what it works out is applied
@@ -393,7 +409,7 @@ function Card({ cardRef, id, label, placement, onBlur, children }) {
         'rounded-xl border border-border bg-popover p-4 md:p-6 text-left text-sm font-normal leading-relaxed tracking-normal text-popover-foreground normal-case shadow-lg outline-none',
         // A phone: the screen's width, less a gap each side.
         'max-sm:inset-x-4',
-        // From `sm` up: 320 px wide, from the measured left edge.
+        // From `sm` up: one width, from the measured left edge.
         'sm:left-[var(--info-card-left)] sm:w-80'
       )}
     >

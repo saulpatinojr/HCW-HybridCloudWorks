@@ -245,7 +245,7 @@ export function MetadataTab() {
           onChange={(e) => setField('summary', e.target.value)}
           aria-label="Summary"
           aria-describedby={summaryHintId}
-          className="min-h-[80px]"
+          className="min-h-20"
           placeholder="One to three sentences summarizing the article..."
         />
       </CollapsibleSection>
@@ -260,7 +260,7 @@ export function MetadataTab() {
           onChange={(e) => setField('sidebarContent', e.target.value)}
           aria-label="Sidebar content"
           aria-describedby={sidebarHintId}
-          className="min-h-[80px] font-mono"
+          className="min-h-20 font-mono"
           placeholder={'## Related\n- [Link](url)'}
         />
       </CollapsibleSection>

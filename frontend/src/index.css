@@ -450,8 +450,8 @@
    size under a mouse. */
 @utility touch-target {
   @media (pointer: coarse) {
-    min-height: 2.75rem;
-    min-width: 2.75rem;
+    min-height: var(--touch);
+    min-width: var(--touch);
   }
 }
 
@@ -524,6 +524,8 @@
     --h-control: 3rem;
     --h-control-lg: 3.5rem;
     --h-control-sm: 2.25rem;
+    /* The least height of what a finger presses: 44px. */
+    --touch: 2.75rem;
     --px-control: 1.5rem;
     /* Provider brand colors (HSL components) - used by SVGs and inline styles */
     --azure-blue: 199 100% 47%; /* #00A4EF */
@@ -712,6 +714,28 @@
   --status-bad-border: 0 70% 35%; /* #981B1B */
 }
 
+/*
+ * The portal is drawn at 90% (owner request, 2026-12-29: "everything on the
+ * entire admin portal is too big"), the size a browser gives it when it is
+ * zoomed out one step. Sizes here and in Tailwind are in rem, a share of this
+ * one number, so text, spaces, menus and dialogs all follow it, while heights
+ * taken from the screen (`h-dvh`) still fill the window. The public site has
+ * no `data-admin` and stays at 100%. `90%`, not a number of pixels, so a
+ * reader's own text size in the browser still counts.
+ *
+ * The corners are written again in rem, because the site's are in pixels.
+ */
+html[data-admin] {
+  font-size: 90%;
+
+  --r-card: 1.5rem;
+  --r-in: 1rem;
+  --r-field: 0.75rem;
+  --r-small: 0.5rem;
+  --r-btn: 1.5rem;
+  --r-rail: 2rem;
+}
+
 :root[data-admin] {
   /* The frame. Words on it are 10.9:1. */
   --rail: #232b4c;
@@ -748,6 +772,15 @@
    * is one red. White on it is 6.4:1; as text it is 6.4:1 on the card. */
   --destructive: var(--status-bad);
   --destructive-foreground: 0 0% 100%;
+}
+
+/* Under a finger the portal's 90% stops at 44px: a smaller button is hard to
+   press. A field's text stops at 16px, further down, for a reason of its own. */
+@media (pointer: coarse) {
+  :root[data-admin] {
+    --touch: max(2.75rem, 44px);
+    --h-control-sm: var(--touch);
+  }
 }
 
 :root.dark[data-admin] {
@@ -2500,16 +2533,17 @@
   input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
   select,
   textarea {
-    min-height: 2.75rem;
+    min-height: var(--touch);
     font-size: 1rem;
   }
 }
 
 /* ============================================================
    A field in the admin portal is the site's field: 48px tall, white,
-   16px text. Outside any layer for the same reason as above: the
-   forms were written with many small heights and greys, and this is
-   the one place that says what a field looks like.
+   16px text, all at the portal's 90%, except under a finger. Outside
+   any layer for the same reason as above: the forms were written with
+   many small heights and greys, and this is the one place that says
+   what a field looks like.
    ============================================================ */
 :root[data-admin] {
   :is(
@@ -2521,6 +2555,11 @@
     border-radius: var(--r-field);
     background-color: hsl(var(--card));
     font-size: 1rem;
+
+    @media (pointer: coarse) {
+      min-height: max(3rem, 44px);
+      font-size: max(1rem, 16px);
+    }
   }
 }
 

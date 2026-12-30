@@ -99,7 +99,7 @@ function GenerateButton({ sampling, disabled, onClick }) {
 
 function SampleResult({ result, setName }) {
   return (
-    <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[15rem_minmax(0,1fr)]">
       <img
         src={resolveMediaUrl(result.imageUrl)}
         alt={`Sample from ${setName}`}
