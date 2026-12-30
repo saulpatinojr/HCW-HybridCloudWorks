@@ -418,7 +418,7 @@ What each test checks:
 | Test | Reads | Fails when |
 | --- | --- | --- |
 | `frontend/src/data/labs/labNeeds.test.js` | the steps of every available lab | a step runs a program, reads a variable, or names a file, folder or plug-in that the lab's entry does not list; an available lab has no entry |
-| `scripts/lab-dry-run.test.mjs` | the entry, `lab-image/` and the lab's folder | a listed program is not in the image's tool list; a plug-in or module is not in the image's offline copies at a version that fits; a file is not in the lab's folder; the lab's id is missing from one of the nine places that list it |
+| `scripts/lab-dry-run.test.mjs` | the entry, `lab-image/` and the lab's folder | a listed program is not in the image's tool list; a plug-in or module is not in the image's offline copies at a version that fits; a file is not in the lab's folder; the lab's id is missing from one of the nine places that list it; one of the six lists written from the catalogue is out of date (see "Adding a lab" below) |
 
 What the dry run does not read. A program named only in a sentence is not
 seen. Nor is a command written as inline code with a space in it, such as
@@ -434,6 +434,128 @@ copies its folder from the commit its image was built from (`image_tag` in
 the workspace template), so a file added today reaches learners only after
 the next image is published and pinned. A lab goes back to available only
 once someone has also run every step in a real workspace.
+
+## Adding a lab
+
+A lab is declared once, in the catalogue
+([`frontend/src/data/labs/catalogue.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/data/labs/catalogue.js)).
+Until December 2026 its id also had to be typed into eight other places by
+hand, and one of them had drifted. Now a script writes six of those from the
+catalogue, and a test fails when one of them is out of date.
+
+**How many places a new lab is typed into: three today.** The catalogue row,
+and two files under `lab-image/`. The two under `lab-image/` are still typed
+because any change in that folder publishes a new lab image, which is the
+owner's decision each time; the change that would bring the count to two is
+written at the end of this section.
+
+The steps, in order:
+
+1. Add one row to `labs` in `catalogue.js`. Besides what the page prints, the
+   row has three fields for the workspace: `workspaceName` (the workspace's
+   name, 16 characters at most), `workspaceTitle` (the short name the
+   workspace template lists the lab under) and `workspaceSource` (the folder
+   of this repository the workspace opens, or `''` when the lab's folder
+   starts empty). Start the lab as `status: 'coming'`, with `comingSince` and
+   `comingReason`.
+2. Run the script. In bash or PowerShell, from the repository's top folder:
+   `node scripts/generate-lab-list.mjs`. It prints `wrote:` and a file name
+   for each of the four files it changed:
+   `frontend/src/data/labs/labList.generated.json`,
+   `lab-host/coder/templates/hcw-lab/main.tf` (the lab map, the option list
+   and the id pattern), `lab-host/coder/launcher/launcher-config.js` and
+   `functions/src/lib/labs/visitor-model.js`. In the last three it changes
+   only the lines between `BEGIN GENERATED` and `END GENERATED`. Never edit
+   those lines by hand. If it stops with a sentence naming a row and a field,
+   that field holds a character the script will not write (a quote, a
+   backslash or a `$`); change the field and run it again.
+3. Under `lab-image/`, with the owner's go-ahead for a new image: add the
+   lab's setup script, `lab-image/bootloaders/<id>.sh`, and add the id to the
+   list in `lab-image/smoke.sh` (the `for lab_id in` loop).
+4. Before the lab is `available`, add its entry to `labNeeds.js` (the section
+   above). This second declaration is deliberate: the dry run compares what
+   the lab says it needs with what the image really has, so it cannot be
+   written from the same source.
+5. Run the tests. In bash, from the repository's top folder:
+   `(cd frontend && npx vitest run src/data/labs) && (cd scripts && npx vitest run lab-dry-run lab-list)`.
+   Both end with `passed`. A list that is out of date fails with
+   `its lab list is not what the catalogue gives. Run: node scripts/generate-lab-list.mjs`.
+   To check without changing anything: `node scripts/generate-lab-list.mjs --check`
+   (it prints `out of date:` and exits with 1 when a file needs writing).
+
+When each part is live after the merge:
+
+| Part | Live when |
+| --- | --- |
+| The catalogue row (the website) | at the merge, which deploys the website |
+| The visitor workspace map (server code) | after the owner's next server deploy |
+| The workspace template and the launcher | after the owner's next lab host run, which publishes the templates under `lab-host/coder/templates/` and copies the launcher's files |
+| The setup script and the smoke list | after the next lab image is published and pinned in the template |
+
+The order of the generated lists is the available labs first, then the rest,
+each in the catalogue's order. So marking a lab `available` or `coming` moves
+it in those lists, and the script has to be run again; the test says so.
+
+Two things the script keeps as they were, for the owner to decide:
+
+- **Five visitor workspace names differ from the catalogue's.** The server's
+  visitor map was typed by hand and had drifted for five labs (for example
+  `lab-dwsl` where the catalogue says `lab-mde-wsl`). The script keeps those
+  five names (`LEGACY_VISITOR_NAMES` in
+  [`scripts/lib/lab-list.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/lib/lab-list.mjs)),
+  so that no name the server already uses changes; a new lab gets the
+  catalogue's name. Removing the five from that list and running the script
+  makes the names the same everywhere. It is safe once no visitor session
+  record with an old name is left, which is at most a week after the last
+  one ended.
+- **The count reaches two with one change under `lab-image/`.** In
+  `lab-image/smoke.sh`, replace the typed list of the `for lab_id in` loop
+  with every setup script the image holds, so a new lab's script is run
+  without being listed. The dry run already fails when a catalogue lab has
+  no setup script. The exact edit is in the pull request that added this
+  section.
+
+## How many workspaces the host holds
+
+One number says how many workspaces the lab host is sized for:
+`coder_max_workspaces` in
+[`lab-host/ansible/group_vars/all.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/ansible/group_vars/all.yml),
+`5` today. The host's own set-up refuses to run when that many workspaces, at
+the memory limit the workspace template sets for each (2 GiB), plus 2.5 GiB
+for the workspace service, its database and the operating system, do not fit
+in the host's memory. The site's server reads the same number as the app
+setting `CODER_MAX_WORKSPACES`. The test
+[`scripts/lab-host-capacity.test.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/lab-host-capacity.test.mjs)
+fails when the host setting, the app setting and the server's default are not
+the same number, or when the template's memory limit is not the one the host
+checks against.
+
+That sum does not count everything on the host. The four add-on containers
+(512 MiB each), a runner job and the guided-lab workspaces are outside it, so
+five busy workspaces leave less room than the sum says. Lowering
+`coder_max_workspaces` (and the two numbers the test holds to it) is the
+owner's decision; live memory use was not read when this was written.
+
+What is enforced, and where:
+
+| Limit | Enforced by | Status |
+| --- | --- | --- |
+| One running workspace for each learner | the workspace template, at the start of a workspace | in place |
+| Memory (2 GiB, no swap) and one CPU for each workspace | the workspace template | in place |
+| Autostop after one hour | the template's default, set by the publish script | in place |
+| Visitor sessions at once (2 unless set, never more than the host's number) | the server, at a visitor's start | in place; the cap to the host's number is new |
+| The host's number, for a visitor's start | the server asks the workspace service how many workspaces are up or coming up, everyone's, and refuses with "Every lab workspace is in use right now. Please try again in a few minutes." when it is the host's number or more; it also refuses when it cannot get a count | new, live after the next server deploy; visitor sessions are switched off today |
+| The host's number, for a signed-in learner's start | nothing | **not enforced** |
+| Processes and disk for each workspace | nothing | **not enforced** |
+| Deleting a signed-in learner's stopped workspaces and their storage | nothing; only visitor workspaces are deleted | **not done** |
+
+The three rows marked not enforced need a change that can only be proved on
+the lab host, so they are not in the repository yet. A signed-in learner's
+workspace is made by the workspace service itself with the learner's own
+sign-in, which can see only that learner's workspaces, and the edition in use
+has no setting for a total; the place to count is the workspace template,
+which can ask the host's container service how many workspace containers are
+running. Each needs the owner's lab host run to take effect.
 
 ## Related
 

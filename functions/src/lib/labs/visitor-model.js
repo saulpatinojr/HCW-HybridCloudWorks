@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { resolvedSetting } from '../auth/client-identity.js';
 import { LOCK_CODES } from './public-lock.js';
 import { readCoderConfig } from './coder-status.js';
+import { readMaxWorkspaces } from './coder-api.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 export const VISITOR_SESSION_SWITCH = 'LABS_VISITOR_SESSIONS_ENABLED';
@@ -51,6 +52,13 @@ export function isLabWorkspaceName(value) {
 }
 
 /**
+ * The build states that hold a workspace's memory on the lab host, or are
+ * about to: Coder's own names for a workspace that is up and one that is
+ * coming up. A stopped workspace holds none.
+ */
+export const BUSY_WORKSPACE_STATUSES = Object.freeze(['running', 'starting']);
+
+/**
  * How every call to Coder is made: a redirect is a failure, never followed.
  * `fetch` keeps a custom header such as `Coder-Session-Token` on a redirect
  * to another site, so a Coder address that answered with one would send the
@@ -58,7 +66,15 @@ export function isLabWorkspaceName(value) {
  */
 export const CODER_FETCH_OPTIONS = Object.freeze({ redirect: 'error' });
 
+/**
+ * Lab id to the name of a visitor's workspace for it. The entries are written
+ * from the lab catalogue (frontend/src/data/labs/catalogue.js) by
+ * `node scripts/generate-lab-list.mjs`, between the two GENERATED lines: add a
+ * lab in the catalogue, never here. Five names differ from the catalogue's
+ * and are kept as they were (LEGACY_VISITOR_NAMES in scripts/lib/lab-list.mjs).
+ */
 export const VALID_LAB_WORKSPACES = Object.freeze({
+  // BEGIN GENERATED lab-workspaces: written by scripts/generate-lab-list.mjs from the lab catalogue; do not edit by hand
   'landing-zone-builder-output': 'lab-lzb',
   'terraform-validate-walkthrough': 'lab-tfv',
   'ansible-syntax-check-walkthrough': 'lab-asc',
@@ -68,6 +84,7 @@ export const VALID_LAB_WORKSPACES = Object.freeze({
   'gcp-shared-vpc-walkthrough': 'lab-gsvpc',
   'vmware-hcx-migration-walkthrough': 'lab-hcx',
   'docker-sandbox-agent-walkthrough': 'lab-dsba',
+  // END GENERATED lab-workspaces
 });
 export const LAB_WORKSPACE_NAMES = new Set(Object.values(VALID_LAB_WORKSPACES));
 
@@ -82,6 +99,7 @@ export const DOOR_CODES = Object.freeze({
   invalid_lab: 'INVALID_LAB_ID',
   reads_rate_limited: 'VISITOR_READS_RATE_LIMITED',
   start_in_progress: 'VISITOR_START_IN_PROGRESS',
+  host_full: 'LAB_HOST_FULL',
 });
 
 export const DOOR_REASONS = Object.freeze({
@@ -98,6 +116,7 @@ export const DOOR_REASONS = Object.freeze({
   [DOOR_CODES.reads_rate_limited]:
     'Too many requests from this browser in the last few minutes. Try again in about ten minutes.',
   [DOOR_CODES.start_in_progress]: 'Your visitor lab session is still being set up. Please wait a moment.',
+  [DOOR_CODES.host_full]: 'Every lab workspace is in use right now. Please try again in a few minutes.',
 });
 
 /**
@@ -119,9 +138,16 @@ export function visitorSessionsEnabled(env = process.env) {
   return env?.[VISITOR_SESSION_SWITCH] === 'true';
 }
 
+/**
+ * How many visitor sessions may run at once: LABS_VISITOR_MAX_CONCURRENT, or
+ * two, and never more than the lab host holds in all (CODER_MAX_WORKSPACES,
+ * `readMaxWorkspaces`), so a setting typed too large cannot promise visitors
+ * more workspaces than the host is sized for.
+ */
 export function readVisitorMaxConcurrent(env = process.env) {
   const val = Number.parseInt(env?.[VISITOR_MAX_CONCURRENT_SWITCH], 10);
-  return Number.isInteger(val) && val > 0 ? val : DEFAULT_VISITOR_MAX_CONCURRENT;
+  const asked = Number.isInteger(val) && val > 0 ? val : DEFAULT_VISITOR_MAX_CONCURRENT;
+  return Math.min(asked, readMaxWorkspaces(env));
 }
 
 /**

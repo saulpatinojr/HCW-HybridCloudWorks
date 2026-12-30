@@ -5,6 +5,7 @@
  * and with nothing Coder wrote carried into an error.
  */
 import {
+  BUSY_WORKSPACE_STATUSES,
   CODER_CALL_TIMEOUT_MS,
   CODER_FETCH_OPTIONS,
   CODER_PROVISION_TIMEOUT_MS,
@@ -68,6 +69,38 @@ export async function createVisitorCoderUser(fetchImpl, config, { username, emai
     throw coderRefusal('Failed to create Coder user', res.status);
   }
   return res.json();
+}
+
+/** How many workspaces on the host have this build status, by Coder's own count. */
+async function countWorkspaces(fetchImpl, config, status) {
+  const query = new URLSearchParams({ q: `status:${status}` });
+  const res = await fetchImpl(
+    `${config.base}/api/v2/workspaces?${query}`,
+    coderInit(config, {
+      method: 'GET',
+      headers: { Accept: 'application/json', 'Coder-Session-Token': config.token },
+    })
+  );
+  if (!res.ok) {
+    await releaseBody(res);
+    throw coderRefusal('Failed to count Coder workspaces', res.status);
+  }
+  const count = (await res.json())?.count;
+  if (!Number.isInteger(count) || count < 0) throw new Error('Coder gave no workspace count');
+  return count;
+}
+
+/**
+ * How many workspaces are up or coming up on the lab host, everyone's: the
+ * signed-in learners' and the visitors' alike (BUSY_WORKSPACE_STATUSES).
+ * Throws when Coder refuses or gives no count, so the caller can refuse the
+ * start: a host that cannot be counted is not assumed to have room.
+ */
+export async function countBusyWorkspaces(fetchImpl, config) {
+  const counts = await Promise.all(
+    BUSY_WORKSPACE_STATUSES.map((status) => countWorkspaces(fetchImpl, config, status))
+  );
+  return counts.reduce((sum, count) => sum + count, 0);
 }
 
 export async function getTemplateByName(fetchImpl, config, templateName = 'hcw-lab') {

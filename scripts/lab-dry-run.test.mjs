@@ -23,6 +23,13 @@
  *      when an available lab has no entry at all, and when a lab id is
  *      missing from one of the nine places that must list it.
  *
+ * THE NINE PLACES. Three are typed by hand: the catalogue row, and under
+ * lab-image/ the lab's setup script and one line of the image smoke test's
+ * list. The other six are written from the catalogue by
+ * `node scripts/generate-lab-list.mjs` (scripts/lib/lab-list.mjs), and the
+ * last part of this file fails when a checked-in one is not what the
+ * catalogue gives, naming that command.
+ *
  * WHAT IT CANNOT SEE. It reads files; it starts nothing. Whether a program
  * really runs in the built image, whether `terraform init` really works with
  * no network, and whether a workspace really opens on the folder are proved
@@ -59,13 +66,14 @@ import {
   undeclaredProviderProblems,
   vendoredModules,
 } from './lib/lab-dry-run.mjs';
+import { REGENERATE_COMMAND, TARGETS, generated, staleProblems } from './lib/lab-list.mjs';
 import { trackedFiles } from './lib/version-pins.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (relative) => readFileSync(path.join(repoRoot, relative), 'utf8');
 
 const catalogue = read('frontend/src/data/labs/catalogue.js');
-const catalogueTest = read('frontend/src/data/labs/catalogue.test.js');
+const labListJson = read('frontend/src/data/labs/labList.generated.json');
 const mainTf = read('lab-host/coder/templates/hcw-lab/main.tf');
 const launcher = read('lab-host/coder/launcher/launcher-config.js');
 const visitor = read('functions/src/lib/labs/visitor-model.js');
@@ -105,7 +113,17 @@ const sources = templateSources(mainTf);
 const tools = imageTools(dockerfile, smoke);
 const mirror = mirrorProviders(dockerfile, versionsEnv);
 const vendored = vendoredModules(versionsEnv);
-const places = labPlaces({ catalogue, catalogueTest, mainTf, launcher, visitor, smoke, bootScripts });
+const places = labPlaces({ catalogue, labListJson, mainTf, launcher, visitor, smoke, bootScripts });
+
+/** Every file the lab list is written into, by its path, as it is checked in. */
+const LISTED = {
+  'frontend/src/data/labs/catalogue.js': catalogue,
+  'frontend/src/data/labs/labList.generated.json': labListJson,
+  'lab-host/coder/templates/hcw-lab/main.tf': mainTf,
+  'lab-host/coder/launcher/launcher-config.js': launcher,
+  'functions/src/lib/labs/visitor-model.js': visitor,
+};
+const listed = (file) => LISTED[file] ?? '';
 
 /** A lab's folder as the workspace gets it: what git tracks under its source, or what its setup script writes. */
 function labContent(id, files = tracked, texts = TEXT) {
@@ -169,6 +187,13 @@ describe('what the dry run reads', () => {
   it('finds every place a lab id must be listed: nine of them', () => {
     expect(places).toHaveLength(9);
     for (const entry of places) expect(entry.ids.length, entry.place).toBeGreaterThanOrEqual(9);
+    // Three typed by hand, six written from the catalogue.
+    expect(places.filter((entry) => entry.how === 'typed').map((entry) => entry.place)).toEqual([
+      'the catalogue rows (frontend/src/data/labs/catalogue.js)',
+      'the setup scripts in the image (lab-image/bootloaders/<id>.sh)',
+      "the image smoke test's list (lab-image/smoke.sh)",
+    ]);
+    expect(places.filter((entry) => entry.how === 'generated')).toHaveLength(6);
   });
 });
 
@@ -302,7 +327,7 @@ describe('the dry run fails when something a lab needs is gone', () => {
   it('a lab id missing from one of the nine places', () => {
     const fewer = labPlaces({
       catalogue,
-      catalogueTest,
+      labListJson,
       mainTf,
       launcher,
       visitor,
@@ -313,5 +338,74 @@ describe('the dry run fails when something a lab needs is gone', () => {
       `${tfv}: is not listed in the setup scripts in the image (lab-image/bootloaders/<id>.sh)`,
       `${tfv}: is not listed in the image smoke test's list (lab-image/smoke.sh)`,
     ]);
+  });
+});
+
+/**
+ * The six generated places. The catalogue is the one place a lab is declared;
+ * the rest is written from it, and a checked-in copy that differs fails here.
+ */
+describe('the lab lists are written from the catalogue', () => {
+  const MADE_UP = [
+    "    id: 'made-up-lab',",
+    "    workspaceName: 'lab-made-up',",
+    "    workspaceTitle: 'Made-up lab',",
+    "    workspaceSource: '',",
+    "    status: 'coming',",
+    '',
+  ].join('\n');
+
+  it('this file reads every file the script writes', () => {
+    expect(TARGETS.map((target) => target.file).filter((file) => !(file in LISTED))).toEqual([]);
+  });
+
+  it('every checked-in list is what the catalogue gives', () => {
+    expect(staleProblems(listed)).toEqual([]);
+  });
+
+  it('a list edited by hand fails, and the message names the one command', () => {
+    const file = 'lab-host/coder/launcher/launcher-config.js';
+    const edited = { ...LISTED, [file]: launcher.replace("'lab-tfv'", "'lab-tf'") };
+    expect(edited[file]).not.toBe(launcher);
+    expect(staleProblems((name) => edited[name] ?? '')).toEqual([
+      `${file}: its lab list is not what the catalogue gives. Run: ${REGENERATE_COMMAND}`,
+    ]);
+  });
+
+  it('a row changed in the catalogue makes every list stale until the command is run', () => {
+    const renamed = catalogue.replace("workspaceTitle: 'Terraform validate walkthrough'", "workspaceTitle: 'Terraform validate'");
+    expect(renamed).not.toBe(catalogue);
+    expect(staleProblems(listed, renamed).map((line) => line.split(':')[0])).toEqual([
+      'frontend/src/data/labs/labList.generated.json',
+      'lab-host/coder/templates/hcw-lab/main.tf',
+    ]);
+    const gone = catalogue.replace("    id: 'docker-sandbox-agent-walkthrough',", "    idx: 'docker-sandbox-agent-walkthrough',");
+    expect(staleProblems(listed, gone)).toHaveLength(4);
+  });
+
+  it('a made-up lab added to the catalogue reaches every generated place, and only the two under lab-image/ are left to type', () => {
+    const grown = `${catalogue}\n${MADE_UP}`;
+    const after = Object.fromEntries(generated(listed, grown).map((entry) => [entry.file, entry.wanted]));
+    const then = labPlaces({
+      catalogue: grown,
+      labListJson: after['frontend/src/data/labs/labList.generated.json'],
+      mainTf: after['lab-host/coder/templates/hcw-lab/main.tf'],
+      launcher: after['lab-host/coder/launcher/launcher-config.js'],
+      visitor: after['functions/src/lib/labs/visitor-model.js'],
+      smoke,
+      bootScripts,
+    });
+    // Before the command is run, the made-up lab is in the catalogue alone.
+    const before = labPlaces({ catalogue: grown, labListJson, mainTf, launcher, visitor, smoke, bootScripts });
+    expect(before.filter((entry) => entry.ids.includes('made-up-lab')).map((entry) => entry.how)).toEqual(['typed']);
+    // After it, the only places left are the two the script cannot reach.
+    expect(placeProblems('made-up-lab', then)).toEqual([
+      'made-up-lab: is not listed in the setup scripts in the image (lab-image/bootloaders/<id>.sh)',
+      "made-up-lab: is not listed in the image smoke test's list (lab-image/smoke.sh)",
+    ]);
+    // And no lab that was there before has moved or changed.
+    for (const [index, entry] of then.entries()) {
+      expect(entry.ids.filter((id) => id !== 'made-up-lab'), entry.place).toEqual(places[index].ids);
+    }
   });
 });

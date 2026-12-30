@@ -119,6 +119,8 @@ const visitor = () => {
   visitorHandlers ??= createVisitorSessionHandlers({
     identity: createClientIdentity(),
     store: { queryDocs, readDoc, upsertDoc, createDoc, incrementIf, replaceDocIfMatch },
+    // A start is refused when every workspace the lab host holds is in use.
+    enforceHostRoom: true,
   });
   return visitorHandlers;
 };

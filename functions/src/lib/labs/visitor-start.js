@@ -55,6 +55,36 @@ import { errorKind } from './visitor-session.js';
 
 const capacityFull = () => doorRefusal(DOOR_CODES.capacity_full, 503);
 
+/**
+ * The refusal for a start the lab host has no room for, or null when it has.
+ *
+ * The visitor limit above counts visitor sessions only. The host holds a
+ * fixed number of workspaces in all (`config.max`, CODER_MAX_WORKSPACES, the
+ * number the host's own set-up checks against its memory), and signed-in
+ * learners use the same ones, so Coder is asked how many are up or coming up
+ * before a new one is made. A count that cannot be read refuses the start:
+ * the host is not assumed to have room. Two starts that read the same count
+ * at the same moment can both pass; the visitor limit bounds how far over
+ * that can go.
+ *
+ * `countBusy` is given by whoever builds the handlers
+ * (`enforceHostRoom` in visitor-session.js, which the live routes switch
+ * on); without it nothing is counted and this refuses nothing.
+ */
+async function hostRoomRefusal({ countBusy, config, context }) {
+  if (!countBusy) return null;
+  let busy;
+  try {
+    busy = await countBusy(config);
+  } catch (error) {
+    context?.warn?.(`visitor-session: refused a start: the lab host's workspaces could not be counted (${errorKind(error)})`);
+    return doorRefusal(DOOR_CODES.coder_unavailable, 503, { 'Retry-After': '60' });
+  }
+  if (busy < config.max) return null;
+  context?.warn?.('visitor-session: refused a start: every workspace the lab host holds is in use');
+  return doorRefusal(DOOR_CODES.host_full, 503, { 'Retry-After': '300' });
+}
+
 /** A plain refusal: a 4xx answer other than 408 (a timeout, after which the thing may exist). */
 /** The most a start request may be: a lab's id and one human-verification token, with room to spare. */
 export const VISITOR_START_MAX_BODY_BYTES = 8 * 1024;
@@ -204,6 +234,8 @@ async function startWithSlots(start) {
 
   const maxConcurrent = readVisitorMaxConcurrent(process.env);
   if (slots.length >= maxConcurrent) return capacityFull();
+  const noRoom = await hostRoomRefusal(start);
+  if (noRoom) return noRoom;
 
   // From here a new lab may be made, and two requests could get here at
   // the same moment, each having read the same list. Two creates that
