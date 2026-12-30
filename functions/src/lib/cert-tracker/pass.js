@@ -6,8 +6,9 @@
  *   2. the Certifications entry is created or updated, hidden
  *      (pass-certification.js);
  *   3. the renewal record is started, when the owner left it ticked and the
- *      entry has a renewal day still to come. Its id is worked out from this
- *      record's, so it is made once;
+ *      entry has a renewal day still to come (on a renewal, only a new day
+ *      given now counts). Its id is worked out from this record's, so it is
+ *      made once;
  *   4. this record is marked passed, under the version the page read. It is
  *      written last because a passed record cannot be passed again.
  *
@@ -23,10 +24,19 @@ import { createRecord, readRecordAt, replaceRecord } from './store.js';
 
 const isConflict = (error) => isAuthoredError(error) && error.code === 'CONFLICT';
 
+/**
+ * The day the renewal record is for. On a renewal only a day given now counts:
+ * the entry still carries the one just renewed, which is still to come when
+ * the exam was passed early.
+ */
+const renewalDayAfter = (record, { choices, certification }) =>
+  record.kind === 'renewal' ? choices.renewalDate : certification.renewalDate;
+
 /** The renewal record of a passed one, or null when none is wanted or its renewal day is not known. */
 async function startRenewal(ctx, record, { choices, certification, user, context }) {
-  const due = certification?.renewalDate;
-  if (!choices.startRenewal || !due || due <= choices.examDate) return null;
+  if (!choices.startRenewal || !certification) return null;
+  const due = renewalDayAfter(record, { choices, certification });
+  if (!due || due <= choices.examDate) return null;
   const { name, vendor, examCode } = record;
   const fields = validateFields({ kind: 'renewal', name, vendor, examCode, certificationId: certification.id }, { uuid: ctx.uuid });
   const id = recordId(fixedUuid('renewal', record.id));

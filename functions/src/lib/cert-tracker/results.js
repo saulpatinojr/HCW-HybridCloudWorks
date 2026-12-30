@@ -5,8 +5,7 @@
  *
  * Both add one attempt, mark the voucher it used `used`, and set the status.
  * An attempt is never edited or removed afterwards, so a retake keeps the
- * ones before it. The record's exam day becomes the day the exam was sat, so
- * the Calendar shows the day it happened.
+ * ones before it. The record's exam day becomes the day the exam was sat.
  *
  * A refusal names the field and the rule, never the value sent.
  */
