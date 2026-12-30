@@ -616,6 +616,40 @@ the switch or the capture's receipt id and never holds the capture's text. The
 code is `functions/src/lib/brain-capture/window.js` and
 `frontend/src/pages/admin/brain/CapturesPanel.jsx`.
 
+**In the news** (step 5 of #2476) is the last part of the captures window. It
+counts and does nothing else: no note, tag or draft is made from it, no AI is
+called and no message is sent.
+
+- **What is counted.** The site reads its RSS feeds (the lists of new articles
+  that other sites publish) every two hours. When a run is done, each item it
+  saw for the first time is matched against the same 14 tags and the same table
+  of words the router uses, whole words only, in its title and the start of its
+  summary. One word is enough here. An item is counted once, on the day it was
+  published. Pages read by the blog scraper instead of a feed are not counted.
+- **What is stored.** One small record per matched item, in the Second Brain's
+  private store: the site's name, the day, the tags, and two fingerprints (codes
+  made from the address and the title that cannot be turned back into them). No
+  title, text or address. If the count fails, the run writes one line to the log
+  and the feeds are not affected.
+- **What you see.** For each tag, the stories and sites of the last 14 days, the
+  busiest first, and the links you saved. The same title on two sites is one
+  story. The same story under two different titles is two. A site is the name in
+  the address, so `blog.example.com` and `www.example.com` are two sites.
+- **New areas that would have become a tag.** Your two rules, worked out from
+  the captures no tag fits: 4 different saved links from at least 2 sites within
+  21 days, or your own ideas on 3 different days within 14 days. A rule is met
+  the moment the last item it needs comes in. An area is one of the frequent
+  words the router kept for the capture, so read it as a hint. Text an AI wrote
+  is never counted as your idea. The last 90 days are looked at.
+- **Still your decision (#2476).** How much news alone should make a tag: the
+  window shows counts and gives no verdict. And how long the records are kept:
+  90 days is the recommendation (`SIGNAL_DAYS_KEPT` in
+  `functions/src/lib/brain-capture/news-signals.js`). Nothing deletes an old
+  record yet, because the database's own expiry is off for this store, and
+  turning it on is a Terraform change. The window does not read old records.
+
+No agent key can read any of this, and it is on no public page.
+
 None of this is live until the server is deployed after the merge.
 
 ## What the API expects from Koda, in brief

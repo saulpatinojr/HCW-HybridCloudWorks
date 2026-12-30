@@ -11,7 +11,8 @@ Topics & Projects, Map, and Ask. Capture is free-form. Notes have Markdown,
 tags, sources, explicit links, collection membership, backlinks, revision
 history, and archive/restore. Two more views show what comes in from outside:
 Bee ([ADR 0058](../decisions/0058-bee-in-the-second-brain.md)) and Captures,
-which is what agent keys sent and what the router did with it
+which is what agent keys sent, what the router did with it, and a count of
+what the news is about that nothing acts on
 ([runbook](../runbooks/agent-content-api.md#11-captures-for-the-second-brain-any-key)).
 The existing command palette, Drafts page, and
 content editor expose the same workspace and linked research.

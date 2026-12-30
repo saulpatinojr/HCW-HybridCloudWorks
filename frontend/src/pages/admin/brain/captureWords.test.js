@@ -13,7 +13,9 @@ import {
   AUTHORSHIP_WORDS,
   KIND_WORDS,
   REASON_WORDS,
+  areaWords,
   authorshipWords,
+  countWords,
   kindWords,
   rateSentence,
   reasonWords,
@@ -38,6 +40,27 @@ describe('the words of the captures window', () => {
       'topic/devops, from “terraform” and “github actions”'
     );
     expect(tagWords('topic/devops')).toBe('topic/devops');
+  });
+
+  it('counts stories, sites and saved links in words, one or many', () => {
+    expect(countWords({ stories: 12, sites: 4, savedLinks: 0 })).toBe('12 stories from 4 sites');
+    expect(countWords({ stories: 1, sites: 1, savedLinks: 1 })).toBe(
+      '1 story from 1 site, and 1 link you saved'
+    );
+    expect(countWords({ stories: 0, sites: 0, savedLinks: 2 })).toBe('2 links you saved');
+  });
+
+  it('says which rule a new area would have met, with the server’s own numbers', () => {
+    const rules = {
+      savedLinks: { links: 4, sites: 2, days: 21 },
+      ownIdeas: { ideaDays: 3, days: 14 },
+    };
+    expect(areaWords('garden', 'saved-links', rules)).toBe(
+      '“garden”: at least 4 saved links from 2 or more sites within 21 days.'
+    );
+    expect(areaWords('garden', 'own-ideas', rules)).toBe(
+      '“garden”: your own ideas on at least 3 different days within 14 days.'
+    );
   });
 
   it('says what share became notes, beside the days before', () => {
