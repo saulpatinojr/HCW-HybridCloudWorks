@@ -46,13 +46,16 @@ describe('decide', () => {
     expect(decide(undefined).verdict).toBe('wait');
   });
 
-  it('refuses a cancelled run and says to start the deploy again', () => {
+  it('refuses a cancelled run, and says to re-run it or to start the deploy again', () => {
     const answer = decide([run('completed', 'cancelled')]);
     expect(answer.verdict).toBe('refuse');
-    expect(answer.reason).toMatch(/newer push to main/);
+    // ci.yml no longer lets a newer push to main cancel the run (2026-12-30), so the reason must not blame one.
+    expect(answer.reason).toMatch(/A newer push to main does not cancel it/);
+    expect(answer.reason).not.toMatch(/newer push to main replaced it/);
+    // The way out when nothing newer was merged: run the cancelled CI run again.
+    expect(answer.reason).toMatch(/Re-run that CI run/);
+    // The way out when main has moved on: a new deploy, which takes the newest commit.
     expect(answer.reason).toContain(START_AGAIN);
-    // A run someone cancelled by hand, with nothing newer merged, has its own way out.
-    expect(answer.reason).toMatch(/re-run it first/);
     // "Re-run jobs" keeps the refused commit, so the advice must not send anyone there.
     expect(START_AGAIN).toMatch(/Run workflow button on main \(not Re-run jobs/);
   });

@@ -85,9 +85,20 @@ on:
 permissions:
   contents: read
 
+# One run at a time for each pull request (and each merge queue entry): a new
+# push to a pull request cancels that pull request's older run, which nobody
+# needs any more. A push to `main` is exempt: its group is named after the
+# commit, so every merged commit gets a run of its own that nothing replaces.
+# Until 2026-12-30 every push to `main` shared one group, and a second merge
+# cancelled the run on the first: 134 of 450 runs on `main` in 30 days ended
+# cancelled, which left those commits with no result and made the server
+# deploy refuse them. The commit is in the group's name, and not only
+# `cancel-in-progress: false`, because GitHub also drops a run that is still
+# waiting in a group when a newer one joins it.
+# scripts/ci-workflow-steps.test.mjs holds this block.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   # What changed, for the jobs below that have an `if:` of their own. One

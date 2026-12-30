@@ -364,7 +364,11 @@ describe('The site today', () => {
     ).toHaveAttribute('href', '/admin/calendar');
     expect(box.queryByText(/Out already|Later one/)).not.toBeInTheDocument();
     expect(box.getByText('Your role: Super admin.')).toBeInTheDocument();
-    expect(getJSON.mock.calls[0][0]).toMatch(/^cms\/calendar\?from=.*&kinds=content$/);
+    // Found by name: the owner's Dashboard also reads the Cert tracker's deadlines (#2436).
+    const calendarRead = getJSON.mock.calls
+      .map(([route]) => route)
+      .find((r) => r.startsWith('cms/calendar'));
+    expect(calendarRead).toMatch(/^cms\/calendar\?from=.*&kinds=content$/);
   });
 
   it('points at the alerts when one is open', async () => {
@@ -395,5 +399,64 @@ describe('The site today', () => {
     const box = await today();
     await box.findByText('Everything is working.');
     expect(getJSON).not.toHaveBeenCalled();
+  });
+});
+
+describe('The Cert tracker box (#2436)', () => {
+  const DEADLINES = {
+    ok: true,
+    today: '2026-03-01',
+    deadlines: [
+      {
+        recordId: 'cert_tracker_1',
+        name: 'Example Cloud Associate',
+        kind: 'examDate',
+        label: 'Exam',
+        date: '2026-03-04',
+        daysLeft: 3,
+        voucherId: null,
+      },
+    ],
+    total: 1,
+    insideWarning: 1,
+    portalChecksDue: 1,
+  };
+
+  it('shows the owner the next deadlines and the portal checks line', async () => {
+    getJSON.mockImplementation((route) =>
+      Promise.resolve(route === 'cms/cert-tracker/deadlines' ? DEADLINES : { items: [] })
+    );
+    renderDashboard('super_admin');
+    const box = within(await screen.findByRole('region', { name: 'Certification deadlines' }));
+    expect(box.getByRole('link', { name: /Exam · Example Cloud Associate/ })).toHaveAttribute(
+      'href',
+      '/admin/cert-tracker?tracker=cert_tracker_1'
+    );
+    expect(box.getByRole('link', { name: 'Portal checks due: 1' })).toBeInTheDocument();
+  });
+
+  it("is not shown to an editor, and the editor's Dashboard never asks for it", async () => {
+    renderDashboard('editor');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('region', { name: 'Certification deadlines' })).toBeNull();
+    expect(getJSON.mock.calls.some(([route]) => route === 'cms/cert-tracker/deadlines')).toBe(
+      false
+    );
+  });
+
+  it('leaves the Dashboard usable when the server does not have the route yet', async () => {
+    getJSON.mockImplementation((route) =>
+      route === 'cms/cert-tracker/deadlines'
+        ? Promise.reject(Object.assign(new Error('Not Found'), { status: 404 }))
+        : Promise.resolve({ items: [] })
+    );
+    renderDashboard('super_admin');
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(getJSON.mock.calls.some(([route]) => route === 'cms/cert-tracker/deadlines')).toBe(
+        true
+      )
+    );
+    expect(screen.queryByRole('region', { name: 'Certification deadlines' })).toBeNull();
   });
 });

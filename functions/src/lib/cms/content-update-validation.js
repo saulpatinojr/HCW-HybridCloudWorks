@@ -104,6 +104,20 @@ export const PIECE_ADDRESS_FIELDS = Object.freeze([
   "curatedSubpagePath",
 ]);
 
+/**
+ * The fields that say when a piece is published by the timer, and that it has
+ * been taken down. The schedule routes (content-workflow/schedule.js) and the
+ * publish timer (scheduled-publish.js) write the first two; the delete and
+ * archive routes and the clean-up timer write the last two. Each patches the
+ * document directly, so a save or a create never needs to carry one.
+ */
+export const SCHEDULE_AND_DELETE_FIELDS = Object.freeze([
+  "scheduledPublishDate",
+  "scheduledPublishCompletedAt",
+  "softDeletedAt",
+  "softDeleteExpiresAt",
+]);
+
 export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // Workflow/state machine is authoritative via transition handlers.
   "contentStatus",
@@ -124,6 +138,10 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   "updatedBy",
   "publishedAt",
   "Published At",
+  // When a piece is published is set by the schedule routes, which ask for
+  // the publisher role (content-workflow/schedule.js); that a piece is taken
+  // down is set by the delete and archive routes. A save sets neither.
+  ...SCHEDULE_AND_DELETE_FIELDS,
   // The site URL has ONE writer, POST cms/content/slug (../cms/set-slug.js).
   // Added 2026-09-07 with that route (#400) after establishing what this file
   // did with a slug before it: nothing. `slug` matches no normalizer above, so
@@ -450,10 +468,17 @@ export function validateAndNormalizeUpdateContentItemUpdates(updates = {}) {
 export const PIECE_ADDRESS_REASON =
   "A piece's address is set only when it is published or by the Slug control, not by a save.";
 
+/** Why a schedule or delete field is refused, and where to go instead. */
+export const SCHEDULE_AND_DELETE_REASON =
+  "A piece is scheduled by the schedule route and taken down by the delete routes, not by a save.";
+
 function protectedFieldMessage(field) {
   const base = `updates cannot modify protected field: ${field}`;
-  return PIECE_ADDRESS_FIELDS.includes(field)
-    ? `${base}. ${PIECE_ADDRESS_REASON}`
+  if (PIECE_ADDRESS_FIELDS.includes(field)) {
+    return `${base}. ${PIECE_ADDRESS_REASON}`;
+  }
+  return SCHEDULE_AND_DELETE_FIELDS.includes(field)
+    ? `${base}. ${SCHEDULE_AND_DELETE_REASON}`
     : base;
 }
 
