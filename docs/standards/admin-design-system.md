@@ -364,6 +364,13 @@ Four habits follow from "a colour means a state":
   It is drawn only as a dot or a coloured edge beside the event's name, which
   is always printed too, so the colour is never the only sign and never a
   state. The classes are kept in one file, listed in `admin-colour.test.js`.
+- **The year box has the colour of its year.** On the Session Catalog, the year
+  a talk was created is in a small filled box, as on the owner's own sheet: 2025
+  red, 2026 green, 2027 yellow with dark words (owner decision 2026-12-28,
+  [#2451](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2451)). It
+  says which year, never a state, and the year is always written in it. A year
+  with no colour chosen is grey. The map is one file,
+  `pages/admin/sessionCatalog/yearColors.js`, listed in `admin-colour.test.js`.
 - **A brand's logo and colour.** Owner requests of 2026-12-24: first the
   logos on Ambassador, then "add more color to the page, update the
   standard", then the same across the whole portal ("see where icons would
