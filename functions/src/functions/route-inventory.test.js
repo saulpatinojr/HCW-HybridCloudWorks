@@ -1324,8 +1324,10 @@ describe("the Cert Tracker routes", () => {
     "cms/cert-tracker/deadlines": ["GET"],
     "cms/cert-tracker/{id}": ["GET", "PUT", "DELETE"],
     "cms/cert-tracker/{id}/sparks": ["POST"],
-    "cms/cert-tracker/{id}/sparks/{sparkId}": ["DELETE"],
+    "cms/cert-tracker/{id}/sparks/{sparkId}": ["PUT", "DELETE"],
     "cms/cert-tracker/{id}/vouchers/{voucherId}/checked": ["POST"],
+    "cms/cert-tracker/{id}/pass": ["POST"],
+    "cms/cert-tracker/{id}/fail": ["POST"],
   };
 
   it("registers exactly these, and none is public", () => {

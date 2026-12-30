@@ -18,11 +18,15 @@
  *   reminders            other       reminders due today or overdue
  *   ambassador           other       application deadlines within two weeks
  *                                    or past, on an application still open
+ *   cert-tracker         other       vouchers about to be lost unused, and
+ *                                    portal checks due: the owner's alone
+ *                                    (cert-tracker/decision-source.js, #2436)
  *
  * `role` is the role the source's own list route asks for. The Decision
  * Center answers a viewer (the dashboard's role), so an editor-only source is
  * left out of a viewer's answer rather than handed to them through a side
- * door; the answer says it was left out.
+ * door; the answer says it was left out. An `ownerOnly` source is not even
+ * named to anyone below its role.
  *
  * A container that is not provisioned yet reads as nothing waiting, as the
  * Calendar's collectors treat it.
@@ -38,6 +42,7 @@ import { isSoftDeleted } from '../listen-and-learn/handlers-shared.js';
 import { CONTAINER as AMBASSADOR_CONTAINER } from '../ambassador/model.js';
 import { isDueSoon } from '../ambassador/attention.js';
 import { readAmbassadorAttention } from '../ambassador/attention-read.js';
+import { certTrackerDecisions } from '../cert-tracker/decision-source.js';
 import { QUEUE_DOC_TYPE } from '../content/forge-studio/queue.js';
 import { decisionItem, fromTs, text } from './items.js';
 import { readLedger } from '../cost/ledger-store.js';
@@ -582,4 +587,5 @@ export const OTHER_SOURCES = Object.freeze([
   securityFindings,
   reminders,
   ambassador,
+  certTrackerDecisions,
 ]);

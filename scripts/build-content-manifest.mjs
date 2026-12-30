@@ -52,7 +52,7 @@ import {
   previousCertificationsEntry,
 } from './lib/content-manifest-certifications.mjs';
 import { addDesigns, isDesignItem } from './lib/content-manifest-designs.mjs';
-import { describeSectionCounts, sectionCounts, serverSections } from './lib/content-manifest-sections.mjs';
+import { describeSectionCounts, sectionCounts, serverSections, withArticleCounts } from './lib/content-manifest-sections.mjs';
 // The field lists, imported from functions/ rather than copied, so the
 // manifest and the route that serves it keep exactly the same fields (#1845;
 // designs did the same in #1628). Neither import needs functions/'s packages.
@@ -62,7 +62,7 @@ import { PUBLIC_INTERVIEW_DETAIL_FIELDS } from '../functions/src/lib/public-read
 export { PROVIDERS, STRICT_SLUG, ARTICLE_SLUG } from './lib/content-manifest-items.mjs';
 export { describeFetchFailure } from './lib/content-manifest-fetch.mjs';
 export { DESIGN_PROVIDERS } from './lib/content-manifest-designs.mjs';
-export { SECTION_TYPES, sectionCounts, describeSectionCounts } from './lib/content-manifest-sections.mjs';
+export { SECTION_TYPES, sectionCounts, describeSectionCounts, withArticleCounts } from './lib/content-manifest-sections.mjs';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 // NOT under public/. Vite copies public/ verbatim into dist, so a manifest
@@ -210,7 +210,8 @@ export function buildManifest(
   const routes = [];
   const data = {};
   const skipped = [];
-  // The route's counts win. They see every container a section page reads;
+  // The route's counts win, except for articles (withArticleCounts below).
+  // They see every container a section page reads;
   // sectionCounts() sees only the `content` corpus, so it can speak for
   // frameworks and nothing else.
   //
@@ -240,7 +241,7 @@ export function buildManifest(
   // is added: `/speaking` is a fixed page, built with or without them.
   if (talks) data[SPEAKING_KEY] = talks;
 
-  return { generatedAt: null, routes, data, skipped, sections };
+  return { generatedAt: null, routes, data, skipped, sections: withArticleCounts(sections, routes) };
 }
 
 /**

@@ -3,13 +3,23 @@
 **Status:** Approved by the owner and merged on 2026-12-29 (task T1 of
 [#2451](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2451)),
 with the recommendation of each decision at the end taken as the answer.
-T2, the server half, is built: `profile.js` (with its parts
-`profile-checks.js`, `based-on.js` and `profile-view.js`), `sheet.js`, and the
-routes in `handlers.js` and `sheet-routes.js`, all under
-`functions/src/lib/session-catalog/`. The checklist's
-default items are still placeholders until the owner gives the real list
-(D4). T4's guardrail tests were built together with T2. T3 (the admin
-screens) and T4's runbook are still to come.
+Every step is built. T2, the server half (merged and deployed), is
+`profile.js` (with its parts `profile-checks.js`, `based-on.js` and
+`profile-view.js`), `sheet.js`, and the routes in `handlers.js` and
+`sheet-routes.js`, all under `functions/src/lib/session-catalog/`. T3, the
+admin screens, is in `frontend/src/pages/admin/sessionCatalog/`. T4's
+guardrail tests were built together with T2, and its runbook is
+[Session profiles](../runbooks/session-profiles.md). One thing is open: the
+checklist's default items are placeholders until the owner gives the real
+list (D4).
+
+**Small choices made while building T3:** "about" 100 and 300 words is a
+fifth more or less. The count above the tracker reads "3 places: 1 approved,
+1 waiting, 1 planned", because a planned talk has not been submitted. An
+entry with no profile shows one **Add a profile** button; a server without
+the profile routes is noticed when that is saved, and the page then says so.
+The delete warning opens each entry that has a profile to see what it is
+based on, because the list does not carry that link.
 
 **Server deploys are manual.** The server code (the Azure Functions app) goes
 live only when the owner runs

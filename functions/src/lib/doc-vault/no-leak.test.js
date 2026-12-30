@@ -242,6 +242,11 @@ describe('lock 1: nothing outside the Doc Vault names its container or its code'
     // keeps the ids of a file or document and the name it is shown under,
     // in a field the public certification list never carries.
     'frontend/src/components/admin/certifications/EvidenceDocs.jsx',
+    // The Session Catalog's sheet PDF (#2451), the browser half of the
+    // server's sheet.js above: it uses the vault's pure file helpers (is this
+    // a PDF, its size in words, save a download). It calls no vault route,
+    // and the sheet is kept in the catalog's own folder.
+    'frontend/src/pages/admin/sessionCatalog/sheetFile.js',
   ]);
   const NEEDLES = [/doc_vault/, /doc-vault/, /docVault/, /DocVault/];
 
