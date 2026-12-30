@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Limits where the agents' notes containers can connect to. The agent_notes
+# role installs this as /usr/local/libexec/hcw-agent-notes-egress, runs it on
+# every run, from /etc/ufw/after.init after every ufw start and reload, and at
+# boot from hcw-agent-notes-egress.service (after ufw, before Docker).
+#
+#   hcw-agent-notes-egress apply SUBNET    put the rules in
+#   hcw-agent-notes-egress check SUBNET    say whether apply would change them
+#   hcw-agent-notes-egress remove SUBNET   take them out
+#
+# A connection from the containers to the host itself (its web server, SSH)
+# never passes DOCKER-USER, so one more rule drops new ones, in the mangle
+# table's INPUT chain: neither ufw nor the host_firewall role writes there, and
+# host_firewall keeps its own rules first in the ordinary INPUT chain. Names
+# still resolve, because Docker looks them up from the host.
+#
+# The rules are in a chain of their own, HCW-NOTES-OUT, that DOCKER-USER (the
+# one chain Docker asks before its own accept rules) jumps to for SUBNET:
+#   1. the two containers may talk to each other;
+#   2. private, shared, link-local and other non-public addresses are refused,
+#      the tailnet's 100.64.0.0/10 and a cloud's metadata address included;
+#   3. answers to a connection that is already open pass;
+#   4. TCP 443 to anywhere else passes: Obsidian Sync, whose servers have
+#      names (sync-1.obsidian.md and so on) and no list of addresses found;
+#   5. everything else is refused.
+# "Passes" is RETURN: the packet goes on to the rest of DOCKER-USER, so this
+# never lets through what another role refuses.
+#
+# Why not a block in /etc/ufw/after.rules, as the addons role has: a second
+# block that declares DOCKER-USER empties it, the add-ons' rules included
+# (roles/tailscale/files/hcw-tailscale-forward-guard has the full story).
+#
+# The chain is refilled in one iptables-restore transaction, so it is never
+# half full, and it is filled before the jump to it goes in. IPv4 only: the
+# network has no IPv6. A missing DOCKER-USER (no Docker yet) is created;
+# Docker keeps a chain it finds.
+#
+# Prints one line per change, and nothing when there is nothing to do.
+set -euo pipefail
+
+CHAIN=HCW-NOTES-OUT
+COMMENT='hcw-agent-notes egress (roles/agent_notes)'
+REFUSED=(
+  0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16
+  172.16.0.0/12 192.0.0.0/24 192.168.0.0/16 198.18.0.0/15 224.0.0.0/4 240.0.0.0/4
+)
+
+mode="${1:-}"
+subnet="${2:-}"
+shape='^[0-9]{1,3}(\.[0-9]{1,3}){3}/[0-9]{1,2}$'
+if [[ ! "${mode}" =~ ^(apply|check|remove)$ || ! "${subnet}" =~ ${shape} ]]; then
+  echo "usage: $0 apply | check | remove SUBNET" >&2
+  exit 2
+fi
+
+# The rules as `iptables -S` prints them, so the live chain can be compared.
+wanted() {
+  local range
+  echo "-A ${CHAIN} -d ${subnet} -j RETURN"
+  for range in "${REFUSED[@]}"; do
+    echo "-A ${CHAIN} -d ${range} -j REJECT --reject-with icmp-port-unreachable"
+  done
+  echo "-A ${CHAIN} -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN"
+  echo "-A ${CHAIN} -p tcp -m tcp --dport 443 -j RETURN"
+  echo "-A ${CHAIN} -j REJECT --reject-with icmp-port-unreachable"
+}
+live() { iptables -w -S "${CHAIN}" 2> /dev/null | grep '^-A ' || true; }
+jump=(-s "${subnet}" -m comment --comment "${COMMENT}" -j "${CHAIN}")
+has_user_chain() { iptables -w -n -L DOCKER-USER > /dev/null 2>&1; }
+# Every jump to the chain, whichever subnet it was written for.
+jumps() { iptables -w -S DOCKER-USER 2> /dev/null | grep -F -- "-j ${CHAIN}" || true; }
+want_jump="-A DOCKER-USER -s ${subnet} -m comment --comment \"${COMMENT}\" -j ${CHAIN}"
+host_rule=(-s "${subnet}" -m conntrack --ctstate NEW -m comment --comment "${COMMENT}" -j DROP)
+want_host="-A INPUT -s ${subnet} -m conntrack --ctstate NEW -m comment --comment \"${COMMENT}\" -j DROP"
+host_rules() { iptables -w -t mangle -S INPUT 2> /dev/null | grep -F -- "\"${COMMENT}\"" || true; }
+# Deletes the given `iptables -S` lines from a table, in one transaction.
+delete_from() { sed 's/^-A /-D /' | { printf '*%s\n' "$1"; cat; printf 'COMMIT\n'; } | iptables-restore -w --noflush; }
+
+case "${mode}" in
+  check)
+    [ "$(live)" = "$(wanted)" ] || echo "would fill ${CHAIN}"
+    [ "$(jumps)" = "${want_jump}" ] || echo "would send ${subnet} to ${CHAIN}"
+    [ "$(host_rules)" = "${want_host}" ] || echo "would close the host to ${subnet}"
+    ;;
+  apply)
+    if [ "$(live)" != "$(wanted)" ]; then
+      printf '*filter\n:%s - [0:0]\n%s\nCOMMIT\n' "${CHAIN}" "$(wanted)" | iptables-restore -w --noflush
+      # Read back: a rule that iptables prints another way would otherwise
+      # look changed on every run.
+      [ "$(live)" = "$(wanted)" ] || { echo "${CHAIN} does not read back as written" >&2; exit 1; }
+      echo "filled ${CHAIN}"
+    fi
+    if ! has_user_chain; then
+      iptables -w -N DOCKER-USER
+      echo "created DOCKER-USER"
+    fi
+    if [ "$(jumps)" != "${want_jump}" ]; then
+      # The new jump first, then the old ones, so the subnet always has one.
+      iptables -w -I DOCKER-USER 1 "${jump[@]}"
+      jumps | tail -n +2 | delete_from filter
+      echo "sent ${subnet} to ${CHAIN}"
+    fi
+    if [ "$(host_rules)" != "${want_host}" ]; then
+      iptables -w -t mangle -I INPUT 1 "${host_rule[@]}"
+      host_rules | tail -n +2 | delete_from mangle
+      echo "closed the host to ${subnet}"
+    fi
+    ;;
+  remove)
+    if [ -n "$(jumps)" ]; then
+      jumps | delete_from filter
+      echo "removed the jump to ${CHAIN}"
+    fi
+    if [ -n "$(host_rules)" ]; then
+      host_rules | delete_from mangle
+      echo "opened the host to ${subnet}"
+    fi
+    if iptables -w -n -L "${CHAIN}" > /dev/null 2>&1; then
+      iptables -w -F "${CHAIN}"
+      iptables -w -X "${CHAIN}"
+      echo "removed ${CHAIN}"
+    fi
+    ;;
+esac

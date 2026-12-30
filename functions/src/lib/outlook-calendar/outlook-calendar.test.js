@@ -49,6 +49,7 @@ describe('what leaves the site', () => {
     [item({ kind: 'voucher', title: 'Example voucher runs out' }), ['Reminder: Example voucher runs out', 'free']],
     [item({ kind: 'certification', title: 'Expires: Example Architect' }), ['Reminder: Example Architect runs out', 'free']],
     [item({ kind: 'certification', title: 'Renew: Example Architect' }), ['Reminder: renew Example Architect', 'free']],
+    [item({ kind: 'cert-retirement', title: 'Example Expert (EX-100) is retiring' }), ['Reminder: Example Expert (EX-100) is retiring', 'free']],
     [item({ kind: 'cfp-deadline', title: 'CFP deadline: Example Days' }), ['Reminder: Example Days, call for speakers closes', 'free']],
     [item({ kind: 'attend', title: 'Example Week', status: 'attending', meta: { part: 'event' } }), ['Attending: Example Week', 'busy']],
     [item({ kind: 'attend', title: 'Example Week', status: 'interested', meta: { part: 'event' } }), null],
@@ -175,6 +176,7 @@ const collectors = {
   speaking: async () => items,
   opportunity: async () => [],
   certification: async () => [],
+  'cert-retirement': async () => [],
   exam: async () => [],
   attend: async () => [],
 };

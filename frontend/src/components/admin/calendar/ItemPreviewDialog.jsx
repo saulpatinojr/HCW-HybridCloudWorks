@@ -11,6 +11,7 @@
  *   alert       The owner's own alert: Done or Reopen · Snooze · Open link ·
  *               Edit · Delete (calendar-alerts/AlertPreviewBody.jsx). Not
  *               content: it is never rescheduled, published or posted.
+ *   booking     Open it in Outlook, where it is moved or cancelled
  *   everything else  Open its hub
  *
  * Beside the calendar it is a card (ItemPanel); where there is no room, a
@@ -53,6 +54,8 @@ import AlertPreviewBody from '@/components/admin/calendar-alerts/AlertPreviewBod
 import { deleteSocialPost, patchSocialPost, unscheduleContent } from './calendarApi';
 import OutsideLine from './outside/OutsideLine';
 import { lookOf } from '@/lib/calendarLook';
+import { otherDayWords } from '@/lib/certRetirements';
+import { formatIsoDate } from '@/lib/certStatus';
 import {
   browserTimeZone,
   itemStatus,
@@ -250,6 +253,47 @@ function SocialActions({ item, busy, onEdit, onCancel }) {
   );
 }
 
+/** A certification a provider is retiring: put the exam on the Calendar, or read what the provider says. */
+function RetirementActions({ item, label }) {
+  const { vendorUrl } = item.meta || {};
+  return (
+    <>
+      <LinkAction to="/admin/certifications?tab=dates" icon={CalendarClock} primary>
+        Add an exam date
+      </LinkAction>
+      {vendorUrl ? (
+        <Button asChild variant="outline" size="sm" className="gap-2">
+          <a href={vendorUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="h-4 w-4" /> Read the provider’s page
+          </a>
+        </Button>
+      ) : null}
+      <LinkAction to={item.href} icon={ExternalLink}>
+        {label}
+      </LinkAction>
+    </>
+  );
+}
+
+/** A meeting booked with the owner: Outlook has it, and only its settings are here. */
+function BookingActions({ item }) {
+  const { link } = item.meta || {};
+  return (
+    <>
+      {link ? (
+        <Button asChild size="sm" className="gap-2">
+          <a href={link} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="h-4 w-4" /> Open in Outlook
+          </a>
+        </Button>
+      ) : null}
+      <LinkAction to={item.href} icon={CalendarClock}>
+        Bookings settings
+      </LinkAction>
+    </>
+  );
+}
+
 /** What the one link of a kind with a page of its own says. */
 const OPEN_WORDS = Object.freeze({
   newsletter: 'Open the issue',
@@ -258,6 +302,7 @@ const OPEN_WORDS = Object.freeze({
   exam: 'Open the exam',
   voucher: 'Open the voucher',
   certification: 'Open the certification',
+  'cert-retirement': 'Open the Learn page',
   attend: 'Open the event',
   'attend-deadline': 'Open the event',
 });
@@ -283,7 +328,9 @@ function Actions({ item, busy, onReschedule, onEdit, onConfirm }) {
       />
     );
   }
+  if (item.kind === 'booking') return <BookingActions item={item} />;
   const label = OPEN_WORDS[item.kind] || `Open ${kindMeta(item.kind).label}`;
+  if (item.kind === 'cert-retirement') return <RetirementActions item={item} label={label} />;
   return (
     <LinkAction to={item.href} icon={ExternalLink}>
       {label}
@@ -296,9 +343,15 @@ function ItemFacts({ item }) {
   const { meta = {} } = item;
   const also = [meta.provider, meta.platforms?.join(', '), meta.contentStatus?.replace(/_/g, ' ')];
   const facts = [
+    ['With', meta.guest],
     ['What', meta.topic],
     ['Where', meta.location || meta.city],
     ['Pays for', meta.covers],
+    [
+      `Last day to take it${meta.inEnglish ? ' in English' : ''}`,
+      meta.retiresOn ? formatIsoDate(meta.retiresOn) : null,
+    ],
+    ['Another last day on the provider’s page', otherDayWords(meta.otherDay)],
     // A talk the owner has switched off, or that is not accepted, is on no public page.
     [
       'Visitors',

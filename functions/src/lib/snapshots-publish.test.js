@@ -458,6 +458,7 @@ describe('publishSnapshot handler', () => {
                 headshotUrl: 'https://img/h.png',
                 links: [{ label: 'Site', url: 'https://site' }, { url: 'javascript:x' }],
               },
+              bookingUrl: 'https://booking.example/me',
               resendApiKey: 'never',
             }
           : null
@@ -469,6 +470,7 @@ describe('publishSnapshot handler', () => {
     const evSnap = store.upsertDoc.mock.calls.find(([, d]) => d.id === 'speakerevents')[1];
     expect(evSnap.meta).toEqual({
       speakerId: 'abc123',
+      bookingUrl: 'https://booking.example/me',
       speakerProfile: {
         name: 'Speaker',
         bio: 'Talks about clouds',
@@ -480,6 +482,21 @@ describe('publishSnapshot handler', () => {
     const certSnap = store.upsertDoc.mock.calls.find(([, d]) => d.id === 'certifications')[1];
     expect(certSnap).not.toHaveProperty('meta');
   });
+
+  it.each(['javascript:alert(1)', 'http://booking.example/me', '', null])(
+    'leaves a booking link of %j out of the public meta',
+    async (bookingUrl) => {
+      const store = {
+        queryDocs: vi.fn(async () => []),
+        readDoc: vi.fn(async () => ({ sessionizeSpeakerId: 'abc123', bookingUrl })),
+        upsertDoc: vi.fn(async (_c, d) => d),
+      };
+      const h = createSnapshotPublishHandlers({ guard: guardAs('editor'), store, now: () => NOW });
+      await h.publishSnapshot(makeRequest(), context);
+      const evSnap = store.upsertDoc.mock.calls.find(([, d]) => d.id === 'speakerevents')[1];
+      expect(evSnap.meta).toEqual({ speakerId: 'abc123' });
+    }
+  );
 
   it('every snapshot collection has a sanitizer', async () => {
     // The gap T-201 came from was a collection in SNAPSHOT_COLLECTIONS with no

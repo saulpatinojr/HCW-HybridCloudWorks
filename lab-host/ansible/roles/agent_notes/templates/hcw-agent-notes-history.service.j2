@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Save changes in the agents' notes as versions
+Documentation=https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/lab-host/ansible/roles/agent_notes
+After=docker.service
+Requires=docker.service
+OnFailure=hcw-unit-failed@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/hcw-agent-notes-history
+TimeoutStartSec=3min
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+# Root, because the notes belong to a remapped container user. Everything is
+# read-only to it but its own history.
+ProtectSystem=strict
+ReadWritePaths={{ agent_notes_history_dir }}
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true

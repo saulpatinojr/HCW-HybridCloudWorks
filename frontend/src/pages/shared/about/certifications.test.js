@@ -13,6 +13,7 @@ import {
   normalizeEvidence,
   normalizeIssuer,
   normalizePrerequisites,
+  resolveImageCopyUrl,
   resolveImageUrl,
   toBool,
   toDate,
@@ -162,6 +163,48 @@ describe('resolveImageUrl', () => {
     ).toBe('/h.png');
     expect(resolveImageUrl({ credentialImage: '/i.png' })).toBe('/i.png');
     expect(resolveImageUrl({})).toBeUndefined();
+  });
+});
+
+describe('resolveImageCopyUrl', () => {
+  const OLD_BUCKET = 'hybridcloudworks-61e8d.appspot.com';
+  const ISSUER = 'https://images.example.com/badge.png';
+
+  it('reads where the copy is from the old address of the upload, in both its spellings', () => {
+    const upload = `https://firebasestorage.googleapis.com/v0/b/${OLD_BUCKET}/o/certifications%2Fc1%2Fimages%2Fbadge-image.png?alt=media&token=example`;
+    expect(resolveImageCopyUrl({ image: [{ downloadURL: upload }], credentialImage: ISSUER })).toBe(
+      '/api/public/media/certifications/c1/images/badge-image.png'
+    );
+    const older = `https://storage.googleapis.com/${OLD_BUCKET}/database/certifications/c1/image/a-badge.png`;
+    expect(resolveImageCopyUrl({ image: { downloadURL: older } })).toBe(
+      '/api/public/media/certifications/database/c1/image/a-badge.png'
+    );
+  });
+
+  it('is undefined with no upload, a newer upload, or an upload in another bucket', () => {
+    expect(resolveImageCopyUrl({})).toBeUndefined();
+    expect(resolveImageCopyUrl({ image: [], credentialImage: ISSUER })).toBeUndefined();
+    expect(
+      resolveImageCopyUrl({ image: { downloadURL: '/api/public/media/certifications/c1/new.png' } })
+    ).toBeUndefined();
+    expect(
+      resolveImageCopyUrl({
+        image: { downloadURL: 'https://storage.googleapis.com/someone-else/certifications/a.png' },
+      })
+    ).toBeUndefined();
+  });
+
+  it('stands behind the picture on the row, and only when the row has one', () => {
+    const image = [
+      { downloadURL: `https://storage.googleapis.com/${OLD_BUCKET}/certifications/c1/a.png` },
+    ];
+    expect(normalizeCertification({ id: 'c1', image, credentialImage: ISSUER })).toMatchObject({
+      image_url: ISSUER,
+      image_copy_url: '/api/public/media/certifications/c1/a.png',
+    });
+    const alone = normalizeCertification({ id: 'c1', image });
+    expect(alone.image_url).toBeUndefined();
+    expect(alone.image_copy_url).toBeUndefined();
   });
 });
 

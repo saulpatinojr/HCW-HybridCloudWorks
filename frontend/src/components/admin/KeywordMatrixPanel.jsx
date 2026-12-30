@@ -191,7 +191,7 @@ export default function KeywordMatrixPanel() {
               Turn different words for the same thing into one.
             </SectionHeading>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-[200px_minmax(0,1fr)_auto_auto] gap-2 mb-3">
+          <div className="grid grid-cols-1 md:grid-cols-[12.5rem_minmax(0,1fr)_auto_auto] gap-2 mb-3">
             <input
               type="text"
               value={synDraft.canonical}
@@ -259,7 +259,7 @@ export default function KeywordMatrixPanel() {
               Add a scene directive to the prompt when a keyword appears.
             </SectionHeading>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-[160px_minmax(0,1fr)_minmax(0,1.5fr)_auto] gap-2 mb-3">
+          <div className="grid grid-cols-1 md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.5fr)_auto] gap-2 mb-3">
             <input
               type="text"
               value={augDraft.label}

@@ -1,0 +1,24 @@
+# {{ ansible_managed }}
+# Puts back, at boot, the rules that limit where the agents' notes containers
+# can connect to (files/hcw-agent-notes-egress). After ufw, whose load empties
+# the chain, and before Docker, which starts the containers.
+#
+# Docker doesn't require it, unlike the Tailscale role's guard: a fault here
+# must not keep the labs down. A failure raises the lab unit-failed alert.
+[Unit]
+Description=HCW agent notes: limit where the notes containers connect
+Documentation=man:iptables(8)
+DefaultDependencies=no
+Wants=network-pre.target local-fs.target
+After=local-fs.target ufw.service
+Before=network-pre.target docker.service
+OnFailure=hcw-unit-failed@%n.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart={{ agent_notes_egress_script }} apply {{ agent_notes_network_subnet }}
+ExecReload={{ agent_notes_egress_script }} apply {{ agent_notes_network_subnet }}
+
+[Install]
+WantedBy=multi-user.target

@@ -13,8 +13,9 @@
  *   Services  one group at a time; each card has its test, its docs link,
  *             what it is for and where it is used, and the names and lights
  *             of the keys it uses
- *   Keys      every Key Vault credential: its light, the services that use
- *             it, paste and generate, and "Other credentials"
+ *   Keys      every Key Vault credential, filtered by type, vendor, service
+ *             and status: its light and last check, paste and generate, and
+ *             "Activate now" while its switch is on (ADR 0059)
  *   Credentials  every credential in every store (Key Vault, GitHub, HCP
  *             Terraform, the lab host and the rest): its age, its expiry,
  *             whether anything renews it, overdue in red, and a recorded
@@ -32,12 +33,12 @@
  * ADR 0033 each is recorded to `cms/integration-status`, so the last verdict
  * survives a reload too and the Health page can show it.
  *
- * No tab shows a credential value, masked or otherwise: the API has no read
- * path for one and the app's vault role cannot read one.
+ * No tab shows a credential value, masked or otherwise: no answer of the API
+ * carries one.
  *
  * NO ACTIVITY TAB, ON PURPOSE. Key writes record only the latest
- * `lastWriteAt`/`lastWriteBy` per key (shown on each Keys row); nothing writes
- * an audit row for a key change and there is no admin route that reads
+ * `lastWriteAt`/`lastWriteBy` per key (shown on each Keys row). An activation
+ * does write audit rows, but there is no admin route that reads
  * `admin_audit_logs`. A history tab needs that backend first — see #570.
  */
 
@@ -60,7 +61,7 @@ const HELP = [
   'Keys are kept in Azure Key Vault. You can save one here, and nobody can read it back.',
   'Overview lists every service, with the ones in trouble first. Press Test all to test every service that is safe to test, one after another.',
   'Services has a card for each one: what it does for the site, where it is used, what data goes in or out, and what its key can reach. Press the beaker to test it.',
-  'Keys is where you save them. Paste a new key to replace the old one. To disconnect a service, replace its key or revoke it at the service.',
+  'Keys is where you save them. Filter the list, open a key with its arrow, and paste a new one to replace the old one. To disconnect a service, replace its key or revoke it at the service.',
   'Credentials lists every key and password, with its age and when it runs out. Overdue is red. When you replace one the site can’t read, record the date here and its Telegram reminder moves too.',
   'Identity shows the Microsoft Entra settings that sign-in uses. Health tests your own sign-in against them.',
   'Every test result is saved, so you can still see when a service last worked or failed, here and on Health.',
@@ -106,7 +107,7 @@ export default function IntegrationsPage() {
             tests={tests}
           />
         )}
-        {activeTab === 'keys' && <IntegrationsKeys />}
+        {activeTab === 'keys' && <IntegrationsKeys tests={tests} />}
         {activeTab === 'credentials' && <IntegrationsCredentials />}
         {activeTab === 'identity' && <IntegrationsIdentity />}
       </HubTabs>

@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures/entra.js';
+import { VAULT } from '../src/components/admin/agent-vault/fixture.js';
 import { SETTINGS, SERVICES_ANSWER, SUMMARY } from '../src/components/admin/cost/fixture.js';
 
 /**
@@ -168,6 +169,9 @@ function answerEveryRoute(identity) {
   identity.answerApi('cms/agent-content/key', (request) =>
     keyAnswer(new URL(request.url()).searchParams.get('agent') || 'koda')
   );
+  // No alerts: the notice the shell shows when it cannot read them covers what is checked here.
+  identity.answerApi('cms/calendar-alerts', { today: '2026-12-01', alerts: [] });
+  identity.answerApi('cms/agent-notes', VAULT);
   identity.answerApi('cms/cost/summary', SUMMARY);
   identity.answerApi('cms/cost/services', SERVICES_ANSWER);
   identity.answerApi('cms/cost/settings', { settings: SETTINGS });
@@ -263,6 +267,7 @@ const PAGES = [
     ],
   ],
   ['/admin/agents', ['overview', 'koda', 'claude', 'claude-network', 'hermes']],
+  ['/admin/agent-vault', ['now', 'activity', 'direction', 'controls']],
   ['/admin/cost', ['overview', 'azure', 'ai', 'services', 'alerts']],
 ];
 

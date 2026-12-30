@@ -63,6 +63,56 @@ test('owner captures a note and explores its map inside the real admin shell', a
   await page.screenshot({ path: testInfo.outputPath('second-brain.png'), fullPage: true });
 });
 
+test('owner reviews a Bee conversation and keeps it (ADR 0058)', async ({
+  page,
+  identity,
+}, testInfo) => {
+  identity.answerApi('cms/brain/status', {
+    enabled: true,
+    aiEnabled: false,
+    indexing: { status: 'complete', count: 1 },
+  });
+  identity.answerApi('cms/brain/items', { items: [note], after: null });
+  identity.answerApi('cms/brain/bee', {
+    connected: true,
+    timerOn: false,
+    holdWords: ['Contoso'],
+    lastRunAt: '2026-10-26T12:00:00Z',
+    lastCounts: { saved: 1, updated: 0, held: 0 },
+    lastError: null,
+    pending: 0,
+  });
+  identity.answerApi('cms/brain/bee/waiting', {
+    conversations: [
+      { id: '7', startedAt: '2026-10-26T10:00:00Z', minutes: 5, summary: 'Lunch.', holdWords: [] },
+    ],
+    heldNotes: [],
+    moreHeld: false,
+    cursor: null,
+  });
+  identity.answerApi('cms/brain/bee/conversations/7', {
+    id: '7',
+    title: 'Lunch',
+    summary: 'Two people chose soup.',
+    transcript: [{ speaker: 'Speaker 1', text: 'Soup?' }],
+    holdWords: [],
+    item: { ...note, title: 'Lunch' },
+  });
+  await identity.signIn('/admin/second-brain');
+  const main = page.locator('#admin-main');
+  await main.getByRole('button', { name: 'Bee', exact: true }).click();
+  await expect(main.getByText('Lunch.')).toBeVisible();
+  await main.getByRole('button', { name: 'Review', exact: true }).click();
+  await expect(main.getByLabel('What to save')).toHaveValue('Two people chose soup.');
+  await page.screenshot({ path: testInfo.outputPath('bee.png'), fullPage: true });
+  const kept = page.waitForRequest(
+    (r) => r.url().endsWith('/api/cms/brain/bee/conversations/7') && r.method() === 'POST'
+  );
+  await main.getByRole('button', { name: 'Keep', exact: true }).click();
+  expect((await kept).postDataJSON()).toMatchObject({ action: 'keep', includeTranscript: false });
+  await expect(main.getByText('Saved in your Inbox: Lunch.')).toBeVisible();
+});
+
 test('an admin without the owner capability sees no private workspace or note requests', async ({
   page,
   identity,

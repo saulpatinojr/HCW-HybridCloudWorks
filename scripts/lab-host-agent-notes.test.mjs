@@ -1,0 +1,142 @@
+/**
+ * The agents' notes role (lab-host/ansible/roles/agent_notes): what must stay
+ * true of its containers and its route, and the owner's history and restore
+ * commands run for real against a throwaway folder.
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ROLE = join(REPO, 'lab-host/ansible/roles/agent_notes');
+const read = (path) => readFileSync(join(ROLE, path), 'utf8');
+const tasks = parse(read('tasks/main.yml'));
+const containers = tasks
+  .map((task) => task['community.docker.docker_container'])
+  .filter((container) => container?.state === 'started');
+const route = read('templates/30-agent-notes.caddy.j2');
+
+describe('the agents’ notes containers', () => {
+  it('are two, pinned by digest and published on the loopback only', () => {
+    expect(containers.map((c) => c.name).sort()).toEqual(['hcw-agent-notes-guard', 'hcw-agent-notes-server']);
+    expect(parse(read('vars/main.yml')).agent_notes_publish_address).toBe('127.0.0.1');
+    for (const container of containers) {
+      expect(container.image).toMatch(/@\{\{ agent_notes_(server|guard)_image_digest \}\}$/);
+      expect(container.published_ports).toHaveLength(1);
+      expect(container.published_ports[0]).toMatch(/^\{\{ agent_notes_publish_address \}\}:/);
+      expect(container).not.toHaveProperty('userns_mode');
+      expect(container).not.toHaveProperty('privileged');
+    }
+  });
+
+  it('never prints the keys, which are in the environment of both', () => {
+    for (const task of tasks) {
+      if (task['community.docker.docker_container']?.env) expect(task.no_log, task.name).toBe(true);
+    }
+  });
+
+  it('is read-only unless the owner turns writing on', () => {
+    const vars = parse(readFileSync(join(REPO, 'lab-host/ansible/group_vars/all.yml'), 'utf8'));
+    expect(typeof vars.agent_notes_writes_enabled).toBe('boolean');
+    const guard = containers.find((c) => c.name === 'hcw-agent-notes-guard');
+    expect(guard.env.WRITES).toBe("{{ 'on' if agent_notes_writes_enabled | bool else 'off' }}");
+  });
+});
+
+describe('what the agents’ notes may run and reach', () => {
+  const at = (name) => tasks.findIndex((task) => task.name === name);
+
+  it('checks the publisher’s signature before the pull, and the pin against the signed list', () => {
+    const signature = at('Check that the notes server\'s image is the one its publisher signed');
+    expect(signature).toBeGreaterThan(-1);
+    expect(signature).toBeLessThan(at('Pull both images by digest'));
+    const steps = parse(read('tasks/signature.yml'));
+    const verify = steps.findIndex((task) => task['ansible.builtin.command']?.argv?.includes('verify-blob'));
+    const argv = steps[verify]['ansible.builtin.command'].argv;
+    expect(argv).toContain('--certificate-identity');
+    expect(argv.join(' ')).not.toMatch(/insecure|regexp/);
+    expect(steps.findIndex((task) => task['ansible.builtin.assert'])).toBeGreaterThan(verify);
+    expect(parse(read('vars/main.yml')).agent_notes_signer_identity).toMatch(/^https:\/\/github\.com\/aliasunder\/vault-cortex\/.+@refs\/heads\/main$/);
+  });
+
+  it('puts the egress rules in before a container starts, and takes them out only after both are gone', () => {
+    const limit = at('Limit where the two containers can connect to');
+    expect(limit).toBeGreaterThan(at('Create the agents\' notes\' own network'));
+    expect(limit).toBeLessThan(at('Run the notes server, published on the host\'s loopback only'));
+    expect(at('Remove the egress rules while the agents\' notes are off')).toBeGreaterThan(at('Remove both containers while the agents\' notes are off'));
+    const network = tasks.find((task) => task['community.docker.docker_network'])['community.docker.docker_network'];
+    expect(network.ipam_config).toEqual([{ subnet: '{{ agent_notes_network_subnet }}' }]);
+    expect(network.enable_ipv6).toBe(false);
+  });
+
+  it('keeps out of ufw’s after.rules, where a second block would empty the add-ons’ rules', () => {
+    expect(read('tasks/egress.yml')).not.toMatch(/path:.*after\.rules/);
+    expect(parse(read('vars/main.yml')).agent_notes_ufw_after_init).toBe('/etc/ufw/after.init');
+  });
+
+  it('gives the site a way in only when its key is set', () => {
+    const guard = containers.find((c) => c.name === 'hcw-agent-notes-guard');
+    expect(guard.env.SITE_KEY).toBe("{{ vault_agent_notes_site_key | default('', true) }}");
+    expect(parse(read('vars/main.yml')).agent_notes_vault_keys).not.toContain('vault_agent_notes_site_key');
+    expect(route).toContain('@agent_notes_control path_regexp ^/control$');
+  });
+});
+
+describe('the agents’ notes route', () => {
+  it('sends /mcp to the guard and never lists it among the addresses passed straight on', () => {
+    expect(route).toContain('@agent_notes_tools path_regexp ^/mcp$');
+    const open = route.match(/@agent_notes_open path (.+)/)[1];
+    expect(open).not.toMatch(/mcp/);
+    expect(open.split(' ')).not.toContain('/*');
+  });
+
+  it('lets only the owner’s sign-in pages open at the top level', () => {
+    const block = route.match(/@agent_notes_sign_in \{\n([\s\S]*?)\n\}/)[1];
+    expect(block).toContain('host {{ agent_notes_host }}');
+    expect(block).toMatch(/path \/setup \/authorize \/oauth\/decide \/oauth\/sign-ins$/);
+  });
+});
+
+describe.skipIf(process.platform === 'win32')('hcw-agent-notes', () => {
+  const base = mkdtempSync(join(tmpdir(), 'agent-notes-'));
+  const notes = join(base, 'notes');
+  afterAll(() => rmSync(base, { recursive: true, force: true }));
+  const env = {
+    ...process.env,
+    HCW_AGENT_NOTES_HISTORY_DIR: base,
+    HCW_AGENT_NOTES_DIR: notes,
+    HCW_AGENT_NOTES_HISTORY_BIN: join(ROLE, 'files/hcw-agent-notes-history'),
+  };
+  const bash = (file, ...args) => execFileSync('bash', [join(ROLE, 'files', file), ...args], { env, encoding: 'utf8' });
+
+  it('saves each agent’s changes under its name and brings a deleted note back', () => {
+    mkdirSync(join(notes, 'Koda/Log'), { recursive: true });
+    writeFileSync(join(notes, 'Koda/Log/first note.md'), 'one\n');
+    writeFileSync(join(notes, 'Rules.md'), 'rules\n');
+    bash('hcw-agent-notes-history');
+    expect(bash('hcw-agent-notes', 'history')).toMatch(/Owner: 1 note\(s\) changed[\s\S]*Koda: 1 note\(s\) changed/);
+
+    const version = bash('hcw-agent-notes', 'history', 'Koda/Log/first note.md').split(' ')[0];
+    rmSync(join(notes, 'Koda'), { recursive: true });
+    bash('hcw-agent-notes-history');
+    bash('hcw-agent-notes', 'restore', 'Koda/Log/first note.md', version);
+    expect(readFileSync(join(notes, 'Koda/Log/first note.md'), 'utf8')).toBe('one\n');
+  });
+
+  it('brings back the version before the current one, saved or not', () => {
+    const now = join(notes, 'Koda/Now.md');
+    writeFileSync(now, 'good\n');
+    bash('hcw-agent-notes-history');
+    writeFileSync(now, 'bad\n');
+    bash('hcw-agent-notes', 'restore', 'Koda/Now.md', 'previous');
+    expect(readFileSync(now, 'utf8')).toBe('good\n');
+  });
+
+  it('refuses a path that leaves the notes', () => {
+    expect(() => bash('hcw-agent-notes', 'restore', '../outside.md', 'HEAD')).toThrow();
+  });
+});

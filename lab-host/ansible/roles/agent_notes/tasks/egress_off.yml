@@ -1,0 +1,49 @@
+---
+# After the containers are gone (tasks/main.yml), so they never run without
+# the rules. ufw's hook goes first, so a reload can't put the rules back. Each
+# step stands alone, so an install that stopped half-way can be taken off too.
+- name: Look for ufw's after.init
+  ansible.builtin.stat:
+    path: "{{ agent_notes_ufw_after_init }}"
+  register: agent_notes_after_init
+
+- name: Take the hook out of ufw's after.init
+  ansible.builtin.blockinfile:
+    path: "{{ agent_notes_ufw_after_init }}"
+    marker: "# {mark} HCW agent notes egress (roles/agent_notes)"
+    state: absent
+  when: agent_notes_after_init.stat.exists
+
+- name: Look for the egress script
+  ansible.builtin.stat:
+    path: "{{ agent_notes_egress_script }}"
+  register: agent_notes_egress_file
+
+- name: Take the egress rules out
+  ansible.builtin.command:
+    argv: ["{{ agent_notes_egress_script }}", remove, "{{ agent_notes_network_subnet }}"]
+  register: agent_notes_egress_removed
+  changed_when: agent_notes_egress_removed.stdout | length > 0
+  when: agent_notes_egress_file.stat.exists
+
+- name: Disable the unit that put the egress rules back at boot
+  ansible.builtin.systemd_service:
+    name: hcw-agent-notes-egress.service
+    enabled: false
+  register: agent_notes_egress_disabled
+  failed_when:
+    - agent_notes_egress_disabled is failed
+    - "'Could not find the requested service' not in (agent_notes_egress_disabled.msg | default(''))"
+
+- name: Remove the unit and the script
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/systemd/system/hcw-agent-notes-egress.service
+    - "{{ agent_notes_egress_script }}"
+  register: agent_notes_egress_files
+
+- name: Let systemd forget the unit
+  ansible.builtin.systemd_service:
+    daemon_reload: "{{ agent_notes_egress_files is changed }}"

@@ -8,6 +8,7 @@
 export const LOOK_GROUPS = Object.freeze(
   [
     ['talk', 'Talks', 'Talk'],
+    ['meet', 'Booked with you', 'Booked with you'],
     ['exam', 'Exams', 'Exam'],
     ['out', 'Runs out or closes', 'Runs out or closes'],
     ['trip', 'Events you attend', 'Event you attend'],
@@ -20,9 +21,11 @@ export const LOOK_GROUPS = Object.freeze(
 const GROUP_OF = Object.freeze({
   speaking: 'talk',
   opportunity: 'talk',
+  booking: 'meet',
   exam: 'exam',
   'cfp-deadline': 'out',
   certification: 'out',
+  'cert-retirement': 'out',
   voucher: 'out',
   renewal: 'out',
   ambassador: 'out',

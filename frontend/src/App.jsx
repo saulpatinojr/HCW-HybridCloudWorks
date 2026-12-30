@@ -172,6 +172,7 @@ const AdminInterviewsPage = lazyPage(() => import('@/pages/admin/InterviewsPage'
 const AdminInterviewNewPage = lazyPage(() => import('@/pages/admin/InterviewNewPage'));
 const AdminInterviewEditPage = lazyPage(() => import('@/pages/admin/InterviewEditPage'));
 const SecondBrainPage = lazyPage(() => import('@/pages/admin/SecondBrainPage'));
+const AdminBeePage = lazyPage(() => import('@/pages/admin/BeePage'));
 const AdminQueuePage = lazyPage(() => import('@/pages/admin/QueuePage'));
 const AdminReviewPage = lazyPage(() => import('@/pages/admin/ReviewPage'));
 const AdminEditorPage = lazyPage(() => import('@/pages/admin/EditorPage'));
@@ -195,11 +196,15 @@ const AdminRecordingHubPage = lazyPage(() => import('@/pages/admin/RecordingHubP
 const AdminAIEnginePage = lazyPage(() => import('@/pages/admin/AIEnginePage'));
 const AdminServiceDocsPage = lazyPage(() => import('@/pages/admin/ServiceDocsPage'));
 const AdminMcpOAuthCallbackPage = lazyPage(() => import('@/pages/admin/McpOAuthCallbackPage'));
+const AdminCalendarOAuthCallbackPage = lazyPage(
+  () => import('@/pages/admin/CalendarOAuthCallbackPage')
+);
 const AdminForgeStudioPage = lazyPage(() => import('@/pages/admin/ForgeStudioPage'));
 const AdminLinkiePage = lazyPage(() => import('@/pages/admin/LinkiePage'));
 const AdminMailingListPage = lazyPage(() => import('@/pages/admin/MailingListPage'));
 const AdminIntegrationsPage = lazyPage(() => import('@/pages/admin/IntegrationsPage'));
 const AdminAgentsPage = lazyPage(() => import('@/pages/admin/AgentsPage'));
+const AdminAgentVaultPage = lazyPage(() => import('@/pages/admin/AgentVaultPage'));
 const AdminCloudflarePage = lazyPage(() => import('@/pages/admin/CloudflarePage'));
 const AdminCostPage = lazyPage(() => import('@/pages/admin/CostPage'));
 const AdminSearchConsolePage = lazyPage(() => import('@/pages/admin/SearchConsolePage'));
@@ -562,6 +567,7 @@ function App() {
                 <Route path="interviews/new" element={<AdminInterviewNewPage />} />
                 <Route path="interviews/:interviewId" element={<AdminInterviewEditPage />} />
                 <Route path="second-brain" element={<SecondBrainPage />} />
+                <Route path="bee" element={<AdminBeePage />} />
                 <Route path="review-queue" element={<AdminQueuePage />} />
                 <Route path="review-queue/:blogId" element={<AdminReviewPage />} />
                 <Route path="editor" element={<AdminEditorListPage />} />
@@ -570,6 +576,11 @@ function App() {
                 <Route path="publish" element={<AdminPublishedPage />} />
                 <Route path="live-pages" element={<AdminLivePagesPage />} />
                 <Route path="calendar" element={<AdminCalendarPage />} />
+                {/* Microsoft's sign-in for the business account returns here. */}
+                <Route
+                  path="calendar/oauth/callback"
+                  element={<AdminCalendarOAuthCallbackPage />}
+                />
                 <Route path="frameworks" element={<AdminFrameworksPage />} />
                 <Route path="blogs" element={<AdminBlogsPage />} />
                 <Route path="coder-corner" element={<AdminCoderCornerPage />} />
@@ -585,6 +596,7 @@ function App() {
                 <Route path="health" element={<AdminHealthPage />} />
                 <Route path="integrations" element={<AdminIntegrationsPage />} />
                 <Route path="agents" element={<AdminAgentsPage />} />
+                <Route path="agent-vault" element={<AdminAgentVaultPage />} />
                 <Route path="networking" element={<AdminCloudflarePage />} />
                 <Route path="cost" element={<AdminCostPage />} />
                 <Route path="search-insights" element={<AdminSearchConsolePage />} />

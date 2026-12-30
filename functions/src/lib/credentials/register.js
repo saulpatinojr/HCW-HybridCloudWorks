@@ -76,7 +76,7 @@ export const CREDENTIAL_STORES = Object.freeze(
       id: "site-agentic-worker",
       label: "Cosmos admin_config (Agentic AI worker token, hash only)",
     },
-    { id: "site-outlook", label: "Cosmos admin_config (Outlook sign-in)" },
+    { id: "site-outlook", label: "Cosmos admin_config (Microsoft calendar sign-ins)" },
     { id: "github-actions", label: "GitHub Actions secret" },
     { id: "github-agents", label: "GitHub Agents secret" },
     {
@@ -424,6 +424,28 @@ const KEY_VAULT_METADATA = Object.freeze({
     rotate:
       "Make a new OAuth client with the Devices Core read scope (Tailscale admin console → Settings → Trust credentials), paste its client ID and secret on Integrations → Keys, press Test on the Tailscale card, then revoke the old client there.",
   },
+  // The owner's Bee (ADR 0058). Bee publishes no lifetime for a token, so the
+  // owner's rule for a hand-renewed credential; the collector says on Telegram
+  // when Bee refuses it sooner.
+  "BEE-API-TOKEN": {
+    issuer: "Bee (made by signing in with Bee's own command-line tool)",
+    consumer:
+      "The Second Brain's Bee view and its timer, and the Bee card on Integrations → Services: read voice notes and conversations",
+    lifetimeDays: HAND_ROTATION_DAYS,
+    rotate:
+      "Sign in again with Bee's command-line tool (docs/runbooks/bee.md has the lines), paste the new token on Integrations → Keys, press Test on the Bee card, then remove the old sign-in in the Bee app.",
+  },
+  // The agents' shared notes (ADR 0057). The owner makes it, so nothing
+  // expires it: the owner's rule for a hand-renewed credential. The lab host's
+  // copy is its own row (lab-agent-notes-site-key), and both change together.
+  "AGENT-NOTES-SITE-KEY": {
+    issuer: "The owner (made in the password manager)",
+    consumer:
+      "The Agent Vault page and its card on Integrations → Services: read the agents' notes, write in From Owner/, pause an agent",
+    lifetimeDays: HAND_ROTATION_DAYS,
+    rotate:
+      "Make 48 new letters and digits in the password manager. Set them on the lab host first (the lab-agent-notes-site-key row has the line), then paste the same value on Integrations → Keys and press Test on the Agent Vault card.",
+  },
 });
 
 /** The Key Vault metadata's names, for register.test.js. */
@@ -523,7 +545,7 @@ const OTHER_ENTRIES = [
       "Press Replace for the worker on the Agentic AI card (a super admin; the new token is shown once, and the old one stops at once). On the worker's computer run node \"$env:LOCALAPPDATA\\HCW\\agentic-worker\\app\\index.js\" store-token, which keeps it in Windows Credential Manager (never in a settings file), then record the date here.",
   },
 
-  // ── Cosmos admin_config: the owner's Outlook sign-in ────────────────────
+  // ── Cosmos admin_config: the owner's calendar sign-ins ──────────────────
   {
     // A refresh token from the owner's own sign-in (outlook-calendar/store.js).
     // Each use, at least every 15 minutes while it is connected, answers a new
@@ -536,7 +558,20 @@ const OTHER_ENTRIES = [
     renewal: "automation",
     lifetimeDays: null,
     rotate:
-      "Renewed by itself while it is connected. If Outlook signs it out, open Calendar, Your other calendars, and press Connect Outlook.",
+      "Renewed by itself while it is connected. If Outlook signs it out, open Calendar, Your other calendars, and press Connect personal account.",
+  },
+  {
+    // A refresh token from the owner's own sign-in (work-bookings/settings.js),
+    // renewed once a day while it is connected (work-bookings/connection.js).
+    id: "work-bookings",
+    name: "admin_config/work_bookings (sign-in to your business calendar)",
+    store: "site-outlook",
+    consumer: "The Calendar, which reads the meetings people book with you in Microsoft Bookings",
+    issuer: "Microsoft (your own sign-in, for the app HCW Bookings)",
+    renewal: "automation",
+    lifetimeDays: null,
+    rotate:
+      "Renewed by itself while it is connected. If Microsoft signs it out, open Calendar, Your other calendars, and press Connect business account.",
   },
 
   // ── GitHub ──────────────────────────────────────────────────────────────
@@ -952,6 +987,72 @@ const OTHER_ENTRIES = [
     lifetimeDays: null,
     rotate:
       'Only when the lab host must join again: make a one-off, pre-approved, tagged auth key on Tailscale\'s Keys page, then (PowerShell, key on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_tailscale_auth_key" and re-run bootstrap.sh.',
+  },
+  // The agents' notes (ADR 0032, amendment of 2026-12-28): one Obsidian vault
+  // the owner's two agents share. Only the lab host reads these four, so they
+  // stay in its vault and are never copied to Key Vault. None of them expires,
+  // so none has a reminder: each is replaced when it may have leaked.
+  {
+    id: "lab-agent-notes-server-token",
+    name: "vault_agent_notes_server_token",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: the notes server’s master key, which the owner enters on its Obsidian sign-in page",
+    issuer: "The owner (made in the password manager)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_server_token" and then re-run bootstrap.sh. It also signs Claude out.',
+  },
+  {
+    id: "lab-agent-notes-claude-secret",
+    name: "vault_agent_notes_claude_secret",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: approves Claude’s connector, once",
+    issuer: "The owner (made in the password manager)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_claude_secret" and then re-run bootstrap.sh.',
+  },
+  {
+    id: "lab-agent-notes-koda-key",
+    name: "vault_agent_notes_koda_key",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: the key Koda signs in with",
+    issuer: "The owner (made in the password manager)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_koda_key", then re-run bootstrap.sh and give Koda the new key in its secure box.',
+  },
+  {
+    id: "lab-agent-notes-obsidian-password",
+    name: "vault_agent_notes_obsidian_password",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: the end-to-end encryption password of the shared Obsidian vault",
+    issuer: "The owner (chosen when the vault was created in Obsidian)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Obsidian sets it when a remote vault is created, so a new password means a new remote vault. Then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_obsidian_password" and re-run bootstrap.sh.',
+  },
+  // Optional. The site's own copy is kv-agent-notes-site-key, which carries the
+  // reminder for both; while this one is unset the site has no way in.
+  {
+    id: "lab-agent-notes-site-key",
+    name: "vault_agent_notes_site_key",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: lets the Agent Vault page read the notes, write in From Owner/ and pause an agent. The same value as AGENT-NOTES-SITE-KEY in Key Vault",
+    issuer: "The owner (made in the password manager)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_site_key" and re-run bootstrap.sh. Paste the same value on Integrations → Keys.',
   },
 
   // ── Lab host: files ─────────────────────────────────────────────────────

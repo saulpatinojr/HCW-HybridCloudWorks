@@ -6,12 +6,15 @@
  * The `ambassador` container may not be provisioned yet (ADR 0033 §6 item
  * 4); its collector treats "container not found" as "nothing there".
  */
+import { toCalendarDate } from '../admin-crud/cert-values.js';
 import { collectAttendEvents } from '../attend-events/collector.js';
 import { collectAlerts } from '../calendar-alerts/collector.js';
 import { collectCertPlans } from '../cert-plans/collector.js';
+import { collectCertRetirements } from '../cert-retirements/collector.js';
 import { collectOpportunities } from '../community-days/collector.js';
 import { collectRenewals } from '../cost/collector.js';
 import { timedSpan } from '../wall-time.js';
+import { collectBookings } from '../work-bookings/collector.js';
 import { closingDate, effectiveDeadline } from '../ambassador/deadline.js';
 import { isMemberFromStart } from '../ambassador/joining-rule.js';
 import { ambassadorHref } from '../decision-center/links.js';
@@ -343,6 +346,15 @@ function certificationItem(row, when, field) {
   });
 }
 
+/**
+ * A certification's dates are days (ADR 0033), whatever hour an import left on
+ * them: read with one, midnight UTC is the evening before in the Americas.
+ */
+const certificationDays = (row) => ({
+  ...row,
+  ...Object.fromEntries(Object.keys(CERT_DEADLINES).map((field) => [field, toCalendarDate(row[field])])),
+});
+
 /** Certification expirations and renewal dates. */
 export async function collectCertifications({ store, from, to }) {
   const rows = await store.queryDocs(
@@ -350,7 +362,7 @@ export async function collectCertifications({ store, from, to }) {
     `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.name, c.issuer, c.expDate, c.renewalDate FROM c WHERE (IS_STRING(c.expDate) AND c.expDate >= @fromDay AND c.expDate < @toDay) OR (IS_STRING(c.renewalDate) AND c.renewalDate >= @fromDay AND c.renewalDate < @toDay)`,
     dayParams(from, to)
   );
-  return itemsPerDate(rows, { from, to }, Object.keys(CERT_DEADLINES), certificationItem);
+  return itemsPerDate((rows || []).map(certificationDays), { from, to }, Object.keys(CERT_DEADLINES), certificationItem);
 }
 
 // ── ambassador ───────────────────────────────────────────────────────────────
@@ -522,6 +534,9 @@ export const COLLECTORS = Object.freeze({
   // for one applied to or accepted, kind cfp-deadline for a call that closes.
   opportunity: collectOpportunities,
   certification: collectCertifications,
+  // Certifications the providers are retiring, a week before the last day
+  // (lib/cert-retirements). Not the owner's own running out: that is above.
+  'cert-retirement': collectCertRetirements,
   // The owner's exam dates (kind exam) and vouchers' last days (kind voucher).
   // Owner only, like attend below.
   exam: collectCertPlans,
@@ -535,4 +550,7 @@ export const COLLECTORS = Object.freeze({
   // for the event and its trip items, kind attend-deadline for its dates.
   // Owner only: lib/calendar.js runs it only for OWNER_ONLY_SOURCES' role.
   attend: collectAttendEvents,
+  // What visitors booked with the owner in Microsoft Bookings, read from
+  // Microsoft each time and never kept (lib/work-bookings). Owner only.
+  booking: collectBookings,
 });

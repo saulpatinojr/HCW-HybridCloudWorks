@@ -20,6 +20,7 @@
 import React from 'react';
 import {
   ArrowRightLeft,
+  AudioLines,
   Award,
   BookOpen,
   Bot,
@@ -35,6 +36,7 @@ import {
   Mail,
   Mic,
   Network,
+  NotebookPen,
   Podcast,
   Radio,
   ScanText,
@@ -52,6 +54,8 @@ import { extractProfiles } from '@/lib/linkie';
 import { DEFAULT_SESSIONIZE_SPEAKER_ID } from '@/lib/adminSettings';
 import { AGENT_KEY_TABS, agentKeyTab } from '@/components/admin/ai-engine/agentKeys';
 import { navItemById } from '@/config/adminNav';
+import { testAgentNotes } from './agentNotesTest';
+import { testBee } from './beeTest';
 import { testTailscale } from './tailscaleTest';
 
 /**
@@ -499,7 +503,7 @@ export const DISCONNECT_NOTE =
 
 /** What a LLM provider card says the key can reach. */
 const LLM_SECURITY_NOTE =
-  'The key never reaches a browser: every call is made server-side through the AI router, and a rejected key is shown as "Rejected" on the Keys tab.';
+  'The key never reaches a browser: every call is made server-side through the AI router, and a rejected key is shown as "Error" on the Keys tab.';
 
 /** The panel name of one agent key's box on the Agent keys card (IntegrationsServices draws it). */
 export const agentKeyPanel = (id) => `agentKey:${id}`;
@@ -803,6 +807,35 @@ export const SERVICES = Object.freeze([
       'Inbound: recordings, transcripts and summaries come from Plaud. Outbound: uploads go to it for transcription, and it fetches one interview recording through a private link that stops working when the job ends, or after 6 hours at the latest.',
     securityNote:
       'The OAuth tokens live on the MCP server document and are never returned to a browser; the embedded key is read on the server only.',
+  },
+  {
+    // ADR 0058. Its Page is the Bee view of Second Brain.
+    id: 'bee',
+    group: 'content',
+    icon: AudioLines,
+    name: 'Bee',
+    description:
+      'Your wearable recorder. Its voice notes come into the Second Brain Inbox, and its conversations wait there for you to keep or dismiss.',
+    url: 'https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/runbooks/bee.md',
+    // Server-side: asks Bee whether it accepts the token, and reads no note.
+    test: testBee,
+    secrets: ['BEE-API-TOKEN'],
+    credentialNote:
+      'You make the token by signing in with Bee’s own command-line tool; the guide has the lines. Expires: Bee does not say. The reminder here is set to 180 days, and you get one Telegram message if Bee stops accepting it sooner.',
+    rotateNote:
+      'Sign in again with Bee’s tool, paste the new token here, press Test, then remove the old sign-in in the Bee app.',
+    capabilities: [
+      'Save new voice notes in the Inbox, every 30 minutes',
+      'Show conversations live, and save one when you press Keep',
+      'Hold back a voice note with a name you listed',
+    ],
+    usedIn: ['Second Brain (Bee)', 'Health (Enhanced)'],
+    cost: 'Nothing on Bee’s free plan, which keeps 14 days. Bee Pro is a subscription on your Bee account; nothing here needs it.',
+    costOnLedger: true,
+    dataDirection:
+      'Inbound only: voice notes, and the conversations you keep. The site sends Bee nothing but the token.',
+    securityNote:
+      'This token is not read-only: it opens your whole Bee account, and Bee offers no narrower one. The site only reads with it, and a test fails if any other call is added. It never asks for photos, places, facts or briefs. The token is kept in Key Vault, is used on the server only and never reaches a browser.',
   },
   {
     id: 'sessionize',
@@ -1491,6 +1524,37 @@ export const SERVICES = Object.freeze([
       'Inbound: the device list comes from Tailscale; only the count and the lab host’s state are kept, and nothing goes out.',
     securityNote:
       'The OAuth client has one read-only scope, devices:core:read: it can list devices and read one device, and cannot add, remove or change anything. It is held in Key Vault and used only by the server. The lab host’s join key never leaves the lab host.',
+  },
+  {
+    // ADR 0057. Its Page is Agent Vault.
+    id: 'agent-notes',
+    group: 'labs',
+    icon: NotebookPen,
+    name: 'Agent Vault',
+    description:
+      'The Obsidian vault your two agents, Muse Koda and Claude Duet, share. It is served from the lab host, where a guard decides who may write where.',
+    url: 'https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/ansible/roles/agent_notes/README.md',
+    // Server-side: reads the switches on the lab host and changes nothing.
+    test: testAgentNotes,
+    secrets: ['AGENT-NOTES-SITE-KEY'],
+    keyGroups: [
+      { title: 'This site’s key to the vault', secrets: ['AGENT-NOTES-SITE-KEY'] },
+      {
+        title: 'Keys the lab host holds (Koda’s, Claude’s and the server’s)',
+        panel: 'agentVaultKeys',
+      },
+    ],
+    capabilities: [
+      'Read the notes both agents share',
+      'Write your own notes in From Owner',
+      'Pause an agent, or stop its writing',
+    ],
+    usedIn: ['Agent vault page', 'Integrations (this card’s Test)', 'Health (AI)'],
+    cost: 'Nothing extra: it runs on the rented lab host, and the notes sync through your own Obsidian plan.',
+    dataDirection:
+      'Both ways: notes are read live and never stored on the site; what you write goes into From Owner in the vault.',
+    securityNote:
+      'You make this key, and the lab host holds the same value. It cannot delete a note, change an agent’s own notes, or turn writing on while the lab host’s own setting is off. It is held in Key Vault and used only by the server. It does not expire; the reminder asks you to replace it every 180 days.',
   },
   {
     // Listed, not held (2026-11-22): the AI engine keeps this connection.

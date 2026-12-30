@@ -1,5 +1,5 @@
 /**
- * Connecting Outlook, in three steps: make the app, tell HCW its id, sign in
+ * Connecting the personal account, in three steps: make the app, tell HCW its id, sign in
  * at Microsoft with a short code. The sign-in happens on Microsoft's own
  * page; this one only asks the server, every few seconds, whether it is done.
  */
@@ -7,43 +7,14 @@ import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AdminField from '@/components/admin/shared/AdminField';
-import { copyText } from '@/lib/clipboard';
+import { AccountCard, CommandLine, CopyButton, Step } from './ConnectSteps';
 
 export const ASK_EVERY_MS = 5000;
+export const ABOUT =
+  'Outlook.com, Hotmail or Live. HCW puts your talks, exams and dates on it, in a calendar named HCW.';
 /** Makes an app that has no secret and takes personal accounts only, and prints its id. */
 export const APP_COMMAND =
   'az ad app create --display-name "HCW Calendar" --sign-in-audience PersonalMicrosoftAccount --requested-access-token-version 2 --is-fallback-public-client true --query appId -o tsv';
-
-function CopyButton({ text, children }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      onClick={async () => setCopied(await copyText(text))}
-    >
-      <span role="status">{copied ? 'Copied' : children}</span>
-    </Button>
-  );
-}
-
-function Step({ number, title, children }) {
-  return (
-    <li className="flex gap-4">
-      <span
-        aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground"
-      >
-        {number}
-      </span>
-      <div className="min-w-0 flex-1 space-y-3">
-        <h3 className="type-card-title m-0">{title}</h3>
-        {children}
-      </div>
-    </li>
-  );
-}
 
 function AppId({ clientId, busy, onSave }) {
   const [value, setValue] = useState(clientId);
@@ -141,10 +112,7 @@ function SignInCode({ waiting, step, onEnded }) {
 export default function ConnectOutlook({ connection, busy, onSave, onConnect, step, onEnded }) {
   const { clientId, waiting } = connection;
   return (
-    <section aria-labelledby="connect-outlook" className="rounded-xl border bg-card p-6">
-      <h2 id="connect-outlook" className="type-section-title m-0">
-        Connect your Outlook
-      </h2>
+    <AccountCard id="personal-account" title="Personal account" about={ABOUT}>
       <ol className="m-0 mt-6 list-none space-y-8 p-0">
         <Step number={1} title="Make the app, once">
           <p className="m-0">
@@ -154,10 +122,7 @@ export default function ConnectOutlook({ connection, busy, onSave, onConnect, st
             </a>
             , signed in to your own directory, and run this line. It prints the application id.
           </p>
-          <pre className="m-0 whitespace-pre-wrap break-words rounded-lg bg-low p-4 text-sm">
-            <code>{APP_COMMAND}</code>
-          </pre>
-          <CopyButton text={APP_COMMAND}>Copy the line</CopyButton>
+          <CommandLine>{APP_COMMAND}</CommandLine>
         </Step>
         <Step number={2} title="Paste its id here">
           <AppId key={clientId} clientId={clientId} busy={busy} onSave={onSave} />
@@ -172,12 +137,12 @@ export default function ConnectOutlook({ connection, busy, onSave, onConnect, st
                 the calendar it makes, named HCW.
               </p>
               <Button onClick={onConnect} disabled={busy || !clientId}>
-                Connect Outlook
+                Connect personal account
               </Button>
             </>
           )}
         </Step>
       </ol>
-    </section>
+    </AccountCard>
   );
 }

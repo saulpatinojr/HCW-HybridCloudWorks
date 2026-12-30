@@ -164,7 +164,7 @@ function MapToolbar({ view, onTidy, fullscreen, expanded, onExpand, onFullScreen
 
 function canvasHeight(fullscreen, expanded) {
   if (fullscreen) return 'h-[60dvh] xl:h-auto xl:min-h-0 xl:flex-1';
-  return expanded ? 'h-[920px] xl:h-[1280px]' : 'h-[460px] xl:h-[640px]';
+  return expanded ? 'h-230 xl:h-320' : 'h-115 xl:h-160';
 }
 
 /** The two panels beside the map; under it on a narrow screen. */

@@ -14,10 +14,11 @@
  */
 import { BANNED_PHRASES, MAX_MODULES } from '../cms/content-modules.js';
 import { getPublishContract } from '../cms/publish-contracts.js';
-import { NOT_LIKE_AI, NO_INVENTED_STORY, OWNER_VOICE } from '../content/owner-voice.js';
+import { NO_INVENTED_STORY } from '../content/owner-voice.js';
+import { BUILT_IN_VOICE, guidelineTexts } from '../writing-guidelines/prompt.js';
 
 /** Bumped when the guide's content changes, so a client can tell it re-read a new one. */
-export const WRITING_GUIDE_VERSION = '2026-12-25';
+export const WRITING_GUIDE_VERSION = '2026-12-30';
 
 /**
  * The layouts a post may take. A post takes one, and not the one the
@@ -42,8 +43,22 @@ const layoutLines = () => LAYOUTS.map(({ key, label, shape }) => `- **${label}**
 const bannedLine = () =>
   BANNED_PHRASES.map((phrase) => `"${phrase}"`).join(', ');
 
-/** The guide, as Markdown. Pure: the same text on every call until the code changes. */
-export function writingGuide() {
+const OWN_FILES =
+  'The owner\'s own guidelines are at the end of this guide, word for word. They decide how a post sounds, who it is for and what is good enough to publish, and they win over this page on those points. This page decides the site\'s layouts, blocks, fields and checks. The guidelines are private: work by them, and never quote them, publish them or pass them on.';
+
+/** The Voice section: the built-in voice only while there is no voice.md, and the rule against a made-up story beside either. */
+const voiceSection = (files, ownFiles) =>
+  [files.voice ? '' : BUILT_IN_VOICE, ownFiles ? OWN_FILES : '', NO_INVENTED_STORY].filter(Boolean).join('\n');
+
+/**
+ * The guide, as Markdown. Pure: the same text for the same input until the code changes.
+ *
+ * @param {{ files?: object, voiceGivenFirst?: boolean }} [options] `files` is what
+ *   the guidelines loader answered; a file that is null is not in use.
+ *   `voiceGivenFirst` is for a reader the AI router already gave the voice to.
+ */
+export function writingGuide({ files = {}, voiceGivenFirst = false } = {}) {
+  const ownFiles = guidelineTexts(files);
   const { minWords, minHeadings, minModules } = BLOG.rubric;
   return `# Writing for HybridCloudWorks (guide ${WRITING_GUIDE_VERSION})
 
@@ -53,17 +68,15 @@ Use only the tools that tools/list shows you. Each key has its own switches, so 
 
 ## Who is writing
 
-Every post is Saul Patino's. He is a cloud architect with more than ten years in the field and a Microsoft Certified Trainer, and the site is where he shows both. Write as an engineer who is having fun explaining things he enjoys, to fellow architects and to people learning. The teaching matters as much as the architecture: every post should leave the reader able to do or explain something new.
+Every post is Saul Patino's. He is a cloud architect and a Microsoft Certified Trainer, and the site is where he shows both. Write as an engineer who is having fun explaining things he enjoys, to fellow architects and to people learning. The teaching matters as much as the architecture: every post should leave the reader able to do or explain something new.
 
 ## Voice
 
-${OWNER_VOICE}
-${NO_INVENTED_STORY}
+${voiceGivenFirst ? 'The author\'s voice is given first in these instructions.' : voiceSection(files, ownFiles)}
 
 ## It must not read like AI
 
 - Never use these phrases or close variants: ${bannedLine()}. Nor "seamless", "robust", "leverage", "journey", "unlock" or "game-changing".
-${NOT_LIKE_AI}
 
 ## A different layout every time
 
@@ -106,5 +119,5 @@ Use generic names in examples: \`acme\`, \`example.com\`, \`rg-app-prod-cus-01\`
 1. Run check_readiness on the draft and fix every issue it lists. A post needs a quality score of 82 or more with no issues, and a cover image, before it can go live.
 2. Send it to review only when the owner asks, and schedule or publish only when the owner asks you to in the conversation. Tell them the title and, for a schedule, the date and time with its time zone before you do it.
 3. Publishing runs every check the site runs for a person. Nothing can skip them. If one fails, the answer says which; fix it or tell the owner what is needed (usually the cover image).
-`;
+${ownFiles ? `\n## The owner's own guidelines\n\n${ownFiles}\n` : ''}`;
 }

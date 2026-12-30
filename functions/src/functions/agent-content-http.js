@@ -43,6 +43,7 @@ import { createAgentContentHandlers } from '../lib/agent-content/handlers.js';
 import { createAgentContentAdminHandlers } from '../lib/agent-content/admin-handlers.js';
 import { API_BASE_PATH } from '../lib/agent-content/keys.js';
 import { MCP_PATH, createAgentContentMcp } from '../lib/agent-content/mcp.js';
+import { createGuidelinesLoader } from '../lib/writing-guidelines/library.js';
 import { writeDenialAudit } from '../lib/auth/denial-audit.js';
 
 // The publish pipeline the publish route builds (publish-http.js), for the
@@ -63,6 +64,7 @@ const publishPipeline = (context, reads = {}) =>
 // so a draft Koda writes is written exactly as one typed on the page. The MCP
 // route (ADR 0049) builds the same set over the identity it has already
 // verified, so a tool call reaches exactly the code the v1 route reaches.
+const loadGuidelines = createGuidelinesLoader({ store: { readDoc } });
 const agentOver = (guard, context) =>
   createAgentContentHandlers({
     guard,
@@ -75,6 +77,7 @@ const agentOver = (guard, context) =>
       }).applyTransition({ contentId, afterData: null })
     ),
     log: context,
+    loadGuidelines,
   });
 
 const agent = (context) => agentOver(getAgentContentGuard(), context);

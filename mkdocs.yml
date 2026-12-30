@@ -221,6 +221,10 @@ nav:
           - 0054 Public certification evidence: decisions/0054-public-certification-evidence.md
           - 0055 Claude first and AI costs: decisions/0055-claude-first-and-ai-costs.md
           - 0056 Article audio and intro music: decisions/0056-article-audio-and-intro-music.md
+          - 0057 Agent Vault page: decisions/0057-agent-vault-page.md
+          - 0058 Bee in the Second Brain: decisions/0058-bee-in-the-second-brain.md
+          - 0059 Activate a saved key: decisions/0059-activate-a-saved-key.md
+          - 0060 Writing guidelines: decisions/0060-writing-guidelines.md
       - Runbooks:
           - Deployment: runbooks/deployment-runbook.md
           - Admin sign-in rollback: runbooks/admin-signin-rollback.md
@@ -243,6 +247,7 @@ nav:
           - Add an interview: runbooks/add-an-interview.md
           - Idea notes in Obsidian: runbooks/obsidian-idea-notes.md
           - Private Second Brain: runbooks/second-brain.md
+          - Bee in the Second Brain: runbooks/bee.md
           - Agent Content API (Koda): runbooks/agent-content-api.md
           - Cloudflare admin and Claude Network Guy: runbooks/cloudflare-admin.md
           - Developer API (organizer keys and calls for speakers): runbooks/developer-api.md
@@ -261,6 +266,8 @@ nav:
           - "Doc Vault: what goes here, what does not": runbooks/doc-vault.md
           - "Calendar: talks, exams, vouchers and what goes live": runbooks/calendar.md
           - "Your other calendars: Outlook, and work through a feed": runbooks/outlook-calendar.md
+          - "Bookings: Microsoft Bookings on your site and Calendar": runbooks/work-bookings.md
+          - "Retiring certifications: where the dates come from": runbooks/retiring-certifications.md
           - Calendar Alerts: runbooks/calendar-alerts.md
           - AI Engine models and costs: runbooks/ai-engine-model-review.md
           - "Agentic AI worker: install, run, rotate and remove": runbooks/agentic-ai-worker.md
@@ -318,6 +325,7 @@ nav:
           - Design diagrams: content/design-diagrams.md
           - Prompt library: content/prompt-library.md
           - Style packs: content/style-packs.md
+          - Writing guidelines: content/writing-guidelines.md
       - Repository:
           - README: repo/readme.md
           - CHANGELOG: repo/changelog.md

@@ -199,6 +199,10 @@ describe('the issue’s list', () => {
         // The Tailscale OAuth client the card's Test reads with (#2140).
         // Tailscale sets no expiry on an OAuth client; the 180-day rule.
         'kv-tailscale-client-secret',
+        // The Agent Vault page's key (ADR 0057), made by the owner: the 180-day rule.
+        'kv-agent-notes-site-key',
+        // The Bee token (ADR 0058). Bee publishes no lifetime: the 180-day rule.
+        'kv-bee-api-token',
         'gh-manifest-app-private-key',
         'gh-claude-code-oauth-token',
         'gh-copilot-review-app-private-key',

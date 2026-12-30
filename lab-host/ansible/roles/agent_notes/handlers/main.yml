@@ -1,0 +1,5 @@
+---
+- name: Reload caddy for the agent notes route
+  ansible.builtin.systemd_service:
+    name: caddy
+    state: reloaded

@@ -50,6 +50,18 @@ export function memoryStore() {
           !r.archived &&
           (r.links?.includes(p['@id']) || r.collections?.includes(p['@id'])),
       );
+    if (p['@traces'])
+      rows = rows.filter(
+        (r) => p['@traces'].includes(r.type) && r.recordId === p['@id'],
+      );
+    if (p['@copied'])
+      rows = rows.filter(
+        (r) => r.type === 'conflict' && r.conflictOf === p['@copied'],
+      );
+    if (p['@decision'])
+      rows = rows.filter(
+        (r) => r.type === 'bee-mark' && r.decision === p['@decision'],
+      );
     if (p['@kind']) rows = rows.filter((r) => r.itemType === p['@kind']);
     const terms = Object.entries(p)
       .filter(([k]) => /^@t\d/.test(k))
@@ -79,6 +91,10 @@ export function memoryStore() {
       if (!old || old._etag !== d._etag)
         throw Object.assign(new Error('conflict'), { code: 412 });
       return put(c, d);
+    },
+    deleteDoc: async (c, id, owner) => {
+      if (!docs.delete(key(c, id, c.startsWith('brain_') ? owner : undefined)))
+        throw Object.assign(new Error('gone'), { code: 404 });
     },
     queryDocsPage: async (c, sql, p, options) => {
       const rows = await queryDocs(c, sql, p, options);
