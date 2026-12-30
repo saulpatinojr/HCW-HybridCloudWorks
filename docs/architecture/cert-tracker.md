@@ -5,10 +5,15 @@ This is task T1 of
 [#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436).
 **T2 (the server side) is built**, in `functions/src/lib/cert-tracker/`: the
 storage, the record model, the routes and the deadlines answer. The owner's
-Terraform apply created `cert_tracker` on 2026-12-30; the routes are live after
-the next server deploy. T3 to T5 are still to come, and so is the move of the
+Terraform apply created `cert_tracker` on 2026-12-30, and the server deploy of
+the same day made the routes live. **T3 (the admin Page) is built**, in
+`frontend/src/pages/admin/certTracker/` and `CertTrackerPage.jsx`: the nav
+row, the five tabs, the editor, the Dashboard box and the calendar file. T4
+and T5 are still to come, and so is the move of the
 exam-date and voucher stopgap's records (see "Since this note" in point 1
-below), which is left to T4b with the stopgap's removal.
+below), which is left to T4b with the stopgap's removal. The Second Brain
+capture button (section 4 says "T3 needs a small change on the Second Brain
+page") is built with T4c, where the build plan below lists it.
 
 **The order matters: Terraform apply first, then the server deploy.** The new
 server code adds `cert_tracker` to the nightly backup's list. If that code is
