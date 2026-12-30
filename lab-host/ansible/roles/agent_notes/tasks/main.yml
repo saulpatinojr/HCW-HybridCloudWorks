@@ -220,10 +220,10 @@
       SWITCHES_FILE: /home/node/switches.json
       WRITES: "{{ 'on' if agent_notes_writes_enabled | bool else 'off' }}"
       DOORBELL: "{{ 'on' if agent_notes_doorbell_enabled | bool else 'off' }}"
-      DOORBELL_QUIET_SECONDS: "{{ agent_notes_doorbell_quiet_seconds }}"
-      DOORBELL_HOLD_SECONDS: "{{ agent_notes_doorbell_hold_seconds }}"
-      DOORBELL_TOPIC_PER_HOUR: "{{ agent_notes_doorbell_topic_per_hour }}"
-      DOORBELL_AGENT_PER_DAY: "{{ agent_notes_doorbell_agent_per_day }}"
+      DOORBELL_QUIET_SECONDS: "{{ agent_notes_doorbell_quiet_seconds | string }}"
+      DOORBELL_HOLD_SECONDS: "{{ agent_notes_doorbell_hold_seconds | string }}"
+      DOORBELL_TOPIC_PER_HOUR: "{{ agent_notes_doorbell_topic_per_hour | string }}"
+      DOORBELL_AGENT_PER_DAY: "{{ agent_notes_doorbell_agent_per_day | string }}"
       CLAUDE_BELL_ADDRESS: "{{ vault_agent_notes_claude_bell_address | default('', true) }}"
       CLAUDE_BELL_KEY: "{{ vault_agent_notes_claude_bell_key | default('', true) }}"
     comparisons:

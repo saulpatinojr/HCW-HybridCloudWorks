@@ -101,6 +101,12 @@ describe('the agents’ notes doorbell', () => {
     expect(check['ansible.builtin.assert'].that[0]).toContain('^https://api\\.anthropic\\.com/v1/claude_code/routines/');
   });
 
+  it('passes every setting as text, because the module that starts the container refuses a number', () => {
+    const settings = Object.entries(guard.env).filter(([name]) => name.startsWith('DOORBELL_'));
+    expect(settings).toHaveLength(4);
+    for (const [name, value] of settings) expect(value, name).toMatch(/ \| string \}\}$/);
+  });
+
   it('has the same limits in the role as in the guard', () => {
     expect(defaults.agent_notes_doorbell_quiet_seconds * 1000).toBe(LIMITS.quietMs);
     expect(defaults.agent_notes_doorbell_hold_seconds * 1000).toBe(LIMITS.holdMs);

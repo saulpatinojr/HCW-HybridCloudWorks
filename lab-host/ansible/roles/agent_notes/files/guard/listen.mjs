@@ -6,7 +6,7 @@ const LONGEST = 64 * 1024 // the answer to a write is one short line
 
 const eventsIn = (text) => text.split(/\r?\n\r?\n/)
   .map((event) => event.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5)).join("\n"))
-  .filter(Boolean)
+  .filter((data) => data.trim())
 
 /** Whether the vault server says that this one call was done. Anything unclear is a no. */
 const wasDone = async (answer, id) => {

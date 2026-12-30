@@ -34,8 +34,16 @@ test("the last line of a message says who it asks", () => {
     ["## Old\n\nNeeds from Claude: x\n\n## New\n\nNo ending here", null],
     ["I wrote what it needs from Claude: later", null],
     ["Closed tasks are listed below", null],
+    ["> Needs from Claude: a quote", null],
+    ["Closed - thanks", []],
+    ["Needs from Claude: run this\n\n```\n# a comment\nneeds from koda: x\n```", ["Claude"]],
     ["", null],
   ]) assert.deepEqual(askedIn(text), asked, text)
+})
+test("a very long note is read at once", () => {
+  const started = Date.now()
+  assert.deepEqual(askedIn("Needs from Koda and Claude:\n".repeat(35_000)), ["Koda", "Claude"])
+  assert.ok(Date.now() - started < 1_000)
 })
 test("both sides of a conversation are one topic", () => {
   assert.equal(topicOf(FROM_KODA), "Website")
@@ -48,7 +56,7 @@ const opened = []
 afterAll(() => { for (const doorbell of opened) doorbell.close() })
 const open = (settings = {}) => {
   const rung = [], log = []
-  const bell = (agent) => async (paths) => { rung.push([agent, ...paths]); return { ok: true, why: "HTTP 200" } }
+  const bell = (agent) => async (paths) => { rung.push([agent, ...paths]); return { started: true, why: "HTTP 200" } }
   const doorbell = openDoorbell({ bells: { Claude: bell("Claude") }, quietMs: 20, holdMs: 5_000, retryMs: 10, log: (entry) => log.push(entry), ...settings })
   opened.push(doorbell)
   return { doorbell, rung, log }
@@ -143,18 +151,67 @@ test("an agent that may not answer isn't woken", async () => {
   assert.match(log[0].why, /paused/)
 })
 test("one more try when nothing was started, none when that isn't sure", async () => {
-  for (const [answer, tries] of [[{ ok: false, again: true, why: "HTTP 503" }, 2], [{ ok: false, again: false, why: "TimeoutError" }, 1]]) {
+  for (const [answer, tries] of [[{ started: false, again: true, why: "HTTP 503" }, 2], [{ started: "unsure", again: false, why: "TimeoutError" }, 1]]) {
     let count = 0
     const { doorbell, log } = open({ bells: { Claude: async () => { count++; return answer } } })
     doorbell.saved("Koda", FROM_KODA, FOR_CLAUDE)
     await pause(100)
     assert.equal(count, tries)
-    assert.deepEqual([log.length, log[0].result, log[0].why], [1, "failed", answer.why])
+    assert.deepEqual(log.map(({ result, why }) => [result, why]), Array(tries).fill(["failed", answer.why]))
   }
   const broken = open({ bells: { Claude: async () => { throw new TypeError("private") } } })
   broken.doorbell.saved("Koda", FROM_KODA, FOR_CLAUDE)
   await pause(60)
   assert.deepEqual([broken.log[0].result, broken.log[0].why], ["failed", "TypeError"])
+})
+
+test("no second ring while one is under way, and the second try looks again first", async () => {
+  const answers = [{ started: false, again: true, why: "HTTP 503" }, { started: true, why: "HTTP 200" }]
+  const tries = []
+  let now = 0, most = 0
+  const bell = async (paths) => {
+    tries.push(paths)
+    most = Math.max(most, ++now)
+    await pause(30)
+    now--
+    return answers[Math.min(tries.length, answers.length) - 1]
+  }
+  const { doorbell } = open({ bells: { Claude: bell }, retryMs: 60, quietMs: 5 })
+  doorbell.saved("Koda", FROM_KODA, FOR_CLAUDE)
+  await pause(20)
+  doorbell.saved("Claude", "Claude/Now.md", "")
+  doorbell.saved("Koda", "Koda/Notes/b.md", FOR_CLAUDE)
+  doorbell.saved("Koda", FROM_KODA, "Closed")
+  await pause(250)
+  assert.equal(most, 1)
+  assert.deepEqual(tries, [[FROM_KODA], ["Koda/Notes/b.md"]])
+})
+test("a pause before the second try stops it", async () => {
+  let may = true, count = 0
+  const { doorbell, log } = open({ mayAnswer: () => may, retryMs: 50, bells: { Claude: async () => { count++; may = false; return { started: false, again: true, why: "HTTP 503" } } } })
+  doorbell.saved("Koda", FROM_KODA, FOR_CLAUDE)
+  await pause(150)
+  assert.equal(count, 1)
+  assert.equal(log.at(-1).result, "not rung")
+})
+test("when it isn't sure whether a run started, the next ring still waits", async () => {
+  let count = 0
+  const { doorbell } = open({ bells: { Claude: async () => { count++; return { started: "unsure", again: false, why: "TimeoutError" } } } })
+  doorbell.saved("Koda", FROM_KODA, FOR_CLAUDE)
+  await pause(50)
+  doorbell.saved("Koda", "Koda/Notes/b.md", FOR_CLAUDE)
+  await pause(80)
+  assert.equal(count, 1)
+})
+test("a message the agent has opened rings only if it is still unanswered after the hold", async () => {
+  const { doorbell, rung } = open({ holdMs: 120 })
+  doorbell.saved("Koda", FROM_KODA, FOR_CLAUDE)
+  doorbell.read("Claude", FROM_KODA)
+  doorbell.saved("Claude", "Claude/Now.md", "")
+  await pause(70)
+  assert.equal(rung.length, 0)
+  await pause(120)
+  assert.equal(rung.length, 1)
 })
 
 // ── Claude's bell ───────────────────────────────────────────────────────────
@@ -172,33 +229,37 @@ afterAll(() => claude.close())
 
 test("Claude's bell sends the key, the paths and no more", async () => {
   const ring = claudeBell({ address: `${claudeAt}/fire`, key: KEY })
-  assert.deepEqual(await ring([FROM_KODA]), { ok: true, again: false, why: "HTTP 200" })
+  assert.deepEqual(await ring([FROM_KODA]), { started: true, again: false, why: "HTTP 200" })
   const { headers, body } = calls.at(-1)
   assert.equal(headers.authorization, `Bearer ${KEY}`)
   assert.equal(headers["anthropic-version"], "2023-06-01")
   assert.deepEqual(body, { text: `Agent Vault doorbell. Notes that wait for you: "${FROM_KODA}"` })
 })
+test("Claude's bell says how many notes its list leaves out", async () => {
+  await claudeBell({ address: `${claudeAt}/fire`, key: KEY })(Array.from({ length: 53 }, (_, i) => `Koda/Notes/${i}.md`))
+  assert.match(calls.at(-1).body.text, /"Koda\/Notes\/49\.md" and 3 more in the same folder$/)
+})
 test("Claude's bell says when another try is safe, and never follows a redirect with the key", async () => {
   const ring = claudeBell({ address: `${claudeAt}/fire`, key: KEY })
   for (const [status, again] of [[400, false], [401, false], [429, false], [500, true], [503, true]]) {
     answerWith = { status, headers: {} }
-    assert.deepEqual(await ring([FROM_KODA]), { ok: false, again, why: `HTTP ${status}` })
+    assert.deepEqual(await ring([FROM_KODA]), { started: false, again, why: `HTTP ${status}` })
   }
   answerWith = { status: 307, headers: { location: `${claudeAt}/elsewhere` } }
   const before = calls.length
   const redirected = await ring([FROM_KODA])
-  assert.deepEqual([redirected.ok, redirected.again, calls.length], [false, false, before + 1])
+  assert.deepEqual([redirected.started, redirected.again, calls.length], ["unsure", false, before + 1])
   answerWith = { status: 200, headers: {} }
 
   const gone = http.createServer()
   const port = await listen(gone)
   await new Promise((resolve) => { gone.close(resolve) })
-  assert.deepEqual(await claudeBell({ address: `http://127.0.0.1:${port}`, key: KEY })([FROM_KODA]), { ok: false, again: true, why: "ECONNREFUSED" })
+  assert.deepEqual(await claudeBell({ address: `http://127.0.0.1:${port}`, key: KEY })([FROM_KODA]), { started: false, again: true, why: "ECONNREFUSED" })
 })
 test("a bell that doesn't answer is given up on, once", async () => {
   const silent = http.createServer(() => {})
   const port = await listen(silent)
-  assert.deepEqual(await claudeBell({ address: `http://127.0.0.1:${port}`, key: KEY, timeoutMs: 50 })([FROM_KODA]), { ok: false, again: false, why: "TimeoutError" })
+  assert.deepEqual(await claudeBell({ address: `http://127.0.0.1:${port}`, key: KEY, timeoutMs: 50 })([FROM_KODA]), { started: "unsure", again: false, why: "TimeoutError" })
   silent.closeAllConnections(); silent.close()
 })
 test("the doorbell is off unless it is switched on and has a whole key", () => {
@@ -227,12 +288,13 @@ const vault = http.createServer(async (req, res) => {
 const vaultPort = await listen(vault)
 afterAll(() => vault.close())
 const asStream = (result) => (res, id) => res.writeHead(200, { "content-type": "text/event-stream" }).end(`event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id, result })}\n\n`)
+const asLateStream = (result) => (res, id) => res.writeHead(200, { "content-type": "text/event-stream" }).end(`id: 1\ndata: \n\nevent: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id, result })}\n\n`)
 const asJson = (result) => (res, id) => res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id, result }))
 const saved = { content: [{ type: "text", text: "Wrote it" }] }
 
 const withGuard = async (options, run) => {
   const rung = []
-  const bells = { Claude: async (paths) => { rung.push(...paths); return { ok: true, why: "HTTP 200" } } }
+  const bells = { Claude: async (paths) => { rung.push(...paths); return { started: true, why: "HTTP 200" } } }
   const guard = createGuard({ kodaKey, ownerToken, siteKey, upstream: `http://127.0.0.1:${vaultPort}`, writesOn: true, doorbell: { bells, quietMs: 10, log: () => {} }, ...options })
   const base = `http://127.0.0.1:${await listen(guard)}`
   const send = async (path, method, token, value) => {
@@ -253,7 +315,7 @@ test("every way to add a message rings once it is saved, and the answer is passe
     ["vault_replace_in_note", { old_text: "x", new_text: FOR_CLAUDE }], ["vault_replace_span", { start_anchor: "x", content: FOR_CLAUDE }],
     ["vault_insert_at_anchor", { anchor: "x", position: "after", content: FOR_CLAUDE }],
   ]) {
-    for (const answer of [asStream(saved), asJson(saved)]) {
+    for (const answer of [asStream(saved), asLateStream(saved), asJson(saved)]) {
       vaultSays = answer
       await withGuard({}, async ({ tool, rung }) => {
         assert.match((await tool(name, { path: FROM_KODA, ...args })).text, /Wrote it/)
