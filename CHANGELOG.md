@@ -832,6 +832,15 @@ This project has not cut a tagged release; entries are grouped under
   [required checks runbook](docs/runbooks/required-checks.md): the docs build still runs when only `CHANGELOG.md`
   changed (the changelog is a page of the site, and that build is what checks its links), and the lab image still builds
   when the Landing Zone Builder's code changes (the image check runs that code).
+- **Code scanning: a merge analyses only the languages it changed.** Code scanning (CodeQL) has three jobs, one for each
+  language: JavaScript and TypeScript, the workflow files, and Python. Every merge used to analyse all three again, minutes
+  after the pull request had analysed the ones it changed. A merge now follows the pull request's rule: a language the merge
+  did not change is skipped, its job ends green, and its log says it skipped and why. The Monday run still analyses all three
+  in full, and a merge whose changes cannot be worked out analyses all three. The workflow audit measured about 2,300 runner
+  minutes a month saved; that is an estimate from sampled runs, and it is time, not a bill, because the repository is public
+  (owner decision 2026-12-30). Because each run now looks only at its own merge, a later merge no longer cancels the code
+  scanning run on the merge before it: each merged commit has a run of its own, as `CI` has.
+
 - **CI: one script works out what changed, in place of eleven copies.** Each job of the `CI` workflow that runs only when its
   files changed asks the same question first: did this pull request touch a file I care about? The shell that answers it was
   pasted into eleven steps of `ci.yml`. It is now one file, `scripts/ci-what-changed.sh`, and each step runs it with its own
