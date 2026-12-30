@@ -365,6 +365,16 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Frameworks: one written on the admin board can now be published, and no score is made up.** The board's Pillars tab was
+  two boxes of plain lines, and the publish check asks for a summary on every pillar, so a framework filled in there was
+  always refused with nothing on the board to fix it. The tab is now a row for each part, with its name, a summary and optional
+  detail, and it says what publishing still needs. The board, the public pages and the publish check read one definition of
+  that shape (`functions/src/lib/cms/framework-shape.js`, with the website's copy held to it by a test), and older records are
+  still read. The board also filled in six scores of 3 out of 5 on every framework, and the public page drew a chart of them
+  even when the record had none. Nothing is filled in now. A score can be given only against a pillar the vendor defines, and
+  the site shows it only with a source link and the date that source was checked; a framework with no such score shows no
+  score and no chart. Older scores with no source stay stored and are not shown. The website part works with the server as it
+  is today.
 - **Site: planned tools are labelled, and no link opens an empty section.** The FinOps and GitHub tools pages showed eight
   tools that are not built, with usage figures nobody measured and buttons that did nothing. Both pages are gone; the eight are
   listed, with what each will do, under **Planned** on the [Tools page](https://hybridcloudworks.com/tools#planned), and

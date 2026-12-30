@@ -24,6 +24,12 @@
  * cms-functions.js and getPublicSectionForTarget in src/lib/contentModel.js.
  */
 
+import {
+  FRAMEWORK_PART_FIELDS,
+  MIN_FRAMEWORK_PARTS,
+  everyPartHasBody,
+} from './framework-shape.js';
+
 /** Prose fields, in priority order, that hold a type's renderable body. */
 const BLOG_BODY_FIELDS = ['postContent', 'blogDraft', 'content', 'Content'];
 
@@ -35,30 +41,15 @@ const BLOG_BODY_FIELDS = ['postContent', 'blogDraft', 'content', 'Content'];
  */
 const NO_IMAGERY = { requireHero: false, requirePromptLineage: false };
 
-/** Every field name a framework's pillars have ever been stored under. */
-const PILLAR_ALIASES = ['frameworkConcepts', 'keyPillars', 'pillars', 'frameworkNodes'];
-
 /**
- * True when every pillar carries body text, not just a label.
- *
- * FrameworkDetailTemplate renders `pillar.summary || pillar.description` — so a
- * list of bare label strings produces pillar cards with nothing inside them.
+ * Where a framework's pillars are read from and what counts as a pillar with
+ * something in it are in framework-shape.js, which the admin board's copy is
+ * held to (frontend/src/lib/frameworkShapeMirror.test.js). The public pages
+ * read the same fields in the same order, so the pillars judged here are the
+ * ones a visitor is shown: a list of bare labels would be cards with nothing
+ * inside them.
  */
-function everyPillarHasSubstance(value) {
-  const list = Array.isArray(value)
-    ? value
-    : String(value)
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean);
-  if (list.length === 0) return false;
-
-  return list.every((entry) => {
-    if (!entry || typeof entry !== 'object') return false;
-    const body = entry.summary || entry.description || entry.details || entry.implementation;
-    return Boolean(String(body || '').trim());
-  });
-}
+const PILLAR_ALIASES = [...FRAMEWORK_PART_FIELDS];
 
 export const CONTRACTS = {
   blog: {
@@ -80,15 +71,15 @@ export const CONTRACTS = {
     requiredFields: [
       {
         key: 'pillars',
-        label: 'at least 3 framework pillars',
+        label: `at least ${MIN_FRAMEWORK_PARTS} framework pillars`,
         aliases: PILLAR_ALIASES,
-        minLength: 3,
+        minLength: MIN_FRAMEWORK_PARTS,
       },
       {
         key: 'pillarDetail',
         label: 'a summary on every framework pillar',
         aliases: PILLAR_ALIASES,
-        validate: everyPillarHasSubstance,
+        validate: everyPartHasBody,
       },
     ],
     imagery: NO_IMAGERY,

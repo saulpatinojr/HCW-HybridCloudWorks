@@ -616,10 +616,11 @@ file, and do not write a colour as a value (`#6366f1`, `rgba(…)`,
 **Charts take their colours from the tokens too.** A chart cannot use a
 class, so it is given the token itself. One drawn as SVG (the bar chart on
 the AI engine's Usage tab) takes `hsl(var(--muted-foreground))`. One drawn on
-a canvas (the radar on the framework review board) reads the token while the
-page runs, with
+a canvas reads the token while the page runs, with
 [`useThemeColour`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/hooks/useThemeColour.js),
-which reads it again when the theme changes.
+which reads it again when the theme changes. No admin page draws on a canvas
+today: the one that did, the radar on the framework review board, went when
+that board stopped filling in scores.
 
 **A chart with two series tells them apart by drawing, not by colour.** On
 Search insights the clicks line is solid ink and the impressions line is
@@ -802,11 +803,6 @@ own component and styles and is not part of the portal's frame:
   (`components/admin/ArchitectureReviewBoard.jsx`) draws the public
   `components/widgets/InteractiveDiagram.jsx`, whose hotspot dots are blue
   with a white edge.
-- The maturity radar on the framework review board
-  (`components/admin/FrameworkReviewBoard.jsx`) draws the public
-  `components/widgets/FrameworkRadar.jsx`. The board hands it the theme's
-  ink for the shape; the chart's grid lines, labels and hover box keep the
-  greys the public chart writes.
 
 This list was made by reading what every admin file imports from outside the
 four folders (and what those files import in turn) and keeping the ones that
