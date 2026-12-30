@@ -3,7 +3,9 @@
  * row opens the article's own page under its provider.
  *
  * The list is read in the browser, from the same place the provider blog
- * pages read theirs. The page as built ahead of time is the loading state.
+ * pages read theirs. The page as built ahead of time holds the articles the
+ * build wrote a page for (lib/articlesPage.js), and shows them until the
+ * live list has been read.
  * An empty list and a failed read each say so plainly, and they are not the
  * same thing: after a failed read nobody knows whether there are articles.
  *
@@ -15,7 +17,9 @@ import ArticleList from '@/components/shared/ArticleList';
 import FilterChips from '@/components/shared/FilterChips';
 import NoIndex from '@/components/shared/NoIndex';
 import PageIntro from '@/components/shared/PageIntro';
-import { useBlogData } from '@/hooks/useBlogData';
+import { usePrerenderedData } from '@/hooks/prerenderData';
+import { toPublicPosts, useBlogData } from '@/hooks/useBlogData';
+import { ARTICLES_BUILT_KEY } from '@/lib/articlesPage';
 import { staticRoutes } from '@/lib/routeFactory';
 import { articleProviders, listedArticles, toArticleRow } from './articles/articleIndex';
 
@@ -70,7 +74,12 @@ function ListState({ state }) {
 export default function ArticlesIndexPage() {
   const [provider, setProvider] = useState(ALL);
   const { posts, loading, error } = useBlogData();
-  const articles = listedArticles(posts);
+  // The rows the build put in the page (lib/articlesPage.js): shown until the
+  // live list has been read, and kept when that read fails or finds nothing.
+  // In a page that was not built ahead of time there are none.
+  const built = usePrerenderedData(ARTICLES_BUILT_KEY);
+  const live = listedArticles(posts);
+  const articles = live.length > 0 ? live : listedArticles(toPublicPosts(built || []));
   const providers = articleProviders(articles);
   const shown = articles.filter((article) => provider === ALL || article.provider === provider);
   const state = listStateOf({ loading, error, count: articles.length });

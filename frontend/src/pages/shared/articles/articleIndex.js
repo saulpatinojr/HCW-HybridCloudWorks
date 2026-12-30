@@ -5,6 +5,7 @@
  * with no provider). Nothing here writes a word about an article: the title,
  * the summary and the date are the article's own.
  */
+import { formatPublishedDate } from '@/components/home/homeContent';
 import { PROVIDER_IDS, providerLabel } from '@/lib/providerRegistry';
 import { isCanonicalProvider } from '@/lib/providers';
 import { routes } from '@/lib/routeFactory';
@@ -40,7 +41,9 @@ export function toArticleRow(article) {
     title: article.title,
     text: article.description,
     note: providerLabel(article.provider),
-    date: article.date,
+    // The home page's date format: one locale and one time zone, so the page
+    // built ahead of time and every visitor's browser print the same day.
+    date: formatPublishedDate(article.publishedMs),
     dateTime: article.publishedMs ? new Date(article.publishedMs).toISOString() : undefined,
     cover: { src: article.imageUrl, provider: article.provider, category: article.category },
   };

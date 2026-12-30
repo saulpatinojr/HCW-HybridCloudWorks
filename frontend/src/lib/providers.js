@@ -22,7 +22,7 @@
  * because it feeds `getContentPublicPath`, a multi-word provider produced a
  * URL no route serves.
  */
-import { PROVIDER_IDS } from './providerRegistry';
+import { PROVIDER_IDS } from './providerRegistry.js';
 
 /** The providers the router actually serves: the one provider list (providerRegistry.js). */
 export const CANONICAL_PROVIDERS = PROVIDER_IDS;

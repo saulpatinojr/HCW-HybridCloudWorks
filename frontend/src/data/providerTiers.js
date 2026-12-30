@@ -8,7 +8,7 @@
  * ("Platform Providers" for Terraform, Ansible and Docker, and "Service
  * Providers" for GitHub and FinOps), which disagreed with the home page.
  */
-import { PROVIDERS_BY_GROUP } from '../lib/providerRegistry';
+import { PROVIDERS_BY_GROUP } from '../lib/providerRegistry.js';
 
 /** The line under each group's title. */
 const GROUP_SUBTITLES = Object.freeze({

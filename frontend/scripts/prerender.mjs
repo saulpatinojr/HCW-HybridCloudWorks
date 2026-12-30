@@ -56,6 +56,7 @@ import {
 import {
   dedupeRoutes,
   outputPathFor,
+  readArticlesSeed,
   readSpeakingSeed,
   seedFor,
   sitemapEntries,
@@ -412,9 +413,12 @@ async function main() {
   // The Speaking page's talks: from the data file when the deploy wrote
   // one, otherwise from the content manifest. With neither, the page is
   // built in its loading state.
-  const fileSeeds = readSpeakingSeed(join(frontend, 'public', 'data'), new Date(), manifest);
+  const speakingSeed = readSpeakingSeed(join(frontend, 'public', 'data'), new Date(), manifest);
+  // The Articles page's rows: the articles this build writes a page for.
+  const articlesSeed = readArticlesSeed(manifest);
+  const fileSeeds = speakingSeed || articlesSeed ? { ...speakingSeed, ...articlesSeed } : null;
   console.log(
-    fileSeeds
+    speakingSeed
       ? '[prerender] speaking: talks seeded into the page'
       : '[prerender] speaking: no list of talks to seed, the page is built in its loading state'
   );

@@ -23,6 +23,7 @@ import { ALL_MICROCREDENTIALS as awsMicrocredentials } from '@/pages/aws/educati
 import { architecturesByProvider } from '@/data/architectures';
 import { availableLabs, labPanePath, labsPath, providersWithLabs } from '@/data/labs/catalogue';
 import { addonPanePath, addons } from '@/data/addons/catalogue';
+import { hasBuiltArticles } from '@/lib/articlesPage';
 
 /**
  * Sections that exist under every provider, as declared by App.jsx's
@@ -94,11 +95,10 @@ const STANDALONE_ROUTES = [
   // The certification list (it was the last section of `/about` until
   // 2026-12-26). Built in its loading state; the list is read in the browser.
   '/certifications',
-  // Every design and every article, across providers. The designs page is
-  // built with the designs kept in the repository; both read what has been
-  // published in the browser.
+  // Every design, across providers. Built with the designs kept in the
+  // repository; the published ones are read in the browser. The page of
+  // every article is added in `routes()` below.
   '/designs',
-  '/articles',
   '/finops/focus',
   '/terraform/modules',
   '/terraform/tools',
@@ -215,6 +215,18 @@ const ADDON_ROUTES = addons.map(addonPanePath);
  * content and a soft 404 to a crawler.
  */
 
+/**
+ * The page of every article, `/articles`. It is built with the articles the
+ * manifest names (src/lib/articlesPage.js). NONE WHILE THERE ARE NONE, as
+ * with the interview list above: a manifest that names no article would
+ * leave the page with nothing but "loading" on it, which the build refuses
+ * as a shell. With no manifest at all the route is listed, so the tests
+ * that read this list without one still see it.
+ */
+function articlesRoute(manifest) {
+  return manifest === null || hasBuiltArticles(manifest) ? ['/articles'] : [];
+}
+
 /** Every path the site pre-renders: the static routes, the provider routes, the catalogue-driven add-on pages and the content routes from the manifest. */
 export function routes(manifest = null) {
   return [
@@ -225,6 +237,7 @@ export function routes(manifest = null) {
       ...PROVIDER_SECTIONS.map((section) => `/${provider}/${section}`),
     ]),
     ...STANDALONE_ROUTES,
+    ...articlesRoute(manifest),
     ...AZURE_CERT_ROUTES,
     ...AWS_CERT_ROUTES,
     ...ARCHITECTURE_ROUTES,

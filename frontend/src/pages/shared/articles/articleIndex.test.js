@@ -70,7 +70,8 @@ describe('toArticleRow', () => {
       title: 'Example one',
       text: '',
       note: 'Google Cloud',
-      date: '1/1/2026',
+      // From the time it was published, in one locale and time zone.
+      date: 'Jan 2, 2026',
       dateTime: '2026-01-02T00:00:00.000Z',
       cover: { src: '', provider: 'gcp', category: 'General' },
     });
@@ -79,5 +80,6 @@ describe('toArticleRow', () => {
   it('gives no machine date to an article with none', () => {
     const [article] = listedArticles([post({ slug: 'undated', provider: 'aws' })]);
     expect(toArticleRow(article).dateTime).toBeUndefined();
+    expect(toArticleRow(article).date).toBe('');
   });
 });

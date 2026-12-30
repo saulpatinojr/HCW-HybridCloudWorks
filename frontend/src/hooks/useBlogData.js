@@ -179,6 +179,13 @@ const normalizePost = (doc) => {
   };
 };
 
+/**
+ * Documents in the shape the content API answers, as the posts the blog
+ * pages show, whatever their provider. For a list that was not read by this
+ * hook (the Articles page's built rows).
+ */
+export const toPublicPosts = (docs) => mapToPublicPosts(docs, '');
+
 export function useBlogData(provider) {
   // The route segment, squashed only — it is already canonical, and running it
   // through the alias table would be a no-op at best.

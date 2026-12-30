@@ -7,6 +7,8 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { PrerenderDataContext } from '@/hooks/prerenderData';
+import { ARTICLES_BUILT_KEY } from '@/lib/articlesPage';
 
 vi.mock('react-helmet-async', () => ({
   Helmet: ({ children }) => <>{children}</>,
@@ -47,14 +49,30 @@ const DOCS = [
   },
 ];
 
-function open(read) {
+function open(read, built) {
   live.read = vi.fn(read);
   return render(
-    <MemoryRouter initialEntries={['/articles']}>
-      <ArticlesIndexPage />
-    </MemoryRouter>
+    <PrerenderDataContext.Provider value={built ? { [ARTICLES_BUILT_KEY]: built } : null}>
+      <MemoryRouter initialEntries={['/articles']}>
+        <ArticlesIndexPage />
+      </MemoryRouter>
+    </PrerenderDataContext.Provider>
   );
 }
+
+/** A row as the build hands it to the page (lib/articlesPage.js). */
+const BUILT = [
+  {
+    id: 'example-built-article',
+    slug: 'example-built-article',
+    cloudProvider: 'gcp',
+    title: 'Example built article',
+    summary: 'A made-up summary of the built one.',
+    publishedAt: '2026-01-20T00:00:00.000Z',
+    category: '',
+    type: 'blog',
+  },
+];
 
 const rows = () =>
   within(screen.getByRole('list'))
@@ -100,6 +118,34 @@ describe('the Articles page', () => {
     expect(rows()).toEqual(['/aws/blog/example-older-article']);
     fireEvent.click(within(filter).getByRole('button', { name: ARTICLES_WORDS.allProviders }));
     expect(rows()).toHaveLength(2);
+  });
+
+  it('shows the articles the build put in the page until the live list has been read', () => {
+    open(() => new Promise(() => {}), BUILT);
+    expect(rows()).toEqual(['/gcp/blog/example-built-article']);
+    expect(screen.getByText('A made-up summary of the built one.')).toBeInTheDocument();
+    expect(screen.getByText('Jan 20, 2026')).toBeInTheDocument();
+    expect(screen.queryByTestId('articles-loading')).toBeNull();
+  });
+
+  it('replaces the built articles with the live list once it is read', async () => {
+    open(async () => DOCS, BUILT);
+    expect(await screen.findByText('Example newer article')).toBeInTheDocument();
+    expect(rows()).toEqual([
+      '/azure/blog/example-newer-article',
+      '/aws/blog/example-older-article',
+    ]);
+  });
+
+  it('keeps the built articles when the live list cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const read = vi.fn(async () => {
+      throw new Error('unreachable');
+    });
+    open(read, BUILT);
+    await vi.waitFor(() => expect(read).toHaveBeenCalled());
+    expect(rows()).toEqual(['/gcp/blog/example-built-article']);
+    expect(screen.queryByTestId('articles-failed')).toBeNull();
   });
 
   it('reads the older collection when the current one holds no article', async () => {
