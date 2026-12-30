@@ -2036,7 +2036,9 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           zizmor --version
-          zizmor --offline --format=github .github/workflows
+          # Both folders: the workflows, and the shared steps they call
+          # (.github/actions, there since 2026-12-30).
+          zizmor --offline --format=github .github/workflows .github/actions
 
       - name: hadolint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
