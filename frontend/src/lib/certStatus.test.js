@@ -277,6 +277,27 @@ describe('deriveStatus', () => {
     expect(deriveStatus({ ...pl400, statusReadDate: '2026-10-30' }, '2026-10-30')).toBe('expiring');
   });
 
+  it('holds an open beta read ahead of its GA day as a beta until that day (#2435)', () => {
+    const row = {
+      status: 'active',
+      betaStartDate: '2026-09-29',
+      gaDate: '2027-01-14',
+      statusReadDate: '2026-12-30',
+    };
+    expect(deriveStatus(row, '2026-12-30')).toBe('beta');
+    expect(deriveStatus(row, '2027-01-13')).toBe('beta');
+    expect(deriveStatus(row, '2027-01-14')).toBe('active');
+    expect(describeCertStatus(row, '2027-01-13')).toEqual({
+      status: 'beta',
+      label: 'Beta',
+      detail: 'GA Jan 14, 2027',
+    });
+    // A beta whose window closes before GA is not held: it stays stored `beta`.
+    expect(deriveStatus({ ...row, betaEndDate: '2026-12-31' }, '2027-01-05')).toBe('active');
+    // A row read on or after its GA day is stored as it is, on every clock.
+    expect(deriveStatus({ ...row, statusReadDate: '2027-01-14' }, '2026-12-30')).toBe('active');
+  });
+
   it('keeps a row stored after its day as stored, on every clock (AZ-800)', () => {
     // AZ-800 was set `retired` once 2026-09-30 had passed. The education index
     // pre-renders with the earliest DATA_AS_OF (2026-09-10 at the time), and
@@ -289,7 +310,7 @@ describe('deriveStatus', () => {
     expect(deriveStatus({ ...sapC03, statusReadDate: '2026-11-17' }, '2026-09-10')).toBe('active');
   });
 
-  it('holds back only those two dates, never the beta dates an active row ignores', () => {
+  it('never holds an active row on beta dates when it has no betaStartDate', () => {
     const readOn = { statusReadDate: '2026-09-01' };
     expect(deriveStatus({ status: 'active', gaDate: '2026-12-01', ...readOn }, TODAY)).toBe(
       'active'
