@@ -1,0 +1,594 @@
+# Daily checks: two checks that run once a day, each as a job of its own.
+#
+# Until 2026-12-30 each was a workflow file of its own
+# (check-swa-certificates.yml at 05:35 UTC and cloudflare-dns-audit.yml at
+# 05:50 UTC), each repeating the same schedule, checkout and set-up. They are
+# one file now, in the shape of checks-weekly.yml. Nothing about what a check
+# does changed: a job keeps the name, the permissions, the secrets, the
+# environment, the time limit and the pass or fail result its workflow had,
+# and neither check waits for the other, so one failing does not stop the
+# other. The run as a whole is red when either is.
+#
+# WHAT EACH CHECK DOES, WHAT IT LEAVES, AND WHO PICKS IT UP
+#
+# swa-certificates ("Static Web App certificates good for more than 30 days"
+# and "Open, update or close the certificate issue", #1929). Are the Static
+# Web App's own certificates for hybridcloudworks.com and
+# www.hybridcloudworks.com good for more than 30 days?
+#
+# Azure renews these certificates by itself, but Microsoft only promises that
+# while the names "resolve to the static web app over public internet"
+# (https://learn.microsoft.com/azure/static-web-apps/custom-domain). Once
+# Cloudflare proxies the two names (docs/runbooks/proxy-site-hosts.md) they
+# resolve to Cloudflare, so the renewal is no longer promised, and under SSL
+# Full (strict) an expired certificate shows every visitor Cloudflare's error
+# 526. The certificates read on 2026-11-27 end on 2027-02-23.
+#
+# The job runs scripts/check-swa-certificates.mjs, which opens a TLS
+# connection (the handshake only, no request) to the Static Web App's default
+# host and asks for each name, with Node's normal certificate checks on, so
+# it reads Azure's certificate and not Cloudflare's. The script's exit code
+# is the contract:
+#
+#   0  both are good for more than 30 days: a green job, and on `main` the
+#      open issue, if any, is closed with a comment naming the run;
+#   1  one needs action: it ends in 30 days or less (or has ended), it does
+#      not cover its name, its chain is not trusted, or it is not valid yet.
+#      One issue, opened when none is open and commented on when its state
+#      changed, and THE JOB FAILS;
+#   2  one could not be read after three tries, or the script stopped on an
+#      error of its own: the same issue, and THE JOB FAILS. A check that
+#      could not look has not passed.
+#
+# It is TWO JOBS, so that only `main` ever holds a token that can write.
+# `swa-certificates` reads the certificates with `contents: read` alone,
+# writes the job summary, hands the exit code and the report (base64, one
+# line) to the next job, and fails on a non-zero exit. `swa-certificates-issue`
+# runs only when the run is of `refs/heads/main` (the schedule always is; a
+# manual run of another branch skips it), holds `issues: write`, and opens,
+# comments on or closes the one issue. A run of another branch therefore
+# reports in its summary and goes red the same way, and never touches the
+# issue. The issue names the runbook step to take ("Going back": set
+# `site_proxied_hosts` to `none`, wait for Azure to renew, set it back).
+#
+# The host comes from the STATIC_WEB_APP_DEFAULT_HOSTNAME repository variable
+# when it is set (the same one deploy-azure-frontend.yml's probe reads), and
+# from the script's built-in default otherwise. No credentials beyond the
+# workflow's own token. The owner picks the issue up; the daily scheduled
+# session picks up the red run.
+#
+# dns-audit ("DNS-record changes on the production zone against the
+# allowlist", estate review 2026-10-06, LAB-1; #948). Did anything edit a DNS
+# record in the production zone that the allowlist does not name?
+#
+# Until 2026-10-18 the lab host's Caddy held a Cloudflare token with DNS
+# edit on `hybridcloudworks.com`, the interim ADR 0032 recorded until a
+# dedicated lab zone existed. That evening the `_acme-challenge` names were
+# delegated into the lab zone `hybridcloudinsights.com`, the runtime token
+# was re-issued on that zone alone and the production-zone token was
+# revoked (#948, #1279). The only record of what any token did to the
+# production zone is Cloudflare's own audit log: the HCP Terraform plan
+# covers the records it manages, the deploy-drift monitor reads GitHub, and
+# Cloudflare has no notification type for audit-log or DNS-record events on
+# any plan (read 2026-10-18). Owner decision 2026-10-18, on #948: a poller
+# of the audit log stands in for the notification that does not exist, and
+# it keeps watching the production zone after the cut-over, where no
+# credential on the lab host has access any more.
+#
+# The job runs scripts/cloudflare-dns-audit.mjs over the account audit log
+# since the previous SCHEDULED run in which this job succeeded, less two
+# hours of overlap (never less than 26 hours, never more than 14 days; 26
+# hours when there is no such run; manual runs never move the resume point),
+# so a failed or missed run widens the next window instead of leaving a gap
+# nobody read (CodeRabbit on #1274). It keeps the create, update and delete
+# events on DNS records in the zone, and judges each against the allowlist
+# at the top of that script: the HCP Terraform workspace's edits (an account
+# token with the Terraform provider's user agent WHILE an apply of hcw-azure
+# was in progress, read from HCP Terraform with TFC_TOKEN; the log carries
+# no token name, and a user agent alone is a header anyone can send), the
+# owner's own workstation terraform runs, the Caddy token's
+# `_acme-challenge.*.lab` TXT edits (told by the lab host's address, the one
+# the token's IP filter allows), the owner's own dashboard edits, and
+# Cloudflare's own certificate renewal (a bare `system` actor creating and
+# deleting the `_acme-challenge` TXT on the apex; #1421). The script's exit
+# code is the contract:
+#
+#   0  every change is expected, or there was none: a green job and nothing else;
+#   2  an UNEXPECTED change: one issue, labelled `Security` and `live-check`,
+#      opened when none is open and commented on when one is (only when its
+#      unexpected entries differ from the issue's earlier reports); the job
+#      stays green, because the issue is the signal and the job's work is to
+#      read. The workflow never closes that issue: a person does, once the
+#      edit is explained (#1681; the step below says why);
+#   1  the log could not be read (no token, a non-200, a body that is not
+#      the `success: true` envelope): THE JOB FAILS. A failing daily job is
+#      the signal that the token or the API broke; a quiet job never means
+#      "no edits" unless the window was read in full.
+#
+# It fails, on purpose, while the `CLOUDFLARE_AUDIT_LOG_TOKEN` secret or the
+# `CLOUDFLARE_ACCOUNT_ID` variable is missing
+# (docs/runbooks/edge-dns-verification.md, "The daily DNS audit"). The
+# optional variables, `CLOUDFLARE_DNS_AUDIT_OWNER_EMAIL`,
+# `CLOUDFLARE_CADDY_HOST_IP` and `CLOUDFLARE_CADDY_TOKEN_NAME`, arm the
+# allowlist entries that need them; unset, those entries are inactive and
+# their edits read UNEXPECTED, which costs an issue to read and never a
+# missed edit. The token reaches one step, as an environment variable, and
+# is never written to an output or a file. Whoever triages picks the issue
+# up; the daily scheduled session picks up a red run.
+#
+# THE ISSUES. Both checks find their issue through scripts/sync-issue.mjs,
+# which reads the repository's own list of open issues (the REST route), not
+# search: search is fuzzy, and its index can lag behind an issue made a
+# minute ago (#1681). What differs between them is passed as arguments:
+#
+#                      swa-certificates             dns-audit
+#   found by           label, the exact title,      label, the title prefix
+#                      opened by the workflow       and a date
+#   one already open   a comment when the state     a comment when an entry
+#                      line changed                 is in no earlier report
+#   closes             when both are good again     never: a person does
+#
+# No npm ci anywhere: every script here imports node: built-ins only.
+#
+# RUNNING ONE CHECK BY HAND. Run workflow has a `check` box: `all` (the
+# default) runs both, and one of the two names runs that check alone and
+# skips the other. A scheduled run always runs both. From a terminal:
+#
+#   gh workflow run checks-daily.yml -f check=swa-certificates
+#   gh workflow run checks-daily.yml -f check=dns-audit
+#
+# The DNS audit's own boxes (`since`, `before`, `open_issue`) are added the
+# same way, for example `-f check=dns-audit -f since=2026-12-01`.
+#
+# THE WORKFLOW HEALTH CHECK (scripts/check-workflow-health.mjs) judges this
+# file as one workflow, by a rule of its own (`WORKFLOW_RULES` in
+# scripts/lib/workflow-health-assess.mjs), as it does checks-weekly.yml. Two
+# scheduled runs in a row that end red are a finding, whichever job was red.
+# The finding names the jobs that failed in the newest of them, and when
+# that list changes the health issue gets a new comment. A later green run
+# on `main` clears the finding only when it ran both checks: the next
+# scheduled run, or a run started by hand with `all`. A green run of one
+# check alone does not clear it, because it says nothing about the other.
+name: Daily checks
+
+# The title of each run: "Daily checks: all" for a scheduled run and for a
+# run started by hand with both checks, "Daily checks: dns-audit" (and so
+# on) for one check alone. The workflow health check reads this title to tell
+# a run of everything from a run of one check, because GitHub's list of runs
+# does not say what a run was started with. `fullRunTitle` in
+# scripts/lib/workflow-health-assess.mjs is this text for `all`, and
+# scripts/checks-daily-workflow.test.mjs holds the two together.
+run-name: "Daily checks: ${{ inputs.check || 'all' }}"
+
+on:
+  schedule:
+    # Daily 05:35 UTC, one time for both. It is the certificate check's old
+    # time; the DNS audit ran at 05:50 and moves fifteen minutes earlier,
+    # which changes nothing it reads, because its window starts where its last
+    # successful scheduled run left off and not at a time of day. Off the top
+    # of the hour, when GitHub's scheduled runs start late most often, clear
+    # of the other scheduled jobs around it (publish-lab-image 05:20
+    # Tuesdays, publish-content-manifest 06:15), and before the daily Claude
+    # session (09:13), which picks up a red run.
+    - cron: '35 5 * * *'
+  workflow_dispatch:
+    # checkov:skip=CKV_GHA_7: `check` only picks which of these jobs run; `since`, `before` and `open_issue` belong to the read-only DNS audit, which builds nothing: the window inputs go through env and are refused unless they are a date or RFC3339 time. docs/security/scanner-triage.md#checkov
+    inputs:
+      check:
+        description: Which check to run (all, or one alone)
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - swa-certificates
+          - dns-audit
+      since:
+        description: 'DNS audit only: start of the window (YYYY-MM-DD or RFC3339, UTC). Empty: 26 hours before `before`.'
+        required: false
+        default: ''
+      before:
+        description: 'DNS audit only: end of the window (YYYY-MM-DD or RFC3339, UTC). Empty: now.'
+        required: false
+        default: ''
+      open_issue:
+        description: 'DNS audit only: open or update the issue on an UNEXPECTED change. Off while tuning the allowlist: the report still lands in the run summary.'
+        required: false
+        type: boolean
+        default: true
+
+# No workflow-level permissions: each job declares its own, and no more than
+# its workflow had (the one addition is named on the certificate issue job).
+permissions: {}
+
+# No workflow-level concurrency: each job has a group of its own, so two runs
+# of one check still queue behind each other (never cancel one in flight) and
+# the two checks do not wait for one another.
+
+jobs:
+  swa-certificates:
+    name: Static Web App certificates good for more than 30 days
+    if: github.event_name == 'schedule' || inputs.check == 'all' || inputs.check == 'swa-certificates'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    concurrency:
+      group: check-swa-certificates
+      cancel-in-progress: false
+    permissions:
+      contents: read # checkout only
+    outputs:
+      exit: ${{ steps.certs.outputs.exit }}
+      report: ${{ steps.certs.outputs.report }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # No npm ci: the checker imports node: built-ins only.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      # `|| code=$?` is load-bearing: the step runs as `bash -e`, and a bare
+      # `code=$?` on the next line is never reached when the script fails
+      # (scripts/workflow-exit-code-steps.test.mjs). The script writes the
+      # summary on every exit it handles; if it crashed first, one is written
+      # here so the issue job has a body. The report leaves as base64 on one
+      # line, so no text in it can add an output of its own.
+      - name: Read the two certificates
+        id: certs
+        env:
+          ORIGIN_HOST: ${{ vars.STATIC_WEB_APP_DEFAULT_HOSTNAME }}
+        run: |
+          set -uo pipefail
+          args=()
+          if [ -n "${ORIGIN_HOST}" ]; then args+=(--host "${ORIGIN_HOST}"); fi
+          code=0
+          node scripts/check-swa-certificates.mjs "${args[@]}" --summary "${RUNNER_TEMP}/swa-certs.md" || code=$?
+          if [ ! -s "${RUNNER_TEMP}/swa-certs.md" ]; then
+            printf '## Static Web App certificates\n\nThe check ended with exit %s and wrote no summary; see the step log.\n' "${code}" > "${RUNNER_TEMP}/swa-certs.md"
+          fi
+          cat "${RUNNER_TEMP}/swa-certs.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "exit=${code}" >> "$GITHUB_OUTPUT"
+          echo "report=$(base64 -w0 "${RUNNER_TEMP}/swa-certs.md")" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Fail the run while a certificate needs action or could not be read
+        if: steps.certs.outputs.exit != '0'
+        env:
+          CERTS_EXIT: ${{ steps.certs.outputs.exit }}
+        run: |
+          if [ "${CERTS_EXIT}" = "1" ]; then
+            echo "::error::A Static Web App certificate needs action: it ends in 30 days or less (or has ended), does not cover its name, has an untrusted chain, or is not valid yet. See the summary and the issue."
+          else
+            echo "::error::A Static Web App certificate could not be read (exit ${CERTS_EXIT}), so nothing was judged for it. See the summary and the issue."
+          fi
+          exit 1
+
+  swa-certificates-issue:
+    name: Open, update or close the certificate issue
+    needs: swa-certificates
+    # The boundary: only a run of main gets this job, and with it the write
+    # token. `!cancelled()` so it also runs when the job above went red,
+    # which is when it is needed; it then reads the outputs that job set
+    # before failing. Not when the job above was SKIPPED (a run by hand of
+    # the other check alone): a skipped check hands on no exit code, and a
+    # missing exit code is reported as a problem, so without this line a run
+    # of the DNS audit alone would open a certificate issue.
+    if: ${{ !cancelled() && needs.swa-certificates.result != 'skipped' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    concurrency:
+      group: check-swa-certificates-issue
+      cancel-in-progress: false
+    permissions:
+      # The checkout is new with the move into this file: the job now runs
+      # scripts/sync-issue.mjs where it used to run `gh` and `jq` alone. The
+      # `if:` above admits only `main`, so the code it checks out and runs
+      # with the write token is `main`'s, never another branch's.
+      contents: read # checkout only, for scripts/sync-issue.mjs
+      issues: write # open, comment on or close the one certificate issue
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # No npm ci: scripts/sync-issue.mjs imports node: built-ins only.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      # An empty or undecodable report (the check job stopped before writing
+      # one) becomes a short one saying so; it never stops the issue step.
+      - name: Write the report to a file
+        env:
+          REPORT_B64: ${{ needs.swa-certificates.outputs.report }}
+          CHECK_RESULT: ${{ needs.swa-certificates.result }}
+        run: |
+          set -uo pipefail
+          if ! printf '%s' "${REPORT_B64}" | base64 -d > "${RUNNER_TEMP}/swa-certs.md" 2>/dev/null || [ ! -s "${RUNNER_TEMP}/swa-certs.md" ]; then
+            printf '## Static Web App certificates\n\nThe check job (%s) passed on no report; see its log.\n' "${CHECK_RESULT}" > "${RUNNER_TEMP}/swa-certs.md"
+          fi
+
+      # One issue, kept current by scripts/sync-issue.mjs, in the shape of
+      # the checks-weekly.yml drill job: labelled `Platform` and found again
+      # by that label, its exact title and its author, read from the
+      # repository's list of open issues (the REST route) and not from
+      # search (fuzzy, and its index lags behind a just-created issue). Only
+      # an issue this workflow opened counts (`--author`: the REST route
+      # names the workflow's token `github-actions[bot]`), and nothing else
+      # is closed or commented on, so a person's issue with the same title
+      # and label is left alone and the job opens its own. An issue with a
+      # similar title is never touched either. (If someone removes the label,
+      # the next failing day opens a second issue; that is the safe way to be
+      # wrong.)
+      #
+      # Exit 0 closes the open issue. Any other exit, a missing output
+      # included, reports and never closes.
+      #
+      # Unlike the weekly drill check this runs daily, so it does not comment
+      # every day. The report ends with a hidden state line (each name, its
+      # stage, its fixed reason codes and its end date: `stateLine` in
+      # scripts/lib/swa-cert-report.mjs). A comment is posted only when that
+      # line differs from the last one the workflow itself posted on the
+      # issue (`--skip-repeat`), so a new stage (30 days to 14), a new
+      # reason, a renewal or a new problem is posted, and the same news is
+      # not repeated. Only text the workflow posted counts: the repository is
+      # public, and a copied line from someone else must not silence a
+      # report. If the earlier reports cannot be read, or the report has no
+      # state line (a crash summary), the script comments anyway. The red run
+      # itself is the daily signal.
+      - name: Open, update or close the certificate issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CERTS_EXIT: ${{ needs.swa-certificates.outputs.exit }}
+        run: |
+          set -euo pipefail
+          title="Static Web App certificate needs attention: hybridcloudworks.com or www"
+          label="Platform"
+          author="github-actions[bot]"
+          if [ "${CERTS_EXIT}" = "0" ]; then
+            node scripts/sync-issue.mjs --repo "$REPO" --state closed --label "$label" --title "$title" --author "$author" --close-comment "Both certificates are good for more than 30 days again: run ${RUN_URL}."
+            exit 0
+          fi
+          {
+            echo "Daily check, run ${RUN_URL}, $(date -u +%Y-%m-%d)."
+            echo
+            cat "${RUNNER_TEMP}/swa-certs.md"
+            echo
+            echo "This issue is closed by the check itself once both certificates are good for more than 30 days again."
+          } > "${RUNNER_TEMP}/issue.md"
+          node scripts/sync-issue.mjs --repo "$REPO" --state open --label "$label" --add-label owner-gated --title "$title" --author "$author" --update comment --skip-repeat "<!-- swa-cert-check state:" --body-file "${RUNNER_TEMP}/issue.md"
+
+  dns-audit:
+    name: DNS-record changes on the production zone against the allowlist
+    if: github.event_name == 'schedule' || inputs.check == 'all' || inputs.check == 'dns-audit'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    concurrency:
+      group: cloudflare-dns-audit
+      cancel-in-progress: false
+    # For the two secrets, and nothing else: a secret is reachable only from
+    # a job GitHub has admitted into an environment (zizmor secrets-outside-env,
+    # #567; monitor-deploy-drift.yml says the same), and `automation` rather
+    # than `production` because a scheduled run cannot wait on an approval gate.
+    environment: automation
+    permissions:
+      contents: read # checkout only
+      issues: write # open or comment on the one unexpected-change issue
+      actions: read # the earlier scheduled runs and their jobs, which start the window
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      # The window starts where the last SCHEDULED run in which this job
+      # succeeded left off, less two hours, so a run that failed (token, API,
+      # issue creation) or never happened is read by the next one that
+      # succeeds. Manual runs do not move the resume point: one with a narrow
+      # `since` would otherwise leave the time before it unread. Bounds: never
+      # less than 26 hours back (a quick re-run still reads a full day), never
+      # more than 14 days (a longer outage is read in manual windows, each
+      # judged on its own). A `since` input wins outright.
+      #
+      # THIS JOB'S OWN RESULT, not the run's. While the audit was a workflow
+      # of its own the two were the same thing. In this file a run is also
+      # red when the certificate check is, for days on end once a certificate
+      # is within 30 days of its end. Reading the run's result would then
+      # stretch the window to its 14-day limit every day, and an unexpected
+      # edit a person had already explained and closed would be reported
+      # again. So the step reads the newest 20 scheduled runs (the limit is
+      # 14 days back), and takes the newest finished one whose job with this
+      # job's name ended in success. AUDIT_JOB is that name;
+      # scripts/checks-daily-workflow.test.mjs holds it to the `name:` above.
+      - name: Choose the window
+        id: window
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SINCE_INPUT: ${{ inputs.since }}
+          AUDIT_JOB: DNS-record changes on the production zone against the allowlist
+        run: |
+          set -euo pipefail
+          if [ -n "${SINCE_INPUT}" ]; then
+            # Checked here as well as by the script, because the value is
+            # written to $GITHUB_OUTPUT (the file a step's outputs are read
+            # from) below, and a line break in it would add an output of its
+            # own. The pattern is parseWhen's in scripts/cloudflare-dns-audit.mjs.
+            if [[ ! "${SINCE_INPUT}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2}))?$ ]]; then
+              echo "::error::The since input is neither a YYYY-MM-DD date nor an RFC3339 time such as 2026-11-24T05:50:00Z."
+              exit 1
+            fi
+            echo "since=${SINCE_INPUT}" >> "$GITHUB_OUTPUT"
+            echo "Window start from the input: ${SINCE_INPUT}"
+            exit 0
+          fi
+          default=$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          floor=$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          # Finished scheduled runs of this file, newest first, one `id time`
+          # per line. A failed read stops the step (and the job) here.
+          runs=$(gh api "repos/${REPO}/actions/workflows/checks-daily.yml/runs?event=schedule&per_page=20" --jq '.workflow_runs[] | select(.status == "completed") | "\(.id) \(.created_at)"')
+          last=""
+          while read -r id created; do
+            if [ -z "$id" ]; then continue; fi
+            passed=$(gh api "repos/${REPO}/actions/runs/${id}/jobs?per_page=100" | jq -r --arg name "$AUDIT_JOB" '[.jobs[] | select(.name == $name and .conclusion == "success")] | length')
+            if [ "$passed" != "0" ]; then
+              last="$created"
+              break
+            fi
+          done <<< "$runs"
+          since="$default"
+          if [ -n "$last" ]; then
+            resume=$(date -u -d "${last} - 2 hours" +%Y-%m-%dT%H:%M:%SZ)
+            if [[ "$resume" < "$since" ]]; then since="$resume"; fi
+            if [[ "$since" < "$floor" ]]; then since="$floor"; fi
+          fi
+          echo "since=${since}" >> "$GITHUB_OUTPUT"
+          echo "Window start: ${since} (last scheduled run in which the audit succeeded: ${last:-none})"
+
+      # `set -uo pipefail` without `-e`: the exit code is read into an output
+      # and judged by the steps below, so a 2 opens the issue and a 1 fails
+      # the job after the report is in the summary either way.
+      - name: Read the audit log and judge the DNS-record changes
+        id: audit
+        env:
+          CLOUDFLARE_AUDIT_LOG_TOKEN: ${{ secrets.CLOUDFLARE_AUDIT_LOG_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+          CLOUDFLARE_DNS_AUDIT_OWNER_EMAIL: ${{ vars.CLOUDFLARE_DNS_AUDIT_OWNER_EMAIL }}
+          CLOUDFLARE_CADDY_TOKEN_NAME: ${{ vars.CLOUDFLARE_CADDY_TOKEN_NAME }}
+          CLOUDFLARE_CADDY_HOST_IP: ${{ vars.CLOUDFLARE_CADDY_HOST_IP }}
+          # Read-only here: one workspace lookup and the runs whose apply began
+          # in the window (applied, errored or cancelled: an apply that stopped
+          # early still wrote until it stopped), which clear a Terraform-looking edit.
+          TFC_TOKEN: ${{ secrets.TFC_TOKEN }}
+          SINCE: ${{ steps.window.outputs.since }}
+          BEFORE: ${{ inputs.before }}
+        run: |
+          set -uo pipefail
+          args=()
+          if [ -n "${SINCE}" ]; then args+=(--since "${SINCE}"); fi
+          if [ -n "${BEFORE}" ]; then args+=(--before "${BEFORE}"); fi
+          # The runner's shell is `bash -e`, so a non-zero exit must be caught
+          # on the command itself: a bare `$?` on the next line is never reached
+          # (the first live run, 2026-10-18, ended here with exit 2 unrecorded).
+          code=0
+          node scripts/cloudflare-dns-audit.mjs "${args[@]}" --report "${RUNNER_TEMP}/dns-audit.md" || code=$?
+          echo "exit=${code}" >> "$GITHUB_OUTPUT"
+          if [ -s "${RUNNER_TEMP}/dns-audit.md" ]; then cat "${RUNNER_TEMP}/dns-audit.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          exit 0
+
+      # One issue, kept current (#1681, the shape of lab-supply-chain.yml's
+      # report issue). It is labelled `Security` (and `live-check`), and found
+      # again by that label plus its title, read by scripts/sync-issue.mjs
+      # from the repository's list of open issues (the REST route) and not
+      # from search, which is fuzzy and whose index can lag behind a
+      # just-created issue. The title is the prefix the script exports
+      # (ISSUE_TITLE_PREFIX) and the date it was opened, so the match
+      # (`--match dated-title`) is that prefix, a space and `(YYYY-MM-DD)`,
+      # exactly; an issue with a similar title is never commented on. (If
+      # someone removes the label, the next unexpected change opens a second
+      # issue; that is the safe way to be wrong.)
+      #
+      # The report of an unexpected change ends with a hidden line holding one
+      # hash per unexpected entry (`findingsLine` in the script). A comment is
+      # posted only when one of them is in none of the reports already on the
+      # issue: two daily windows overlap by two hours, so one edit can be read
+      # by two runs, alone or beside new ones. That rule is this check's
+      # alone, so it stays here in shell, and the script is asked only for
+      # the issue's number (`--state find`). Only text the workflow posted
+      # counts (`github-actions[bot]`, read through REST, where that is the
+      # login). The repository is public and anyone can comment, so a copied
+      # line from someone else must not be able to silence a real report. If
+      # the earlier reports cannot be read, the step comments anyway: a
+      # repeated report costs less than a missed one.
+      #
+      # NEVER CLOSED HERE, unlike the drill and lab supply-chain issues. Those
+      # checks read a state, which a later run can see has cleared. This one
+      # reads events in a window: a day with no unexpected edit says nothing
+      # about the edit already reported, which may be a stolen token. A person
+      # closes the issue once the edit is explained or reverted, as
+      # docs/runbooks/edge-dns-verification.md, "The daily DNS audit", says.
+      #
+      # A scheduled run always escalates; a manual run with `open_issue` off
+      # only reports (the summary carries the table and the entries' shape).
+      - name: Open or update the issue on an unexpected change
+        if: steps.audit.outputs.exit == '2' && (github.event_name != 'workflow_dispatch' || inputs.open_issue)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          prefix="Cloudflare DNS audit: unexpected record change"
+          title="${prefix} ($(date -u +%Y-%m-%d))"
+          label="Security"
+          {
+            echo "Daily check, run ${RUN_URL}, $(date -u +%Y-%m-%dT%H:%MZ)."
+            echo
+            cat "${RUNNER_TEMP}/dns-audit.md"
+            echo
+            echo "**What this means:** a DNS record in \`hybridcloudworks.com\` was created, updated or deleted by an actor, or on a record, that the allowlist in \`scripts/cloudflare-dns-audit.mjs\` does not name. Treat it as the token compromise ADR 0032 accepted the risk of until shown otherwise: open the entry in the Cloudflare audit log, read what was written, and follow docs/runbooks/edge-dns-verification.md, \"The daily DNS audit\" (and docs/runbooks/dns-token-stolen.md when it was the Caddy or Terraform token). An edit that turns out to be legitimate is a new allowlist entry with its reason, in a reviewed pull request, never a widened one. This issue is not closed by the audit; close it once the edit is explained."
+          } > "${RUNNER_TEMP}/issue.md"
+          # The fingerprint line the report ends with. sed prints nothing when
+          # there is no such line and fails only when it cannot read the file.
+          key=$(sed -n '/^<!-- cloudflare-dns-audit findings:/{p;q;}' "${RUNNER_TEMP}/dns-audit.md")
+          # The open issue's number, or nothing. A failed read stops the step.
+          existing=$(node scripts/sync-issue.mjs --repo "$REPO" --state find --label "$label" --title "$title" --match dated-title)
+          if [ -z "$existing" ]; then
+            url=$(gh issue create --repo "$REPO" --title "$title" --label "$label" --label live-check --body-file "${RUNNER_TEMP}/issue.md")
+            echo "::warning::Unexpected DNS-record change; opened ${url}."
+            exit 0
+          fi
+          # Every report the workflow already posted on the issue: its body if
+          # the workflow opened it, and its own comments, every page.
+          if ! reported=$( { gh api "repos/${REPO}/issues/${existing}" --jq 'select(.user.login == "github-actions[bot]") | .body // empty' && gh api "repos/${REPO}/issues/${existing}/comments?per_page=100" --paginate --jq '.[] | select(.user.login == "github-actions[bot]") | .body // empty'; } ); then
+            echo "::warning::The earlier reports on #${existing} could not be read, so this one is posted in full."
+            reported=""
+          fi
+          # Only the findings lines themselves are compared, never the rest of
+          # an earlier report: that quotes record names and user agents, text
+          # the actor chose, which could carry a planted hash. No such text
+          # can start a line with the marker (table rows start with `|`, and
+          # the script strips line breaks from every value it quotes).
+          reported=$(printf '%s\n' "$reported" | sed -n 's/^<!-- cloudflare-dns-audit findings: \(.*\) -->$/\1/p')
+          # New when the report has no findings line, or any hash on it is in
+          # no earlier findings line. A plain text comparison, not `if grep`,
+          # which this repository forbids in workflows because a grep error
+          # reads as "no match".
+          hashes=${key#"<!-- cloudflare-dns-audit findings: "}
+          hashes=${hashes%" -->"}
+          new=0
+          if [ -z "$key" ] || [ -z "$hashes" ]; then new=1; fi
+          for h in $hashes; do
+            [[ "$reported" == *"$h"* ]] || new=1
+          done
+          if [ "$new" = "0" ]; then
+            echo "::warning::Unexpected DNS-record change; #${existing} already reports every one of these entries, so no new comment."
+          else
+            gh issue comment "$existing" --repo "$REPO" --body-file "${RUNNER_TEMP}/issue.md"
+            echo "::warning::Unexpected DNS-record change; commented on #${existing}."
+          fi
+
+      - name: Fail the run when the audit log could not be read
+        if: steps.audit.outputs.exit != '0' && steps.audit.outputs.exit != '2'
+        env:
+          AUDIT_EXIT: ${{ steps.audit.outputs.exit }}
+        run: |
+          echo "::error::The Cloudflare audit log was not read (exit ${AUDIT_EXIT}); nothing was evaluated. See the summary: a missing CLOUDFLARE_AUDIT_LOG_TOKEN secret or CLOUDFLARE_ACCOUNT_ID variable, an expired token, or an API failure."
+          exit 1

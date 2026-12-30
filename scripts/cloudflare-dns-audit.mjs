@@ -19,7 +19,7 @@
  * tokens (CADDY_PRODUCTION_ZONE_ACCESS_ENDED); after that no credential on
  * the host can write the production zone, so a later match is UNEXPECTED.
  *
- * Once a day, cloudflare-dns-audit.yml runs this over the account audit log
+ * Once a day, checks-daily.yml runs this over the account audit log
  * (Audit Logs v2, `GET /accounts/{account_id}/logs/audit`), keeps the
  * create, update and delete events on DNS records in the production zone,
  * and judges each against ALLOWLIST below. Anything the allowlist does not

@@ -69,12 +69,24 @@ export const FAILING_SCHEDULED_RUNS = 2;
  * restore drill, while it is overdue), so the finding says which jobs
  * failed: a second check that starts failing is then seen as news and not
  * hidden behind the first.
+ *
+ * `checks-daily.yml` (2026-12-30): the two daily checks, which were two
+ * workflows until then, with the same rule for the same reasons. Its
+ * certificate check stays red every day while a certificate is within 30
+ * days of its end, so a DNS audit that then starts failing must show as a
+ * change, and a green run of one check by hand ("Daily checks: dns-audit")
+ * must not clear the other's red runs.
  */
 export const WORKFLOW_RULES = Object.freeze({
   '.github/workflows/ci.yml': Object.freeze({ fullRunEvents: Object.freeze(['schedule', 'workflow_dispatch']), failingRuns: 1 }),
   '.github/workflows/checks-weekly.yml': Object.freeze({
     fullRunEvents: Object.freeze(['schedule', 'workflow_dispatch']),
     fullRunTitle: 'Weekly checks: all',
+    namesFailedJobs: true,
+  }),
+  '.github/workflows/checks-daily.yml': Object.freeze({
+    fullRunEvents: Object.freeze(['schedule', 'workflow_dispatch']),
+    fullRunTitle: 'Daily checks: all',
     namesFailedJobs: true,
   }),
 });

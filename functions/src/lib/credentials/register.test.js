@@ -287,7 +287,7 @@ describe('the issue’s list', () => {
     for (const workflow of [
       'tfc-plan-check.yml',
       'deploy-functions.yml',
-      'cloudflare-dns-audit.yml',
+      'checks-daily.yml',
       'monitor-deploy-drift.yml',
       'terraform-state-copy.yml',
     ]) {

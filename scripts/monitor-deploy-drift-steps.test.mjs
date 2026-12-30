@@ -29,11 +29,12 @@
  * passes; the step after it opens, comments on or closes the one
  * workflow-health issue, and the last step fails the job on a non-zero code.
  * So the health step's runs below expect the step to pass and the code to be
- * in its outputs, and the issue and fail steps are run too, against a
- * stand-in `gh` that records what it was asked to do.
+ * in its outputs, and the issue and fail steps are run too. Since 2026-12-30
+ * the issue step hands the issue to scripts/sync-issue.mjs, so its runs use
+ * a stand-in `node` that records the arguments the script was started with.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -234,21 +235,12 @@ describe.skipIf(!TOOLS.ready)(`monitor-deploy-drift.yml report steps: run with b
 });
 
 /** The issue step pipes `gh issue list` through jq, which GitHub's runners have. */
-const JQ_READY = spawnSync('jq', ['--version'], { encoding: 'utf8' }).status === 0;
-const ISSUE_READY = TOOLS.ready && JQ_READY;
-const ISSUE_SKIPPED = ISSUE_READY ? '' : ` (SKIPPED here: ${TOOLS.ready ? 'jq is not on the path' : TOOLS.why}; they run on GitHub Actions)`;
-
-describe('monitor-deploy-drift.yml workflow-health issue: jq is there', () => {
-  it.skipIf(process.env.GITHUB_ACTIONS !== 'true')('on GitHub Actions jq is present, so the issue tests below run', () => {
-    expect(JQ_READY).toBe(true);
-  });
-});
-
-describe.skipIf(!ISSUE_READY)(`monitor-deploy-drift.yml workflow-health issue (#1661): run with bash -e${ISSUE_SKIPPED}`, () => {
+describe.skipIf(!TOOLS.ready)(`monitor-deploy-drift.yml workflow-health issue (#1661): run with bash -e${SKIPPED}`, () => {
   const RUN_URL = 'https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/1';
-  const KEY = '<!-- workflow-health findings: .github/workflows/update-avm-versions.yml:failing -->';
+  const REPO_NAME = 'saulpatinojr/HCW-HybridCloudWorks';
+  const MARKER = '<!-- workflow-health findings:';
+  const KEY = `${MARKER} .github/workflows/update-avm-versions.yml:failing -->`;
   const REPORT = `## Workflow health\n\n- \`.github/workflows/update-avm-versions.yml\` — last 2 scheduled runs failed\n\n${KEY}\n`;
-  const OPEN = JSON.stringify([{ number: 12, title: ISSUE_TITLE }]);
   let work;
   let bin;
   let runs = 0;
@@ -257,193 +249,84 @@ describe.skipIf(!ISSUE_READY)(`monitor-deploy-drift.yml workflow-health issue (#
     work = forward(mkdtempSync(join(tmpdir(), 'health-issue-')));
     bin = `${work}/bin`;
     mkdirSync(bin);
-    // A stand-in for gh: it records each call, one line of arguments joined by
-    // `|`, and answers `issue list` and the REST reads of the issue with what the test set.
-    // When asked with --jq, it applies that expression with the real jq, so
-    // the step's own filter is what is tested (gh uses gojq, which reads
-    // these expressions the same way).
-    writeFileSync(
-      `${bin}/gh`,
-      [
-        '#!/usr/bin/env bash',
-        '(IFS="|"; printf "%s\\n" "$*") >> "$GH_LOG"',
-        'expr=""',
-        'args=("$@")',
-        'for i in "${!args[@]}"; do [ "${args[$i]}" = "--jq" ] && expr="${args[$((i + 1))]}"; done',
-        'case "$1 $2" in',
-        '  "issue list") answer="$FAKE_LIST" ;;',
-        '  "api "*/comments*) [ -n "$FAKE_VIEW_FAILS" ] && exit 1; answer=$(jq -c ".comments" <<< "$FAKE_VIEW") ;;',
-        '  "api "*/issues/*) [ -n "$FAKE_ISSUE_FAILS" ] && exit 1; answer="$FAKE_VIEW" ;;',
-        '  *) exit 0 ;;',
-        'esac',
-        'if [ -n "$expr" ]; then jq -r "$expr" <<< "$answer"; else printf "%s\\n" "$answer"; fi',
-        '',
-      ].join('\n'),
-      { mode: 0o755 }
-    );
+    // A stand-in for node: it records the arguments it was started with, one
+    // line joined by `|`, and exits with the code the test set. The step
+    // hands the issue to scripts/sync-issue.mjs, whose own cases (finding the
+    // issue, and not posting the same findings twice, #1688) are in
+    // sync-issue.test.mjs; what is run here is the shell that stayed.
+    writeFileSync(`${bin}/node`, ['#!/usr/bin/env bash', '(IFS="|"; printf "%s\\n" "$*") >> "$NODE_LOG"', 'exit "${FAKE_NODE_EXIT:-0}"', ''].join('\n'), {
+      mode: 0o755,
+    });
   });
   afterAll(() => rmSync(work, { recursive: true, force: true }));
 
-  // What the REST API answers for the open issue (#1688): the issue, with its
-  // body and who wrote it, and its comments, oldest first. A string is text
-  // the workflow posted (`github-actions[bot]`); `{ body, by }` is someone else's.
-  const post = (c) => (c !== null && typeof c === 'object' ? { body: c.body, user: { login: c.by } } : { body: c, user: { login: 'github-actions[bot]' } });
-  const view = (body, ...comments) => JSON.stringify({ ...post(body), comments: comments.map(post) });
-
-  /** Runs the issue step with the health step's exit code and what `gh` should answer. */
-  function runIssue(healthExit, { list = '[]', viewed = view(''), report = REPORT, viewFails = false, issueFails = false } = {}) {
+  /** Runs the issue step with the health step's exit code, and returns each `node` call as a list of arguments. */
+  function runIssue(healthExit, { report = REPORT, nodeExit = 0 } = {}) {
     const dir = `${work}/run-${++runs}`;
     mkdirSync(dir);
     writeFileSync(`${dir}/health.md`, report);
-    writeFileSync(`${dir}/gh.log`, '');
+    writeFileSync(`${dir}/node.log`, '');
     const result = spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', stepOf('workflows', ISSUE_STEP).run], {
       cwd: REPO,
       env: {
         ...process.env,
         PATH: `${bin}:${process.env.PATH}`,
         RUNNER_TEMP: dir,
-        GH_LOG: `${dir}/gh.log`,
-        FAKE_LIST: list,
-        FAKE_VIEW: viewed,
-        FAKE_VIEW_FAILS: viewFails ? '1' : '',
-        FAKE_ISSUE_FAILS: issueFails ? '1' : '',
+        NODE_LOG: `${dir}/node.log`,
+        FAKE_NODE_EXIT: String(nodeExit),
         GH_TOKEN: 'not-a-real-token',
-        REPO: 'saulpatinojr/HCW-HybridCloudWorks',
+        REPO: REPO_NAME,
         RUN_URL,
         HEALTH_EXIT: String(healthExit),
       },
       encoding: 'utf8',
     });
-    const calls = readFileSync(`${dir}/gh.log`, 'utf8').split('\n').filter(Boolean);
-    const writes = calls.filter((c) => !/^issue\|list\|/.test(c) && !/^api\|repos\//.test(c));
-    return { status: result.status, stdout: result.stdout, stderr: result.stderr, calls, writes, dir };
+    const calls = readFileSync(`${dir}/node.log`, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => line.split('|'));
+    return { status: result.status, stdout: result.stdout, stderr: result.stderr, calls, dir };
   }
 
-  it('a finding and no open issue: creates it, with the report and the run in the body', () => {
+  it('a finding: one call that reports, by the Platform label and exact title, as a comment unless the newest report already ends with these findings', () => {
     const got = runIssue(1);
     expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toEqual([
-      `issue|create|--repo|saulpatinojr/HCW-HybridCloudWorks|--title|${ISSUE_TITLE}|--label|Platform|--body-file|${got.dir}/health-issue.md`,
+    expect(got.calls).toEqual([
+      ['scripts/sync-issue.mjs', '--repo', REPO_NAME, '--state', 'open', '--label', 'Platform', '--title', ISSUE_TITLE, '--update', 'comment', '--skip-repeat', MARKER, '--body-file', `${got.dir}/health-issue.md`],
     ]);
+  });
+
+  it('the text it writes carries the run, the report with its findings line, and what to do', () => {
+    const got = runIssue(1);
     const body = readFileSync(`${got.dir}/health-issue.md`, 'utf8');
-    expect(body).toContain(RUN_URL);
+    expect(body).toContain(`Delivery-health check, run ${RUN_URL}, `);
     expect(body).toContain('update-avm-versions.yml');
     expect(body).toContain(KEY);
+    expect(body).toContain('**What to do:**');
+    // The marker the script is told to compare is the start of the line the report carries.
+    expect(KEY.startsWith(MARKER)).toBe(true);
   });
 
-  it('looks the issue up by its label in the issue list, not through search, whose index lags', () => {
-    const got = runIssue(1);
-    expect(got.calls[0]).toBe(
-      'issue|list|--repo|saulpatinojr/HCW-HybridCloudWorks|--state|open|--label|Platform|--limit|200|--json|number,title'
-    );
-  });
-
-  it('exit 1 with no findings line is an uncaught crash, not a report: no issue is opened or touched', () => {
-    const got = runIssue(1, { list: OPEN, report: 'TypeError: something nobody foresaw\n    at main\n' });
+  it('exit 1 with no findings line is an uncaught crash, not a report: the issue script is never started', () => {
+    const got = runIssue(1, { report: 'TypeError: something broke\n' });
     expect(got.status, got.stderr).toBe(0);
     expect(got.calls).toEqual([]);
-    expect(got.stdout).toContain('::warning::');
+    expect(got.stdout).toContain('without a findings line');
   });
 
-  it('a comment from a person after the last report does not make the same findings look new', () => {
-    const got = runIssue(1, {
-      list: OPEN,
-      viewed: view(`first report\n${KEY}`, 'I am looking at this, give me a day.'),
-    });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toEqual([]);
-  });
-
-  it('compares with the newest report, not an older one that happens to match', () => {
-    const got = runIssue(1, {
-      list: OPEN,
-      viewed: view(`first report\n${KEY}`, 'later report\n<!-- workflow-health findings: .github/workflows/other.yml:broken -->'),
-    });
-    expect(got.writes).toHaveLength(1);
-    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
-    expect(got.stdout).not.toContain('could not be read');
-  });
-
-  it('an issue opened by hand with no body (null) is read as no report yet, not a failed step', () => {
-    const got = runIssue(1, { list: OPEN, viewed: view(null, 'I opened this by hand.') });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toHaveLength(1);
-    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
-  });
-
-  it('an open issue with a similar but different title is left alone, and a new one created', () => {
-    const got = runIssue(1, { list: JSON.stringify([{ number: 7, title: `${ISSUE_TITLE} (old)` }]) });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toHaveLength(1);
-    expect(got.writes[0]).toMatch(/^issue\|create\|/);
-  });
-
-  it('a findings line copied into someone else\'s comment does not make the findings look reported (#1688)', () => {
-    const got = runIssue(1, { list: OPEN, viewed: view({ body: 'opened by hand', by: 'someone-else' }, { body: `copied\n${KEY}`, by: 'someone-else' }) });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toHaveLength(1);
-    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
-  });
-
-  it('a key quoted inside a line of an earlier report, not on a line of its own, does not count (#1688)', () => {
-    const got = runIssue(1, { list: OPEN, viewed: view(`see ${KEY} above`) });
-    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
-  });
-
-  it('reads the earlier reports through REST, every page of comments (#1688)', () => {
-    const got = runIssue(1, { list: OPEN });
-    const reads = got.calls.filter((c) => c.startsWith('api|'));
-    expect(reads[0]).toMatch(/^api\|repos\/saulpatinojr\/HCW-HybridCloudWorks\/issues\/12\|--jq\|/);
-    expect(reads[1]).toMatch(/^api\|repos\/saulpatinojr\/HCW-HybridCloudWorks\/issues\/12\/comments\?per_page=100\|--paginate\|--jq\|/);
-  });
-
-  it.each([
-    ['its comments', { viewFails: true }],
-    ['the issue itself', { issueFails: true }],
-  ])('earlier reports that cannot be read (%s): comments anyway, and says so (#1688)', (_what, fails) => {
-    const got = runIssue(1, { list: OPEN, viewed: view(`first\n${KEY}`), ...fails });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
-    expect(got.stdout).toContain('could not be read, so this one is posted');
-  });
-
-  it('the same findings as the newest of several reports: no new comment, read without the fallback (#1688)', () => {
-    const got = runIssue(1, { list: OPEN, viewed: view('old\n<!-- workflow-health findings: .github/workflows/other.yml:broken -->', `newest\n${KEY}`) });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toEqual([]);
-    expect(got.stdout).not.toContain('could not be read');
-  });
-
-  it('a finding the open issue does not carry yet: comments on it', () => {
-    const got = runIssue(1, {
-      list: OPEN,
-      viewed: view('an earlier report\n<!-- workflow-health findings: .github/workflows/other.yml:failing -->'),
-    });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toEqual([
-      `issue|comment|12|--repo|saulpatinojr/HCW-HybridCloudWorks|--body-file|${got.dir}/health-issue.md`,
-    ]);
-  });
-
-  it('the same findings as the issue already reports: no new comment, so a four-hourly check does not repeat itself', () => {
-    const got = runIssue(1, { list: OPEN, viewed: view('body', `earlier\n${KEY}\n`) });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toEqual([]);
-    expect(got.stdout).toContain('#12 already reports these findings');
-  });
-
-  it('clean, with the issue open: closes it with a comment naming the run', () => {
-    const got = runIssue(0, { list: JSON.stringify([{ number: 12, title: ISSUE_TITLE }]) });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toEqual([
-      `issue|close|12|--repo|saulpatinojr/HCW-HybridCloudWorks|--reason|completed|--comment|Clean again: run ${RUN_URL} found no broken or failing workflow.`,
-    ]);
-  });
-
-  it('clean, with no issue open: writes nothing', () => {
+  it('clean: one call that closes, on any branch, with a comment naming the run, and no text file is written', () => {
     const got = runIssue(0);
     expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toEqual([]);
+    expect(got.calls).toEqual([
+      ['scripts/sync-issue.mjs', '--repo', REPO_NAME, '--state', 'closed', '--label', 'Platform', '--title', ISSUE_TITLE, '--close-comment', `Clean again: run ${RUN_URL} found no broken or failing workflow.`],
+    ]);
+    expect(got.calls[0]).not.toContain('--close-only-on-ref');
+    expect(existsSync(`${got.dir}/health-issue.md`)).toBe(false);
+  });
+
+  it('the step fails when the issue script does, on either path', () => {
+    expect(runIssue(0, { nodeExit: 1 }).status).not.toBe(0);
+    expect(runIssue(1, { nodeExit: 1 }).status).not.toBe(0);
   });
 
   /** Runs the last step, which fails the job on a non-zero code. */

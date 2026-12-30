@@ -7,9 +7,11 @@
  * second issue for the same problem, and a run that finds the problem gone
  * must close the issue. Each workflow wrote that as its own block of shell;
  * the weekly checks (.github/workflows/checks-weekly.yml) were the first two
- * to share this script.
+ * to share this script, and the daily checks (checks-daily.yml), the module
+ * pin check, the lab supply-chain check and the workflow health check
+ * followed.
  *
- * The caller says which of two states the check is in:
+ * The caller says which state the check is in:
  *
  *   --state open     the check found something. With no issue open, one is
  *                    opened (`--title`, `--label`, the text in `--body-file`).
@@ -19,6 +21,9 @@
  *   --state closed   the check found nothing. An open issue is closed with
  *                    `--close-comment` as its last comment; with none open
  *                    nothing is written.
+ *   --state find     writes nothing: prints the open issue's number, or an
+ *                    empty line when none is open. For a caller that has a
+ *                    rule of its own about when to comment (the DNS audit).
  *
  * HOW THE ISSUE IS FOUND. From the repository's own list of open issues
  * carrying `--label`, read with `gh api` from the REST route
@@ -39,6 +44,29 @@
  *                    title. For a label that exists only for this one issue,
  *                    so the issue is still found after someone edits its
  *                    title. With two or more open, again the newest.
+ *   --match dated-title  the issue whose title is `--title` with any date at
+ *                    its end: both titles are compared without a closing
+ *                    ` (YYYY-MM-DD)`, which the open issue must have. For an
+ *                    issue titled with the day it was opened.
+ *
+ * `--author <login>` counts only an issue that login opened, as the REST
+ * route names it (`github-actions[bot]` for a workflow's own token). A
+ * person's issue with the same title and label is then left alone, and the
+ * check opens its own.
+ *
+ * `--add-label <label>` gives a second label to an issue this script opens.
+ * The issue is still found by `--label` alone.
+ *
+ * `--skip-repeat <marker>` is for a check that runs more often than its
+ * findings change. Its report carries one hidden line that starts with the
+ * marker (for example `<!-- workflow-health findings:`) and names what was
+ * found. With an issue open, the comment is posted only when that line
+ * differs from the last such line the workflow itself posted on the issue
+ * (its text if the workflow opened it, then its comments, every page, read
+ * through REST). Only posts by `github-actions[bot]` count: the repository
+ * is public, and a line copied into someone else's comment must not silence
+ * a report. A report with no such line is always posted, and so is one whose
+ * earlier reports could not be read: a repeat costs less than a miss.
  *
  * `--close-only-on-ref refs/heads/main` leaves the issue open when the run
  * is of any other branch (read from GITHUB_REF): a check started by hand on
@@ -46,19 +74,21 @@
  *
  * It talks to GitHub only through the `gh` program, which reads its token
  * from GH_TOKEN, so the job that calls it needs `issues: write` and nothing
- * else. It opens no file itself: the text file is read by `gh`, which fails
- * (exit 1 here) when the file is not there.
+ * else. The text file is read by `gh`, which fails (exit 1 here) when the
+ * file is not there; the script opens it itself only for `--skip-repeat`.
  *
  * Exit 0: the issue is in step. Exit 1: a `gh` call failed, and the message
  * says which. Exit 2: the arguments are wrong, and nothing was asked of
  * GitHub.
  *
- * Usage: node scripts/sync-issue.mjs --state open|closed --label <label> --title <title>
- *          [--match title|label] [--update comment|body] [--body-file <file>]
+ * Usage: node scripts/sync-issue.mjs --state open|closed|find --label <label> --title <title>
+ *          [--match title|label|dated-title] [--author <login>] [--add-label <label>]
+ *          [--update comment|body] [--skip-repeat <marker>] [--body-file <file>]
  *          [--close-comment <text>] [--close-only-on-ref <ref>] [--repo <owner/name>]
  */
 import './lib/require-new-node.mjs';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 /** Wrong arguments: exit 2, before anything is asked of GitHub. */
 export class UsageError extends Error {}
@@ -70,8 +100,8 @@ export const LIST_LIMIT = 100;
 export const listRoute = (repo, label) => `repos/${repo}/issues?labels=${encodeURIComponent(label)}&state=open&per_page=${LIST_LIMIT}`;
 
 const CHOICES = Object.freeze({
-  state: ['open', 'closed'],
-  match: ['title', 'label'],
+  state: ['open', 'closed', 'find'],
+  match: ['title', 'label', 'dated-title'],
   update: ['comment', 'body'],
 });
 
@@ -82,6 +112,9 @@ const FLAGS = Object.freeze({
   '--title': 'title',
   '--match': 'match',
   '--update': 'update',
+  '--author': 'author',
+  '--add-label': 'addLabel',
+  '--skip-repeat': 'skipRepeat',
   '--body-file': 'bodyFile',
   '--close-comment': 'closeComment',
   '--close-only-on-ref': 'closeOnlyOnRef',
@@ -89,7 +122,10 @@ const FLAGS = Object.freeze({
 });
 
 export const USAGE =
-  'Usage: node scripts/sync-issue.mjs --state open|closed --label <label> --title <title> [--match title|label] [--update comment|body] [--body-file <file>] [--close-comment <text>] [--close-only-on-ref <ref>] [--repo <owner/name>]';
+  'Usage: node scripts/sync-issue.mjs --state open|closed|find --label <label> --title <title> [--match title|label|dated-title] [--author <login>] [--add-label <label>] [--update comment|body] [--skip-repeat <marker>] [--body-file <file>] [--close-comment <text>] [--close-only-on-ref <ref>] [--repo <owner/name>]';
+
+/** The login a workflow's own token posts under, as the REST API names it. */
+export const ACTIONS_BOT = 'github-actions[bot]';
 
 /** The options a caller gave, with the defaults filled in and every rule about them checked. */
 export function parseArgs(argv, env = process.env) {
@@ -106,9 +142,15 @@ export function parseArgs(argv, env = process.env) {
   for (const [flag, name] of [['--label', 'label'], ['--title', 'title'], ['--repo (or GITHUB_REPOSITORY)', 'repo']]) {
     if (!options[name]) throw new UsageError(`${flag} is needed`);
   }
+  checkStateNeeds(options);
+  return options;
+}
+
+/** What each state cannot work without, and the one pair of options that contradict each other. */
+function checkStateNeeds(options) {
   if (options.state === 'open' && !options.bodyFile) throw new UsageError('--state open needs --body-file, the text of the issue or comment');
   if (options.state === 'closed' && !options.closeComment) throw new UsageError('--state closed needs --close-comment, the comment that says why the issue closes');
-  return options;
+  if (options.skipRepeat && options.update === 'body') throw new UsageError('--skip-repeat decides whether to comment, so it cannot go with --update body');
 }
 
 /** Runs `gh` for real. A test passes its own function in place of this one. */
@@ -131,10 +173,22 @@ function call(gh, args) {
   return String(done.stdout ?? '');
 }
 
+/** A date in brackets closing a title, as an issue titled with the day it was opened has. */
+const DATED = / \(\d{4}-\d{2}-\d{2}\)$/;
+const undated = (title) => String(title ?? '').replace(DATED, '');
+
+/** How each `--match` decides that a listed issue is the one. */
+const MATCHERS = Object.freeze({
+  label: () => true,
+  title: (issue, title) => issue?.title === title,
+  'dated-title': (issue, title) => DATED.test(issue?.title ?? '') && undated(issue.title) === undated(title),
+});
+
 /** The number of the open issue this check keeps, or null when none is open. */
-export function findIssue(gh, { repo, label, title, match }) {
-  const issues = openIssues(call(gh, ['api', listRoute(repo, label)]));
-  const found = match === 'label' ? issues[0] : issues.find((issue) => issue?.title === title);
+export function findIssue(gh, { repo, label, title, match, author }) {
+  const wanted = MATCHERS[match];
+  const mine = (issue) => (!author || issue?.user?.login === author) && wanted(issue, title);
+  const found = openIssues(call(gh, ['api', listRoute(repo, label)])).find(mine);
   return Number.isInteger(found?.number) ? found.number : null;
 }
 
@@ -150,8 +204,36 @@ function openIssues(listed) {
   return rows.filter((row) => !row?.pull_request);
 }
 
+/** The last line that starts with `marker` in a list of texts, read in order, without the spaces at its end; '' when there is none. */
+export function lastMarked(texts, marker) {
+  const lines = texts.flatMap((text) => String(text ?? '').split('\n')).map((line) => line.trimEnd());
+  return lines.filter((line) => line.startsWith(marker)).at(-1) ?? '';
+}
+
+/** One post's text, as a line of JSON, when the workflow's own token wrote it; nothing for anyone else's. */
+const OWN_TEXT = `select(.user.login == "${ACTIONS_BOT}") | (.body // "") | @json`;
+
+/** Every report the workflow itself posted on the issue, oldest first: its text if the workflow opened it, then its comments, every page. */
+function ownReports(gh, repo, number) {
+  const issue = call(gh, ['api', `repos/${repo}/issues/${number}`, '--jq', OWN_TEXT]);
+  const comments = call(gh, ['api', `repos/${repo}/issues/${number}/comments?per_page=100`, '--paginate', '--jq', `.[] | ${OWN_TEXT}`]);
+  return `${issue}\n${comments}`.split('\n').filter(Boolean).map((line) => JSON.parse(line));
+}
+
+/** Whether the issue's last report by the workflow already carries this report's marker line (`--skip-repeat`). */
+function isRepeat(gh, options, number, read) {
+  const mine = lastMarked([read(options.bodyFile)], options.skipRepeat);
+  if (!mine) return false;
+  try {
+    return lastMarked(ownReports(gh, options.repo, number), options.skipRepeat) === mine;
+  } catch {
+    console.log(`::warning::The earlier reports on #${number} could not be read, so this one is posted.`);
+    return false;
+  }
+}
+
 /** The check found nothing: close the open issue, if this run is allowed to. Returns the line to print. */
-function close(gh, options, number, ref) {
+function close(gh, options, number, { ref }) {
   if (number === null) return 'Nothing to report, and no issue is open.';
   if (options.closeOnlyOnRef && ref !== options.closeOnlyOnRef) {
     return `Nothing to report, but this run is of ${ref || 'an unknown ref'}, not ${options.closeOnlyOnRef}, so #${number} is left open.`;
@@ -161,29 +243,39 @@ function close(gh, options, number, ref) {
 }
 
 /** The check found something: open the issue, or update the open one. Returns the line to print. */
-function report(gh, options, number) {
-  if (number === null) {
-    const url = call(gh, ['issue', 'create', '--repo', options.repo, '--title', options.title, '--label', options.label, '--body-file', options.bodyFile]).trim();
-    return `Opened ${url || 'the issue'}.`;
-  }
+function report(gh, options, number, { read }) {
+  if (number === null) return open(gh, options);
   if (options.update === 'body') {
     call(gh, ['issue', 'edit', String(number), '--repo', options.repo, '--body-file', options.bodyFile]);
     return `Replaced the text of #${number}.`;
   }
+  if (options.skipRepeat && isRepeat(gh, options, number, read)) return `#${number} already carries this report; no new comment.`;
   call(gh, ['issue', 'comment', String(number), '--repo', options.repo, '--body-file', options.bodyFile]);
   return `Commented on #${number}.`;
 }
+
+/** Opens the issue, with its label and, when the caller gave one, a second. */
+function open(gh, options) {
+  const labels = [options.label, options.addLabel].filter(Boolean).flatMap((label) => ['--label', label]);
+  const url = call(gh, ['issue', 'create', '--repo', options.repo, '--title', options.title, ...labels, '--body-file', options.bodyFile]).trim();
+  return `Opened ${url || 'the issue'}.`;
+}
+
+/** `--state find`: the number alone, or an empty line. Nothing is written. */
+const number = (gh, options, found) => (found === null ? '' : String(found));
+
+/** What each `--state` does once the issue has been looked for. */
+const STATES = Object.freeze({ open: report, closed: close, find: number });
 
 /**
  * Brings the issue in step with `options.state` and returns the line that
  * says what was done.
  *
  * @param {ReturnType<typeof parseArgs>} options
- * @param {{gh?: (args: string[]) => {status: number, stdout?: string, stderr?: string}, ref?: string}} [io]
+ * @param {{gh?: (args: string[]) => {status: number, stdout?: string, stderr?: string}, ref?: string, read?: (path: string) => string}} [io]
  */
-export function syncIssue(options, { gh = runGh, ref = process.env.GITHUB_REF ?? '' } = {}) {
-  const number = findIssue(gh, options);
-  return options.state === 'closed' ? close(gh, options, number, ref) : report(gh, options, number);
+export function syncIssue(options, { gh = runGh, ref = process.env.GITHUB_REF ?? '', read = (path) => readFileSync(path, 'utf8') } = {}) {
+  return STATES[options.state](gh, options, findIssue(gh, options), { ref, read });
 }
 
 export function main(argv, io = {}) {

@@ -821,6 +821,22 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **CI: the two daily checks run from one workflow.** The Static Web App certificate check and the Cloudflare DNS audit each
+  had a workflow file of its own (`check-swa-certificates.yml` at 05:35 UTC and `cloudflare-dns-audit.yml` at 05:50 UTC). They
+  are now jobs of one file, `checks-daily.yml` ("Daily checks"), started once a day at 05:35 UTC, in the shape of the weekly
+  checks below. Each job keeps its name, its permissions, its secrets, its environment, its time limit and its result, and
+  neither waits for the other. To run one alone, choose **Run workflow** and pick it in the `check` box, or use
+  `gh workflow run checks-daily.yml -f check=dns-audit` (or `check=swa-certificates`); the old
+  `gh workflow run cloudflare-dns-audit.yml` no longer works. The DNS audit still starts its window where its last successful
+  scheduled run left off, and now asks about its own job and not the whole run, so a red certificate check does not make it
+  read the same days again. The certificate issue job now checks out `main` to run the shared issue script; it still runs only
+  for `main`. The "open, update or close the issue" shell of five checks (these two, the module pin check, the lab
+  supply-chain check and the workflow health check) now goes through `scripts/sync-issue.mjs`, which reads GitHub's list of
+  open issues and not search; it gained four small options for them (`--author`, `--add-label`, `--match dated-title`,
+  `--skip-repeat`) and a `find` state. What each issue says, and when it is opened, commented on or closed, is unchanged. The
+  workflow health check judges the daily file as it does the weekly one: its finding names the jobs that failed, and a run
+  started by hand clears two failed days only when it ran both checks. The Scheduled tasks tab lists one row in place of two;
+  the Credentials tab names the old file for `TFC_TOKEN` until the next server deploy.
 - **CI: the four Monday checks run from one workflow.** Four checks each had a workflow file of its own, all on Monday
   morning: the crawl of every published page, the age of the last database restore drill, the Azure alert rules against what
   Terraform declares, and the warning three weeks before a catalogue row goes out of date. They are now four jobs of one

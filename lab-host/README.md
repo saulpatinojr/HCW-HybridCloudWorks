@@ -640,7 +640,7 @@ sudo systemctl stop caddy && sudo cp -a /root/caddy-wildcard-lab-before-delegati
 ```
 
 Good is a three-digit status (the handshake works again). The daily DNS
-audit (`cloudflare-dns-audit.yml`) keeps watching the production zone, where
+audit (the `dns-audit` job of `checks-daily.yml`) keeps watching the production zone, where
 the lab-zone token has no access.
 
 ## Coder

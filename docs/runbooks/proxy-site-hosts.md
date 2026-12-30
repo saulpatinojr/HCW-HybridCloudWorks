@@ -255,10 +255,14 @@ the apex alone, and removed again after the apply.
    which proxied names do not. Under Strict, an expired one would show
    visitors Cloudflare error 526. The current ones run to **2027-02-23**.
 
-    The scheduled check
-    [Check SWA certificates](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/check-swa-certificates.yml)
-    ([`check-swa-certificates.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/workflows/check-swa-certificates.yml))
-    does this read every day at 05:35 UTC. It asks Azure directly (the Static
+    The certificate check, a job of the scheduled
+    [Daily checks](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/checks-daily.yml)
+    workflow ([`checks-daily.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/workflows/checks-daily.yml);
+    the job named "Static Web App certificates good for more than 30 days")
+    does this read every day at 05:35 UTC. To run it alone by hand, choose
+    **Run workflow** on that page and set **Which check to run** to
+    `swa-certificates`, or from a terminal (PowerShell or bash):
+    `gh workflow run checks-daily.yml -f check=swa-certificates`. It asks Azure directly (the Static
     Web App's default name, so Cloudflare is not in the way) for the
     certificate of each name, and writes the name, issuer and days left in
     the run's summary. It uses the same certificate checks a browser makes,
@@ -405,8 +409,8 @@ to DNS-only names, and the zone settings are improvements for the names
 already proxied.
 
 **If the Static Web App's certificate is near its end** (the Part 2 step 4
-check, or the issue the daily
-[Check SWA certificates](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/check-swa-certificates.yml)
+check, or the issue the certificate check of the
+[Daily checks](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/checks-daily.yml)
 run opens, at 14 days left or less): set `site_proxied_hosts` to `none`, wait
 until the check shows a new end date, then set it back. The daily run closes
 its issue once both certificates are good again. If the first renewal in
