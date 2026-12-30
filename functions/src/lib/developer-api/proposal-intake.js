@@ -6,6 +6,7 @@
  */
 import { ORIGIN_NOT_VERIFIED } from '../auth/client-identity.js';
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
+import { readTextWithin } from '../http/bounded-body.js';
 import { enforceSubmissionQuota } from '../submissions.js';
 import {
   CFS_CONTAINER,
@@ -79,11 +80,12 @@ async function relayOf(deps, request) {
 
 /** The proposal from the body, its bytes measured as read (the header can lie); too large or not JSON is answered. */
 async function proposalOf(request) {
-  const raw = typeof request.text === 'function' ? await request.text() : '';
-  if (Buffer.byteLength(raw || '', 'utf8') > MAX_SUBMISSION_BYTES) throw new Answer(tooLarge());
+  // Counted as it arrives, so a body over the limit is never held whole.
+  const read = await readTextWithin(request, MAX_SUBMISSION_BYTES);
+  if (read.tooLarge) throw new Answer(tooLarge());
   let body;
   try {
-    body = JSON.parse(raw);
+    body = JSON.parse(read.text);
   } catch {
     throw new Answer(json(400, { ok: false, code: 'INVALID', error: 'The body must be valid JSON.' }));
   }

@@ -7,6 +7,13 @@
  * weekly cadence. Every HEAD failure is confirmed with a GET — some CDNs
  * answer HEAD with 404 while serving the same URL over GET.
  *
+ * A stored source address is whatever an editor or an import put there, so
+ * each probe goes through the same guard as every other fetch of an address
+ * this code did not choose (http/guarded-fetch.js): an address inside the
+ * network, or a redirect to one, is not requested. Such a link is listed with
+ * the broken ones, marked `refused`, so someone looks at it. A name that does
+ * not resolve is an ordinary dead link (no answer), not a refused one.
+ *
  * One alert at a time (owner-approved 2026-12-24): a check that read every live
  * piece closes the link alerts of earlier weeks. Links that are still gone are
  * in that day's own alert, so an old one says nothing new. Until then, alerts
@@ -17,6 +24,8 @@ import { ADDRESS_SELECT, pieceAddress } from '../cms/piece-address.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { buildWorkflowAlertUpdates } from '../ops-health.js';
 import { getWorkflowAlertStatus } from '../ops-health-summaries.js';
+import { pinnedDispatcher } from '../http/guarded-fetch.js';
+import { armDeadline, releaseHop, requestWithRedirects } from '../http/fetch-hops.js';
 
 const ALERT_TYPE = 'link_rot_detected';
 const ALERT_SOURCE = 'checkLiveLinks';
@@ -25,6 +34,11 @@ export const LIVE_PIECES_BOUND = 300;
 
 const CONCURRENCY = 8;
 const PROBE_TIMEOUT_MS = 10000;
+/** How many redirects one probe follows; each is checked by the guard before it is requested. */
+const PROBE_MAX_REDIRECTS = 10;
+const PROBE_HEADERS = { 'User-Agent': 'Mozilla/5.0 HybridCloudWorks-LinkCheck/1.0' };
+/** What a probe answers for an address the guard will not request. */
+export const REFUSED = 'refused';
 
 /**
  * What one live piece asks the check to probe: its page, at the address the
@@ -43,33 +57,68 @@ export function collectLiveLinkTargets(data, docId) {
   return targets;
 }
 
-/** HTTP status of `url`, 0 on network failure or timeout. */
-export async function probeUrl(url, fetchImpl = globalThis.fetch) {
-  const attempt = async (method) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
-    try {
-      const res = await fetchImpl(url, {
-        method,
-        redirect: 'follow',
-        signal: controller.signal,
-        headers: { 'User-Agent': 'Mozilla/5.0 HybridCloudWorks-LinkCheck/1.0' },
-      });
-      return res.status;
-    } finally {
-      clearTimeout(timer);
-    }
-  };
+/**
+ * One guarded request, answered with its HTTP status. The body is never
+ * read: the status is all a probe needs, and the connection is given up as
+ * soon as it is known.
+ */
+async function guardedStatus(url, method, { fetchImpl, resolve, dispatcherFor }) {
+  const { signal, timer } = armDeadline(PROBE_TIMEOUT_MS);
   try {
-    const status = await attempt('HEAD');
-    if (status >= 400) return await attempt('GET');
+    const { response, dispatcher } = await requestWithRedirects(url, {
+      fetchImpl,
+      resolve,
+      dispatcherFor,
+      maxRedirects: PROBE_MAX_REDIRECTS,
+      httpsOnly: false,
+      headers: PROBE_HEADERS,
+      method,
+      signal,
+    });
+    releaseHop(response, dispatcher);
+    return response.status;
+  } catch (error) {
+    return statusOfBareRedirect(error);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * A redirect that names no place to go still answered: its own status is the
+ * answer, as it was when the redirect was followed by plain fetch. Any other
+ * failure is thrown on.
+ */
+function statusOfBareRedirect(error) {
+  if (error?.code === 'REDIRECT_NO_LOCATION' && Number.isInteger(error.status)) return error.status;
+  throw error;
+}
+
+/** True when the guard would not request the address (a name that does not resolve is not that). */
+const addressRefused = (error) => error?.refused === true && error.unresolved !== true;
+
+/** A probe's answer for a failed request: REFUSED when the guard said no, otherwise 0. */
+const failedProbe = (error) => (addressRefused(error) ? REFUSED : 0);
+
+/**
+ * HTTP status of `url`; 0 on network failure, timeout or a name that does
+ * not resolve; REFUSED when the guard will not request the address (or a
+ * redirect led to one).
+ *
+ * @param {string} url
+ * @param {typeof fetch} [fetchImpl]
+ * @param {{ resolve?: Function, dispatcherFor?: Function }} [guard] - test seams of the guard
+ */
+export async function probeUrl(url, fetchImpl = globalThis.fetch, { resolve, dispatcherFor = pinnedDispatcher } = {}) {
+  const deps = { fetchImpl, resolve, dispatcherFor };
+  try {
+    const status = await guardedStatus(url, 'HEAD', deps);
+    if (status >= 400) return await guardedStatus(url, 'GET', deps);
     return status;
-  } catch {
-    try {
-      return await attempt('GET');
-    } catch {
-      return 0;
-    }
+  } catch (error) {
+    // A refusal is about the address, so asking again with GET would end the same way.
+    if (error?.refused === true) return failedProbe(error);
+    return guardedStatus(url, 'GET', deps).catch(failedProbe);
   }
 }
 
@@ -117,16 +166,22 @@ async function closeEarlierAlerts(store, keepId, stamp) {
   return closed;
 }
 
-/** The targets that are gone (404, 410) or did not answer (0), each with its status. */
-async function findBroken(targets, fetchImpl) {
+/** One target as a row of the alert when its probe says it is broken, or null. */
+function brokenRow(target, status) {
+  if (status === REFUSED) return { ...target, status: 0, refused: true };
+  return status === 404 || status === 410 || status === 0 ? { ...target, status } : null;
+}
+
+/**
+ * The targets that are gone (404, 410), did not answer (0) or were not
+ * requested because the guard refused the address (0, `refused: true`).
+ */
+async function findBroken(targets, fetchImpl, guard) {
   const broken = [];
   for (let i = 0; i < targets.length; i += CONCURRENCY) {
     const batch = targets.slice(i, i + CONCURRENCY);
-    const statuses = await Promise.all(batch.map((t) => probeUrl(t.url, fetchImpl)));
-    statuses.forEach((status, idx) => {
-      if (status === 404 || status === 410 || status === 0)
-        broken.push({ ...batch[idx], status });
-    });
+    const statuses = await Promise.all(batch.map((t) => probeUrl(t.url, fetchImpl, guard)));
+    broken.push(...statuses.map((status, idx) => brokenRow(batch[idx], status)).filter(Boolean));
   }
   return broken;
 }
@@ -136,6 +191,9 @@ export function createLinkCheck({
   fetch: fetchImpl = globalThis.fetch,
   now = () => new Date(),
   log = {},
+  // Test seams of the address guard; production resolves names and pins connections itself.
+  resolve,
+  dispatcherFor,
 }) {
   async function run() {
     const rows = await store.queryDocs(
@@ -145,7 +203,7 @@ export function createLinkCheck({
     );
     const targets = (rows || []).flatMap((data) => collectLiveLinkTargets(data, data.id));
 
-    const broken = await findBroken(targets, fetchImpl);
+    const broken = await findBroken(targets, fetchImpl, { resolve, dispatcherFor });
     const digestDate = digestDateOf(now());
     await mergeDigest(store, digestDate, {
       linkRot: {

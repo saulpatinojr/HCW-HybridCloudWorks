@@ -4,7 +4,10 @@
  * Moved here from drafts-handlers.js so the Drafts upload and the Doc Vault
  * read a body the same way. The bytes are counted as they arrive and the read
  * is abandoned the moment the total passes `maxBytes`, so an oversize body is
- * never buffered whole or parsed. A declared Content-Length over the limit is
+ * never copied whole here or parsed. (The host has usually loaded the body
+ * before the handler runs, HTTP streams being off in this app, so this saves
+ * the parse and the second copy, not the first; see public-body.js.) A
+ * declared Content-Length over the limit is
  * refused first, without reading anything; a missing or false one changes
  * nothing, because the count is of the bytes received. A request with no
  * readable stream (the test doubles) falls back to request.json().
@@ -67,8 +70,15 @@ export async function readTextWithin(request, maxBytes) {
   const reader = request.body?.getReader?.();
   const chunks = reader ? await readChunksWithin(reader, maxBytes) : [Buffer.from(await textOf(request), 'utf8')];
   const total = chunks ? chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0) : Infinity;
-  return total > maxBytes ? { tooLarge: true } : { tooLarge: false, text: Buffer.concat(chunks).toString('utf8') };
+  return total > maxBytes ? { tooLarge: true } : { tooLarge: false, text: withoutBom(Buffer.concat(chunks).toString('utf8')) };
 }
+
+/**
+ * Text without one leading byte-order mark (U+FEFF). `request.text()` and
+ * `request.json()` drop it; a Buffer turned into a string keeps it, and
+ * `JSON.parse` then refuses the text. So both ways of reading agree.
+ */
+export const withoutBom = (text) => (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
 
 /**
  * The body as raw bytes, under the same limit. A request with no readable
