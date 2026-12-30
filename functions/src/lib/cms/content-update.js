@@ -30,7 +30,12 @@
 import { randomUUID } from "node:crypto";
 import { authoredMessage, errorResponse } from "../http/error-response.js";
 import { actorName } from "../auth/actor-name.js";
-import { MAX_SETTLE_ROUNDS, addOnce, settleRound } from "./linked-blogs.js";
+import {
+  MAX_SETTLE_ROUNDS,
+  addOnce,
+  pieceForLegacyBlog,
+  settleRound,
+} from "./linked-blogs.js";
 import {
   CHANGED_SINCE_READ,
   PUBLISHING_ROLES,
@@ -45,6 +50,7 @@ import {
   normalizeStatusForBlogOnly,
 } from "./content-update-validation.js";
 import { validateTransitionRequest } from "./content-status.js";
+import { planFieldCheck, recordFieldCheck } from "./content-field-list.js";
 import {
   TaxonomyFieldError,
   hasTaxonomyFields,
@@ -94,10 +100,32 @@ function parseUpdateBody(body) {
   }
   return {
     contentId,
+    // The fields as the caller named them, for the list of writable fields.
+    sentUpdates: updates,
     normalizedUpdates: normalizeContentBodyFields(
       normalizeContentUpdatesForBlogOnly(validatedUpdates),
     ),
   };
+}
+
+/**
+ * The parsed body held to the list of writable fields
+ * (content-writable-fields.js): the 400 an enforced list answers with, as
+ * `error`, or the parsed body with its `fieldCheck`. Report-only by default:
+ * a field outside the list is noted here and recorded once the save has
+ * succeeded, at the end of the handler.
+ */
+function parseCheckedUpdateBody(body, { user, context, env }) {
+  const parsed = parseUpdateBody(body);
+  if (parsed.error) return parsed;
+  const fieldCheck = planFieldCheck({
+    route: "update",
+    sent: parsed.sentUpdates,
+    user,
+    context,
+    env,
+  });
+  return fieldCheck.refusal ? { error: fieldCheck.refusal } : { ...parsed, fieldCheck };
 }
 
 /**
@@ -164,12 +192,15 @@ async function readUpdateTarget(store, contentId, normalizedUpdates) {
  * @param {{ readDoc: Function, patchDoc: Function, upsertDoc: Function }} deps.store
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
+ * @param {Record<string, string|undefined>} [deps.env] - read for the field
+ *   list's mode (content-field-list.js); report-only unless it says enforce
  */
 export function createContentUpdateHandler({
   guard,
   store,
   now = () => new Date(),
   uuid = randomUUID,
+  env = process.env,
 }) {
   return async function updateContentItem(request, context) {
     const auth = await guard.requireRole(request, "editor");
@@ -177,9 +208,12 @@ export function createContentUpdateHandler({
     const { user } = auth;
 
     try {
-      const parsed = parseUpdateBody(await request.json().catch(() => null));
+      const parsed = parseCheckedUpdateBody(
+        await request.json().catch(() => null),
+        { user, context, env },
+      );
       if (parsed.error) return parsed.error;
-      const { contentId, normalizedUpdates } = parsed;
+      const { contentId, normalizedUpdates, fieldCheck } = parsed;
 
       const target = await readUpdateTarget(
         store,
@@ -237,6 +271,7 @@ export function createContentUpdateHandler({
         },
       });
 
+      await recordFieldCheck(fieldCheck, { user, store, context, now });
       return json(200, { success: true, contentId });
     } catch (error) {
       return errorResponse(context, "Failed to update content item", error, 500, request);
@@ -349,23 +384,25 @@ function transitionRequestRefusal(auth, { normalizedStatus, ...request }) {
 /**
  * The content id a transition applies to. Older API calls pass blogId
  * instead of contentId; the document carrying it as publishedBlogId is
- * looked up, or the 404 says there is none.
+ * looked up, or the 404 says there is none. Where the blog names a document
+ * back, that is the one (linked-blogs.js pieceForLegacyBlog).
  */
 async function resolveTransitionTarget(store, contentId, blogId) {
   if (contentId) return { resolvedContentId: contentId, legacyBlogId: null };
   const rows = await store.queryDocs(
     "content",
-    "SELECT TOP 1 c.id FROM c WHERE c.publishedBlogId = @blogId",
+    "SELECT TOP 20 c.id FROM c WHERE c.publishedBlogId = @blogId",
     [{ name: "@blogId", value: blogId }],
   );
-  if (rows.length === 0) {
+  const resolvedContentId = await pieceForLegacyBlog(store, blogId, rows);
+  if (!resolvedContentId) {
     return {
       error: json(404, {
         error: "legacy content document not found for this blogId",
       }),
     };
   }
-  return { resolvedContentId: rows[0].id, legacyBlogId: blogId };
+  return { resolvedContentId, legacyBlogId: blogId };
 }
 
 /** The transitioner's outcome as the handler's response, the success logged. */

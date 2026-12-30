@@ -7,7 +7,7 @@
  * `deploy-functions.yml` is started by hand and deploys whatever commit
  * `main` pointed at when it was started. On 2026-12-24 two deploys were
  * started seconds after a merge, while the `CI` run on that commit (the tests
- * that run on every push to `main`) was still going. Both ended green, so
+ * that run on a push to `main`) was still going. Both ended green, so
  * nothing broke, but the deploy had not waited to find out. The working
  * agreement asks a session to check first; this script makes the workflow
  * check for itself, so the rule holds whoever starts the run.
@@ -18,6 +18,45 @@
  * A pull request's run of the same commit does not count: it tested the
  * branch, not what `main` became.
  *
+ * Since 2026-12-30 a push run may cover only the jobs for what that merge
+ * changed, not every job (the owner's decision; `ci.yml` and
+ * docs/runbooks/required-checks.md). A green run of that kind counts as
+ * green here, and it means what green meant before: every job is green
+ * back to the last run that ran everything. That holds because `ci.yml`
+ * gives a merge the short run only when the push run on the commit before
+ * it finished green (scripts/ci-previous-run-green.sh); after a run that
+ * failed, was cancelled or was still going, the next merge runs every job.
+ * So a job an earlier merge broke cannot be hidden by a later merge that
+ * skipped it, and reading this one commit's run is still enough.
+ *
+ * The nightly full run of `ci.yml`, and one started by hand, are not push
+ * runs, so that read leaves them out: the request asks for `event=push`, and
+ * the answer is filtered to push runs again below.
+ *
+ * ## The full runs are read too, on their own
+ *
+ * A push run that is green cannot see one thing: a file a test reads that no
+ * path filter names. Only a run of every job finds that, and `ci.yml` has
+ * one each night (and one whenever someone presses Run workflow on `main`).
+ * So before the push run is read, the newest full run of `ci.yml` on `main`
+ * that reached a verdict is read as well, whatever commit it ran on:
+ *
+ * - it succeeded: go on to the push run.
+ * - it failed (`failure`, `timed_out`, `startup_failure`): refuse. Something
+ *   on `main` fails when every job runs, and a later merge's short run does
+ *   not show whether that was fixed. Fix `main`, then press Run workflow on
+ *   `ci.yml` on `main` and wait for it to finish green; that green full run
+ *   is newer than the failed one and clears this.
+ * - it reached no verdict (still going, cancelled, skipped): it is stepped
+ *   over and the one before it decides. A cancelled run says nothing either
+ *   way, the same reasoning as the workflow health check's.
+ * - there is none yet: go on, and say so. The first deploy after the nightly
+ *   run was added comes before the first night.
+ *
+ * Which events are full runs, and which endings are a pass or a failure,
+ * come from the workflow health check (lib/workflow-health-assess.mjs), so
+ * the two cannot disagree about what a full run is.
+ *
  * ## What each answer means
  *
  * - green: the newest such run finished with `success`. Deploy.
@@ -26,10 +65,12 @@
  *   at most WAIT_MINUTES; `CI` on `main` takes about ten minutes, so a deploy
  *   approved straight after a merge waits here and then goes ahead, without
  *   the owner having to start and approve it a second time.
- * - refuse: the run finished and is not green. `cancelled` usually means a
- *   newer push to `main` replaced it (`ci.yml` cancels the older run), so the
- *   fix is to start the deploy again, which picks up the new commit. Any
- *   other ending means `main` is red: fix it first.
+ * - refuse: the run finished and is not green. `cancelled` means someone, or
+ *   GitHub, stopped the run: since 2026-12-30 a newer push to `main` no
+ *   longer cancels it (`ci.yml` gives each commit on `main` a group of its
+ *   own). The fix is to re-run that CI run, or to start the deploy again when
+ *   `main` has moved on, which picks up the new commit. Any other ending
+ *   means `main` is red: fix it first.
  *
  * ## Fails closed
  *
@@ -50,9 +91,12 @@
  */
 
 import './lib/require-new-node.mjs';
+import { decideFullRuns, listFullRuns, newestRun } from './lib/ci-full-runs.mjs';
+
+export { CI_WORKFLOW, CLEAR_FULL_RUN, FULL_RUN_EVENTS, decideFullRuns, listFullRuns, newestRun } from './lib/ci-full-runs.mjs';
 
 const API = 'https://api.github.com';
-export const CI_WORKFLOW = 'ci.yml';
+const CI_WORKFLOW = 'ci.yml';
 /** How long a deploy waits for a `CI` run that is still going. */
 export const WAIT_MINUTES = 15;
 /** How often it asks again while waiting. */
@@ -66,32 +110,6 @@ const TIMEOUT_MS = 20_000;
  */
 export const START_AGAIN =
   'Start a new deploy with the Run workflow button on main (not Re-run jobs, which keeps this same commit): it deploys the newest commit on main and waits for its CI.';
-
-/** When a run was created, as a number; NaN when unknown. */
-const createdAt = (run) => Date.parse(run?.created_at ?? '');
-
-/**
- * The newest of the listed runs: the latest `created_at`, and the higher run
- * number when two share it or have none.
- *
- * @param {Array<object>} runs
- * @returns {object|null}
- */
-export function newestRun(runs) {
-  let newest = null;
-  for (const run of runs || []) {
-    if (!run) continue;
-    if (!newest) {
-      newest = run;
-      continue;
-    }
-    const a = createdAt(run);
-    const b = createdAt(newest);
-    const later = Number.isNaN(a) || Number.isNaN(b) || a === b ? Number(run.run_number || 0) > Number(newest.run_number || 0) : a > b;
-    if (later) newest = run;
-  }
-  return newest;
-}
 
 /**
  * What the listed `CI` runs of one commit say about deploying it.
@@ -115,8 +133,8 @@ export function decide(runs) {
     return {
       verdict: 'refuse',
       reason:
-        'the CI run on this commit was cancelled. That usually means a newer push to main replaced it. ' +
-        `${START_AGAIN} If nothing newer was merged, someone cancelled the CI run: re-run it first.`,
+        'the CI run on this commit was cancelled. A newer push to main does not cancel it, so someone, or GitHub, stopped it. ' +
+        `Re-run that CI run and wait for it to finish green. If main has moved on since, there is no need: ${START_AGAIN}`,
       url,
     };
   }
@@ -212,6 +230,14 @@ async function main() {
     return 1;
   }
   const { GITHUB_TOKEN: token, GITHUB_REPOSITORY: repository, GITHUB_SHA: sha } = process.env;
+  // First the full runs: a red one refuses at once, without waiting for the push run.
+  const full = decideFullRuns(await listFullRuns({ token, repository }));
+  const fullWhere = full.url ? ` ${full.url}` : '';
+  if (full.verdict !== 'green') {
+    console.error(`::error::Refusing to deploy: ${full.reason}${fullWhere}`);
+    return 1;
+  }
+  console.log(`Full runs: ${full.reason}.${fullWhere}`);
   console.log(`Reading the CI run on ${sha.slice(0, 8)}, the commit this deploy will put live.`);
   const answer = await waitForGreen({
     list: () => listCiRuns({ token, repository, sha }),

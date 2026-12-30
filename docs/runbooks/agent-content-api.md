@@ -480,14 +480,26 @@ Second Brain**, on each key's tab on the
 [Agents page](https://hybridcloudworks.com/admin/agents). It starts **off**
 for every key, Koda's included.
 
+**Leave it off for now.** A capture that becomes a note shows in your Second
+Brain Inbox like any other note. One that is held or dropped cannot be seen or
+deleted anywhere in the portal yet, and every capture is included in the site's
+backups. Turn the switch on only when the captures window (a later step on the
+same issue, which will list captures and let you act on them) exists.
+
 What the switch opens, and what it does not:
 
 - `POST …/agent-content/v1/brain/candidates` stores one capture and answers a
-  **receipt id**. It takes only `text`, `sourceId` (where it came from, such as
-  a message id, so a retry is not stored twice), and optionally `kind`
-  (`idea`, `saved-url` or `note`), `url`, `capturedAt` and `authorship` (whose
-  words the text is: `owner-words`, `lightly-cleaned` or `ai-written`). Any
-  other field is refused, so a key cannot set a tag or name a note.
+  **receipt id**. It needs `text`, `sourceId` (where it came from, such as a
+  message id) and `authorship` (whose words the text is: `owner-words`,
+  `lightly-cleaned` or `ai-written`). There is no default for `authorship`: a
+  capture without it is refused with a 400, so text an agent wrote is never
+  kept as yours by accident. It may also carry `kind` (`idea`, `saved-url` or
+  `note`), `url`, `capturedAt` and `notForBrain`. Any other field is refused,
+  so a key cannot set a tag or name a note.
+- **A retry is stored once.** The same key, `sourceId` and text always answer
+  the same receipt, with `duplicate: true`, and change nothing, even when the
+  `url`, `kind` or `authorship` is different this time. To correct one of
+  those, send the capture with a new `sourceId`.
 - `GET …/agent-content/v1/brain/candidates/{receiptId}` says where that
   capture stands: `received`, `admitted`, `proposed` or `dropped`, and a short
   reason. It never shows a note, a tag or any text from the brain, and a key
@@ -495,9 +507,13 @@ What the switch opens, and what it does not:
 - The key **cannot** read your notes, search them, write a note, set a tag or
   publish. The only storage these routes reach can create and read captures
   and nothing else (`functions/src/lib/brain-capture/candidate-store.js`).
-- **"Not for the brain" is always obeyed.** A capture sent with
-  `notForBrain: true`, or whose text contains the words "not for the brain",
-  is answered and never stored.
+- **"Not for the brain": the flag is the reliable way to say it.** A capture
+  sent with `notForBrain: true` is answered and never stored. As a safety net
+  the site also reads the text for phrases such as "not for the brain", "isn't
+  for my second brain", "don't save this to the brain" and "keep this out of
+  the brain", and stores nothing when it finds one. It knows a list of English
+  phrases, not every way of saying it, so an agent must set the flag and not
+  count on the words.
 - **Its own limit:** 60 captures an hour per key, on top of the key's
   per-minute limit.
 - Both routes answer 404 while the Second Brain is not switched on for the

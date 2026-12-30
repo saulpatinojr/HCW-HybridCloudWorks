@@ -83,7 +83,7 @@ monitors, and manual release workflows — all on GitHub-hosted runners.
   environment names and the trust; the reviewer still reads the rest.
 - **Untrusted input**: no `pull_request_target` with checkout of PR code, no
   interpolation of PR titles/bodies/branch names into `run:` shells.
-- **Monitors** (`monitor-*.yml`, `verify-alert-state.yml`): check schedule
+- **Monitors** (`monitor-*.yml`, the alert check in `checks-weekly.yml`): check schedule
   frequency against cost/noise and that failure actually surfaces (creates an
   issue / fails visibly) rather than dying silently. A monitor that cannot
   pass from a GitHub-hosted runner is not a monitor: `validate-deployed.yml`

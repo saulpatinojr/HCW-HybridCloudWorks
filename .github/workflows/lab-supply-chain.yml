@@ -345,62 +345,34 @@ jobs:
           SET: ${{ matrix.set }}
         run: git apply "${RUNNER_TEMP}/lab-pins/${SET}.patch"
 
-      # An empty key or id fails the run, and the error names which one and
-      # where it is set. Until 2026-12-26 this step warned and ended green,
-      # which was right only before the App existed: since then a deleted or
-      # renamed secret would have stopped these pull requests with no red
-      # run. It runs only when there is a pull request to open, so a run with
-      # nothing to do never fails here. `secrets` is not available to a
-      # job-level `if`, so the test happens in a step.
-      - name: Is the App configured?
+      # Fails, naming what is empty and where it is set, when the App's key or
+      # id is missing; otherwise mints the token, masked. The two steps are
+      # .github/actions/app-token, shared by every job that opens a pull
+      # request. `secrets` is not available to a job-level `if` or to an
+      # action, so the key is read here and passed in.
+      - name: Get the App's token
         id: app
-        env:
-          MANIFEST_APP_PRIVATE_KEY: ${{ secrets.MANIFEST_APP_PRIVATE_KEY }}
-          MANIFEST_APP_ID: ${{ vars.MANIFEST_APP_ID }}
-        run: |
-          set -euo pipefail
-          missing=""
-          if [ -z "${MANIFEST_APP_PRIVATE_KEY}" ]; then missing="the secret MANIFEST_APP_PRIVATE_KEY"; fi
-          if [ -z "${MANIFEST_APP_ID}" ]; then missing="${missing:+${missing} and }the variable MANIFEST_APP_ID"; fi
-          if [ -z "${missing}" ]; then
-            echo "armed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "armed=false" >> "$GITHUB_OUTPUT"
-            echo "**No pull request was opened.** A pin moved, but the App that opens the pull request is not configured. Empty here: ${missing}." >> "$GITHUB_STEP_SUMMARY"
-            echo "::error title=The App is not configured::A pin moved, but no pull request was opened. Empty here: ${missing}. The secret is set as a repository secret at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions), or as a secret of the \`automation\` environment at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/environments. The variable is set at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/variables/actions, or as a variable of the same environment. This job reads either place. What each holds is in docs/standards/required-inputs.md, sections 4.2 and 4.3."
-            exit 1
-          fi
-
-      # No `npm ci`: the minter imports only node:crypto and node:url.
-      - name: Mint an App installation token
-        id: token
-        if: steps.app.outputs.armed == 'true'
-        env:
-          GITHUB_APP_ID: ${{ vars.MANIFEST_APP_ID }}
-          GITHUB_APP_PRIVATE_KEY: ${{ secrets.MANIFEST_APP_PRIVATE_KEY }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          token=$(node scripts/github-app-token.mjs)
-          # Masked BEFORE it is written anywhere, including to GITHUB_OUTPUT.
-          echo "::add-mask::${token}"
-          echo "token=${token}" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/app-token # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/ (docs/security/scanner-triage.md)
+        with:
+          app-id: ${{ vars.MANIFEST_APP_ID }}
+          private-key: ${{ secrets.MANIFEST_APP_PRIVATE_KEY }}
+          what: A pin moved
 
       # Stages the set's paths by name and refuses when anything else in the
       # checkout changed; one branch per set, one open pull request per branch.
       - name: Push the branch and open or update the pull request
         if: steps.app.outputs.armed == 'true'
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           SET: ${{ matrix.set }}
         run: node scripts/open-lab-pin-pr.mjs --set "$SET" --evidence "${RUNNER_TEMP}/lab-pins/evidence-${SET}.md" --notes "${RUNNER_TEMP}/lab-pins/notes-${SET}.md"
 
       # The token lives an hour; the work above takes seconds. `always()`, so
       # a failed push still cleans up.
       - name: Revoke the installation token
-        if: always() && steps.token.outputs.token != ''
+        if: always() && steps.app.outputs.token != ''
         env:
-          GITHUB_APP_TOKEN: ${{ steps.token.outputs.token }}
+          GITHUB_APP_TOKEN: ${{ steps.app.outputs.token }}
         run: node scripts/github-app-token.mjs --revoke
 
   check:
@@ -631,11 +603,12 @@ jobs:
           echo "failed=${failed}" >> "$GITHUB_OUTPUT"
           exit 0
 
-      # One issue, kept current (#1673), the way the delivery monitor keeps its
-      # workflow-health issue (#1661):
+      # One issue, kept current by scripts/sync-issue.mjs (#1673), the way the
+      # delivery monitor keeps its workflow-health issue (#1661):
       # - Found again by the `Platform` label plus its exact title, read from
-      #   the issue list rather than from search, which is fuzzy and could
-      #   pick another issue with similar words. So the title does not change.
+      #   the repository's list of open issues (the REST route) rather than
+      #   from search, which is fuzzy and could pick another issue with
+      #   similar words. So the title does not change.
       #   (If someone removes the label, the next report opens a second issue;
       #   that is the safe way to be wrong.)
       # - Something due (a pin behind or unreadable, an image finding or a
@@ -644,7 +617,9 @@ jobs:
       #   report ends with a hidden line holding a fingerprint of its findings
       #   (the run link and date left out), and a comment is posted only when
       #   the newest report the workflow itself posted (`github-actions[bot]`)
-      #   holds a different one. Nobody else's text counts (#1688).
+      #   holds a different one (`--skip-repeat`). Nobody else's text counts
+      #   (#1688), and if the earlier reports cannot be read the report is
+      #   posted: a repeat costs less than a miss.
       # - Nothing due: the open issue is closed, with a comment naming the
       #   run. Only a run of main closes it, so a run started by hand on
       #   another branch cannot.
@@ -668,18 +643,10 @@ jobs:
           set -euo pipefail
           title="Lab supply chain: pins behind upstream or image vulnerabilities"
           label="Platform"
-          existing=$(gh issue list --repo "$REPO" --state open --label "$label" --limit 200 --json number,title | jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
           # Clean only on exactly these three values; anything else, an empty
           # output included, is reported rather than taken as clean.
           if [ "${PINS_EXIT}" = "0" ] && [ "${SCAN_FAILED}" = "0" ] && [ "${NOTES_PRESENT}" = "false" ]; then
-            if [ -n "$existing" ] && [ "${GITHUB_REF:-}" != "refs/heads/main" ]; then
-              echo "Nothing is due, but this run is of ${GITHUB_REF:-an unknown ref}, not main, so #${existing} is left open."
-            elif [ -n "$existing" ]; then
-              gh issue close "$existing" --repo "$REPO" --reason completed --comment "Clean again: run ${RUN_URL} found every lab host pin current, no pin it could not bump, and no HIGH or CRITICAL vulnerability with a fix available in the lab, add-on and sandbox template images other than those .github/lab-image-scan-waivers.yaml sets aside until its dates, each waiting on the maker it names (the run summary counts them per image)."
-              echo "Closed #${existing}."
-            else
-              echo "Nothing is due and no report issue is open."
-            fi
+            node scripts/sync-issue.mjs --repo "$REPO" --state closed --label "$label" --title "$title" --close-only-on-ref refs/heads/main --close-comment "Clean again: run ${RUN_URL} found every lab host pin current, no pin it could not bump, and no HIGH or CRITICAL vulnerability with a fix available in the lab, add-on and sandbox template images other than those .github/lab-image-scan-waivers.yaml sets aside until its dates, each waiting on the maker it names (the run summary counts them per image)."
             exit 0
           fi
           {
@@ -724,30 +691,10 @@ jobs:
           findings=${findings//"${RUN_URL}"/}
           key="<!-- lab-supply-chain findings: $(printf '%s' "$findings" | sha256sum | cut -d' ' -f1) -->"
           printf '\n%s\n' "$key" >> "${RUNNER_TEMP}/issue.md"
-          if [ -z "$existing" ]; then
-            gh issue create --repo "$REPO" --title "$title" --label "$label" --body-file "${RUNNER_TEMP}/issue.md"
-            exit 0
-          fi
-          # The findings lines of the reports the workflow itself posted on
-          # the issue (#1688), newest last: its body if the workflow opened it,
-          # then its own comments, every page, read through REST, where the
-          # workflow is `github-actions[bot]`. The repository is public and
-          # anyone can comment, so a findings line copied into someone else's
-          # comment must not make these findings look reported already. Only
-          # whole lines that start with the marker count. If they cannot be
-          # read, the report is posted: a repeat costs less than a miss.
-          if ! reported=$( { gh api "repos/${REPO}/issues/${existing}" --jq 'select(.user.login == "github-actions[bot]") | (.body // "") | split("\n")[] | select(startswith("<!-- lab-supply-chain findings:"))' && gh api "repos/${REPO}/issues/${existing}/comments?per_page=100" --paginate --jq '.[] | select(.user.login == "github-actions[bot]") | (.body // "") | split("\n")[] | select(startswith("<!-- lab-supply-chain findings:"))'; } | tail -n 1 ); then
-            echo "::warning::The earlier reports on #${existing} could not be read, so this one is posted."
-            reported=""
-          fi
-          # A plain text comparison, not `if grep`, which this repository
-          # forbids in workflows because a grep error reads as "no match".
-          if [[ "$reported" == *"$key"* ]]; then
-            echo "#${existing} already reports these findings; no new comment."
-          else
-            gh issue comment "$existing" --repo "$REPO" --body-file "${RUNNER_TEMP}/issue.md"
-            echo "Commented on #${existing}."
-          fi
+          # Opens the issue, or comments on the open one unless the newest
+          # report the workflow itself posted there (#1688) already ends with
+          # this findings line.
+          node scripts/sync-issue.mjs --repo "$REPO" --state open --label "$label" --title "$title" --update comment --skip-repeat "<!-- lab-supply-chain findings:" --body-file "${RUNNER_TEMP}/issue.md"
 
       - name: Fail the run when the pin check could not evaluate
         if: steps.pins.outputs.exit == '2'

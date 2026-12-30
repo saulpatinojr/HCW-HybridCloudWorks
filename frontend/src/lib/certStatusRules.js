@@ -14,10 +14,10 @@ export const CERT_STATUSES = Object.freeze(['active', 'beta', 'upcoming', 'expir
  * day still shows on `today`, or null when the rule does not apply. Every date
  * must be a real calendar day, `today` included, or nothing is held.
  *
- * @param {{statusReadDate?: string, expiryDate?: string, availableDate?: string}} cert
+ * @param {{statusReadDate?: string, expiryDate?: string, availableDate?: string, betaStartDate?: string, gaDate?: string}} cert
  * @param {string} stored the row's status, already defaulted to `active`
  * @param {string} today `YYYY-MM-DD`
- * @returns {'expiring'|'upcoming'|null}
+ * @returns {'expiring'|'upcoming'|'beta'|null}
  */
 function statusBeforeVendorDay(cert, stored, today) {
   const readOn = cert.statusReadDate;
@@ -30,6 +30,16 @@ function statusBeforeVendorDay(cert, stored, today) {
   if (stored === 'active' && isIsoDate(availableDate) && readOn < availableDate) {
     return today < availableDate ? 'upcoming' : null;
   }
+  // `betaStartDate` is what marks a row as an open beta read ahead of its GA.
+  // One whose window closes earlier (`betaEndDate`) stays stored as `beta`.
+  const heldBeta =
+    stored === 'active' &&
+    !cert.betaEndDate &&
+    isIsoDate(cert.betaStartDate) &&
+    isIsoDate(cert.gaDate);
+  if (heldBeta && readOn < cert.gaDate) {
+    return today < cert.gaDate ? 'beta' : null;
+  }
   return null;
 }
 
@@ -41,7 +51,8 @@ function statusBeforeVendorDay(cert, stored, today) {
  *   2. A status re-read ahead of the vendor's day waits for that day (#1091).
  *      A row whose `statusReadDate` is before its day: stored `retired` with
  *      an `expiryDate` not yet passed → `expiring`; stored `active` with an
- *      `availableDate` still ahead → `upcoming`. The alarm in
+ *      `availableDate` still ahead → `upcoming`; stored `active` with a
+ *      `betaStartDate` and a `gaDate` still ahead, and no `betaEndDate`, → `beta`. The alarm in
  *      `findStaleStatuses` fires the day a stored status is overtaken by its
  *      own dates, and the re-read it asks for used to be unrecordable before
  *      then without the badge moving early. Now the re-read lands any time in
@@ -49,9 +60,9 @@ function statusBeforeVendorDay(cert, stored, today) {
  *      `statusReadDate` is what tells such a row from one stored after its
  *      day (AZ-800, `retired` once 2026-09-30 had passed): that one stays
  *      `retired` on every clock, including the earliest `DATA_AS_OF` the
- *      education index pre-renders with. Only these two dates: an `active`
- *      row reads neither `gaDate` nor `betaEndDate`, because several carry
- *      beta dates Microsoft gave only as months (the header of
+ *      education index pre-renders with. An `active` row with no
+ *      `betaStartDate` reads neither `gaDate` nor `betaEndDate`, because
+ *      several carry beta dates Microsoft gave only as months (the header of
  *      src/data/azure/certifications.js).
  *   3. Stored `beta` whose `gaDate` is today or earlier → `active`. Stored
  *      `beta` whose `betaEndDate` is before today → `active`, unless the row
@@ -66,7 +77,7 @@ function statusBeforeVendorDay(cert, stored, today) {
  *      a published retirement date is what "expiring" means.
  *   6. Otherwise the stored status (`active` when absent).
  *
- * @param {{status?: string, expiryDate?: string, betaEndDate?: string, betaClosesBeforeGa?: boolean, gaDate?: string, availableDate?: string, statusReadDate?: string}} cert
+ * @param {{status?: string, expiryDate?: string, betaStartDate?: string, betaEndDate?: string, betaClosesBeforeGa?: boolean, gaDate?: string, availableDate?: string, statusReadDate?: string}} cert
  * @param {string} [today] `YYYY-MM-DD`; defaults to the local date
  * @returns {'active'|'beta'|'upcoming'|'expiring'|'retired'}
  */

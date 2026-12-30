@@ -51,6 +51,8 @@ const ROUTES = [
   '/about',
   '/speaking',
   '/certifications',
+  '/designs',
+  '/articles',
   '/login',
   '/not-found-deliberate',
   // The Learn index (its catalogue lines failed contrast until 2026-09-29).
@@ -73,14 +75,12 @@ const ROUTES = [
   '/ansible/education',
   // Provider-specific extras
   '/azure/frameworks-pillars',
-  '/finops/tools',
   '/finops/focus',
   '/terraform/code',
   '/terraform/modules',
   '/terraform/tools',
   '/github/workflows',
   '/github/code',
-  '/github/tools',
   // Tools
   '/tools',
   '/tools/migration',

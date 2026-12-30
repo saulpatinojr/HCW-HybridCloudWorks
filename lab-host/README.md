@@ -469,6 +469,8 @@ The keys:
 | `vault_arc_subscription_id` | `arc` | The application subscription's id (`sub-app-site-prod-cus`), resolved by name. Written and removed by the same script |
 | `vault_tailscale_auth_key` | `tailscale` | A one-time, pre-approved auth key tagged `tag:hcw-lab`, made on the Tailscale admin console's Keys page (docs/runbooks/labs-host.md, "Reach the host over Tailscale"). Read only while the node is logged out, so once the host has joined the spent key may stay or be replaced; a run that finds the node logged out and this key unset stops with what to do. Only while `tailscale_enabled` is true |
 | `vault_agent_notes_server_token`, `vault_agent_notes_claude_secret`, `vault_agent_notes_koda_key`, `vault_agent_notes_obsidian_password` | `agent_notes` | The agents' notes: the server's master key, the secret that approves Claude's connector, Koda's own key, and the encryption password of the shared Obsidian vault. What each opens and how to replace it: `ansible/roles/agent_notes/README.md`, "The four keys" |
+| `vault_agent_notes_claude_bell_address`, `vault_agent_notes_claude_bell_key` | `agent_notes` | Optional, both together: let the guard wake Claude when Koda has left it a message. Unset, Claude isn't woken. `ansible/roles/agent_notes/README.md`, "Claude's bell" |
+| `vault_agent_notes_koda_bell_key` | `agent_notes` | Optional: lets Koda's script ask whether a message waits, and nothing else. Unset, there is no address to ask. `ansible/roles/agent_notes/README.md`, "Koda's bell" |
 | `vault_agent_notes_site_key` | `agent_notes` | Optional: lets the site's admin portal read the notes, write in `From Owner/` and pause an agent. Unset, the site has no way in. `ansible/roles/agent_notes/README.md`, "The site's key" |
 
 PowerShell, one line per key set by hand, each with the order above:
@@ -638,7 +640,7 @@ sudo systemctl stop caddy && sudo cp -a /root/caddy-wildcard-lab-before-delegati
 ```
 
 Good is a three-digit status (the handshake works again). The daily DNS
-audit (`cloudflare-dns-audit.yml`) keeps watching the production zone, where
+audit (the `dns-audit` job of `checks-daily.yml`) keeps watching the production zone, where
 the lab-zone token has no access.
 
 ## Coder

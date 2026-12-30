@@ -38,14 +38,21 @@ function endInstant(day, time) {
     .replace(/\.\d{3}Z$/, 'Z');
 }
 
-function eventLines(alert, stamp) {
+/**
+ * The names the Calendar Alerts file has always used. Another page that
+ * builds a file (the Cert Tracker's deadlines, #2436) passes its own, so its
+ * events never share an id with an alert's.
+ */
+export const DEFAULT_ICS_NAMES = Object.freeze({
+  calendarName: 'HCW calendar alerts',
+  productName: 'Calendar Alerts',
+  uidDomain: 'calendar-alerts.hybridcloudworks.com',
+});
+
+function eventLines(alert, stamp, uidDomain) {
   const link = safeAlertLink(alert.link);
   const time = TIME.test(alert.dueTime) ? alert.dueTime : null;
-  const lines = [
-    'BEGIN:VEVENT',
-    `UID:${alert.id}@calendar-alerts.hybridcloudworks.com`,
-    `DTSTAMP:${stamp}`,
-  ];
+  const lines = ['BEGIN:VEVENT', `UID:${alert.id}@${uidDomain}`, `DTSTAMP:${stamp}`];
   if (time) {
     lines.push(
       `DTSTART:${compactInstant(alert.dueDate, time)}`,
@@ -70,9 +77,13 @@ function eventLines(alert, stamp) {
  *
  * @param {object[]} alerts as the server sends them
  * @param {Date} [now]
+ * @param {{ calendarName?: string, productName?: string, uidDomain?: string }} [names]
+ *   the calendar's name, the product named in PRODID and the domain after `@`
+ *   in each event's id; left out, the Calendar Alerts names
  * @returns {string} CRLF-separated, ending in a CRLF
  */
-export function buildIcs(alerts, now = new Date()) {
+export function buildIcs(alerts, now = new Date(), names = {}) {
+  const { calendarName, productName, uidDomain } = { ...DEFAULT_ICS_NAMES, ...names };
   const stamp = now
     .toISOString()
     .replace(/[-:]/g, '')
@@ -82,11 +93,11 @@ export function buildIcs(alerts, now = new Date()) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//HybridCloudWorks//Calendar Alerts//EN',
+    `PRODID:-//HybridCloudWorks//${productName}//EN`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:HCW calendar alerts',
-    ...events.flatMap((alert) => eventLines(alert, stamp)),
+    `X-WR-CALNAME:${escapeIcsText(calendarName)}`,
+    ...events.flatMap((alert) => eventLines(alert, stamp, uidDomain)),
     'END:VCALENDAR',
   ];
   return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;

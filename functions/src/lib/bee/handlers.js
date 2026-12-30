@@ -18,7 +18,7 @@ export function beeClient(env, clientOptions = {}) {
   return token ? createBeeClient({ token, ...clientOptions }) : null;
 }
 
-export function createBeeHandlers({ guard, repo, timerOn = false, env = process.env, log = console, clientOptions }) {
+export function createBeeHandlers({ guard, repo, timerOn = async () => false, env = process.env, log = console, clientOptions }) {
   const ctx = { repo, env, timerOn, sources: createSourceService(repo), client: beeClient(env, clientOptions) };
   const routeOf = (action) => route({ guard, env, log }, (request) => action(ctx, request));
   return Object.fromEntries(Object.entries(ACTIONS).map(([name, action]) => [name, routeOf(action)]));

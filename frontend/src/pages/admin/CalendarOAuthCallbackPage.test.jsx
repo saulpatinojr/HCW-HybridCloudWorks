@@ -2,11 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import React, { StrictMode } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { postJSON } from '@/lib/api';
 import { RETURN_ADDRESS } from '@/components/admin/calendar/outside/BusinessAccount';
+import { rememberReturn } from '@/lib/signInReturn';
 import CalendarOAuthCallbackPage, { stoppedWords } from './CalendarOAuthCallbackPage';
 
 vi.mock('@/lib/api', () => ({ getJSON: vi.fn(), postJSON: vi.fn(), sendJSON: vi.fn() }));
@@ -22,21 +23,22 @@ function Landed() {
     </>
   );
 }
-const come = async (search) => {
+const CALENDARS = '/admin/calendar?tab=outside#business-account';
+const SETUP = '/admin/integrations?tab=setup';
+const come = async (search, home = CALENDARS) => {
   render(
     <StrictMode>
       <MemoryRouter initialEntries={[PATH + search]}>
         <Routes>
           <Route path={PATH} element={<CalendarOAuthCallbackPage />} />
           <Route path="/admin/calendar" element={<Landed />} />
+          <Route path="/admin/integrations" element={<Landed />} />
         </Routes>
       </MemoryRouter>
     </StrictMode>
   );
   await waitFor(() => expect(screen.getByTestId('where')).toBeInTheDocument());
-  expect(screen.getByTestId('where')).toHaveTextContent(
-    '/admin/calendar?tab=outside#business-account'
-  );
+  expect(screen.getByTestId('where')).toHaveTextContent(home);
   return screen.getByTestId('problem').textContent;
 };
 
@@ -56,6 +58,19 @@ describe('CalendarOAuthCallbackPage', () => {
     expect(postJSON.mock.calls).toEqual([
       ['cms/work-bookings/finish', { state: 'the-state', code: 'the-code' }],
     ]);
+  });
+
+  it('goes back to Setup when the sign-in started there, whether it worked or not', async () => {
+    rememberReturn(SETUP);
+    expect(await come('?code=c&state=s', SETUP)).toBe('none');
+    cleanup();
+    postJSON.mockRejectedValue(new Error('This sign-in was already used.'));
+    rememberReturn(SETUP);
+    expect(await come('?code=c&state=s', SETUP)).toBe('This sign-in was already used.');
+    cleanup();
+    // It counts once: the next sign-in, from the Calendar, goes back to the Calendar.
+    postJSON.mockResolvedValue({ ok: true });
+    expect(await come('?code=c&state=s')).toBe('none');
   });
 
   it('takes the server’s reason back with it', async () => {

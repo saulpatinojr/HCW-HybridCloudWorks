@@ -52,7 +52,7 @@ describe('WafAssessment', () => {
   });
 
   it('says when a human adjusted the AI scores', () => {
-    render(<WafAssessment waf={{ ...AZURE_WAF, overriddenBy: 'saul' }} />);
+    render(<WafAssessment waf={{ ...AZURE_WAF, overriddenBy: 'sam' }} />);
     expect(screen.getByText(/reviewed and adjusted by a human/)).toBeInTheDocument();
   });
 

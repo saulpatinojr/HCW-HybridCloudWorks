@@ -48,6 +48,10 @@ import {
   PIECE_ADDRESS_REASON,
 } from "./content-update-validation.js";
 import {
+  serverFieldsSentIn,
+  withoutServerFields,
+} from "./content-create-fields.js";
+import {
   originRefRefusalStatus,
   resolveOriginRef,
 } from "../page-links/origin-ref.js";
@@ -59,6 +63,7 @@ import {
   TaxonomyFieldError,
   validateTaxonomyFieldsWithStore,
 } from "./taxonomy-fields.js";
+import { planFieldCheck, recordFieldCheck } from "./content-field-list.js";
 
 const json = (status, body) => ({
   status,
@@ -187,16 +192,13 @@ export async function createContentDocument({
     kind: _kind,
     ideaOrigin: _ideaOrigin,
     originRef: _originRef,
-    // The Deep review has one writer, the deep-review job (ADR 0051); a create
-    // that carried one could plant a sign-off, or a review that never ends.
-    deepReview: _deepReview,
-    // The same for the draft writer's record: its job trusts the note ids in it.
-    draftWriter: _draftWriter,
-    // And for the article's audio (ADR 0056): made for this article, or not at all.
-    articleAudio: _articleAudio,
-    listenAudio: _listenAudio,
     ...rest
-  } = data;
+    // The fields the server sets itself (content-create-fields.js, the same
+    // ones a save refuses) are left out here: the Deep review, the draft
+    // writer's record, the article's audio, the schedule and delete fields,
+    // the review and publish stamps and the slug. A new piece starts with
+    // none of them, whoever creates it.
+  } = withoutServerFields(data);
 
   const normalizedData = normalizeContentBodyFields({
     ...rest,
@@ -297,7 +299,20 @@ export async function createContentDocument({
   // New doc with a fresh uuid — upsert can never overwrite (matches .add()).
   await store.upsertDoc("content", doc);
 
-  return { status: 200, body: { success: true, contentId: doc.id } };
+  return { status: 200, body: createdAnswer(doc.id, data) };
+}
+
+/**
+ * The answer to a create. A caller that sent a field the server sets itself
+ * (content-create-fields.js) is told it was left out (`ignoredFields`), so
+ * nobody takes a 200 to mean "scheduled". Only fields sent with a value are
+ * named: a copied document often carries them as null.
+ */
+function createdAnswer(contentId, data) {
+  const ignoredFields = serverFieldsSentIn(data);
+  const answer = { success: true, contentId };
+  if (ignoredFields.length > 0) answer.ignoredFields = ignoredFields;
+  return answer;
 }
 
 /**
@@ -336,12 +351,35 @@ function refuseCreate(data, role) {
     : null;
 }
 
+/**
+ * What refuses a create before anything is read: the route's own refusals
+ * (refuseCreate), then the list of writable fields
+ * (content-writable-fields.js) when it is enforced. Report-only by default:
+ * a field outside the list is noted in `fieldCheck` and recorded by the
+ * handler once the piece has been created.
+ */
+function refuseOrPlanCreate(data, auth, context, env) {
+  const refusal = refuseCreate(data, auth.role);
+  if (refusal) return { refusal, fieldCheck: null };
+  const fieldCheck = planFieldCheck({
+    route: "create",
+    sent: data,
+    user: auth.user,
+    context,
+    env,
+  });
+  return { refusal: fieldCheck.refusal, fieldCheck };
+}
+
 export function createContentCreateHandler({
   guard,
   store,
   critiqueDraft = nullCritique,
   now = () => new Date(),
   uuid = randomUUID,
+  // Read for the field list's mode (content-field-list.js): report-only
+  // unless the setting says enforce.
+  env = process.env,
 }) {
   return async function createContentItem(request, context) {
     const auth = await guard.requireRole(request, "editor");
@@ -359,14 +397,14 @@ export function createContentCreateHandler({
           : {};
       // Which recording an AI draft was written from is set only by that
       // writer (content/draft-from-recording.js), which calls
-      // createContentDocument itself. A caller of this route, an agent key
-      // above all, may not plant one (#2096); no screen sends it.
+      // createContentDocument itself. The server sets it itself, so this
+      // route leaves it out (#2096); no screen sends it.
       // In any capitals (review of #2103).
       const data = Object.fromEntries(
         Object.entries(sent).filter(([key]) => key.toLowerCase() !== "sourcerecordingid"),
       );
 
-      const refusal = refuseCreate(data, auth.role);
+      const { refusal, fieldCheck } = refuseOrPlanCreate(data, auth, context, env);
       if (refusal) return refusal;
 
       // Where the piece came from (#1886): checked against the record it
@@ -394,6 +432,9 @@ export function createContentCreateHandler({
         now,
         uuid,
       });
+      if (result.status === 200) {
+        await recordFieldCheck(fieldCheck, { user, store, context, now });
+      }
       return json(result.status, result.body);
     } catch (error) {
       return errorResponse(

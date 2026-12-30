@@ -82,7 +82,7 @@ jobs:
           package-manager-cache: false
 
       # `|| code=$?` keeps the step going when the script fails, so the exit
-      # code and the report are always written (see check-drill-age.yml and
+      # code and the report are always written (see checks-weekly.yml and
       # scripts/workflow-exit-code-steps.test.mjs for why). The script writes
       # its report on every exit it handles; if it crashed before that, the
       # step writes one that says so and treats it as "could not finish" (2),
@@ -121,10 +121,15 @@ jobs:
           fi
           exit 1
 
-  # One issue, kept current, in the same shape as check-drill-age.yml: found
+  # One issue, kept current, in the shape of the drill job in checks-weekly.yml: found
   # again by its label and exact title, commented on each failing week, and
   # closed by the next green run of `main`. A run of another branch (a manual
-  # run) never closes it, because it reads that branch's pins.
+  # run) never closes it, because it reads that branch's pins. The issue is
+  # looked for in the repository's list of open issues (the REST route
+  # `repos/{owner}/{repo}/issues`, newest first, its newest 100, pull requests
+  # left out), not through search, whose index can lag behind a just-created
+  # issue. It is shell, where other checks call scripts/sync-issue.mjs,
+  # because this job runs no code from the repository.
   report:
     name: Open, update or close the pin issue
     needs: check
@@ -149,7 +154,7 @@ jobs:
           set -euo pipefail
           title="Landing Zone Builder: an AWS or Google Cloud module pin needs attention"
           label="terraform"
-          existing=$(gh issue list --repo "$REPO" --state open --label "$label" --limit 200 --json number,title | jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
+          existing=$(gh api "repos/${REPO}/issues?labels=${label}&state=open&per_page=100" | jq -r --arg title "$title" '[.[] | select(.pull_request | not) | select(.title == $title)][0].number // empty')
           if [ "${PINS_EXIT:-}" = "0" ]; then
             if [ -n "$existing" ] && [ "${GITHUB_REF:-}" != "refs/heads/main" ]; then
               echo "Every pin is published, but this run is of ${GITHUB_REF:-an unknown ref}, not main, so #${existing} is left open."

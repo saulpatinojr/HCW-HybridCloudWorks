@@ -62,6 +62,17 @@ describe('GET cms/alerts/recent', () => {
     expect(parse(person).alerts.map((a) => a.id).sort()).toEqual(['r1', 'r2']);
   });
 
+  it('shows the alerts sent for the Cert tracker’s reminder rows to the owner only (#2436)', async () => {
+    const entry = { id: 't1', at: '2026-11-10T00:40:00.000Z', source: 'reminder:cert-tracker-0123456789ab', title: 'Exam: Example Cloud Associate', message: 'm' };
+    const shownTo = async (role) => {
+      const guard = { requireRole: vi.fn(async () => ({ user: { oid: 'o' }, role })) };
+      const res = await createAlertLogHandlers({ guard, store: store({ id: NOTIFY_LOG_ID, entries: [entry] }), notifier: {} }).getRecent({}, {});
+      return parse(res).alerts.map((a) => a.id);
+    };
+    expect(await shownTo('super_admin')).toEqual(['t1']);
+    expect(await shownTo('editor')).toEqual([]);
+  });
+
   it('reads at editor, like the reminders sheet whose notices the log keeps', () => {
     expect(ALERTS_READ_ROLE).toBe('editor');
     expect(ALERTS_RESEND_ROLE).toBe('editor');

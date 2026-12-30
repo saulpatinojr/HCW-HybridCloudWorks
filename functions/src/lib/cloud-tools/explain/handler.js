@@ -57,6 +57,7 @@ import { stripUrls } from './prompt.js';
 import { takeClientQuota, takeDailyQuota } from './quota.js';
 import { EXPLAIN_MAX_BODY_BYTES, explainCacheId } from './validate.js';
 import { errorFacts } from '../../http/error-response.js';
+import { readTextWithin } from '../../http/bounded-body.js';
 
 export const EXPLAIN_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60;
 /** Seconds a cache hit may be served from an HTTP cache: the text is a week old at most anyway. */
@@ -114,12 +115,13 @@ const explanation = (doc, cached) => ({
 
 /** The raw body as JSON, or the sentence for the 400. */
 async function parseBody(request) {
-  const raw = String((await request.text().catch(() => '')) ?? '');
-  if (Buffer.byteLength(raw, 'utf8') > EXPLAIN_MAX_BODY_BYTES) {
+  // Counted as it arrives, so a body over the limit is never held whole.
+  const read = await readTextWithin(request, EXPLAIN_MAX_BODY_BYTES).catch(() => ({ tooLarge: false, text: '' }));
+  if (read.tooLarge) {
     return { error: `Body must be at most ${EXPLAIN_MAX_BODY_BYTES} bytes` };
   }
   try {
-    return { body: JSON.parse(raw) };
+    return { body: JSON.parse(read.text) };
   } catch {
     return { error: 'Body must be valid JSON' };
   }
@@ -194,6 +196,12 @@ async function checkDailyQuota({ store, now }, state) {
   return refusal(503, EXPLAIN_CODES.paused);
 }
 
+/** The model gave nothing to show: a warning and the 502 `empty`, whose sentence names no provider. */
+function nothingUsable(state) {
+  state.context.warn?.('explain failed: the model returned nothing');
+  return refusal(502, EXPLAIN_CODES.empty);
+}
+
 async function generate({ ai, store }, state) {
   const usageOut = [];
   let generated;
@@ -206,15 +214,16 @@ async function generate({ ai, store }, state) {
       usageOut,
     });
   } catch (error) {
+    // The last provider answered, but with nothing to use: empty, cut off at
+    // its length limit or withheld by a filter (lib/ai/answer-check.js). The
+    // same reply as an empty text below, and nothing is cached.
+    if (error?.answerUnusable === true) return nothingUsable(state);
     if (!isUnavailable(error)) throw error;
     state.context.warn?.(`explain unavailable: ${errorFacts(error)}`);
     return unavailable();
   }
   const text = stripUrls(generated);
-  if (!text) {
-    state.context.warn?.('explain failed: the model returned nothing');
-    return refusal(502, EXPLAIN_CODES.empty);
-  }
+  if (!text) return nothingUsable(state);
   const doc = {
     id: state.id,
     kind: 'explain',

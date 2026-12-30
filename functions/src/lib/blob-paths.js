@@ -97,9 +97,17 @@ export function isValidBlobPath(path) {
  * `article-audio/` and `intro-music/` hold sound the server made
  * (ADR 0056); only their own routes write or hand out a file there.
  * `style-packs/` holds the zips of the site's private style packs
- * (style-packs/library.js): no route hands one out.
+ * (style-packs/library.js): no route hands one out. `session-catalog/` holds
+ * the owner's session sheet PDFs (#2451, session-catalog/sheet.js): only the
+ * catalog's own owner-only routes read or write there.
  */
-export const RESERVED_BLOB_PREFIXES = Object.freeze(['doc-vault/', 'article-audio/', 'intro-music/', 'style-packs/']);
+export const RESERVED_BLOB_PREFIXES = Object.freeze([
+  'doc-vault/',
+  'article-audio/',
+  'intro-music/',
+  'style-packs/',
+  'session-catalog/',
+]);
 
 /**
  * A blob path as storage resolves it: `\` read as `/`, empty and `.`

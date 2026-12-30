@@ -20,10 +20,10 @@ const queryOf = (request) => request.query || new URL(request.url).searchParams;
 
 /** The view's first read: is it connected, is it switched on, and how the last run went. */
 export async function overview({ repo, client, timerOn }) {
-  const [state, holdWords] = await Promise.all([repo.read(STATE_ID), holdWordsOf(repo)]);
+  const [state, holdWords, on] = await Promise.all([repo.read(STATE_ID), holdWordsOf(repo), timerOn()]);
   return {
     connected: Boolean(client),
-    timerOn,
+    timerOn: on,
     holdWords,
     lastRunAt: state?.lastRunAt ?? null,
     lastSuccessAt: state?.lastSuccessAt ?? null,

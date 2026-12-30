@@ -71,8 +71,9 @@ export const KIND_META = Object.freeze({
     label: 'Booked with you',
     Icon: CalendarCheck,
   },
-  // The owner's exam dates, and the days their vouchers run out, both kept on
-  // the Dates tab of Certifications and shown to the owner only.
+  // The owner's exam dates, and the days their vouchers run out, kept on the
+  // Dates tab of Certifications or on the Cert tracker (which adds its other
+  // voucher days, #2436), and shown to the owner only.
   exam: {
     label: 'Exam',
     Icon: GraduationCap,

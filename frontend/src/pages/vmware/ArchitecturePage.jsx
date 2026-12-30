@@ -3,12 +3,8 @@ import { useNavigate } from 'react-router';
 import { ContentListingTemplate } from '@/components/templates/ContentListingTemplate';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentList } from '@/lib/publicApi';
+import { vmwareDesignItems } from '@/pages/shared/architecture/blueprintModel';
 import { staticBlueprints } from './architecture-blueprints';
-
-function isVMware(doc = {}) {
-  const provider = String(doc.cloudProvider || doc['Cloud Provider'] || '').toLowerCase();
-  return provider === 'vmware';
-}
 
 /**
  * A hardcoded blueprint in the listing's item shape.
@@ -44,15 +40,7 @@ export default function VMwareArchitecturePage() {
   );
 
   const items = [
-    ...(docs || []).filter(isVMware).map((doc) => ({
-      id: doc.id,
-      title: doc.title || doc.Title || 'Untitled Blueprint',
-      description: doc.summary || doc.Summary || doc.description || '',
-      category: doc.category || doc.Category || 'Architecture',
-      complexity: doc.complexity || doc.level,
-      tags: Array.isArray(doc.tags) ? doc.tags : [],
-      slug: doc.slug || doc.Slug || null,
-    })),
+    ...vmwareDesignItems(docs),
     // API documents first, then the hardcoded list — the order the four sibling
     // architecture pages already use.
     ...staticBlueprints.map(blueprintItem),

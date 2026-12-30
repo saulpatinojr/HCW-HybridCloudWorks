@@ -109,26 +109,10 @@ vi.mock('@/pages/github/LandingPage', () => ({
   ),
 }));
 
-vi.mock('@/pages/finops/ToolsPage', () => ({
-  default: () => (
-    <main>
-      <h1>FinOps Tools</h1>
-    </main>
-  ),
-}));
-
 vi.mock('@/pages/terraform/ToolsPage', () => ({
   default: () => (
     <main>
       <h1>Terraform Tools</h1>
-    </main>
-  ),
-}));
-
-vi.mock('@/pages/github/ToolsPage', () => ({
-  default: () => (
-    <main>
-      <h1>GitHub Tools</h1>
     </main>
   ),
 }));
@@ -252,9 +236,7 @@ describe('public route contract', () => {
     ['/azure/blog', /Azure Cloud Insights/i],
     ['/aws/news', /AWS Cloud News/i],
     ['/azure/news', /Azure Platform News/i],
-    ['/finops/tools', /FinOps Tools/i],
     ['/terraform/tools', /Terraform Tools/i],
-    ['/github/tools', /GitHub Tools/i],
     // The three whose duplicate static declarations were removed (T-762).
     // They must still resolve — now through the `/:provider` dispatcher, and
     // therefore inside ProviderLayout, which is the point.
@@ -304,6 +286,9 @@ describe('public route contract', () => {
     ['/docker/coder-corner', '/docker/code', 'Docker Code Patterns'],
     ['/github/coder-corner', '/github/code', /GitHub Code/i],
     ['/terraform/coder-corner', '/terraform/code', /Terraform Code/i],
+    // The two tools pages that described unbuilt tools: the Tools page lists them as planned.
+    ['/finops/tools', '/tools', 'Tools'],
+    ['/github/tools', '/tools', 'Tools'],
   ])('sends the older address %s on to %s', async (older, kept, heading) => {
     await expectRouteHeading(older, heading);
     expect(window.location.pathname).toBe(kept);

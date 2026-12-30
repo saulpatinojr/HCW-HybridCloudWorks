@@ -7,7 +7,8 @@
  * when the sign-in was declined or failed. This page
  * hands the code and state to the API, which checks the state (this admin,
  * under ten minutes, once), exchanges the code and syncs the server's tools,
- * then returns to the MCP servers tab with the result in router state for
+ * then returns to the MCP servers tab, or to Setup when the sign-in was
+ * started there (lib/signInReturn.js), with the result in router state for
  * McpOAuthResultBanner. The page itself is only a spinner.
  *
  * It leaves with `replace`, so the address carrying the code is not left in
@@ -24,6 +25,7 @@ import React, { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Loader2 } from 'lucide-react';
 import { aiEngine } from '@/lib/aiEngine';
+import { takeReturn } from '@/lib/signInReturn';
 import { tabHref } from '@/components/admin/ai-engine/tabs';
 
 const clip = (text, max = 300) => {
@@ -66,7 +68,8 @@ export default function McpOAuthCallbackPage() {
     if (started.current) return;
     started.current = true;
 
-    const finish = (mcpOAuth) => navigate(tabHref('mcp'), { replace: true, state: { mcpOAuth } });
+    const home = takeReturn() ?? tabHref('mcp');
+    const finish = (mcpOAuth) => navigate(home, { replace: true, state: { mcpOAuth } });
 
     const error = params.get('error');
     if (error) {

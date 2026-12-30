@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import LabPreflightCard from '@/components/labs/LabPreflightCard';
 import { markSignedIn } from '@/components/labs/labSignIn';
+import { LAB_ACCESS_RULE } from '@/data/labs/catalogue';
 import { fetchVisitorSessionStatus, startVisitorSession } from '@/lib/publicApi';
 import { loadTurnstile, turnstileSiteKey, VISITOR_TURNSTILE_ACTION } from '@/lib/turnstile';
 import { useLabTurnstile } from '@/pages/tools/landingZone/useLabTurnstile';
@@ -31,7 +32,7 @@ function VisitorAccess({ status, containerRef, checkReady, starting, error, onSt
     <div className="flex flex-col gap-2 p-4 rounded-lg border border-border bg-low">
       <h3 className="text-sm font-semibold text-ink">Guest / Visitor Access</h3>
       <p className={`text-xs ${MUTED}`}>
-        Outside the organization? Start an ephemeral 60-minute workspace right in this browser pane.
+        Not invited? Start an ephemeral 60-minute workspace right in this browser pane.
       </p>
       {status.open ? (
         <div className="flex flex-col gap-2 mt-1">
@@ -161,9 +162,7 @@ export default function SignInStep({
           Sign-in opens in a new tab. When it finishes, that tab brings you back to this lab, and
           the workspace opens here as well.
         </p>
-        <p className={`text-sm ${MUTED}`}>
-          Lab workspaces are for members of the HybridCloudWorks organization on GitHub.
-        </p>
+        <p className={`text-sm ${MUTED}`}>{LAB_ACCESS_RULE}</p>
       </div>
 
       {visitorStatus?.configured ? (

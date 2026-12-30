@@ -37,6 +37,7 @@
             "infra/functionapp.tf",
             ".github/workflows/ci.yml > changes > functions (azure)",
             ".github/workflows/deploy-functions.yml",
+            ".github/workflows/claude.yml",
             ".github/workflows/update-learn-catalogue.yml > update > Setup Node.js 26 for the functions code, the frontend and the updater"
           ]
         }

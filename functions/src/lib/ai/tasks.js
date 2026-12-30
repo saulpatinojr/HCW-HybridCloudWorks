@@ -24,8 +24,9 @@
  * Sonnet 5.6 does the work that reads or writes a whole piece, Haiku 5.5 the
  * short answers, and Microsoft Foundry's GPT-5 mini is the backup for both.
  * Three things are different on purpose:
- *   - The private tools (Second Brain, Draft writer, Document reader) stay on
- *     Microsoft Foundry and nothing else.
+ *   - Two private tools (Second Brain, Document reader) stay on Microsoft
+ *     Foundry and nothing else. The Draft writer reads private words too, and
+ *     is Claude and nothing else (owner decision 2026-12-30, ADR 0053).
  *   - The two public explain tasks are backed up by OpenAI, not Foundry,
  *     because the owner keeps the paid Foundry provider off the public route
  *     (2026-10-04) and the NVIDIA trial tier may not serve visitors.
@@ -225,19 +226,23 @@ export const AI_TASKS = Object.freeze({
     recommended: foundryMini('Reads bounded private excerpts and returns cited claims. Private workspace material stays on the existing Foundry content provider.'),
   }),
   // The writer behind the Drafts page (content/draft-writer/). It is given the
-  // owner's own answers and Second Brain notes, so it is Foundry and nothing
-  // else, like the two private tasks around it.
+  // owner's own answers and Second Brain notes, so one provider sees them and
+  // no other is tried. Claude since 2026-12-30 (owner decision, ADR 0053): the
+  // same page came out stiff from the small Foundry model and right from the
+  // one Forge Studio drafts with.
   draftWriter: task({
     label: 'Draft writer',
     writing: readsGuidelines({ builtInVoice: true }),
     description: 'Writes a draft from a web link, or suggests a better version of one, using the owner’s own answers and the notes they picked.',
     route: 'Drafts → Start from a web link, and Improve this draft. Off leaves both buttons answering that the feature is switched off; drafts can still be typed.',
     modality: 'json', needs: ['text', 'json'], public: false,
-    only: ['foundry'], defaultMode: 'recommended',
-    // A whole article in one answer takes longer than a chat reply. It runs in
-    // a background job, so nobody's browser is waiting (router.js attemptArgs).
-    attemptTimeoutMs: 200_000,
-    recommended: foundryMini('Reads one source page or draft with the owner’s private answers and notes, and returns a whole article. Private material stays on the existing Foundry content provider; no other provider is tried.'),
+    ...SONNET_ONLY,
+    // A whole article in one answer, and no backup to finish it, so it gets the
+    // Deep review's time. Nobody's browser is waiting: it runs in a background
+    // job, which allows two tries (draft-writer/job.js).
+    attemptTimeoutMs: 280_000,
+    backgroundMs: 330_000,
+    recommended: claudeSonnet('Writes a whole article in the owner’s voice from one source page or draft, the same model Forge Studio drafts with. It reads the owner’s private answers and notes, so no other provider is tried.'),
   }),
   documentScan: task({
     label: 'Document reader',

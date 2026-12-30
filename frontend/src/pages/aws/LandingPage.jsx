@@ -9,35 +9,17 @@ import {
   episodesSection,
   frameworksSection,
 } from '@/pages/shared/landing/LandingSections';
+import { useHubStats } from '@/pages/shared/landing/hubFigures';
+import * as catalogue from '@/data/aws/certifications';
 import { staticBlueprints } from './architecture-blueprints';
 
-/** What two of the designs are made of, in more words than their own page's list gives. */
-const DETAIL = {
-  'Global Load Balancing': {
-    text: 'Route 53 latency routing, CloudFront distributions, and ALB across regions with health-check failover and active-active traffic splitting.',
-    tags: ['Route 53', 'CloudFront', 'ALB'],
-  },
-  'Serverless API': {
-    text: 'API Gateway with Lambda authorizers, DynamoDB single-table design, WAF edge protection, and X-Ray distributed tracing.',
-    tags: ['API Gateway', 'Lambda', 'DynamoDB'],
-  },
-};
+const DESIGNS = blueprintDesigns('aws', staticBlueprints);
 
-const DESIGNS = blueprintDesigns('aws', staticBlueprints).map((design) => ({
-  ...design,
-  ...DETAIL[design.title],
-}));
-
-const FRAMEWORKS = [
-  {
-    name: 'AWS Well-Architected Framework',
-    description:
-      'Six pillars for building secure, reliable, efficient, cost-effective, sustainable AWS workloads.',
-  },
+/* Frameworks the pillar list does not cover, in words only: no count is typed here. */
+const OTHER_FRAMEWORKS = [
   {
     name: 'AWS Cloud Adoption Framework',
-    description:
-      'Guidance for accelerating cloud adoption across six perspectives: Business, People, Governance, Platform, Security, Operations.',
+    description: 'Guidance for accelerating cloud adoption.',
   },
   {
     name: 'AWS Landing Zone Accelerator',
@@ -46,42 +28,11 @@ const FRAMEWORKS = [
   },
 ];
 
-const CERTS = [
-  {
-    slug: 'clf-c02',
-    code: 'CLF-C02',
-    title: 'Cloud Practitioner',
-    difficulty: 'Foundational',
-    duration: '1 month',
-    skills: ['Cloud Basics', 'Billing', 'Security'],
-  },
-  {
-    slug: 'saa-c03',
-    code: 'SAA-C03',
-    title: 'Solutions Architect Associate',
-    difficulty: 'Associate',
-    duration: '3 months',
-    skills: ['EC2', 'S3', 'VPC', 'IAM'],
-  },
-  {
-    slug: 'sap-c02',
-    code: 'SAP-C02',
-    title: 'Solutions Architect Professional',
-    difficulty: 'Professional',
-    duration: '6 months',
-    skills: ['Multi-Region', 'Hybrid', 'Cost'],
-  },
-  {
-    slug: 'scs-c03',
-    code: 'SCS-C03',
-    title: 'Security Specialty',
-    difficulty: 'Specialty',
-    duration: '4 months',
-    skills: ['IAM', 'KMS', 'GuardDuty'],
-  },
-];
+/** The stops of the certification path, by their ids in the AWS catalogue. */
+export const CERT_PATH = ['clf-c02', 'saa-c03', 'sap-c03', 'scs-c03'];
 
 export default function AWSLandingPage() {
+  const stats = useHubStats({ provider: 'aws', blueprints: staticBlueprints, catalogue });
   return (
     <ProviderLandingTemplate
       provider="aws"
@@ -91,19 +42,16 @@ export default function AWSLandingPage() {
           'Master AWS with proven patterns for global load balancing, serverless architectures, and event-driven microservices — reference implementations that combine AWS best practices with real-world operational insight.',
         art: <AwsArt />,
         cta: { label: 'Explore Architectures', to: routes.architectureDesigns('aws') },
-        stats: [
-          { value: '6', label: 'WAF Pillars' },
-          { value: '2', suffix: '+', label: 'Reference Designs' },
-          { value: '4', label: 'Cert Tracks' },
-        ],
+        stats,
       }}
       sections={[
         designsSection('aws', 'AWS reference architectures', DESIGNS, { columns: 3 }),
-        frameworksSection('aws', FRAMEWORKS),
+        frameworksSection('aws', OTHER_FRAMEWORKS),
         episodesSection('aws', 'AWS podcasts'),
         certTracksSection('aws', {
-          certs: CERTS,
-          linkFor: (cert) => `/aws/education/${cert.slug}`,
+          catalogue,
+          ids: CERT_PATH,
+          linkFor: (stop) => `/aws/education/${stop.slug}`,
         }),
       ]}
     />

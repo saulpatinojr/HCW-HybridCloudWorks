@@ -271,11 +271,11 @@ export const SECRET_CATALOG = Object.freeze([
     secret: "TELEGRAM-BOT-TOKEN",
     section: "communication",
     label: "Telegram \u2014 bot token",
-    // Rotating this INVALIDATES the registered webhook — re-run
-    // scripts/cutover/04-telegram-webhook.ps1 afterwards.
+    // Rotating this INVALIDATES the registered webhook: press Connect on
+    // Integrations, Setup afterwards (telegram/webhook.js).
     help:
       "Bot token. Sends the approve-or-reject messages for new content. Changing it stops those " +
-      "messages until the bot is reconnected.",
+      "messages until the bot is reconnected: press Connect on the Setup tab afterwards.",
     // The Integrations page's Telegram beaker calls getMe, which authenticates
     // on this token alone and answers 401 when it is wrong (#483). The chat id
     // below stays unprobed on purpose: getMe never reads it, so a success here

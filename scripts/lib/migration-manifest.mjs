@@ -434,6 +434,13 @@ export const COLLECTIONS = [
     note: 'Session Catalog (#2161): the owner\'s reusable talks, copied into conference calls for papers. Owner-only (super_admin), never on the public site; its own container so no public read can reach it by naming another. One document per entry, id = the entry\'s slug (`catalogId`), partitioned on /id. Holds internal editorial fields (title rationale, acceptance score, reviewer notes).',
   },
 
+  // --- Cert Tracker ----------------------------------------------------------
+  {
+    name: 'cert_tracker',
+    disposition: 'azure-only',
+    note: 'Cert Tracker (#2436): the owner\'s certifications being worked on, with their vouchers (a pointer to where each code lives, never the code), typed deadlines, attempts and short study sparks. Owner-only (super_admin), never on the public site; its own container so no public read can reach it by naming another. One document per record, id `cert_tracker_<uuid>`, partitioned on /id.',
+  },
+
   // --- Social --------------------------------------------------------------
   { name: 'social_posts', disposition: 'migrate', note: '~15 docs. 5 call sites — the only live one of the social_* set.' },
   // The remaining social_* collections have a firestore.rules match

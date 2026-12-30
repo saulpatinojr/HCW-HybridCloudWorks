@@ -225,6 +225,7 @@ nav:
           - 0058 Bee in the Second Brain: decisions/0058-bee-in-the-second-brain.md
           - 0059 Activate a saved key: decisions/0059-activate-a-saved-key.md
           - 0060 Writing guidelines: decisions/0060-writing-guidelines.md
+          - 0061 Timers the owner can switch: decisions/0061-timers-the-owner-can-switch.md
       - Runbooks:
           - Deployment: runbooks/deployment-runbook.md
           - Admin sign-in rollback: runbooks/admin-signin-rollback.md
@@ -256,6 +257,7 @@ nav:
           - Docker Hub publishing (OIDC connection): runbooks/docker-hub-publishing.md
           - Copilot code review MCP servers: runbooks/copilot-code-review-mcp.md
           - Publer REST proxy and MCP server: runbooks/publer.md
+          - "Setup: connect everything from Admin": runbooks/admin-setup.md
           - "MCP servers: OAuth Connect": runbooks/mcp-oauth-connect.md
           - Credential compromise: runbooks/credential-compromise.md
           - Lab host compromise: runbooks/host-compromise.md
@@ -282,6 +284,7 @@ nav:
           - Naming convention: standards/naming-convention.md
           - Variables and secrets: standards/variables-and-secrets.md
           - Required inputs: standards/required-inputs.md
+          - Content fields a request may write: standards/content-writable-fields.md
           - AddOn integration standard: standards/addon-integration-standard.md
           - HCW field application standard: standards/hcw-field-application-standard.md
           - Open-source Docker app dossier: standards/oss-docker-app-dossier.md

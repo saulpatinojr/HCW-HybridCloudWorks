@@ -18,11 +18,12 @@ export const vaultServer = (address) => {
   const request = (method, headers, onAnswer) => http.request({ host: hostname, port: port || 80, method, path: "/mcp", headers }, onAnswer)
 
   return {
-    /** Passes a request on and its answer back, as it comes. */
-    forward: (req, res, headers, body) => {
+    /** Passes a request on and its answer back, as it comes. listen, if given, hears the answer too. */
+    forward: (req, res, headers, body, listen) => {
       const up = request(req.method, headers, (answer) => {
         res.writeHead(answer.statusCode, answer.headers)
         answer.pipe(res)
+        listen?.(answer).catch((e) => console.error("doorbell error:", e.name))
         answer.on("error", () => res.destroy())
       })
       up.on("error", () => {

@@ -271,7 +271,7 @@ describe('the issue’s list', () => {
     expect(isRecordable(row)).toBe(true);
   });
 
-  it('names TFC_TOKEN as the user token it is, on its real one-year expiry, with all five workflows that read it', () => {
+  it('names TFC_TOKEN as the user token it is, on its real one-year expiry, with all six workflows that read it', () => {
     const row = findCredential('gh-tfc-token');
     expect(row.store).toBe('github-actions');
     expect(row.renewal).toBe('hand');
@@ -286,8 +286,9 @@ describe('the issue’s list', () => {
     expect(row.rotate).toContain('Teams feature (ADR 0005)');
     for (const workflow of [
       'tfc-plan-check.yml',
+      'terraform-drift.yml',
       'deploy-functions.yml',
-      'cloudflare-dns-audit.yml',
+      'checks-daily.yml',
       'monitor-deploy-drift.yml',
       'terraform-state-copy.yml',
     ]) {
@@ -431,6 +432,16 @@ describe('the issue’s list', () => {
     for (const name of ['TELEGRAM-CHAT-ID', 'PUBLER-WORKSPACE-ID', 'PODBEAN-CLIENT-ID', 'CODER-URL']) {
       expect(findCredential(keyVaultCredentialId(name)).renewal).toBe('none');
     }
+  });
+});
+
+describe('the tool add-ons (lab-host/ansible/group_vars/all.yml)', () => {
+  it('has one row for each vault key an add-on is given, and no other', () => {
+    const vars = readFileSync(new URL('../../../../lab-host/ansible/group_vars/all.yml', import.meta.url), 'utf8');
+    const given = [...vars.matchAll(/^ +[A-Z_]+: (vault_addon_\w+)$/gm)].map(([, name]) => name).sort();
+    const listed = CREDENTIAL_REGISTER.filter(({ name }) => name.startsWith('vault_addon_')).map(({ name }) => name).sort();
+    expect(given.length).toBeGreaterThan(0);
+    expect(listed).toEqual(given);
   });
 });
 

@@ -40,7 +40,7 @@ export const SCHEDULE_GROUPS = Object.freeze([
     label: 'Function App',
     clock: 'UTC',
     explain:
-      'Timers inside the site’s own back end, the Function App func-site-prod-cus-01 (resource group rg-web-site-prod-cus). Each one fires on schedule but does its work only while its switch is on (the enabled_timers list in Terraform); switched off, it stops at once. They report problems through Azure alerts, Telegram and the Health page, not through GitHub, so the daily Claude session does not pick them up. The link opens the code that sets the schedule.',
+      'Timers inside the site’s own back end, the Function App func-site-prod-cus-01 (resource group rg-web-site-prod-cus). Each one fires on schedule but does its work only while its switch is on; switched off, it stops at once. Some have their switch on Integrations, Setup, and the others are in the enabled_timers list in Terraform. They report problems through Azure alerts, Telegram and the Health page, not through GitHub, so the daily Claude session does not pick them up. The link opens the code that sets the schedule.',
   },
   {
     id: 'lab-host',
@@ -110,13 +110,6 @@ export const SCHEDULED_TASKS = Object.freeze([
     PASS_FAIL
   ),
   workflow(
-    'audit-published-pages.yml',
-    'Audit published pages',
-    ['0 6 * * 1'],
-    'Opens every page in the live sitemap in a real browser and records whether each one works, is empty or is broken.',
-    'A report file attached to the run.'
-  ),
-  workflow(
     'check-cloud-module-pins.yml',
     'Check cloud module pins',
     ['43 7 * * 3'],
@@ -124,25 +117,25 @@ export const SCHEDULED_TASKS = Object.freeze([
     'Opens an issue, or comments on the open one, when a pinned version is missing.'
   ),
   workflow(
-    'check-drill-age.yml',
-    'Check drill age',
-    ['20 7 * * 1'],
-    'Checks that the Cosmos DB restore drill (a timed practice restore of the database) has been run in the last 100 days.',
-    'Opens an issue, or comments on the open one, while the drill is overdue.'
-  ),
-  workflow(
-    'check-swa-certificates.yml',
-    'Check SWA certificates',
+    'checks-daily.yml',
+    'Daily checks',
     ['35 5 * * *'],
-    'Reads, straight from Azure, the certificates the Static Web App holds for hybridcloudworks.com and www, and fails when one ends in 30 days or less (or has ended), does not cover its name, has an untrusted chain, is not valid yet, or could not be read. Once Cloudflare proxies the two names, Azure may stop renewing them by itself.',
-    'Opens an issue, comments on it when something changes, and closes it once both are good again.'
+    'Runs two checks, each as a job of its own. It reads, straight from Azure, the certificates the Static Web App holds for hybridcloudworks.com and www, and fails when one ends in 30 days or less (or has ended), does not cover its name, has an untrusted chain, is not valid yet, or could not be read; once Cloudflare proxies the two names, Azure may stop renewing them by itself. And it checks that no DNS record in the production Cloudflare zone was changed outside the allowed list.',
+    'A pass or fail result for each check; a failed one turns the run red. The certificate check opens an issue, comments on it when something changes, and closes it once both are good again. The DNS check opens an issue, or comments on the open one, when it finds a change.'
   ),
   workflow(
-    'cloudflare-dns-audit.yml',
-    'Cloudflare DNS audit',
-    ['50 5 * * *'],
-    'Checks that no DNS record in the production Cloudflare zone was changed outside the allowed list.',
-    'Opens an issue, or comments on the open one, when it finds a change.'
+    'checks-weekly.yml',
+    'Weekly checks',
+    ['20 7 * * 1'],
+    'Runs four checks, each as a job of its own. It opens every page in the live sitemap in a real browser and records whether each one works, is empty or is broken. It checks that the Cosmos DB restore drill (a timed practice restore of the database) has been run in the last 100 days. It reads the live state of every Azure alert rule Terraform declares, and fails when one is missing, switched off or not wired to its action group. And it warns three weeks before a row of the Learn catalogue goes out of date.',
+    'A pass or fail result for each check; a failed one turns the run red. The sitemap check attaches a report file to the run. The drill check opens an issue, or comments on the open one, while the drill is overdue. The catalogue check opens, updates or closes an issue.'
+  ),
+  workflow(
+    'ci.yml',
+    'CI',
+    ['47 3 * * *'],
+    'Runs every build, lint and test job on the newest commit of main, whatever changed that day. A merge runs only the jobs for what it changed, so this nightly run is what finds anything those miss.',
+    'A pass or fail result on the run; a failed run is the signal. It also sends the test coverage figures to the code quality service.'
   ),
   workflow(
     'cloudflare-ranges.yml',
@@ -208,6 +201,13 @@ export const SCHEDULED_TASKS = Object.freeze([
     'Removes the leftover rules; the run’s summary says what it removed.'
   ),
   workflow(
+    'terraform-drift.yml',
+    'Terraform drift',
+    ['23 8 * * *'],
+    'Looks for drift: a change someone made by hand in Azure or Cloudflare that the Terraform code does not know about. It asks HCP Terraform for a plan of the code on main that cannot be applied, and checks that the plan holds only the changes that are expected on every plan or were declared in a pull request.',
+    'A pass or fail result on the run. When the plan holds anything else it opens an issue, or replaces the open one’s text, and closes it once a day’s plan is clean again. When the plan could not be made or read the run fails and no issue is touched.'
+  ),
+  workflow(
     'update-avm-versions.yml',
     'Update AVM Versions',
     ['30 6 * * 2'],
@@ -227,20 +227,6 @@ export const SCHEDULED_TASKS = Object.freeze([
     ['30 6 * * 3'],
     'Reads the newest release of every runtime, operating system and base image the repository uses.',
     'Opens a pull request when a minimum version moves; it may need hand edits for exact pins.'
-  ),
-  workflow(
-    'verify-alert-state.yml',
-    'Verify Alert Rule State',
-    ['53 7 * * 1'],
-    'Reads the live state of every Azure alert rule Terraform declares, and fails when one is missing, switched off or not wired to its action group.',
-    PASS_FAIL
-  ),
-  workflow(
-    'warn-catalogue-due.yml',
-    'Warn Catalogue Due',
-    ['0 7 * * 1'],
-    'Warns three weeks before a row of the Learn catalogue goes out of date.',
-    'Opens, updates or closes an issue.'
   ),
 
   // ── Function App ───────────────────────────────────────────────────────────

@@ -14,6 +14,7 @@ import {
   VISITOR_TURNSTILE_ACTION,
 } from './public-lock.js';
 import { utcDay } from '../cloud-tools/history.js';
+import { readPublicJson } from '../http/public-body.js';
 import { takeDailyCap } from '../daily-cap.js';
 import { recordLabStart, safeLogCode } from './lab-starts.js';
 import {
@@ -55,12 +56,15 @@ import { errorKind } from './visitor-session.js';
 const capacityFull = () => doorRefusal(DOOR_CODES.capacity_full, 503);
 
 /** A plain refusal: a 4xx answer other than 408 (a timeout, after which the thing may exist). */
+/** The most a start request may be: a lab's id and one human-verification token, with room to spare. */
+export const VISITOR_START_MAX_BODY_BYTES = 8 * 1024;
+
 const plainRefusal = (status) => Number.isInteger(status) && status >= 400 && status < 500 && status !== 408;
 
 export async function startSession(deps, request, context) {
   const door = doorCheck(process.env);
   if (!door.config) return doorShut(door.code, 503);
-  const asked = await readStartRequest(request);
+  const asked = await readStartRequest(request, context);
   if (asked.refusal) return asked.refusal;
   const checked = await checkVisitor(deps, request, context, asked.turnstileToken);
   if (checked.refusal) return checked.refusal;
@@ -75,8 +79,18 @@ export async function startSession(deps, request, context) {
   });
 }
 
+/** The start request's JSON body, or the refusal for one that is over the limit or is not JSON. */
+async function startBody(request, context) {
+  const read = await readPublicJson(request, context, VISITOR_START_MAX_BODY_BYTES);
+  if (read.tooLarge) return { refusal: read.response };
+  if (read.malformed) {
+    return { refusal: jsonResponse({ ok: false, error: 'Malformed JSON body' }, 400) };
+  }
+  return { body: read.body };
+}
+
 /** The lab and the Turnstile token from a request that came from the site, or the refusal. */
-async function readStartRequest(request) {
+async function readStartRequest(request, context) {
   // Origin check
   if (!isSiteOrigin(request.headers.get('origin'))) {
     return {
@@ -87,13 +101,9 @@ async function readStartRequest(request) {
       }, 403),
     };
   }
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return { refusal: jsonResponse({ ok: false, error: 'Malformed JSON body' }, 400) };
-  }
-  const { labId, turnstileToken } = body || {};
+  const read = await startBody(request, context);
+  if (read.refusal) return read;
+  const { labId, turnstileToken } = read.body || {};
   if (typeof labId !== 'string' || !Object.hasOwn(VALID_LAB_WORKSPACES, labId)) {
     return { refusal: doorRefusal(DOOR_CODES.invalid_lab, 400) };
   }

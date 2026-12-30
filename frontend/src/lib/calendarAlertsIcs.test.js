@@ -36,6 +36,26 @@ describe('buildIcs', () => {
     expect(lines(text)).toContain('PRODID:-//HybridCloudWorks//Calendar Alerts//EN');
   });
 
+  it('keeps the Calendar Alerts names when no names are given', () => {
+    const text = buildIcs([alert()], NOW);
+    expect(lines(text)).toContain('X-WR-CALNAME:HCW calendar alerts');
+    expect(text).toEqual(buildIcs([alert()], NOW, {}));
+  });
+
+  it("takes another page's calendar name, product and event id domain (#2436)", () => {
+    const text = unfold(
+      buildIcs([alert()], NOW, {
+        calendarName: 'Example deadlines',
+        productName: 'Example Tracker',
+        uidDomain: 'example-tracker.hybridcloudworks.com',
+      })
+    );
+    expect(text).toContain('X-WR-CALNAME:Example deadlines');
+    expect(text).toContain('PRODID:-//HybridCloudWorks//Example Tracker//EN');
+    expect(text).toContain('UID:example-program-application@example-tracker.hybridcloudworks.com');
+    expect(text).not.toContain('calendar-alerts.hybridcloudworks.com');
+  });
+
   it('makes an all-day event for an alert with no time, ending the next day', () => {
     const text = unfold(buildIcs([alert()], NOW));
     expect(text).toContain('UID:example-program-application@calendar-alerts.hybridcloudworks.com');

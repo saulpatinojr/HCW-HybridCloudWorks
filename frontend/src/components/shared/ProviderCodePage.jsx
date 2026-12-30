@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { ContentListingTemplate } from '@/components/templates/ContentListingTemplate';
 import { useCoderCornerData } from '@/hooks/useCoderCornerData';
 import { routes } from '@/lib/routeFactory';
-import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
+import { PROVIDER_LABELS as PROVIDER_DISPLAY_NAMES } from '@/lib/providerRegistry';
 
 /**
  * A provider's `/<provider>/code` page: the published code patterns filed

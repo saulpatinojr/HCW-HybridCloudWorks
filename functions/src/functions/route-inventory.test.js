@@ -1142,19 +1142,32 @@ describe("the Events (attend) routes", () => {
 });
 
 /**
- * Exam dates and vouchers, the Dates tab of /admin/certifications. A voucher
- * holds a code worth the price of an exam, so every route, reads included,
- * sits behind requireRole at super_admin and none is public.
+ * The routes that hold one of the owner's own connections or switches: every
+ * one, reads included, sits behind requireRole at super_admin, and none is
+ * public.
  */
-describe("the owner's Outlook connection routes", () => {
-  const VERBS = {
-    "cms/outlook-calendar": ["GET", "PUT"],
-    "cms/outlook-calendar/{action}": ["POST"],
-  };
-
+describe.each([
+  [
+    "the owner's Outlook connection routes",
+    "cms/outlook-calendar",
+    {
+      "cms/outlook-calendar": ["GET", "PUT"],
+      "cms/outlook-calendar/{action}": ["POST"],
+    },
+  ],
+  [
+    "the Setup tab's own routes",
+    "cms/setup",
+    {
+      "cms/setup/switches": ["GET", "PUT"],
+      "cms/setup/telegram": ["GET"],
+      "cms/setup/telegram/{action}": ["POST"],
+    },
+  ],
+])("%s", (_name, start, VERBS) => {
   it("registers exactly these, and none is public", () => {
     const found = [...httpRegistrations.values()].filter((o) =>
-      o.route.startsWith("cms/outlook-calendar"),
+      o.route.startsWith(start),
     );
     expect(Object.fromEntries(found.map((o) => [o.route, o.methods]))).toEqual(
       Object.fromEntries(
@@ -1230,6 +1243,50 @@ describe("the exam date and voucher routes", () => {
   it("registers exactly these, and none is public", () => {
     const found = [...httpRegistrations.values()].filter((o) =>
       o.route.startsWith("cms/cert-plans"),
+    );
+    expect(Object.fromEntries(found.map((o) => [o.route, o.methods]))).toEqual(
+      Object.fromEntries(
+        Object.entries(VERBS).map(([route, verbs]) => [
+          route,
+          [...verbs, "OPTIONS"],
+        ]),
+      ),
+    );
+    expect(found.some((o) => PUBLIC_ROUTES.has(o.route))).toBe(false);
+  });
+
+  it.each(
+    Object.entries(VERBS).flatMap(([route, verbs]) =>
+      verbs.map((verb) => [route, verb]),
+    ),
+  )(
+    "%s answers %s through requireRole at super_admin, and nothing runs behind a refusal",
+    async (route, method) => {
+      const options = [...httpRegistrations.values()].find(
+        (o) => o.route === route,
+      );
+      clearGuards();
+      const res = await invoke(options, makeRequest({ method }));
+      expect(requireRole).toHaveBeenCalledTimes(1);
+      expect(requireRole.mock.calls[0][1]).toBe("super_admin");
+      expect(res?.status).toBe(403);
+    },
+  );
+});
+
+describe("the Cert Tracker routes", () => {
+  const VERBS = {
+    "cms/cert-tracker": ["GET", "POST"],
+    "cms/cert-tracker/deadlines": ["GET"],
+    "cms/cert-tracker/{id}": ["GET", "PUT", "DELETE"],
+    "cms/cert-tracker/{id}/sparks": ["POST"],
+    "cms/cert-tracker/{id}/sparks/{sparkId}": ["DELETE"],
+    "cms/cert-tracker/{id}/vouchers/{voucherId}/checked": ["POST"],
+  };
+
+  it("registers exactly these, and none is public", () => {
+    const found = [...httpRegistrations.values()].filter((o) =>
+      o.route.startsWith("cms/cert-tracker"),
     );
     expect(Object.fromEntries(found.map((o) => [o.route, o.methods]))).toEqual(
       Object.fromEntries(

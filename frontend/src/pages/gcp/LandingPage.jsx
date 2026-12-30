@@ -9,89 +9,41 @@ import {
   episodesSection,
   frameworksSection,
 } from '@/pages/shared/landing/LandingSections';
+import { useHubStats } from '@/pages/shared/landing/hubFigures';
+import * as catalogue from '@/data/gcp/certifications';
 import { staticBlueprints } from './architecture-blueprints';
 
-const ARCHITECTURE_CARDS = [
-  {
-    title: 'Streaming Analytics Platform',
-    text: 'Pub/Sub ingestion, Dataflow processing, BigQuery warehousing, and Looker dashboards with governance controls.',
-    tags: ['Pub/Sub', 'Dataflow', 'BigQuery'],
-  },
-  {
-    title: 'Enterprise GKE Blueprint',
-    text: 'Private GKE clusters, Workload Identity, policy guardrails, and GitOps deployment for production workloads.',
-    tags: ['GKE', 'IAM', 'GitOps'],
-  },
-];
+const DESIGNS = blueprintDesigns('gcp', staticBlueprints);
 
-const DESIGNS = [...ARCHITECTURE_CARDS, ...blueprintDesigns('gcp', staticBlueprints)];
-
-const FRAMEWORKS = [
-  {
-    name: 'Google Cloud Architecture Framework',
-    description:
-      'Six areas of system design for reliable, secure, high-performing, cost-optimized GCP workloads.',
-  },
+/* A framework the pillar list does not cover, in words only: no count is typed here. */
+const OTHER_FRAMEWORKS = [
   {
     name: 'Google Cloud Adoption Framework',
-    description:
-      "Assess and improve your organization's cloud maturity across four themes: Learn, Lead, Scale, Secure.",
-  },
-  {
-    name: 'Google Cloud Landing Zone',
-    description:
-      'Prescriptive, automated foundational environment for deploying GCP workloads with security and governance.',
+    description: "Assess and improve your organization's cloud maturity.",
   },
 ];
 
-const CERTS = [
-  {
-    code: 'ACE',
-    title: 'Associate Cloud Engineer',
-    difficulty: 'Associate',
-    duration: '~3 months',
-    skills: ['Compute', 'Storage', 'Networking'],
-  },
-  {
-    code: 'PCA',
-    title: 'Professional Cloud Architect',
-    difficulty: 'Professional',
-    duration: '~6 months',
-    skills: ['Architecture', 'GKE', 'Multi-Region'],
-  },
-  {
-    code: 'PDE',
-    title: 'Professional Data Engineer',
-    difficulty: 'Professional',
-    duration: '~6 months',
-    skills: ['BigQuery', 'Dataflow', 'Pub/Sub'],
-  },
-];
+/** The stops of the certification path, by their ids in the Google Cloud catalogue. */
+export const CERT_PATH = ['ace', 'pca', 'pde'];
 
 export default function GCPLandingPage() {
+  const stats = useHubStats({ provider: 'gcp', blueprints: staticBlueprints, catalogue });
   return (
     <ProviderLandingTemplate
       provider="gcp"
       hero={{
         title: 'Architecture intelligence for Google Cloud',
         description:
-          "Unlock Google Cloud's data and AI capabilities with production-ready architectures for streaming analytics, enterprise GKE deployments, and machine learning pipelines — from Pub/Sub ingestion to BigQuery warehousing.",
+          "Unlock Google Cloud's data and AI capabilities with production-ready architectures for BigQuery data lakes, Cloud Run microservices, and machine learning pipelines.",
         art: <GcpArt />,
         cta: { label: 'Explore Architectures', to: routes.architectureDesigns('gcp') },
-        stats: [
-          { value: '6', label: 'Framework Areas' },
-          { value: '2', suffix: '+', label: 'Reference Designs' },
-          { value: '3', label: 'Cert Tracks' },
-        ],
+        stats,
       }}
       sections={[
         designsSection('gcp', 'Google Cloud reference architectures', DESIGNS, { columns: 3 }),
-        frameworksSection('gcp', FRAMEWORKS),
+        frameworksSection('gcp', OTHER_FRAMEWORKS),
         episodesSection('gcp', 'Google Cloud podcasts'),
-        certTracksSection('gcp', {
-          certs: CERTS,
-          linkFor: () => routes.education('gcp'),
-        }),
+        certTracksSection('gcp', { catalogue, ids: CERT_PATH }),
       ]}
     />
   );

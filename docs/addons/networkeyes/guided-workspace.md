@@ -27,8 +27,4 @@ Every Network Assessment run in the lab edition can be opened in an isolated Lin
 
 ## Template deployment
 
-Publish on the lab host via `/usr/local/sbin/hcw-coder-template-push na-guided-lab`, or from a machine with the `coder` CLI authenticated to `https://coder.lab.hybridcloudworks.com` (or via `.github/workflows/coder-template.yml` when `CODER_TEMPLATE_ENABLED=true`):
-
-```bash
-coder templates push na-guided-lab --directory infrastructure/coder/template --yes
-```
+Publish on the lab host via `/usr/local/sbin/hcw-coder-template-push na-guided-lab`, which publishes the website repository's copy, `lab-host/coder/templates/na-guided-lab`. Nothing is pushed from the add-on repository: its copy under `infrastructure/coder/template` differs from the one the lab runs, so pushing it by hand would replace the live template.

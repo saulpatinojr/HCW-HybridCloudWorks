@@ -2,12 +2,16 @@
  * What the site is for, in three columns, each ending in its ways in. The
  * links used to sit in a pane that only a mouse could open; they are simply
  * on the page now, so a finger and a keyboard reach them too.
+ *
+ * A link to a section with nothing published is left out
+ * (data/sectionContent.js), and a column with no link left is left out whole.
  */
 import React from 'react';
 import { Link } from 'react-router';
 import { routes } from '@/lib/routeFactory';
+import { withContent } from '@/data/sectionContent';
 
-const CAPABILITIES = [
+const ALL_CAPABILITIES = [
   {
     title: 'Build and Test',
     text: 'Read architecture designs that come with a diagram, the Terraform to build them and a scored assessment.',
@@ -34,16 +38,29 @@ const CAPABILITIES = [
   {
     title: 'Frameworks and Practices',
     text: 'Accelerate development with standardized frameworks and automated DevOps workflows tailored for scale.',
+    // What the column is called while no Frameworks page has anything
+    // published, so its name says what it holds.
+    withoutFrameworks: {
+      title: 'Modules and Workflows',
+      text: 'Pages on Terraform modules and GitHub workflows.',
+    },
     links: [
-      { label: 'Azure Frameworks', to: routes.frameworks('azure') },
-      { label: 'AWS Frameworks', to: routes.frameworks('aws') },
-      { label: 'Google Cloud (GCP) Frameworks', to: routes.frameworks('gcp') },
-      { label: 'FinOps Frameworks', to: routes.frameworks('finops') },
+      { label: 'Azure Frameworks', to: routes.frameworks('azure'), framework: true },
+      { label: 'AWS Frameworks', to: routes.frameworks('aws'), framework: true },
+      { label: 'Google Cloud (GCP) Frameworks', to: routes.frameworks('gcp'), framework: true },
+      { label: 'FinOps Frameworks', to: routes.frameworks('finops'), framework: true },
       { label: 'Terraform Modules', to: routes.modules('terraform') },
       { label: 'GitHub Workflows', to: routes.workflows('github') },
     ],
   },
 ];
+
+/** The columns as the page shows them: each with the links that lead somewhere. */
+export const CAPABILITIES = ALL_CAPABILITIES.map(({ withoutFrameworks, ...capability }) => {
+  const links = withContent(capability.links, 'to');
+  const renamed = withoutFrameworks && !links.some((link) => link.framework);
+  return { ...capability, ...(renamed ? withoutFrameworks : {}), links };
+}).filter((capability) => capability.links.length > 0);
 
 export default function CapabilityLinks() {
   return (

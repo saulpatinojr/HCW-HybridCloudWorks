@@ -100,7 +100,7 @@ export const CAPABILITIES = Object.freeze([
     id: 'brain.capture',
     label: 'Send captures to the Second Brain',
     description:
-      'Send an idea, a saved web address or a short note for the Second Brain to consider, and ask what became of it by its receipt. It cannot read your notes, write a note, set a tag or publish; the site decides whether each capture becomes a note.',
+      'Send an idea, a saved web address or a short note for the Second Brain to consider, and ask what became of it by its receipt. It cannot read your notes, write a note, set a tag or publish; the site decides whether each capture becomes a note. Leave this off for now: you cannot yet see or delete a stored capture in the portal, and that needs the captures window, which is not built.',
   },
   // The admin sections (ADR 0038). Each opens the routes admin-access.js lists
   // under it, through the admin role guard, with the same key.

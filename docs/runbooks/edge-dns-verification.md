@@ -325,9 +325,24 @@ is a **full outage of the public API** rather than a degradation. See
 ## The daily DNS audit
 
 The four checks above run on a trigger. Between triggers, one thing watches
-the zone itself: the
-[Cloudflare DNS audit](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/cloudflare-dns-audit.yml)
-workflow, added 2026-10-18 as the LAB-1 interim (#948). Until that evening
+the zone itself: the DNS audit, a job of the
+[Daily checks](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/checks-daily.yml)
+workflow (the job named "DNS-record changes on the production zone against
+the allowlist"; until 2026-12-30 it was a workflow of its own,
+`cloudflare-dns-audit.yml`). It was added 2026-10-18 as the LAB-1 interim
+(#948). To run it alone by hand, choose **Run workflow** on that page and
+set **Which check to run** to `dns-audit`, or from a terminal (PowerShell
+or bash): `gh workflow run checks-daily.yml -f check=dns-audit`.
+
+**The first run after the move (2026-12-30).** The first scheduled run of
+the new file has no earlier run of its own to resume from, so it starts 26
+hours back. That covers the old audit's last successful scheduled run
+(2026-12-30) only if the change does not merge between 05:35 and 05:50 UTC
+and GitHub does not drop that first run. Open the first run, read the
+"Choose the window" step's `Window start:` line, and if the start is later
+than 2026-12-30 05:50 UTC, start one run by hand (PowerShell or bash):
+`gh workflow run checks-daily.yml -f check=dns-audit -f since=2026-12-30`.
+Once a scheduled run of the new file has succeeded, this paragraph can go. Until that evening
 the lab host's Caddy held a token with DNS edit on `hybridcloudworks.com`
 ([ADR 0032](../decisions/0032-learner-labs-platform.md)); the challenge names
 are now delegated into the lab zone `hybridcloudinsights.com`, the runtime
@@ -337,10 +352,11 @@ events on any plan, so a poller of the account audit log stands in for the
 notification that does not exist, and it keeps watching the production zone
 after the cut-over.
 
-**What it checks.** Daily at 05:50 UTC, `scripts/cloudflare-dns-audit.mjs`
+**What it checks.** Daily at 05:35 UTC, `scripts/cloudflare-dns-audit.mjs`
 reads the account audit log (Audit Logs v2,
 `GET /accounts/{account_id}/logs/audit`, paged through in full) from two
-hours before the workflow's previous successful **scheduled** run, never
+hours before the previous **scheduled** run in which this job succeeded
+(the other daily check's result does not count), never
 less than 26 hours back, never more than 14 days, and 26 hours when there is
 no previous success, so a failed or missed run widens the next window
 rather than leaving a gap. Manual runs (`workflow_dispatch`) never move that

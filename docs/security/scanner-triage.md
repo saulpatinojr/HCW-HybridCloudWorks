@@ -194,6 +194,7 @@ smells, the dashboard will follow with no change here.
 | `frontend/src/data/designDetails/gcp/zero-trust-security/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/labs/catalogue.js` | One record per lab, same fields each |
 | `frontend/src/data/serviceDocsData.js` | One entry per documented service or tool server, same fields each |
+| `frontend/src/data/tools/plannedTools.js` | One record per planned tool (id, area, title, one line of description), same fields each |
 | `frontend/src/data/vmware/education.js` | VMware certification, learning-path and resource records |
 | `frontend/src/lib/landingZone/hcl/aws/index.js` | AWS's table of landing-zone files for the shared `cloudPack.js` emitter; the GCP file has the same shape with its own files |
 | `frontend/src/lib/landingZone/hcl/aws/readme.js` | AWS's README text for the shared `cloudReadme` helper |
@@ -378,9 +379,12 @@ On 2026-09-18, when this was written, each of these three jobs self-armed: an ab
 made it report "not set — skipping" and pass **green**. None does now. Since
 2026-12-25 an empty `TFC_TOKEN` fails the `tfc-plan-check.yml` run, and since
 2026-12-26 an empty `MANIFEST_APP_PRIVATE_KEY` (or an empty `MANIFEST_APP_ID`
-variable) fails the "Is the App configured?" step of the other two, and of
-the five other jobs that open a pull request with the App, whenever there is
-a pull request to open. Each error names what is missing and where it is set.
+variable) fails the other two, and the five other jobs that open a pull
+request with the App, whenever there is a pull request to open. In the run
+the failed step is "Get the App's token" (the shared action
+`.github/actions/app-token`; in `publish-lab-image.yml`, which still has its
+own copy, it is "Is the App configured?"). Each error is titled "The App is
+not configured" and names what is missing and where it is set.
 The order still matters, and only one order is safe:
 
 1. **This PR first.** A job that declares an environment can still read a
@@ -410,6 +414,51 @@ these three workflows is called through `workflow_call`. zizmor also cannot
 see where a secret is actually stored, so it will report this clear once the
 `environment:` key exists whether or not step 2 ever happens. The key is the
 evidence that step 2 is possible, not that it was done.
+
+### self-repository (7, low): silenced on the line
+
+Recorded 2026-12-30, on the pull request that added the shared step
+`.github/actions/app-token` ([#2521](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2521)).
+
+**What zizmor says.** Seven steps call an action kept in this repository by
+its path in the job's checkout (`uses: ./.github/actions/app-token` in six
+workflows, `./.github/actions/app-token-proof` in `app-token-proof.yml`).
+zizmor 1.31.1 reports each one: "use GitHub's dedicated self-repository
+syntax: use '$/...' instead of './...'". Its
+[audit page](https://docs.zizmor.sh/audits/#self-repository) gives the
+reason: the `./` form is read from the files on the runner, so it can run an
+action that an earlier step put there, and the `$/` form cannot. GitHub
+added `$/` on 2026-07-30
+([changelog](https://github.blog/changelog/2026-07-30-reference-same-repository-actions-with-self-repository-syntax/));
+[GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsuses)
+say it "resolves to that repository at the running commit" and "must not
+include an `@{ref}` suffix".
+
+**Why it is not fixed yet.** actionlint 1.7.12, the newest release
+(2026-03-30) and the one `ci.yml` pins, does not know `$/`. Its
+[rule for `uses:`](https://github.com/rhysd/actionlint/blob/v1.7.12/rule_action.go)
+treats only `./` and `docker://` specially and reports anything else that
+has no `@` as "invalid format because ref is missing". So `$/` would fail the
+same lint job that zizmor runs in.
+
+**What was done.** The seven lines keep `./` and each carries zizmor's own
+inline note, `# zizmor: ignore[self-repository]`, with the reason after it.
+Nothing else is silenced: no rule is turned off and no file is excluded.
+`scripts/app-token-action.test.mjs` holds the note to exactly those seven
+lines.
+
+**The risk that stays.** The action is read from the job's checkout after
+the job has applied a patch made by a job that ran fetched code. Each of the
+six jobs judges that patch first and refuses, or cannot reach, anything under
+`.github/` (a list of allowed paths, fixed file copies, or an artifact
+unpacked into `frontend/data`), and each already ran
+`scripts/github-app-token.mjs` from the same checkout before this change.
+
+**When to take it off.** When an actionlint release accepts `$/` and
+`ci.yml` pins it: change the seven lines to `uses: $/.github/actions/...`,
+delete the seven notes, and update the comments that say the action is read
+from the checkout. The pull request check `App token proof` then shows the
+new form works before any scheduled job depends on it.
 
 ### TFC_TOKEN has no OIDC alternative
 
@@ -465,7 +514,7 @@ inside `run:`. Only people with write access can dispatch a workflow.
 
 | Rule | File:line | Verdict | Evidence | Resolution |
 | --- | --- | --- | --- | --- |
-| CKV_GHA_7 | `.github/workflows/audit-published-pages.yml:16` | Accepted | Read-only page audit. `only` is a path prefix and `strict` a boolean, both via env. | Inline skip, this PR |
+| CKV_GHA_7 | `.github/workflows/checks-weekly.yml:115` | Accepted | The four weekly checks (until 2026-12-30 this row was `audit-published-pages.yml:16`). `check` is a fixed list that only picks which jobs run. `only` is a path prefix and `strict` a boolean, both for the read-only page audit and both via env. | Inline skip |
 | CKV_GHA_7 | `.github/workflows/deploy-azure-frontend.yml:56` | Accepted | Break-glass `entra_client_id_override` is refused unless it matches the GUID pattern, before it is printed or built in. Runbook: [Admin sign-in rollback](../runbooks/admin-signin-rollback.md). | Inline skip, this PR |
 | CKV_GHA_7 | `.github/workflows/heal-computed-properties.yml:39` | Accepted | `mode` is a `choice` of `apply` or `inspect`, passed via env as one flag. | Inline skip, this PR |
 | CKV_GHA_7 | `.github/workflows/monitor-deploy-drift.yml:83` | Accepted | Read-only monitor. `scripts/check-deploy-drift.mjs` refuses a threshold that is not a positive number. | Inline skip, this PR |
@@ -473,7 +522,7 @@ inside `run:`. Only people with write access can dispatch a workflow.
 | CKV_GHA_7 | `.github/workflows/tfc-plan-check.yml:74` | Accepted | Read-only plan check. `scripts/check-tfc-plan.mjs` validates the run id against `^[A-Za-z0-9]{8,}$`, and uses the commit only for comparison, never in a URL. | Inline skip, this PR |
 | CKV_GHA_7 | `.github/workflows/monitor-functions-registered.yml:104` | Fixed | The inputs (app, resource group, minimum count) only repeated the one estate's values. A dispatch could only point the monitor at the wrong app or loosen its threshold. Now fixed in `env:`, so a manual run checks what the schedule checks. | Inputs removed, 2026-09-14 |
 | CKV_GHA_7 | `.github/workflows/verify-alert-state.yml:49` | Fixed | Same shape: one resource group input whose only other value would be wrong. | Input removed, 2026-09-14 |
-| CKV_GHA_7 | `.github/workflows/cloudflare-dns-audit.yml:69` | Accepted | Read-only audit that builds nothing. `since` and `before` reach the script through `env`; `since` is now checked against the script's own date pattern (`parseWhen` in `scripts/cloudflare-dns-audit.mjs`) before it is written to the step's outputs, because a line break in it could have added an output of its own. The script refuses a bad `before`; `open_issue` is a boolean. | Inline skip and the `since` check, 2026-11-24 |
+| CKV_GHA_7 | `.github/workflows/checks-daily.yml:176` | Accepted | The two daily checks (until 2026-12-30 this row was `cloudflare-dns-audit.yml:69`). `check` is a fixed list that only picks which jobs run. The rest belong to the DNS audit, a read-only audit that builds nothing. `since` and `before` reach the script through `env`; `since` is now checked against the script's own date pattern (`parseWhen` in `scripts/cloudflare-dns-audit.mjs`) before it is written to the step's outputs, because a line break in it could have added an output of its own. The script refuses a bad `before`; `open_issue` is a boolean. | Inline skip and the `since` check, 2026-11-24 |
 | CKV_GHA_7 | `.github/workflows/lab-host-arc-run.yml:52` | Accepted | `action` is a `choice` of three fixed scripts, matched by a fixed `case` that refuses any other value, behind the `lab-host-arc` environment's reviewers and its main-only branch rule. | Inline skip, 2026-11-24 |
 | CKV_GHA_7 | `.github/workflows/terraform-github.yml:40` | Accepted | Dormant until the cutover ([ADR 0048](../decisions/0048-terraform-from-github.md)). `root` is a `choice` of `infra` or `infra-lab`, refused by a fixed `case` in `scripts/terraform-github.sh` otherwise; `apply` is a boolean. Both reach the scripts through `env`. An apply waits for the owner's approval in the main-only `terraform-apply` environment and re-plans against the approved fingerprint. | Inline skip, #2171 |
 | CKV_GHA_7 | `.github/workflows/terraform-state-copy.yml:41` | Accepted | One-time copy of a state ([ADR 0048](../decisions/0048-terraform-from-github.md)). `root` as above; `confirm` is only compared with `COPY` in the job's `if`. The job waits for the owner in `terraform-apply`, and the script refuses while the HCP Terraform workspace is unlocked. | Inline skip, #2171 |

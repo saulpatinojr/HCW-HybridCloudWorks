@@ -6,8 +6,8 @@
  * an idea the owner said, a saved web address, a short note. The key that
  * sends it can only store it and later ask what became of it. It cannot
  * create a note, set a tag, publish, or read the brain back; the router
- * (a later step of the same issue) decides whether the candidate becomes a
- * note, waits as a proposed area, or is dropped.
+ * (router.js, run as a job by route-job.js) decides whether the candidate
+ * becomes a note, waits as a proposed area, or is dropped.
  *
  * The candidate is kept in the brain's own container, under the owner's
  * partition, as a document of type `candidate` whose id starts with
@@ -18,6 +18,7 @@
  */
 import { createHash } from 'node:crypto';
 import { AuthoredError } from '../http/error-response.js';
+import { saysNotForTheBrain } from './not-for-the-brain.js';
 
 /** Type of the stored document, and the prefix of its id. */
 export const CANDIDATE_TYPE = 'candidate';
@@ -38,7 +39,8 @@ export const CANDIDATE_KINDS = Object.freeze(['idea', 'saved-url', 'note']);
 /**
  * Whose words the text is, so a note that comes from it can say so. Only
  * the owner's own words, lightly cleaned or not, may later be written as
- * first-person experience.
+ * first-person experience. The sender must say which: there is no default,
+ * so text an agent wrote is never kept as the owner's by omission.
  */
 export const AUTHORSHIP = Object.freeze(['owner-words', 'lightly-cleaned', 'ai-written']);
 
@@ -65,9 +67,6 @@ export const DECISION_REASONS = Object.freeze([
 
 /** Why a candidate was not stored at all: the owner said it is not for the brain. */
 export const NOT_FOR_THE_BRAIN = 'not-for-the-brain';
-
-/** The phrase that keeps a capture out of the brain wherever it appears in the text, whatever its capitals or spacing. */
-const NOT_FOR_THE_BRAIN_PHRASE = /(?:^|[^a-z0-9])not[\s_-]+for[\s_-]+(?:the[\s_-]+)?brain(?:$|[^a-z0-9])/i;
 
 const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
 const EARLIEST_CAPTURE_MS = Date.UTC(2000, 0, 1);
@@ -104,6 +103,13 @@ export function contentHash(text) {
 /**
  * The receipt id: the same for the same key, source id and text, so a
  * capture sent twice (a retry, a lost answer) is one candidate, not two.
+ *
+ * `url`, `kind` and `authorship` are left out on purpose. #2476 makes a
+ * duplicate "source id + content hash", and a retry that words its address
+ * or kind a little differently must not become a second candidate. The cost:
+ * a second send with the same source id and text but another address is
+ * answered `duplicate: true` and changes nothing. A correction needs a new
+ * source id, which the runbook and the tool's description say.
  */
 export function receiptIdFor(agentId, sourceId, hash) {
   return `cap_${sha256(`${agentId}\n${sourceId}\n${hash}`).slice(0, 40)}`;
@@ -115,7 +121,7 @@ export const candidateDocId = (receiptId) => `${CANDIDATE_ID_PREFIX}${receiptId}
 
 /** True when the owner said, in a flag or in the words themselves, that this is not for the brain. */
 export function isNotForTheBrain(body) {
-  return body?.notForBrain === true || (typeof body?.text === 'string' && NOT_FOR_THE_BRAIN_PHRASE.test(body.text));
+  return body?.notForBrain === true || (typeof body?.text === 'string' && saysNotForTheBrain(body.text));
 }
 
 function webAddress(value) {
@@ -168,7 +174,9 @@ export function validateCandidate(body, { now }) {
     refuse('sourceId is required: up to 200 letters, digits and . _ : / - characters, starting with a letter or digit.');
   const kind = body.kind ?? 'idea';
   if (!CANDIDATE_KINDS.includes(kind)) refuse(`kind must be one of: ${CANDIDATE_KINDS.join(', ')}.`);
-  const authorship = body.authorship ?? 'owner-words';
+  const { authorship } = body;
+  if (authorship === undefined || authorship === null)
+    refuse(`authorship is required: whose words the text is, one of: ${AUTHORSHIP.join(', ')}.`);
   if (!AUTHORSHIP.includes(authorship)) refuse(`authorship must be one of: ${AUTHORSHIP.join(', ')}.`);
   if (body.notForBrain !== undefined && typeof body.notForBrain !== 'boolean') refuse('notForBrain must be true or false.');
   const url = webAddress(body.url);

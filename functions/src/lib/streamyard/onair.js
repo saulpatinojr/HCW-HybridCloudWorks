@@ -18,6 +18,7 @@
  */
 import { ADMIN_CONFIG_PARTITION } from "../cosmos-client.js";
 import { authoredMessage } from "../http/error-response.js";
+import { readPublicJson } from "../http/public-body.js";
 import { readKey } from "../ai/router.js";
 import { enforceSubmissionQuota } from "../submissions.js";
 import { createResendClient } from "../newsletter/resend-client.js";
@@ -53,6 +54,11 @@ const ALLOWED_PAYLOAD_KEYS = new Set([
 ]);
 
 const ALLOWED_TEST_KEYS = new Set(["webinarTitle", "status"]);
+
+/** The most a visitor's registration may be: a name, an address and a title, with room to spare. */
+export const REGISTER_MAX_BODY_BYTES = 16 * 1024;
+/** The most a webhook or relay call may be: the same few fields, with room for what a relay adds around them. */
+export const WEBHOOK_MAX_BODY_BYTES = 64 * 1024;
 
 const json = (status, body, headers = {}) => ({
   status,
@@ -219,13 +225,25 @@ function webhookRefusal(env, request, context) {
   return null;
 }
 
+/**
+ * The registrant in the request's body, read under `maxBytes`: `{ value }`,
+ * or `{ response }` for a body over the limit (413) or one that is not a
+ * registrant (400).
+ */
+async function registrantFrom(request, context, maxBytes) {
+  const read = await readPublicJson(request, context, maxBytes);
+  if (read.tooLarge) return { response: read.response };
+  const parsed = parseRegistrantPayload(read.body);
+  return parsed.error ? { response: json(400, { ok: false, error: parsed.error }) } : { value: parsed.value };
+}
+
 async function webhook({ env, deps }, request, context) {
   const refused = webhookRefusal(env, request, context);
   if (refused) return refused;
 
-  const body = await request.json().catch(() => null);
-  const parsed = parseRegistrantPayload(body);
-  if (parsed.error) return json(400, { ok: false, error: parsed.error });
+  // After the key check, so a caller without the key costs no read.
+  const parsed = await registrantFrom(request, context, WEBHOOK_MAX_BODY_BYTES);
+  if (parsed.response) return parsed.response;
 
   const { entry } = await recordRegistrantEvent(
     deps,
@@ -268,9 +286,8 @@ async function publicRegister(h, request, context) {
   if (visitor === null) return json(403, { ok: false, error: "Forbidden" });
   const clientKey = visitor.key;
 
-  const body = await request.json().catch(() => null);
-  const parsed = parseRegistrantPayload(body);
-  if (parsed.error) return json(400, { ok: false, error: parsed.error });
+  const parsed = await registrantFrom(request, context, REGISTER_MAX_BODY_BYTES);
+  if (parsed.response) return parsed.response;
 
   // Honeypot filled by a bot: answer 200 without writing or sending anything.
   if (parsed.value.honeypot) {

@@ -362,6 +362,8 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RUNNER_DEFAULT_ALLOWED = {
   'repository-policy.yml > validate-structure > Redaction gate over the whole tree > python':
     "the redaction gate is standard-library Python only, so the runner's python3 is enough (the comment above its step says so)",
+  '.github/actions/app-token/action.yml > composite > Mint an App installation token > node':
+    'not the runner\'s own Node.js: the action runs inside the calling job, and app-token-action.test.mjs holds every caller to a "Set up Node.js" step before the call',
 };
 
 /**
@@ -406,7 +408,7 @@ const PIPX_ALLOWED = {};
 /**
  * Set-up steps of composite actions that ask for a version below the floor, or one this check cannot read (an
  * `${{ inputs.* }}` version), on purpose, keyed by the problem `floorProblems` reports, each with its reason. Empty:
- * this repository has no composite action.
+ * the one composite action here (.github/actions/app-token) sets up no runtime.
  */
 const BELOW_FLOOR_ALLOWED = {};
 

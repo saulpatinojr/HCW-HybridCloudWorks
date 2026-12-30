@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { LIMITS } from '../lab-host/ansible/roles/agent_notes/files/guard/limits.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROLE = join(REPO, 'lab-host/ansible/roles/agent_notes');
@@ -83,6 +84,43 @@ describe('what the agents’ notes may run and reach', () => {
     expect(guard.env.SITE_KEY).toBe("{{ vault_agent_notes_site_key | default('', true) }}");
     expect(parse(read('vars/main.yml')).agent_notes_vault_keys).not.toContain('vault_agent_notes_site_key');
     expect(route).toContain('@agent_notes_control path_regexp ^/control$');
+  });
+});
+
+describe('the agents’ notes doorbell', () => {
+  const guard = containers.find((c) => c.name === 'hcw-agent-notes-guard');
+  const defaults = parse(read('defaults/main.yml'));
+
+  it('rings nobody until both of its keys are set, and takes only Anthropic’s address', () => {
+    expect(guard.env.CLAUDE_BELL_ADDRESS).toBe("{{ vault_agent_notes_claude_bell_address | default('', true) }}");
+    expect(guard.env.CLAUDE_BELL_KEY).toBe("{{ vault_agent_notes_claude_bell_key | default('', true) }}");
+    expect(guard.env.DOORBELL).toBe("{{ 'on' if agent_notes_doorbell_enabled | bool else 'off' }}");
+    const needed = parse(read('vars/main.yml')).agent_notes_vault_keys;
+    expect(needed.filter((name) => name.includes('bell'))).toEqual([]);
+    const check = tasks.find((task) => task.name?.startsWith('Refuse half a bell'));
+    expect(check['ansible.builtin.assert'].that[0]).toContain('^https://api\\.anthropic\\.com/v1/claude_code/routines/');
+  });
+
+  it('has an address for Koda’s script only when it has a key of its own', () => {
+    expect(guard.env.KODA_BELL_KEY).toBe("{{ vault_agent_notes_koda_bell_key | default('', true) }}");
+    expect(route).toContain('@agent_notes_mail path_regexp ^/mail$');
+    const check = tasks.find((task) => task.name?.startsWith('Refuse a key for Koda\'s bell'));
+    const [shape, own] = check['ansible.builtin.assert'].that;
+    expect(shape).toContain("'^[A-Za-z0-9]{40,}$'");
+    for (const other of ['server_token', 'claude_secret', 'koda_key', 'site_key']) expect(own).toContain(`vault_agent_notes_${other}`);
+  });
+
+  it('passes every setting as text, because the module that starts the container refuses a number', () => {
+    const settings = Object.entries(guard.env).filter(([name]) => name.startsWith('DOORBELL_'));
+    expect(settings).toHaveLength(4);
+    for (const [name, value] of settings) expect(value, name).toMatch(/ \| string \}\}$/);
+  });
+
+  it('has the same limits in the role as in the guard', () => {
+    expect(defaults.agent_notes_doorbell_quiet_seconds * 1000).toBe(LIMITS.quietMs);
+    expect(defaults.agent_notes_doorbell_hold_seconds * 1000).toBe(LIMITS.holdMs);
+    expect(defaults.agent_notes_doorbell_topic_per_hour).toBe(LIMITS.topicPerHour);
+    expect(defaults.agent_notes_doorbell_agent_per_day).toBe(LIMITS.agentPerDay);
   });
 });
 

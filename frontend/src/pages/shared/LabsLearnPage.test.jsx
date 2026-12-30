@@ -19,7 +19,11 @@ import { HelmetProvider } from 'react-helmet-async';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   RUN_LOCALLY_COMMANDS,
+  LAB_ACCESS_RULE,
+  LAB_SIGN_IN_PERMISSIONS,
   allLabArticles,
+  availableLabs,
+  labDurationLabel,
   labs,
   labsForProvider,
   primaryProvider,
@@ -146,9 +150,11 @@ describe('LabsLearnPage', () => {
     const { container } = renderPage();
 
     const cards = [...container.querySelectorAll('li[data-lab]')];
-    expect(cards.map((card) => card.dataset.lab)).toEqual(labs.map((lab) => lab.id));
+    // Only the labs that are listed: a held-back lab has no card.
+    expect(cards.map((card) => card.dataset.lab)).toEqual(availableLabs.map((lab) => lab.id));
+    expect(availableLabs.length).toBeLessThan(labs.length);
     // Each group is headed by its provider and links to that provider's list.
-    for (const provider of ['azure', 'aws', 'gcp', 'vmware', 'terraform', 'ansible', 'docker']) {
+    for (const provider of ['azure', 'terraform', 'ansible']) {
       const group = screen.getByTestId(`labs-group-${provider}`);
       expect(within(group).getByRole('heading', { level: 3 })).toBeInTheDocument();
       expect(within(group).getByRole('link', { name: /^All .* labs$/ })).toHaveAttribute(
@@ -156,8 +162,12 @@ describe('LabsLearnPage', () => {
         `/${provider}/education/labs`
       );
     }
+    // A provider whose only lab is held back has no group.
+    for (const provider of ['aws', 'gcp', 'vmware', 'docker']) {
+      expect(screen.queryByTestId(`labs-group-${provider}`)).toBeNull();
+    }
 
-    for (const lab of labs) {
+    for (const lab of availableLabs) {
       const card = container.querySelector(`li[data-lab="${lab.id}"]`);
       // h4 under the group's h3, so the outline stays in order.
       expect(within(card).getByRole('heading', { level: 4 })).toHaveTextContent(lab.title);
@@ -175,7 +185,7 @@ describe('LabsLearnPage', () => {
     unprovisioned();
     const { container } = renderPage();
 
-    for (const lab of labs) {
+    for (const lab of availableLabs) {
       const card = container.querySelector(`li[data-lab="${lab.id}"]`);
       const link = within(card).getByTestId('open-lab-workspace');
       expect(link).toHaveAttribute('href', `/${primaryProvider(lab)}/education/labs/${lab.id}`);
@@ -190,12 +200,14 @@ describe('LabsLearnPage', () => {
       );
     expect(labHosts).toEqual([]);
     expect(container.querySelector('header')).toHaveTextContent(/Open lab opens the lab/);
+    // Who can open a workspace is said before any card is pressed.
+    expect(screen.getByTestId('lab-access-rule')).toHaveTextContent(LAB_ACCESS_RULE);
     await screen.findByText(NOT_PROVISIONED_SENTENCE);
   });
 
   it('sends a tab returning from GitHub sign-in on to the pane it started from, under the lab’s provider', async () => {
     unprovisioned();
-    const [, lab] = labs;
+    const [, lab] = availableLabs;
     markSignInStarted(lab.id);
     render(
       <HelmetProvider>
@@ -235,8 +247,9 @@ describe('LabsLearnPage', () => {
     expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(
       'Hybrid Lab Pre-Flight Briefing'
     );
-    expect(card).toHaveTextContent('15-Min Scenarios');
-    expect(card).toHaveTextContent('read:user scope');
+    expect(card).toHaveTextContent(labDurationLabel());
+    expect(card).not.toHaveTextContent(/15-Min|tflint|ansible-lint/);
+    expect(card).toHaveTextContent(LAB_SIGN_IN_PERMISSIONS);
     await screen.findByText(NOT_PROVISIONED_SENTENCE);
   });
 
@@ -254,7 +267,7 @@ describe('LabsLearnPage', () => {
     fetchCoderStatus.mockResolvedValue({ configured: false });
     const { container } = renderPage();
 
-    for (const lab of labs) {
+    for (const lab of availableLabs) {
       const card = container.querySelector(`li[data-lab="${lab.id}"]`);
       expect(within(card).getByText('Run it locally')).toBeInTheDocument();
       const lines = [...card.querySelectorAll('pre code')];
@@ -426,6 +439,34 @@ describe('a provider’s labs (/:provider/education/labs, ADR 0033)', () => {
     );
     await waitFor(() => expect(fetchCoderStatus).toHaveBeenCalledTimes(1));
   });
+
+  it.each([
+    ['aws', 'AWS'],
+    ['gcp', 'Google Cloud'],
+    ['vmware', 'VMware'],
+    ['docker', 'Docker'],
+  ])(
+    'shows the empty section on /%s/education/labs while its one lab is held back',
+    async (provider, name) => {
+      unprovisioned();
+      const { container } = renderPage(`/${provider}/education/labs`);
+
+      expect(container.querySelectorAll('li[data-lab]')).toHaveLength(0);
+      const empty = screen.getByTestId('labs-empty');
+      expect(empty).toHaveTextContent(`There is no ${name} lab yet.`);
+      // It points only at lists that have a lab, never at itself.
+      const lists = within(empty)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
+      expect(lists).toEqual([
+        '/azure/education/labs',
+        '/terraform/education/labs',
+        '/ansible/education/labs',
+        '/education/labs',
+      ]);
+      await waitFor(() => expect(fetchCoderStatus).toHaveBeenCalledTimes(1));
+    }
+  );
 
   it('says honestly when a provider has no lab yet, and points at the ones that do', async () => {
     unprovisioned();

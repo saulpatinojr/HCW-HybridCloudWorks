@@ -5,6 +5,7 @@
  */
 import { routes, staticRoutes } from '@/lib/routeFactory';
 import { providersWithLabs } from '@/data/labs/catalogue';
+import { withContent } from '@/data/sectionContent';
 
 /** `pathname` is `prefix`, or an address under it. */
 function under(pathname, prefix) {
@@ -16,13 +17,14 @@ function under(pathname, prefix) {
  * the menu never moves under a reader's hand; a provider's own pages are in
  * its hub menu.
  *
- * Designs and Articles open the home page at that part, because the site has
- * no page of its own for either across providers.
+ * Designs and Articles each open a page of their own, which lists every
+ * design or every article across providers. Until 2026-12-30 they opened the
+ * home page at that part.
  */
 export const SITE_PLACES = Object.freeze([
-  { id: 'designs', label: 'Designs', path: `${staticRoutes.home}#designs` },
+  { id: 'designs', label: 'Designs', path: staticRoutes.designs },
   { id: 'learn', label: 'Learn', path: staticRoutes.education },
-  { id: 'articles', label: 'Articles', path: `${staticRoutes.home}#articles` },
+  { id: 'articles', label: 'Articles', path: staticRoutes.articles },
   { id: 'tools', label: 'Tools', path: staticRoutes.tools },
   { id: 'about', label: 'About', path: staticRoutes.about },
 ]);
@@ -41,6 +43,14 @@ const PROVIDER_PAGE_PLACES = Object.freeze({
   tools: 'tools',
 });
 
+/** The places with a page of their own outside any provider, by that page's address. */
+const OWN_PAGE_PLACES = Object.freeze([
+  [staticRoutes.designs, 'designs'],
+  [staticRoutes.education, 'learn'],
+  [staticRoutes.articles, 'articles'],
+  [staticRoutes.tools, 'tools'],
+]);
+
 /**
  * The place that holds an address, or null (the home page, a legal page).
  * A provider's landing page, designs, frameworks, code and modules are all
@@ -51,8 +61,8 @@ export function placeFor(pathname, provider) {
     const page = pathname.split('/')[2] ?? '';
     return Object.hasOwn(PROVIDER_PAGE_PLACES, page) ? PROVIDER_PAGE_PLACES[page] : 'designs';
   }
-  if (under(pathname, staticRoutes.education)) return 'learn';
-  if (under(pathname, staticRoutes.tools)) return 'tools';
+  const place = OWN_PAGE_PLACES.find(([path]) => under(pathname, path));
+  if (place) return place[1];
   const about = [staticRoutes.about, staticRoutes.speaking, staticRoutes.certifications];
   return about.some((path) => under(pathname, path)) ? 'about' : null;
 }
@@ -95,12 +105,14 @@ function cloudHubLinks(provider) {
   ];
 }
 
-// A tool hub's Code link, its own middle link, then Tools.
-function toolHubLinks(provider, middle) {
+// A tool hub's Code link, its own middle link, then Tools. GitHub has no
+// Tools link: its tools are planned, not built, and are listed on the Tools
+// page (`/tools`) under "Planned".
+function toolHubLinks(provider, middle, { tools = true } = {}) {
   return [
     { label: 'Code', path: routes.code(provider), section: 'code' },
     middle,
-    { label: 'Tools', path: routes.tools(provider), section: 'tools' },
+    ...(tools ? [{ label: 'Tools', path: routes.tools(provider), section: 'tools' }] : []),
   ];
 }
 
@@ -120,11 +132,11 @@ const HUB_MIDDLE_LINKS = {
     { label: 'Frameworks', path: routes.frameworks('finops'), section: 'frameworks' },
   ],
   github: () =>
-    toolHubLinks('github', {
-      label: 'Workflows',
-      path: routes.workflows('github'),
-      section: 'workflows',
-    }),
+    toolHubLinks(
+      'github',
+      { label: 'Workflows', path: routes.workflows('github'), section: 'workflows' },
+      { tools: false }
+    ),
   terraform: () =>
     toolHubLinks('terraform', {
       label: 'Modules',
@@ -145,7 +157,12 @@ const HUB_MIDDLE_LINKS = {
     }),
 };
 
-/** A provider hub's own menu: its landing page first, then its pages. */
+/**
+ * A provider hub's own menu: its landing page first, then its pages. A
+ * section with nothing published (Blogs, Architecture, Podcast, Frameworks,
+ * Code) is left out until it has something, and so is a page that only says
+ * its content is coming (Docker's Tools): data/sectionContent.js.
+ */
 export function getHubNavItems(provider) {
   // Labs only for a provider that has a lab. The labs list of a provider with
   // none (FinOps and GitHub today) is not a page the site builds, so since
@@ -153,14 +170,14 @@ export function getHubNavItems(provider) {
   const labs = providersWithLabs().includes(provider)
     ? [{ label: 'Labs', path: routes.labs(provider), section: 'labs' }]
     : [];
-  return [
+  return withContent([
     { label: 'Overview', path: routes.landing(provider), exact: true },
     { label: 'News', path: routes.rss(provider), section: 'news' },
     { label: 'Blogs', path: routes.blog(provider), section: 'blog' },
     ...(Object.hasOwn(HUB_MIDDLE_LINKS, provider) ? HUB_MIDDLE_LINKS[provider](provider) : []),
     { label: 'Learn', path: routes.education(provider), section: 'learn' },
     ...labs,
-  ];
+  ]);
 }
 
 function isProviderLabsRoute(pathname, provider) {

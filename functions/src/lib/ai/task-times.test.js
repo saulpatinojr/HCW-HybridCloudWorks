@@ -16,6 +16,7 @@ import '../../functions/listen-and-learn-jobs.js';
 import '../../functions/interviews-jobs.js';
 import '../../functions/publish-jobs.js';
 import '../../functions/deep-review-jobs.js';
+import '../../functions/write-draft-jobs.js';
 import { getJobType } from '../job-model.js';
 import { PASS_TIMEOUT_MS } from '../interviews/draft-pass.js';
 import { createAiRouter } from './router.js';
@@ -95,6 +96,8 @@ describe('a background task ends inside its job', () => {
     ['interview-draft', PASS_TIMEOUT_MS],
     ['publish-content', ms('socialCaption')],
     ['deep-review', ms('deepReview') + 8 * 60_000],
+    // Reading the page (two minutes here), the article, and the second try's own four minutes (draft-writer/job.js).
+    ['write-draft', 120_000 + ms('draftWriter') + 4 * 60_000],
   ])('%s', (type, worst) => {
     expect(worst).toBeLessThan(limitOf(type));
   });

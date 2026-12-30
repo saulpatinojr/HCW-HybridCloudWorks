@@ -60,6 +60,7 @@ import { labsPath, providersWithLabs } from '@/data/labs/catalogue';
 import { STATIC_SEARCH_ITEMS } from '@/data/searchIndex';
 import { VALID_PROVIDERS } from '@/context/ProviderContext';
 import { CODE_PAGE_PROVIDERS } from '@/lib/routeFactory';
+import { PLANNED_TOOLS_PATH } from '@/data/tools/plannedTools';
 import * as landingZonePresets from '@/lib/landingZone/presets';
 
 const SHELL = '/app-shell.html';
@@ -262,6 +263,20 @@ describe('unknown addresses answer 404 (#1613)', () => {
       statusCode: 301,
     },
   ];
+
+  /**
+   * The 301s from the two tools pages that described tools nobody had built
+   * (`/finops/tools` and `/github/tools`, until 2026-12-30) to the "Planned"
+   * list on the Tools page, which holds those descriptions now. Both
+   * addresses were in the sitemap, so a search engine may still send a
+   * reader to one.
+   */
+  const plannedToolsRedirects = () =>
+    ['finops', 'github'].map((provider) => ({
+      route: `/${provider}/tools`,
+      redirect: PLANNED_TOOLS_PATH,
+      statusCode: 301,
+    }));
 
   /**
    * The 301s from a design's old blog address to its own design address. A
@@ -496,13 +511,20 @@ describe('unknown addresses answer 404 (#1613)', () => {
     }
   });
 
-  it('has no redirect but those six kinds, each to a page the site builds', () => {
+  it('sends the two retired tools pages to the planned list on the Tools page with a 301', () => {
+    for (const rule of plannedToolsRedirects()) {
+      expect(redirectRules()).toContainEqual(rule);
+    }
+  });
+
+  it('has no redirect but those seven kinds, each to a page the site builds', () => {
     expect(redirectRules()).toEqual([
       // The Contact page became the last section of About (2026-12-26).
       { route: '/contact', redirect: '/about#contact', statusCode: 301 },
       ...certRedirects(),
       ...labsRedirects(),
       ...oneAddressRedirects(),
+      ...plannedToolsRedirects(),
       ...designRedirects(),
       ...articleRedirects(),
     ]);

@@ -185,7 +185,7 @@ export const DIRECTORY = Object.freeze([
     summary:
       'The Claude family of language models, and Claude Code, which works on the repositories.',
     powers:
-      'The first choice for drafting, summarising and grading content, for the scripts of podcasts and classes, and for the checks that read official web pages (Deep review, Source grounding, reference search). Writing short notes about a stored Doc vault file when the owner presses “Write notes with AI”: Claude is asked first there, with Microsoft Foundry as the backup. Separately, answering @claude comments on GitHub in five repositories.',
+      'The first choice for drafting, summarising and grading content, for the scripts of podcasts and classes, for the Draft writer (which has no backup), and for the checks that read official web pages (Deep review, Source grounding, reference search). Writing short notes about a stored Doc vault file when the owner presses “Write notes with AI”: Claude is asked first there, with Microsoft Foundry as the backup. Separately, answering @claude comments on GitHub in five repositories.',
     docsUrl: 'https://docs.anthropic.com',
   },
   {
@@ -208,7 +208,7 @@ export const DIRECTORY = Object.freeze([
     category: 'ai',
     summary: 'OpenAI models hosted in this site’s own Azure subscription, reached without a key.',
     powers:
-      'The backup for drafting, summarising and grading content when Claude cannot. The only provider for private work: answering questions from private notes in Second Brain, the Draft writer, and reading a Doc vault document the owner adds to a form to suggest values for its fields. Also the backup for “Write notes with AI” on a stored Doc vault file, when the Claude API cannot serve.',
+      'The backup for drafting, summarising and grading content when Claude cannot. The only provider for two private jobs: answering questions from private notes in Second Brain, and reading a Doc vault document the owner adds to a form to suggest values for its fields. Also the backup for “Write notes with AI” on a stored Doc vault file, when the Claude API cannot serve.',
     docsUrl: 'https://learn.microsoft.com/azure/foundry/foundry-models/how-to/configure-entra-id',
   },
   {

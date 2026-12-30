@@ -8,10 +8,11 @@
  */
 
 import { ALL_TIER_PROVIDERS } from './providerTiers';
-import { availableLabs, labPanePath, labsPath } from './labs/catalogue';
+import { availableLabs, labPanePath, labsPath, providersWithLabs } from './labs/catalogue';
 import { addonPanePath, availableAddons } from './addons/catalogue';
 import { certifications as azureCertifications } from './azure/certifications';
 import { deriveStatus } from '../lib/certStatus';
+import { withContent } from './sectionContent';
 
 export const SEARCH_CATEGORIES = Object.freeze({
   PROVIDERS: 'Providers',
@@ -23,6 +24,18 @@ export const SEARCH_CATEGORIES = Object.freeze({
 });
 
 const CURATED_AZURE_CERT_SLUGS = new Set(['az-104', 'az-305']);
+
+/** The providers whose labs page lists at least one lab. */
+const LAB_PROVIDER_IDS = new Set(providersWithLabs());
+
+/** Their names, as "Azure, Terraform and Ansible", for the labs hub's entry. */
+const LAB_PROVIDER_NAMES = providersWithLabs().map(
+  (id) => ALL_TIER_PROVIDERS.find((provider) => provider.id === id)?.name ?? id
+);
+const LAB_PROVIDER_WORDS =
+  LAB_PROVIDER_NAMES.length > 1
+    ? `${LAB_PROVIDER_NAMES.slice(0, -1).join(', ')} and ${LAB_PROVIDER_NAMES.at(-1)}`
+    : LAB_PROVIDER_NAMES.join('');
 
 const PROVIDER_SECTION_ITEMS = ALL_TIER_PROVIDERS.flatMap((provider) => {
   const { id, name, fullName } = provider;
@@ -59,7 +72,12 @@ const PROVIDER_SECTION_ITEMS = ALL_TIER_PROVIDERS.flatMap((provider) => {
       badge: name,
       keywords: [...baseKeywords, 'learn', 'education', 'training', 'certifications', 'courses'],
     },
-    {
+  ];
+
+  // Only for a provider that lists a lab: the labs page of a provider with
+  // none is not a page the site builds, so a search result must not lead there.
+  if (LAB_PROVIDER_IDS.has(id)) {
+    items.push({
       id: `section-${id}-labs`,
       title: `${name} Browser Labs`,
       subtitle: `Interactive browser container labs and hands-on exercises for ${name}`,
@@ -68,8 +86,8 @@ const PROVIDER_SECTION_ITEMS = ALL_TIER_PROVIDERS.flatMap((provider) => {
       icon: 'terminal',
       badge: `${name} Labs`,
       keywords: [...baseKeywords, 'labs', 'browser labs', 'hands-on', 'workspace', 'sandbox'],
-    },
-  ];
+    });
+  }
 
   if (['azure', 'aws', 'gcp', 'vmware', 'finops'].includes(id)) {
     items.push(
@@ -124,31 +142,36 @@ const PROVIDER_SECTION_ITEMS = ALL_TIER_PROVIDERS.flatMap((provider) => {
   }
 
   if (['github', 'terraform', 'docker', 'ansible'].includes(id)) {
-    items.push(
-      {
-        id: `section-${id}-code`,
-        title: `${name} Code & Templates`,
-        subtitle: `Production-ready code repositories, configurations, and patterns for ${name}`,
-        category: SEARCH_CATEGORIES.SECTIONS,
-        path: `/${id}/code`,
-        icon: 'code',
-        badge: name,
-        keywords: [...baseKeywords, 'code', 'templates', 'repositories', 'examples'],
-      },
-      {
-        id: `section-${id}-tools`,
-        title: `${name} Tools & Utilities`,
-        subtitle: `CLI utilities, linters, scanners, and developer tooling for ${name}`,
-        category: SEARCH_CATEGORIES.TOOLS,
-        path: `/${id}/tools`,
-        icon: 'build',
-        badge: `${name} Tools`,
-        keywords: [...baseKeywords, 'tools', 'utilities', 'cli', 'linter'],
-      }
-    );
+    items.push({
+      id: `section-${id}-code`,
+      title: `${name} Code & Templates`,
+      subtitle: `Production-ready code repositories, configurations, and patterns for ${name}`,
+      category: SEARCH_CATEGORIES.SECTIONS,
+      path: `/${id}/code`,
+      icon: 'code',
+      badge: name,
+      keywords: [...baseKeywords, 'code', 'templates', 'repositories', 'examples'],
+    });
   }
 
-  return items;
+  // GitHub's tools are planned, not built: they are on the Tools page
+  // (`/tools`) under "Planned", and GitHub has no tools page of its own.
+  // Docker's is left out below while it only says a guide is coming.
+  if (['terraform', 'docker', 'ansible'].includes(id)) {
+    items.push({
+      id: `section-${id}-tools`,
+      title: `${name} Tools & Utilities`,
+      subtitle: `CLI utilities, linters, scanners, and developer tooling for ${name}`,
+      category: SEARCH_CATEGORIES.TOOLS,
+      path: `/${id}/tools`,
+      icon: 'build',
+      badge: `${name} Tools`,
+      keywords: [...baseKeywords, 'tools', 'utilities', 'cli', 'linter'],
+    });
+  }
+
+  // A section with nothing published is not offered: data/sectionContent.js.
+  return withContent(items);
 });
 
 export const STATIC_SEARCH_ITEMS = Object.freeze([
@@ -314,31 +337,14 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
   },
   {
     id: 'tool-finops-focus-validator',
-    title: 'FinOps Schema Validator & Spec',
+    title: 'FinOps FOCUS 1.4',
     subtitle:
-      'FinOps Open Cost & Usage Specification (FOCUS 1.4) billing normalization and schema validator',
-    category: SEARCH_CATEGORIES.TOOLS,
+      'The FinOps Open Cost & Usage Specification (FOCUS 1.4), a common schema for cloud billing data',
+    category: SEARCH_CATEGORIES.SECTIONS,
     path: '/finops/focus',
     icon: 'center_focus_strong',
     badge: 'FOCUS 1.4',
-    keywords: [
-      'focus 1.4',
-      'finops schema',
-      'validator',
-      'billing data',
-      'cost export',
-      'open cost',
-    ],
-  },
-  {
-    id: 'tool-finops-tools',
-    title: 'FinOps Tools & Calculators',
-    subtitle: 'Cost allocation, anomaly detection, and cloud financial management tools',
-    category: SEARCH_CATEGORIES.TOOLS,
-    path: '/finops/tools',
-    icon: 'calculate',
-    badge: 'FinOps Tools',
-    keywords: ['finops', 'tools', 'cost', 'budget', 'allocation'],
+    keywords: ['focus 1.4', 'finops schema', 'billing data', 'cost export', 'open cost'],
   },
   ...availableAddons.map((addon) => ({
     id: `addon-${addon.id}`,
@@ -363,7 +369,10 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
   {
     id: 'lab-browser-labs-hub',
     title: 'Browser Labs Hub',
-    subtitle: 'Interactive hands-on sandbox environments for cloud, Terraform, Ansible, and Docker',
+    // Names only the providers that list a lab today.
+    subtitle: LAB_PROVIDER_WORDS
+      ? `Hands-on labs in the browser for ${LAB_PROVIDER_WORDS}`
+      : 'Hands-on labs in the browser',
     category: SEARCH_CATEGORIES.LABS,
     path: '/education/labs',
     icon: 'terminal',
@@ -372,23 +381,25 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
   },
   {
     id: 'lab-terraform-validate',
-    title: 'Terraform Lab: Validate & Plan',
-    subtitle: 'In-browser Terraform syntax checking, linting, and declarative plan generation',
+    // What the lab does: init, fmt and validate. It lints nothing and makes no plan.
+    title: 'Terraform Lab: Validate',
+    subtitle: 'Run terraform init, fmt and validate on a small root in the browser, step by step',
     category: SEARCH_CATEGORIES.LABS,
     path: '/terraform/education/labs/terraform-validate-walkthrough',
     icon: 'deployed_code',
     badge: 'IaC Lab',
-    keywords: ['terraform lab', 'validate', 'terraform plan', 'hcl', 'syntax', 'iac'],
+    keywords: ['terraform lab', 'validate', 'terraform fmt', 'hcl', 'syntax', 'iac'],
   },
   {
     id: 'lab-ansible-syntax',
-    title: 'Ansible Lab: Playbook Linting',
-    subtitle: 'Interactive YAML playbook syntax validation and Ansible lint execution harness',
+    // What the lab does: a syntax check. The lab image carries no linter.
+    title: 'Ansible Lab: Playbook Syntax Check',
+    subtitle: 'Run ansible-playbook --syntax-check over a real playbook in the browser',
     category: SEARCH_CATEGORIES.LABS,
     path: '/ansible/education/labs/ansible-syntax-check-walkthrough',
     icon: 'terminal',
     badge: 'Automation Lab',
-    keywords: ['ansible lab', 'playbook', 'lint', 'yaml', 'syntax check', 'automation'],
+    keywords: ['ansible lab', 'playbook', 'yaml', 'syntax check', 'automation'],
   },
   {
     id: 'lab-docker-sandboxes',

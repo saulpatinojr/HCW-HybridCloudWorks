@@ -65,7 +65,7 @@
  * 2027-01-14. The blog's dates stay, for the reason above. At worst the site
  * calls each exam retired one day early, which sends nobody to book an exam
  * that has closed. The next look is due when registration opens on
- * 2026-10-27. warn-catalogue-due.yml first lists SAP-C02 and SAP-C03 in its
+ * 2026-10-27. The weekly catalogue check first lists SAP-C02 and SAP-C03 in its
  * run on Monday 2026-11-02, fifteen days before their alarm.
  *
  * 2026-09-28, the last English test day for MLA-C01: re-read its exam page
@@ -229,6 +229,16 @@
  * which the Learn page shows as a warning to check with AWS. It is stored
  * `retired` ahead of its day: it shows "Retiring" through 2027-01-13. Only
  * this row was re-read, so `DATA_AS_OF` stays.
+ *
+ * RE-READ 2026-12-30 of MLA-C02, the one row #2435 named (due to fire on
+ * 2027-01-14), stored `active` ahead of its day under rule 2 of
+ * `deriveStatus`: it shows "Beta" through 2027-01-13. AWS's September
+ * announcement (address above) still reads "January 14, 2027 – GA delivery
+ * begins (all languages); MLA-C01 retired in all languages". The exam page
+ * still says "TBD: GA delivery begins", but gives January 13, 2027 as the last
+ * day of MLA-C01, "until the general availability of MLA-C02", which is the
+ * day before, so the two agree. The exam guide for MLA-C02 is published, so `studyGuideUrl` is
+ * set. Only this row was re-read, so `DATA_AS_OF` stays.
  *
  * Field notes: `expiryDate` is the last day the exam can be taken;
  * `otherLastDay` another last day the vendor's own page gives for it;
@@ -554,9 +564,10 @@ export const certifications = [
     code: 'MLA-C02',
     title: 'AWS Certified Machine Learning Engineer – Associate',
     level: 'Associate',
-    status: 'beta',
+    status: 'active',
     betaStartDate: '2026-09-29',
     gaDate: '2027-01-14',
+    statusReadDate: '2026-12-30',
     registrationOpens: '2026-09-01',
     description:
       'The updated ML Engineer – Associate exam, in beta from September 29, 2026 with GA delivery on January 14, 2027.',
@@ -568,7 +579,8 @@ export const certifications = [
     successRate: null,
     featured: false,
     learnUrl: 'https://aws.amazon.com/certification/certified-machine-learning-engineer-associate/',
-    studyGuideUrl: null,
+    studyGuideUrl:
+      'https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/machine-learning-engineer-associate-02.html',
     practiceUrl: 'https://skillbuilder.aws/search?searchText=machine+learning+engineer+practice',
     microcredentialUrl: 'https://skillbuilder.aws/category/type/microcredentials',
     modules: [],

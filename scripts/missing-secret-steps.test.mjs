@@ -17,6 +17,11 @@
  *
  * A gate with `variable` needs both: the secret and that repository variable.
  * Its step is also run with each one empty, and with both.
+ *
+ * A gate with `shared: true` asks through the shared action
+ * (.github/actions/app-token): the job passes the secret and the variable in,
+ * and the question itself is the action's first step. For those the tests
+ * read the job's call and run the action's step, with the job's own `what`.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,9 +29,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { parseJobs } from './lib/workflow-text.mjs';
+import { parseJobs, parseSteps } from './lib/workflow-text.mjs';
 
 const WORKFLOWS = join(dirname(fileURLToPath(import.meta.url)), '..', '.github', 'workflows');
+const APP_TOKEN_ACTION = join(dirname(fileURLToPath(import.meta.url)), '..', '.github', 'actions', 'app-token', 'action.yml');
+// How a job calls the shared action, and the name its calling step carries.
+// The call's whole value as the file has it: the path, then the scanner note app-token-action.test.mjs holds the line to.
+const APP_TOKEN_USES = './.github/actions/app-token # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/ (docs/security/scanner-triage.md)';
+const APP_TOKEN_CALL = "Get the App's token";
 
 /**
  * Each job that needs a secret before it can do anything: the file, the job
@@ -36,10 +46,11 @@ const WORKFLOWS = join(dirname(fileURLToPath(import.meta.url)), '..', '.github',
 const GATES = [
   { file: 'monitor-functions-registered.yml', job: 'armed', step: 'Is the READER_CLIENT_ID secret set?', secret: 'READER_CLIENT_ID' },
   { file: 'monitor-unresolved-secrets.yml', job: 'armed', step: 'Is the READER_CLIENT_ID secret set?', secret: 'READER_CLIENT_ID' },
-  { file: 'verify-alert-state.yml', job: 'armed', step: 'Is the ALERT_READER_CLIENT_ID secret set?', secret: 'ALERT_READER_CLIENT_ID' },
+  { file: 'checks-weekly.yml', job: 'armed', step: 'Is the ALERT_READER_CLIENT_ID secret set?', secret: 'ALERT_READER_CLIENT_ID' },
   { file: 'remove-ci-access-windows.yml', job: 'armed', step: 'Is the MANIFEST_WINDOW_CLIENT_ID secret set?', secret: 'MANIFEST_WINDOW_CLIENT_ID' },
   { file: 'publish-content-manifest.yml', job: 'armed', step: 'Is the MANIFEST_WINDOW_CLIENT_ID secret set?', secret: 'MANIFEST_WINDOW_CLIENT_ID' },
   { file: 'tfc-plan-check.yml', job: 'check', step: 'Is the token set?', secret: 'TFC_TOKEN', environment: 'automation' },
+  { file: 'terraform-drift.yml', job: 'plan', step: 'Is the token set?', secret: 'TFC_TOKEN', environment: 'automation' },
 ];
 
 /**
@@ -49,22 +60,36 @@ const GATES = [
  * the run found, before it says that no pull request was opened. Each row is
  * written out in full, with no shared object spread in, so that the CI filter
  * guard (ci-filters.test.mjs) can follow which workflow files this test reads.
+ * `shared: true` marks a job that asks through the shared action; a row
+ * without it still carries its own copy of the step, and
+ * app-token-action.test.mjs says why.
  */
 const APP_GATES = [
-  { file: 'cloudflare-ranges.yml', job: 'pull-request', what: 'The Cloudflare ranges moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
-  { file: 'lab-supply-chain.yml', job: 'pull-request', what: 'A pin moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
-  { file: 'publish-content-manifest.yml', job: 'commit', what: 'The manifest changed', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
+  { file: 'cloudflare-ranges.yml', job: 'pull-request', what: 'The Cloudflare ranges moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation', shared: true },
+  { file: 'lab-supply-chain.yml', job: 'pull-request', what: 'A pin moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation', shared: true },
+  { file: 'publish-content-manifest.yml', job: 'commit', what: 'The manifest changed', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation', shared: true },
   { file: 'publish-lab-image.yml', job: 'pin-pull-request', what: 'New digests were published', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
-  { file: 'update-avm-versions.yml', job: 'commit', what: 'A pin moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
-  { file: 'update-learn-catalogue.yml', job: 'commit', what: 'The catalogue changed', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
-  { file: 'update-version-floors.yml', job: 'commit', what: 'A floor moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
+  { file: 'update-avm-versions.yml', job: 'commit', what: 'A pin moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation', shared: true },
+  { file: 'update-learn-catalogue.yml', job: 'commit', what: 'The catalogue changed', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation', shared: true },
+  { file: 'update-version-floors.yml', job: 'commit', what: 'A floor moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation', shared: true },
 ];
 
 const jobOf = ({ file, job }) => {
   const text = readFileSync(join(WORKFLOWS, file), 'utf8').replace(/\r\n/g, '\n');
   return { text, job: parseJobs(text).find((j) => j.key === job) };
 };
-const stepOf = (gate) => jobOf(gate).job?.steps.find((s) => s.name === gate.step);
+/** The step of the job that asks: its own "is it set?" step, or its call of the shared action. */
+const callOf = (gate) => jobOf(gate).job?.steps.find((s) => s.name === (gate.shared ? APP_TOKEN_CALL : gate.step));
+/** The shared action's steps. They sit two spaces further left than a job's, so they are moved in before they are read. */
+const actionSteps = () =>
+  parseSteps(
+    readFileSync(APP_TOKEN_ACTION, 'utf8')
+      .replace(/\r\n/g, '\n')
+      .split('\n')
+      .map((line) => (line === '' ? line : `  ${line}`)),
+  );
+/** The step whose bash asks the question: the job's own, or the shared action's with the job's `what` given to it. */
+const stepOf = (gate) => (gate.shared ? actionSteps().find((s) => s.name === gate.step) : callOf(gate));
 
 // On Windows only a Git Bash (MSYSTEM set) is the bash these steps are written for.
 const bashUsable =
@@ -83,6 +108,21 @@ describe('each job that needs a secret asks for it in a step that reads it from 
   it.each([...GATES, ...APP_GATES])('$file: "$step" reads $secret', (gate) => {
     const step = stepOf(gate);
     expect(step, 'the step exists').toBeDefined();
+    if (gate.shared) {
+      // The job reads the secret and the variable and hands both to the action, with what it found.
+      const call = callOf(gate);
+      expect(call, 'the job calls the shared action').toBeDefined();
+      expect(call.uses).toBe(APP_TOKEN_USES);
+      expect(call.id).toBe('app');
+      const given = call.lines.slice(call.lines.findIndex((line) => line === '        with:') + 1).filter((line) => /^ {10}\S/.test(line)).map((line) => line.trim());
+      expect(given).toEqual([`app-id: \${{ vars.${gate.variable} }}`, `private-key: \${{ secrets.${gate.secret} }}`, `what: ${gate.what}`]);
+      // The action's step takes them from its inputs, under the names its bash tests.
+      expect(step.env[gate.secret]).toBe('${{ inputs.private-key }}');
+      expect(step.env[gate.variable]).toBe('${{ inputs.app-id }}');
+      expect(step.env.WHAT).toBe('${{ inputs.what }}');
+      expect(step.run).not.toMatch(new RegExp(`echo[^\\n]*"\\$\\{?(${gate.secret}|${gate.variable})\\}?"`));
+      return;
+    }
     expect(step.env[gate.secret]).toBe(`\${{ secrets.${gate.secret} }}`);
     // The value is only tested for being empty; it is never printed.
     expect(step.run).not.toMatch(new RegExp(`echo[^\\n]*"\\$\\{?${gate.secret}\\}?"`));
@@ -95,7 +135,7 @@ describe('each job that needs a secret asks for it in a step that reads it from 
 
 describe('the App step fails only a run that has a pull request to open', () => {
   it.each(APP_GATES)('$file: the job declares the environment its error names, and the step is behind "something changed"', (gate) => {
-    const { text, job } = jobOf(gate);
+    const { text } = jobOf(gate);
     const lines = text.split('\n');
     const start = lines.indexOf(`  ${gate.job}:`);
     expect(start, 'the job is in the file').toBeGreaterThan(-1);
@@ -103,7 +143,7 @@ describe('the App step fails only a run that has a pull request to open', () => 
     // Only the job's own keys, four spaces in: its condition and its environment.
     const ownKeys = lines.slice(start + 1, end === -1 ? undefined : end).filter((line) => /^ {4}[\w-]+:/.test(line));
     expect(ownKeys).toContain(`    environment: ${gate.environment}`);
-    const step = job.steps.find((s) => s.name === gate.step);
+    const step = callOf(gate);
     const jobIf = ownKeys.find((line) => line.startsWith('    if:')) ?? '';
     // Either the step or the whole job waits for a change, so a run with nothing to do never reaches the test.
     const gated = /steps\.changed\.outputs\.changed == 'true'/.test(step.if ?? '') || /needs\.[\w-]+\.outputs\.(changed == 'true'|sets != '\[\]')/.test(jobIf);
@@ -112,11 +152,15 @@ describe('the App step fails only a run that has a pull request to open', () => 
 
   it.each(APP_GATES)('$file: every later step waits for armed=true, or is the clean-up that needs a token', (gate) => {
     const { job } = jobOf(gate);
-    const after = job.steps.slice(job.steps.findIndex((s) => s.name === gate.step) + 1);
+    const called = job.steps.findIndex((s) => s.name === (gate.shared ? APP_TOKEN_CALL : gate.step));
+    expect(called, 'the step that asks is in the job').toBeGreaterThan(-1);
+    const after = job.steps.slice(called + 1);
     expect(after.length).toBeGreaterThan(0);
+    // The token is the output of the step that minted it: the job's own `token` step, or its call of the shared action (`app`).
+    const cleanUp = `always() && steps.${gate.shared ? 'app' : 'token'}.outputs.token != ''`;
     for (const step of after) {
       // `always()` runs after a failure, so that step must ask for a token, which a failed App step never mints.
-      const waits = step.if === "steps.app.outputs.armed == 'true'" || step.if === "always() && steps.token.outputs.token != ''";
+      const waits = step.if === "steps.app.outputs.armed == 'true'" || step.if === cleanUp;
       expect(waits, `"${step.name}" has if: ${step.if}`).toBe(true);
     }
   });
@@ -142,6 +186,8 @@ describe.skipIf(!bashUsable)('the step, run as a runner runs it', { timeout: 300
         GITHUB_REPOSITORY: 'example-owner/example-repo',
         [gate.secret]: value,
         ...(gate.variable ? { [gate.variable]: variableValue } : {}),
+        // The shared action is told what the run found; a job's own step has it written in.
+        ...(gate.shared ? { WHAT: gate.what } : {}),
       },
     });
     return { ...got, output: readFileSync(path('output.txt'), 'utf8'), summary: readFileSync(path('summary.md'), 'utf8') };
@@ -260,7 +306,10 @@ describe.skipIf(!bashUsable)('the step, run as a runner runs it', { timeout: 300
  *     decide (monitor-deploy-drift.yml does, on purpose; its comment says why);
  *   - a test written in a way not listed in FIND (for example the secret
  *     copied to another name first);
- *   - an action (`uses:`) that takes the secret as an input;
+ *   - an action (`uses:`) that takes the secret as an input. The one such
+ *     action here, .github/actions/app-token, is covered by APP_GATES above,
+ *     which run its step, and app-token-action.test.mjs holds every job that
+ *     reads the App's key to it;
  *   - a branch that depends on some other input. The event is given both as
  *     GITHUB_EVENT_NAME and to any `env:` name set to
  *     `${{ github.event_name }}`; every other input gets one made-up value.
@@ -314,9 +363,11 @@ describe('every step that tests a credential for being empty fails the run, or i
     }
   }
 
-  it('finds the steps it is meant to find: the thirteen tested above, and the listed ones', () => {
+  it('finds the steps it is meant to find: the ones tested above that a job carries itself, and the listed ones', () => {
     const ids = candidates.map((c) => c.id);
-    for (const gate of [...GATES, ...APP_GATES]) expect(ids).toContain(`${gate.file} / ${gate.job} / ${gate.step}`);
+    // A job that asks through the shared action has no such step of its own (see "What this cannot see"); the action's
+    // step is run with each credential empty by the tests above.
+    for (const gate of [...GATES, ...APP_GATES.filter((g) => !g.shared)]) expect(ids).toContain(`${gate.file} / ${gate.job} / ${gate.step}`);
     for (const id of TOLERANT.keys()) expect(ids, `${id} is on the TOLERANT list but is no longer a step that tests a credential; take it off`).toContain(id);
   });
 

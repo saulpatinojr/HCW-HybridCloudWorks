@@ -103,14 +103,16 @@ describe('renderReport', () => {
     expect(report.match(/^\| 20\d\d-/gm)).toHaveLength(3);
   });
 
-  it('offers an early re-read only where deriveStatus holds one, and not for a beta (#1091)', () => {
+  it('offers an early re-read only where deriveStatus holds one, and not for a beta with no GA day (#1091)', () => {
     const due = findDue({ catalogues: fixtures, today: TODAY, days: 21 });
     const report = renderReport({ due, today: TODAY, days: 21 });
     expect(report).toContain('with `statusReadDate` set to the day you read the vendor');
     expect(report).toContain(
       'An `upcoming` row due on its `availableDate`, or a row due on its `expiryDate`'
     );
-    expect(report).toContain('A `beta` row cannot be held that way, so re-read it on its date.');
+    expect(report).toContain(
+      'A `beta` row due on its `betaEndDate` cannot be held, so re-read it on its date.'
+    );
   });
 
   it('escapes a pipe, so a row cannot break the table', () => {
@@ -122,7 +124,7 @@ describe('renderReport', () => {
   });
 });
 
-// warn-catalogue-due.yml runs this script with plain Node, which needs every
+// checks-weekly.yml runs this script with plain Node, which needs every
 // relative import written with its `.js` ending; the test runner does not.
 // One import lost its ending in a refactor and the Monday run would have
 // failed to start, with nothing here to say so.

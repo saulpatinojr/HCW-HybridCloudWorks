@@ -1,7 +1,7 @@
 import React from 'react';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentList } from '@/lib/publicApi';
-import { isProviderDoc, mapDynamicBlueprint } from './blueprintModel';
+import { galleryBlueprints } from './blueprintModel';
 import DesignGallery from './DesignGallery';
 import { GALLERY_PAGES } from './galleryPages';
 
@@ -13,16 +13,12 @@ import { GALLERY_PAGES } from './galleryPages';
  */
 export default function PublishedDesignGallery({ provider, designs }) {
   const { categories, icon, ...page } = GALLERY_PAGES[provider];
-  const [first] = categories;
   // Published-only is enforced server-side by the public API.
   const { data: docs } = usePublicData(
     () => fetchPublicContentList({ type: 'architecture', limit: 250 }),
     'architecture:content'
   );
-  const categoryOf = (value) => (categories.includes(value) ? value : first);
-  const published = (docs || [])
-    .filter((doc) => isProviderDoc(doc, provider))
-    .map((doc, index) => mapDynamicBlueprint(doc, index, categoryOf, { category: first, icon }));
+  const published = galleryBlueprints(docs, provider, { categories, icon });
 
   return (
     <DesignGallery

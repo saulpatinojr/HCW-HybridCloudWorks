@@ -91,7 +91,7 @@ describe('repairModules', () => {
   it('unwraps the new rich types to faithful plain markdown when over the cap', () => {
     const mods = [
       ...Array.from({ length: MAX_MODULES }, (_, i) => tag('fact', `f${i}`)),
-      tag('pull_quote', '{"text":"Ship weekly","attribution":"Saul"}'),
+      tag('pull_quote', '{"text":"Ship weekly","attribution":"Sam"}'),
       tag('stat_board', '{"stats":[{"value":"40%","label":"lower cost"},{"value":"3","label":"nodes"}]}'),
       tag('comparison', '{"columns":["AKS","EKS"],"rows":[["fast","slow"]]}'),
       tag('timeline', '{"steps":[{"title":"Plan"},{"title":"Ship","body":"cut the release"}]}'),
@@ -99,7 +99,7 @@ describe('repairModules', () => {
       tag('design', 'graph TD;A-->B'),
     ];
     const { markdown, repairs } = repairModules(mods.join('\n'));
-    expect(markdown).toContain('> Ship weekly\n>\n> Saul');
+    expect(markdown).toContain('> Ship weekly\n>\n> Sam');
     expect(markdown).toContain('- lower cost: 40%');
     expect(markdown).toContain('| AKS | EKS |');
     expect(markdown).toContain('| fast | slow |');

@@ -12,14 +12,15 @@ import { createSourceService } from '../lib/brain/sources.js';
 import { collectVoiceNotes } from '../lib/bee/collector.js';
 import { beeClient, createBeeHandlers } from '../lib/bee/handlers.js';
 import { createNotifier } from '../lib/notify.js';
-import { logDisabledSkip, timerEnabled } from '../lib/timers/flag-gate.js';
+import { logDisabledSkip } from '../lib/timers/flag-gate.js';
+import { timerIsOn } from '../lib/timers/timer-switches.js';
 
 const TIMER_NAME = 'collectBeeNotes';
 const TIMER_FLAG = 'COLLECT_BEE_NOTES';
 
 const repository = () => createBrainRepository(store, process.env.BRAIN_OWNER_OID || 'unconfigured', cosmosBrainBatch);
 const handlers = (context) =>
-  createBeeHandlers({ guard: getDefaultGuard(), repo: repository(), timerOn: timerEnabled(TIMER_FLAG), log: context });
+  createBeeHandlers({ guard: getDefaultGuard(), repo: repository(), timerOn: () => timerIsOn(TIMER_FLAG, { store, log: context }), log: context });
 
 const routes = [
   ['cmsBrainBee', '', { GET: 'overview' }],
@@ -42,7 +43,7 @@ for (const [name, path, methods] of routes) {
 
 /**
  * New voice notes, every 30 minutes. It runs when Second Brain is on, the
- * timers' master switch and its own flag are on (lib/timers/flag-gate.js),
+ * timers' master switch and its own are on (lib/timers/timer-switches.js),
  * and the token is set. A failure at Bee is kept for the Bee view to say and
  * logged by its code; anything else is a failed run like any other.
  */
@@ -52,7 +53,7 @@ app.timer(TIMER_NAME, {
   handler: async (_timer, context) => {
     const { env } = process;
     if (env.BRAIN_ENABLED !== 'true' || !env.BRAIN_OWNER_OID || !env.BRAIN_OWNER_TENANT_ID) return;
-    if (!timerEnabled(TIMER_FLAG)) {
+    if (!(await timerIsOn(TIMER_FLAG, { store, log: context }))) {
       logDisabledSkip(context, TIMER_NAME);
       return;
     }

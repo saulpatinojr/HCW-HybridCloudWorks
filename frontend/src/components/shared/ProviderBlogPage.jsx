@@ -8,7 +8,7 @@ import FilterChips from '@/components/shared/FilterChips';
 import PageIntro from '@/components/shared/PageIntro';
 import PageSection from '@/components/shared/PageSection';
 import NoIndex from '@/components/shared/NoIndex';
-import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
+import { PROVIDER_LABELS as PROVIDER_DISPLAY_NAMES } from '@/lib/providerRegistry';
 import { routes } from '@/lib/routeFactory';
 
 // ── Constants ────────────────────────────────────────────────────────────────

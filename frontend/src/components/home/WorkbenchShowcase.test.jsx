@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import WorkbenchShowcase from './WorkbenchShowcase';
+import { LAB_ACCESS_RULE, labDurationLabel } from '@/data/labs/catalogue';
 import { estimateMonthlyBaseline } from '@/lib/landingZone/presets';
 
 function renderShowcase() {
@@ -56,9 +57,17 @@ describe('WorkbenchShowcase (Audit P1-2)', () => {
     const labCard = screen.getByTestId('workbench-card-labs');
     expect(labCard).toBeInTheDocument();
     expect(labCard).toHaveTextContent(/Ephemeral Container Browser Labs/i);
-    expect(labCard).toHaveTextContent(/read:user Only/i);
-    expect(labCard).toHaveTextContent(/~15 Min/i);
-    expect(labCard).toHaveTextContent(/tflint/i);
+    // Who can open a workspace is said here, where a visitor decides to launch.
+    expect(screen.getByTestId('workbench-lab-access')).toHaveTextContent(LAB_ACCESS_RULE);
+    // The time is the listed labs' own, never a number typed into the card.
+    expect(screen.getByTestId('workbench-lab-duration')).toHaveTextContent(
+      `${labDurationLabel()}, with zero local setup and zero cloud bill`
+    );
+    // Only tools the lab image carries: it has no tflint, and the example
+    // terminal claims no provider the labs do not use.
+    expect(labCard).toHaveTextContent('az and terraform are ready when it opens');
+    expect(labCard).not.toHaveTextContent(/tflint|ansible-lint|~15 min|aws, google/i);
+    expect(labCard).toHaveTextContent('terraform init -backend=false && terraform validate');
 
     const launchLabLink = screen.getByRole('link', { name: /Launch Browser Labs/i });
     expect(launchLabLink).toHaveAttribute('href', '/education/labs');

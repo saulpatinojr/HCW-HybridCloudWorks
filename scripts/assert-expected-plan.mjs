@@ -164,7 +164,8 @@ import {
   settleSteps,
 } from "./lib/plan-declarations.mjs";
 import { attributeChanges, formatPath } from "./lib/plan-diff.mjs";
-import { describeDifference, secretsOf } from "./lib/plan-report.mjs";
+import { updateLineWriter } from "./lib/plan-paths-only.mjs";
+import { secretsOf } from "./lib/plan-report.mjs";
 
 // What a change does is read in lib/plan-actions.mjs, what differs in
 // lib/plan-diff.mjs, and how it is printed in lib/plan-report.mjs; this file
@@ -399,6 +400,9 @@ export const TIMER_SCHEDULES_APPLIED = [
  * has applied. "Declaring an intended change" in the header has the rest.
  */
 export const DECLARED = [
+  // Applied and deleted here on 2026-12-30: #2436 T2's cert_tracker container,
+  // one create, in run-E8egv2nGyp4NP5jS, whose plan this script read as
+  // DECLARED with nothing unexpected.
   // Applied and deleted here on 2026-12-24: #2294's Node.js line, 24 to 26, in
   // run-Fg5ocVfHUMYLRCjG, whose plan tfc-plan-check.yml read as DECLARED. A
   // return to 24 declares its own change.
@@ -407,13 +411,13 @@ export const DECLARED = [
   // - #1216's resource_providers on alert-kv-config-write. Applied in
   //   run-KZEnEksD78i8wtKr, whose plan tfc-plan-check.yml read as the four
   //   index additions declared (state held [], not null).
-  //   verify-alert-state.yml then read the rule OK, and closing its three
+  //   the weekly alert check then read the rule OK, and closing its three
   //   self-caused alerts opened no new one.
   // - ADR 0022 decision 6's four stateful rules (#1207): auto_mitigation_enabled
   //   false -> true and the mute to null, on both alert-lab-backup-missing
   //   rules, alert-lab-disk and alert-logs-capacity. Applied in
   //   run-qrsPoBGgTrAZyqwa, whose plan tfc-plan-check.yml read as all eight
-  //   declared. verify-alert-state.yml then read the four OK with
+  //   declared. the weekly alert check then read the four OK with
   //   autoMitigate true.
   // - #964's alert-timer-overdue query, its due time computed without
   //   bin_at(). Applied 2026-10-15 at 20:42Z, and read since with Resource
@@ -421,7 +425,7 @@ export const DECLARED = [
   //   infra/roles/alert-rule-reader.json, was never an entry here, because
   //   Terraform only reads that role.
   // - #970's alert-export-window-latency create, read OK by
-  //   verify-alert-state.yml.
+  //   the weekly alert check.
   // - #1729's daily cap, daily_quota_gb 0.25 -> 0.5, and the logs_daily_cap
   //   threshold it drives, 0.2 -> 0.4. Applied 2026-11-22 in
   //   run-KDU2GZ8ngCB55t67, which the owner confirmed; both entries deleted
@@ -519,7 +523,7 @@ export const DECLARED = [
   // #1053's five creates (github_alert_reader, its two federated credentials
   // and its two role assignments) applied in run-ytkeuXXK57G5NU4m on
   // 2026-10-11 and were deleted here too. tfc-plan-check.yml read that plan as
-  // those five beside the permanent diff, and verify-alert-state.yml's first
+  // those five beside the permanent diff, and the weekly alert check's first
   // run under the new identity read every rule in both groups.
   // #1089's ADDON_NETWORK_ASSESSMENT_URL and ADDON_CLOUD_ASSESSMENT_URL
   // applied in run-rK5qZUjro4G4K7rz on 2026-10-12 and were deleted here.
@@ -545,7 +549,7 @@ export const DECLARED = [
   //
   // #953 (LAB-7)'s alert-lab-ssh-login create applied in run-6uJYNGWLDxkdv5ZB
   // on 2026-10-16 and was deleted here. tfc-plan-check.yml read that run as
-  // the create beside the permanent diff, verify-alert-state.yml then read
+  // the create beside the permanent diff, the weekly alert check then read
   // the rule OK, and its fire test opened an alert at 00:01:44Z on
   // 2026-10-17.
   //
@@ -932,7 +936,7 @@ function toleratedPaths() {
  * The UNEXPECTED lines for one update (#719): every difference that is
  * neither tolerated nor declared.
  */
-function checkUpdate(change, { tolerated, declared, matched, pending, secrets }) {
+function checkUpdate(change, { tolerated, declared, matched, pending, describe }) {
   const address = change.address;
   const absent = MARKERS.filter((key) => !Object.hasOwn(change.change, key));
   if (absent.length > 0) {
@@ -955,7 +959,8 @@ function checkUpdate(change, { tolerated, declared, matched, pending, secrets })
     if (tolerated.get(address)?.has(difference.path)) continue;
     // Which declarations cover it, and whether that can be told yet, is
     // lib/plan-declarations.mjs's (#1929); an uncovered difference is named.
-    const line = `${address}: update ${difference.path}: ${describeDifference(difference, secrets)}`;
+    // With its values, or by its path alone: lib/plan-paths-only.mjs.
+    const line = describe(address, difference);
     if (!coverDifference({ declared, matched, pending }, address, difference, line)) lines.push(line);
   }
   return lines;
@@ -1004,13 +1009,22 @@ function checkChange(change, action, context) {
  * `declared` defaults to `DECLARED` and is a parameter so the tests can supply
  * their own.
  *
+ * `values` is "print" (the default: an update is named with its before and
+ * after values, masked by lib/plan-report.mjs) or "hide" (an update is named
+ * by its address and the path that changed, and no value from the plan is in
+ * any line). The daily drift check uses "hide": it publishes its report every
+ * day with nobody starting it, and the masking cannot know that a value
+ * Terraform does not mark sensitive, an address in a firewall rule or a DNS
+ * record's content, should stay private. Any other word is refused. The
+ * two ways of writing a line are in lib/plan-paths-only.mjs.
+ *
  * @param {object} plan `terraform show -json` output
  * @returns {{ok: boolean, unexpected: string[], missing: string[],
  *            declared: object[], unused: object[]}}
  *   `declared` lists the declarations this plan matched. `unused` lists those
  *   it did not, which the caller reports without failing.
  */
-export function checkPlan(plan, { declared = DECLARED } = {}) {
+export function checkPlan(plan, { declared = DECLARED, values } = {}) {
   if (!plan || typeof plan !== "object") {
     throw new Error("plan is not an object");
   }
@@ -1028,7 +1042,7 @@ export function checkPlan(plan, { declared = DECLARED } = {}) {
     declared,
     matched,
     pending: [],
-    secrets: secretsOf(plan),
+    describe: updateLineWriter(values, secretsOf(plan)),
   };
 
   const unexpected = [];

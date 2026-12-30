@@ -9,6 +9,9 @@ argument_specs:
         containers connect only to each other and to TCP 443 on public addresses.
       - Opens /control and a way to write in From Owner/ to the site, only while the optional vault key
         vault_agent_notes_site_key is set.
+      - Wakes Claude when Koda has left it a message, only while the two optional vault keys of Claude's bell are set.
+      - Answers Koda's script at /mail, yes or no, whether a message waits, only while the optional vault key
+        vault_agent_notes_koda_bell_key is set.
       - Saves every change in the notes as a version in a git repository on the host.
       - Refuses to run while any of its four vault keys is unset, or a sign-in key is short, shared or
         holds anything but letters and digits.
@@ -22,6 +25,10 @@ argument_specs:
         type: bool
         required: true
         description: Whether the agents may write in their own folders. False is read-only for both.
+      agent_notes_doorbell_enabled:
+        type: bool
+        required: true
+        description: Whether the guard may wake an agent that has a message. True does nothing until that agent's bell has its keys.
       agent_notes_vault_name:
         type: str
         required: true
@@ -50,6 +57,26 @@ argument_specs:
         type: str
         required: true
         description: The image index digest that runs.
+      agent_notes_doorbell_quiet_seconds:
+        type: int
+        required: false
+        default: 20
+        description: How long the notes must be quiet before a ring.
+      agent_notes_doorbell_hold_seconds:
+        type: int
+        required: false
+        default: 600
+        description: How long the next ring waits for an agent that was rung and hasn't written yet.
+      agent_notes_doorbell_topic_per_hour:
+        type: int
+        required: false
+        default: 6
+        description: The most rings for one topic in an hour, both agents together.
+      agent_notes_doorbell_agent_per_day:
+        type: int
+        required: false
+        default: 20
+        description: The most rings for one agent in 24 hours.
       agent_notes_host:
         type: str
         required: false

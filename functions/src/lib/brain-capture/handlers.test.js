@@ -33,7 +33,7 @@ function setup({ env = ENV, initial = {}, now = () => NOW, queueRouting = null }
 const post = (body) => ({ headers: { get: () => null }, json: async () => body });
 const get = (receiptId) => ({ headers: { get: () => null }, params: { receiptId } });
 const parse = (response) => ({ ...response, body: JSON.parse(response.body) });
-const IDEA = { text: 'Example idea about landing zones for a made-up company.', sourceId: 'msg-0001' };
+const IDEA = { text: 'Example idea about landing zones for a made-up company.', sourceId: 'msg-0001', authorship: 'owner-words' };
 
 describe('POST brain/candidates', () => {
   it('stores a candidate in the owner partition and answers a receipt that says nothing of the brain', async () => {
@@ -102,6 +102,34 @@ describe('POST brain/candidates', () => {
     expect(store.readDoc).not.toHaveBeenCalled();
   });
 
+  it('refuses a capture that does not say whose words it is, and stores nothing', async () => {
+    const { store, handlers } = setup();
+    for (const authorship of [undefined, null, '', 'mine']) {
+      const res = parse(await handlers.submit(post({ ...IDEA, authorship }), context, KODA));
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/^authorship (is required|must be one of).*ai-written/);
+    }
+    expect(store.createDoc).not.toHaveBeenCalled();
+  });
+
+  it('keeps the first capture when the same source and words come again with another address, and says duplicate', async () => {
+    const { store, handlers } = setup();
+    const first = parse(await handlers.submit(post(IDEA), context, KODA));
+    const again = parse(
+      await handlers.submit(post({ ...IDEA, kind: 'saved-url', url: 'https://example.com/a' }), context, KODA),
+    );
+    expect(again.body).toMatchObject({ duplicate: true, receiptId: first.body.receiptId });
+    const kept = await store.readDoc(RECORDS, `candidate_${first.body.receiptId}`, OWNER);
+    expect(kept).toMatchObject({ kind: 'idea', url: null });
+    // A new source id is how a correction is sent.
+    const corrected = await handlers.submit(
+      post({ ...IDEA, sourceId: 'msg-0001-b', kind: 'saved-url', url: 'https://example.com/a' }),
+      context,
+      KODA,
+    );
+    expect(corrected.status).toBe(202);
+  });
+
   it('refuses a field it does not know, so no tag, note id or status can be set by the caller', async () => {
     const { store, handlers } = setup();
     for (const extra of [{ tags: ['example'] }, { noteId: 'n1' }, { status: 'admitted' }, { decision: {} }]) {
@@ -153,6 +181,23 @@ describe('POST brain/candidates', () => {
     // Another key has its own count.
     const other = await handlers.submit(post({ ...IDEA, sourceId: 'msg-over' }), context, authFor('hermes'));
     expect(other.status).toBe(202);
+  });
+
+  it('stores exactly the hour\'s limit when more arrive at once', async () => {
+    const { store, handlers } = setup();
+    // The counter's real step: one compare-and-increment on the stored document.
+    store.incrementIf = vi.fn(async (container, id, { conditionValues: { windowFloor, limit } }) => {
+      const doc = store.docs.get(`${container}/${id}`);
+      if (!doc) throw Object.assign(new Error('not found'), { code: 404 });
+      if (!(doc.windowStartMs > windowFloor && doc.count < limit)) throw Object.assign(new Error('full'), { code: 412 });
+      doc.count += 1;
+    });
+    const answers = await Promise.all(
+      Array.from({ length: 100 }, (_, i) => handlers.submit(post({ ...IDEA, sourceId: `burst-${i}` }), context, KODA)),
+    );
+    const count = (status) => answers.filter((res) => res.status === status).length;
+    expect([count(202), count(429)]).toEqual([CANDIDATES_PER_HOUR, 100 - CANDIDATES_PER_HOUR]);
+    expect(store.createDoc.mock.calls.filter(([container]) => container === RECORDS)).toHaveLength(CANDIDATES_PER_HOUR);
   });
 
   it('keeps a capture that could not be handed to the router, and still answers 202', async () => {

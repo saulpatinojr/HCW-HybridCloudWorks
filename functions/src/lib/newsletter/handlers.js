@@ -39,6 +39,7 @@ import { describe, ensureConfirmedContact, resolveSegmentId } from './contacts.j
 import { createHash } from 'node:crypto';
 import { readKey } from '../ai/router.js';
 import { errorCode } from '../http/error-response.js';
+import { readPublicJson } from '../http/public-body.js';
 import { enforceSubmissionQuota } from '../submissions.js';
 import { createResendClient } from './resend-client.js';
 import { normalizeEmail } from './email.js';
@@ -72,6 +73,8 @@ export const SUBSCRIBE_PER_CALLER_PER_HOUR = 5;
 export const SUBSCRIBE_PER_ADDRESS_PER_HOUR = 2;
 /** Confirm attempts per caller per hour. Generous: a double click is two. */
 export const CONFIRM_PER_CALLER_PER_HOUR = 10;
+/** The most a sign-up or confirm body may be: an address and a source, or one signed token, with room to spare. */
+export const NEWSLETTER_MAX_BODY_BYTES = 8 * 1024;
 
 /** Where on the site a signup may say it came from. Anything else is `website`. */
 export const SIGNUP_SOURCES = Object.freeze(['footer', 'blog-post', 'website']);
@@ -256,11 +259,16 @@ async function sendSignupConfirmation({ store, now }, { setup, email, source }, 
   return json(202, { ok: true });
 }
 
+/** The sign-up from the request's body, read under the limit: what readSignup gives, or `{ response }` for a body over it. */
+async function signupFrom(request, context) {
+  const read = await readPublicJson(request, context, NEWSLETTER_MAX_BODY_BYTES);
+  return read.tooLarge ? { response: read.response } : readSignup(read.body, context);
+}
+
 async function subscribe(ctx, request, context) {
   const caller = callerKey(ctx, request, context);
   if (caller.refused) return caller.refused;
-  const body = await request.json().catch(() => null);
-  const signup = readSignup(body, context);
+  const signup = await signupFrom(request, context);
   if (signup.response) return signup.response;
   const setup = signupSetup(ctx, context);
   if (setup.response) return setup.response;
@@ -316,25 +324,33 @@ async function confirmSubscriber(ctx, client, subscriber, context) {
   return json(200, { ok: true });
 }
 
+/**
+ * Who the signed link in the request's body confirms, read under the limit:
+ * `{ subscriber }`, or `{ response }` for a body over it or a link that is
+ * invalid or has expired.
+ */
+async function subscriberFrom(ctx, request, context, apiKey) {
+  const read = await readPublicJson(request, context, NEWSLETTER_MAX_BODY_BYTES);
+  if (read.tooLarge) return { response: read.response };
+  const subscriber = verifyConfirmationToken(deriveConfirmationKey(apiKey), read.body?.token, ctx.now());
+  if (subscriber) return { subscriber };
+  return {
+    response: json(400, {
+      ok: false,
+      code: 'INVALID_OR_EXPIRED',
+      error: 'This confirmation link is invalid or has expired. Please sign up again.',
+    }),
+  };
+}
+
 async function confirm(ctx, request, context) {
   const caller = callerKey(ctx, request, context);
   if (caller.refused) return caller.refused;
   const admitted = await admitConfirm(ctx, caller.key, context);
   if (admitted.response) return admitted.response;
-  const body = await request.json().catch(() => null);
-  const subscriber = verifyConfirmationToken(
-    deriveConfirmationKey(admitted.setup.apiKey),
-    body?.token,
-    ctx.now()
-  );
-  if (!subscriber) {
-    return json(400, {
-      ok: false,
-      code: 'INVALID_OR_EXPIRED',
-      error: 'This confirmation link is invalid or has expired. Please sign up again.',
-    });
-  }
-  return confirmSubscriber(ctx, admitted.setup.client, subscriber, context);
+  const link = await subscriberFrom(ctx, request, context, admitted.setup.apiKey);
+  if (link.response) return link.response;
+  return confirmSubscriber(ctx, admitted.setup.client, link.subscriber, context);
 }
 
 /**

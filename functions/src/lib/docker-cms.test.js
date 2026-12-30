@@ -140,10 +140,15 @@ describe('the admin provider list', () => {
   // normalise is a button whose save is refused and a post that can never
   // reach the publish queue, which is what Docker, VMware and Ansible were
   // until 2026-10-03.
-  const block = /export const CANONICAL_PROVIDERS = Object\.freeze\(\[([\s\S]*?)\]\);/.exec(
-    frontend('lib', 'providers.js')
+  //
+  // Since 2026-12-30 that list is the website's one provider list,
+  // frontend/src/lib/providerRegistry.js (one `provider('<id>', …)` line for
+  // each), and lib/providers.js names it as CANONICAL_PROVIDERS. Both are
+  // read here, so the server's list is still held to the list admin.js uses.
+  const block = /export const PROVIDERS = Object\.freeze\(\[([\s\S]*?)\n\]\);/.exec(
+    frontend('lib', 'providerRegistry.js')
   );
-  const providers = block ? [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]) : [];
+  const providers = block ? [...block[1].matchAll(/\bprovider\(\s*'([a-z]+)'/g)].map((m) => m[1]) : [];
   const stored = (provider) => provider.charAt(0).toUpperCase() + provider.slice(1);
 
   it('stores each value the way admin.js writes it', () => {
@@ -153,8 +158,15 @@ describe('the admin provider list', () => {
   });
 
   it('offers only providers the server stores as written, and every one it knows', () => {
-    expect(block, 'CANONICAL_PROVIDERS in lib/providers.js').not.toBeNull();
-    expect(providers.length).toBeGreaterThan(0);
+    expect(block, 'PROVIDERS in lib/providerRegistry.js').not.toBeNull();
+    // admin.js reads CANONICAL_PROVIDERS, which must still be that list.
+    expect(frontend('lib', 'providers.js')).toContain('export const CANONICAL_PROVIDERS = PROVIDER_IDS;');
+    expect(frontend('lib', 'providerRegistry.js')).toContain(
+      'export const PROVIDER_IDS = Object.freeze(PROVIDERS.map((entry) => entry.id));'
+    );
+    expect(frontend('config', 'admin.js')).toContain('CANONICAL_PROVIDERS.map(');
+    expect(providers.length).toBeGreaterThan(5);
+    expect(new Set(providers).size).toBe(providers.length);
     for (const provider of providers) {
       expect(normalizeProviderName(provider), provider).toBe(stored(provider));
       expect(normalizeProviderName(stored(provider)), provider).toBe(stored(provider));

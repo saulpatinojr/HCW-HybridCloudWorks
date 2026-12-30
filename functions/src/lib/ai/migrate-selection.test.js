@@ -88,9 +88,10 @@ describe('placements and routes → tasks', () => {
       });
     }
     expect(tasks.sourceGrounding).toMatchObject({ mode: 'custom', chain: [SONNET], thenGlobal: false });
+    expect(tasks.draftWriter).toMatchObject({ mode: 'custom', chain: [SONNET], thenGlobal: false });
     // The media tasks had no placement and no route: no entry. The private ones name Foundry alone.
     for (const task of TASK_NAMES.filter((id) => isMediaTask(AI_TASKS[id]))) expect(tasks[task], task).toBeUndefined();
-    for (const task of ['brainAssistant', 'draftWriter', 'documentScan']) {
+    for (const task of ['brainAssistant', 'documentScan']) {
       expect((tasks[task]?.chain || []).every(({ provider }) => provider === 'foundry'), task).toBe(true);
     }
     expect(defaultSelection()).toEqual(migrateSelection({}));

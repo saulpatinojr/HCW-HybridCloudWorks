@@ -13,6 +13,7 @@ import {
   shownRows,
 } from '../src/lib/speakingPage.js';
 import { CERTIFICATIONS_SNAPSHOT_KEY } from '../src/lib/certificationsPage.js';
+import { ARTICLES_BUILT_KEY, builtArticleRows } from '../src/lib/articlesPage.js';
 
 /**
  * One render and one sitemap entry per route, whatever the inputs repeat.
@@ -188,6 +189,9 @@ const FIXED_SEED_KEYS = Object.freeze({
   // The certification list, as the daily content job cut it down for the
   // manifest (scripts/lib/content-manifest-certifications.mjs at the root).
   '/certifications': CERTIFICATIONS_SNAPSHOT_KEY,
+  // The Articles page: the articles the build is about to write a page for
+  // (`readArticlesSeed`).
+  '/articles': ARTICLES_BUILT_KEY,
 });
 
 /**
@@ -267,6 +271,18 @@ function speakingFile(dataDir) {
   } catch {
     return null;
   }
+}
+
+/**
+ * The Articles page's seed: one row for each article page the manifest
+ * names, cut down to what a row shows (src/lib/articlesPage.js), or null
+ * when the manifest names none. The page draws these until the browser has
+ * read the live list, so it is never built as a page that only says
+ * "loading", which the build refuses.
+ */
+export function readArticlesSeed(manifest) {
+  const rows = builtArticleRows(manifest);
+  return rows.length > 0 ? { [ARTICLES_BUILT_KEY]: rows } : null;
 }
 
 export function readSpeakingSeed(dataDir, now = new Date(), manifest = null) {

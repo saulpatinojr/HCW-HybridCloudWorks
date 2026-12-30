@@ -4,9 +4,11 @@ import AnsibleArt from '@/components/landing/art/AnsibleArt';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
 import {
   DesignCards,
-  learningTracksSection,
+  certTracksSection,
   quickLinksSection,
 } from '@/pages/shared/landing/LandingSections';
+import { firstOpenButton, hasPublished, useHubStats } from '@/pages/shared/landing/hubFigures';
+import * as catalogue from '@/data/ansible/education';
 
 const CODE_CARDS = [
   {
@@ -46,31 +48,20 @@ const QUICK_LINKS = [
   },
 ];
 
-const LEARNING = [
-  {
-    code: 'RHCE',
-    title: 'Red Hat Certified Engineer',
-    difficulty: 'Professional',
-    duration: '~4 months',
-    skills: ['Playbooks', 'Roles', 'Vault'],
-  },
-  {
-    code: 'EX374',
-    title: 'Developing Automation with AAP',
-    difficulty: 'Specialist',
-    duration: '~3 months',
-    skills: ['Collections', 'EEs', 'CI/CD'],
-  },
-  {
-    code: 'EX467',
-    title: 'Managing Automation with AAP',
-    difficulty: 'Specialist',
-    duration: '~3 months',
-    skills: ['Controller', 'Hub', 'RBAC'],
-  },
-];
+/** The stops of the certification path, by their ids in the Ansible catalogue. */
+export const CERT_PATH = ['rhce', 'ex374', 'ex467'];
 
 export default function AnsibleLandingPage() {
+  const stats = useHubStats({ provider: 'ansible', catalogue });
+  // The code list is the main button only once something is published there.
+  const cta = firstOpenButton([
+    {
+      label: 'Browse Code Patterns',
+      to: routes.code('ansible'),
+      open: hasPublished('ansible', 'code', 'coder-corner'),
+    },
+    { label: 'Explore Certifications', to: routes.education('ansible') },
+  ]);
   return (
     <ProviderLandingTemplate
       provider="ansible"
@@ -79,12 +70,8 @@ export default function AnsibleLandingPage() {
         description:
           'Playbooks, event-driven automation patterns, and enterprise workflows for the Red Hat Ansible Automation Platform.',
         art: <AnsibleArt />,
-        cta: { label: 'Browse Code Patterns', to: routes.code('ansible') },
-        stats: [
-          { value: '2', suffix: '+', label: 'Pattern Collections' },
-          { value: '3', label: 'Cert Tracks' },
-          { value: '100', suffix: '%', label: 'Idempotent' },
-        ],
+        cta,
+        stats,
       }}
       sections={[
         {
@@ -93,7 +80,7 @@ export default function AnsibleLandingPage() {
           content: <DesignCards cards={CODE_CARDS} />,
         },
         quickLinksSection(QUICK_LINKS),
-        learningTracksSection('ansible', LEARNING),
+        certTracksSection('ansible', { catalogue, ids: CERT_PATH }),
       ]}
     />
   );

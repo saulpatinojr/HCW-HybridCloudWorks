@@ -18,7 +18,8 @@ See [Second Brain](../architecture/second-brain.md).
 
 **Bee notes (2026-12-29):** Voice notes and kept conversations from the owner's
 Bee are ordinary Second Brain notes, so the paragraph above covers them: Foundry
-only, and only when the owner asks a question or picks a note. Collecting,
+only, and only when the owner asks a question. One the owner ticks for a draft
+goes to Claude (the draft writer, below). Collecting,
 listing, keeping and deleting them calls no model
 ([ADR 0058](../decisions/0058-bee-in-the-second-brain.md)).
 
@@ -37,7 +38,9 @@ the audit row holds ids and counts only. It is switched off with the
 When the owner asks the Drafts page to write or improve an article, the
 `draftWriter` task sends the source page or the draft, the owner's own
 answers to four questions, and at most five Second Brain notes they ticked
-(5,000 characters of each) to the configured Foundry provider only. No other
+(5,000 characters of each) to Claude (Anthropic, section 1) only. Until
+2026-12-30 that was the configured Foundry provider; the owner moved it, so
+these private words now leave this site's own Azure subscription. No other
 provider is tried. The answers and note picks are kept on the private draft,
 never in a job record or a log, and are removed when the draft goes to
 review. Finding references sends Anthropic (Claude, section 1) the draft's title
@@ -47,7 +50,7 @@ and tags, and nothing else. Notes also need `BRAIN_AI_ENABLED`.
 and Subtitle on Drafts sends the draft's title, subtitle and text (at most
 40,000 characters), with the owner's Voice & profile settings, through the
 `forgeAssist` task: Claude (section 1) first and Foundry second by default,
-like the other Forge Studio actions, and unlike the draft writer above. It
+like the other Forge Studio actions. The draft writer above has no second. It
 sends no story answers and no notes, saves nothing, and is switched off with
 the **Forge Studio assist** task on the AI Engine page.
 
@@ -78,7 +81,7 @@ Foundry only. See the
 ## 1. Anthropic (Claude)
 
 - **Models (defaults):** `claude-sonnet-5-6` for drafting, analysis and multimodal work; `claude-haiku-5-5` for short general calls.
-- **Workloads:** Since 2026-12-26 ([ADR 0055](../decisions/0055-claude-first-and-ai-costs.md)) the first provider for all text work except the Second Brain, the Draft writer and the Document reader: drafting, checks, captions, scripts, interview drafts, the public "Explain" buttons, and the Deep review, which sends the whole unpublished draft. Claude also searches the web and opens pages for the Deep review, reference search and source checks. Since 2026-12-24 also the Doc Vault's **Write notes with AI** button, for which Claude is the first provider (`claude-haiku-5-5` by default) and the material is the owner's private stored file (the Doc Vault notes exception above).
+- **Workloads:** Since 2026-12-26 ([ADR 0055](../decisions/0055-claude-first-and-ai-costs.md)) the first provider for all text work except the Second Brain and the Document reader, and the only one for the Draft writer: drafting, checks, captions, scripts, interview drafts, the public "Explain" buttons, and the Deep review, which sends the whole unpublished draft. Claude also searches the web and opens pages for the Deep review, reference search and source checks. Since 2026-12-24 also the Doc Vault's **Write notes with AI** button, for which Claude is the first provider (`claude-haiku-5-5` by default) and the material is the owner's private stored file (the Doc Vault notes exception above).
 - **Data in transit:** Transmitted over TLS 1.3 to `https://api.anthropic.com/v1/messages`.
 - **Training policy:** Anthropic Commercial Terms of Service explicitly guarantee that **customer prompts, completions, and code submitted via the API are NOT used to train Anthropic models**.
 - **Retention:** Commercial API data is retained ephemerally on Anthropic's secure servers for a maximum of 30 days solely to identify abuse and ensure trust and safety, after which it is purged.

@@ -11,7 +11,8 @@ import { Search, Loader2 } from 'lucide-react';
 /**
  * One item. When it opens something, its title is the button and the button
  * reaches over the whole card, so there is one thing to press and one thing
- * to hear.
+ * to hear. An item marked `opens: false` opens nothing (a tool the page only
+ * describes), so its title is plain text and nothing on the card is a button.
  */
 function ListingCard({ item, onOpen }) {
   const facts = [item.complexity, item.date, item.author].filter(Boolean);
@@ -19,7 +20,7 @@ function ListingCard({ item, onOpen }) {
     <article className="hub-card hub-card-guide relative">
       {item.category && <p className="m-0 mb-1 font-semibold text-ink-2">{item.category}</p>}
       <h3 className="type-card-title m-0 text-ink">
-        {onOpen ? (
+        {onOpen && item.opens !== false ? (
           <button
             type="button"
             onClick={() => onOpen(item)}

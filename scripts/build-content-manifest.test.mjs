@@ -133,13 +133,23 @@ describe('PROVIDERS', () => {
     // Read as text: the frontend module is JSX and imports React. A provider
     // the router serves but this list lacks gets no pre-rendered article
     // pages, which is how Docker's would have stayed shells.
+    //
+    // Since 2026-12-30 VALID_PROVIDERS is the website's one provider list,
+    // frontend/src/lib/providerRegistry.js (one `provider('<id>', …)` line
+    // for each). Both files are read, so this list is still held to the one
+    // the router uses.
     const source = readFileSync(
       join(REPO, 'frontend', 'src', 'context', 'ProviderContext.jsx'),
       'utf8'
     );
-    const block = /export const VALID_PROVIDERS = \[([^\]]*)\]/.exec(source);
-    expect(block, 'VALID_PROVIDERS not found in ProviderContext.jsx').not.toBeNull();
-    const valid = [...block[1].matchAll(/'([a-z]+)'/g)].map((match) => match[1]);
+    expect(source, 'VALID_PROVIDERS is no longer the provider list').toContain(
+      'export const VALID_PROVIDERS = PROVIDER_IDS;'
+    );
+    const registry = readFileSync(join(REPO, 'frontend', 'src', 'lib', 'providerRegistry.js'), 'utf8');
+    expect(registry).toContain('export const PROVIDER_IDS = Object.freeze(PROVIDERS.map((entry) => entry.id));');
+    const block = /export const PROVIDERS = Object\.freeze\(\[([\s\S]*?)\n\]\);/.exec(registry);
+    expect(block, 'PROVIDERS not found in providerRegistry.js').not.toBeNull();
+    const valid = [...block[1].matchAll(/\bprovider\(\s*'([a-z]+)'/g)].map((match) => match[1]);
     expect(valid.length).toBeGreaterThan(5);
     expect([...PROVIDERS].sort()).toEqual([...valid].sort());
   });

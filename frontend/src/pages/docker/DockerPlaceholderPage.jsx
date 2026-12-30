@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
 import PageIntro from '@/components/shared/PageIntro';
 import { cn } from '@/lib/utils';
+import { linkHasContent } from '@/data/sectionContent';
 
 /**
  * The shape every Docker sub-page takes until its content is written
@@ -34,9 +35,11 @@ export function ComingSoon({ className = '' }) {
 /**
  * A link out of a placeholder: a route on this site (`to`), a plain document
  * link on this site (`href`, for a `#section` the browser should scroll to on
- * load), or another site (`href` with `external`).
+ * load), or another site (`href` with `external`). A route to a section
+ * with nothing published (data/sectionContent.js) is not drawn.
  */
 export function PlaceholderLink({ link }) {
+  if (link.to && !linkHasContent(link.to)) return null;
   const className = cn(buttonVariants({ variant: 'outline' }), 'gap-2 text-ink');
   const icon = link.external ? 'open_in_new' : 'arrow_forward';
   const content = (

@@ -335,6 +335,19 @@ describe('matching', () => {
   });
 });
 
+describe('the Session Catalog is closed to every agent key (#2451)', () => {
+  it.each([
+    'cms/session-catalog',
+    'cms/session-catalog/example-session-a',
+    'cms/session-catalog/example-session-a/profile',
+    'cms/session-catalog/example-session-a/sheet',
+  ])('no row opens %s', (path) => {
+    for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) {
+      expect(matchPolicy(method, path), `${method} ${path}`).toBeNull();
+    }
+  });
+});
+
 describe('body rules', () => {
   const transition = matchPolicy('POST', 'transitionContentStatus');
   const enqueue = matchPolicy('POST', 'enqueueJob');

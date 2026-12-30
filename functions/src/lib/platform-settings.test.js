@@ -1257,7 +1257,7 @@ describe('handlers', () => {
       const { put, written } = await save(rows);
       expect(put.status).toBe(400);
       // The owner's share runs out first: the providers' rows stay theirs (review of #1039, #1886).
-      expect(parse(put).error).toMatch(/at most 180 of your own entries; 50 are kept for the rows other parts of the platform keep/);
+      expect(parse(put).error).toMatch(/at most 180 of your own entries; 80 are kept for the rows other parts of the platform keep/);
       expect(written).toBeUndefined();
     });
   });
@@ -1778,7 +1778,7 @@ describe('change history', () => {
     id: 'a1',
     action: 'platform_setting_updated',
     userId: 'oid-1',
-    userName: 'Saul Patino',
+    userName: 'Sam Example',
     userEmail: 'owner@example.com',
     timestamp: '2026-09-14T10:00:00.000Z',
     details: { setting: 'social-autopost', enabled: true, accounts: 2, scheduleDelayMinutes: 60 },
@@ -1919,7 +1919,7 @@ describe('change history', () => {
         {
           id: 'a1',
           at: '2026-09-14T10:00:00.000Z',
-          actor: 'Saul Patino',
+          actor: 'Sam Example',
           setting: 'social-autopost',
           summary: { enabled: true, accounts: 2, scheduleDelayMinutes: 60 },
         },
@@ -2001,7 +2001,7 @@ describe('change history', () => {
       const about = (name) => ({ resource: `secret_state:${name}` });
       expect(row('secret_saved', { secret: 'RESEND-API-KEY', generated: false })).toMatchObject({
         setting: 'keys',
-        actor: 'Saul Patino',
+        actor: 'Sam Example',
         summary: { key: 'RESEND-API-KEY', change: 'saved' },
       });
       expect(
@@ -2072,7 +2072,7 @@ describe('change history', () => {
     const store = makeStore();
     const guard = {
       requireRole: vi.fn(async () => ({
-        user: { oid: 'u1', name: 'Saul Patino', email: 'owner@example.com' },
+        user: { oid: 'u1', name: 'Sam Example', email: 'owner@example.com' },
         error: null,
       })),
     };
@@ -2082,11 +2082,11 @@ describe('change history', () => {
       context
     );
     const audit = store.upsertDoc.mock.calls.find(([c]) => c === 'admin_audit_logs')[1];
-    expect(audit.userName).toBe('Saul Patino');
+    expect(audit.userName).toBe('Sam Example');
     expect(presentHistoryEntry(audit)).toEqual({
       id: 'fixed-uuid',
       at: '2026-09-07T12:00:00.000Z',
-      actor: 'Saul Patino',
+      actor: 'Sam Example',
       setting: 'podcast-feeds',
       summary: { feeds: 0, mainFeed: false },
     });
@@ -2120,5 +2120,35 @@ describe('the reminders sheet as the agent key reads it (#1886)', () => {
     expect(await rowIds(AGENT_USER, false)).toEqual(['my-own-row']);
     expect(await rowIds(AGENT_USER, true)).toEqual(['my-own-row', 'ambassador-0123456789abcdef']);
     expect(await rowIds({ oid: 'u1' }, false)).toEqual(['my-own-row', 'ambassador-0123456789abcdef']);
+  });
+
+  it('shows the Cert tracker’s rows to the owner only, and an editor’s save neither answers with them nor removes them (#2436)', async () => {
+    const own = { id: 'my-own-row', title: 'Own', dueDate: '2027-02-01' };
+    const kept = { id: 'cert-tracker-0123456789abcdef', title: 'Exam: Example Cloud Associate', dueDate: '2027-02-11' };
+    const written = [];
+    const sheetAs = (role) => {
+      const store = makeStore({
+        readDoc: vi.fn(async () => ({ id: 'reminders', _etag: '"1"', reminders: [own, kept] })),
+        replaceDocIfMatch: vi.fn(async (_c, doc) => {
+          written.push(doc.reminders.map((row) => row.id));
+          return doc;
+        }),
+      });
+      const guard = { requireRole: vi.fn(async () => ({ user: { oid: 'u1' }, role, error: null })) };
+      const handlers = createPlatformSettingsHandlers({ guard, store, ...fixed });
+      const ids = async (res) => parse(await res).value.reminders.map((row) => row.id);
+      const params = { setting: 'reminders' };
+      return {
+        read: () => ids(handlers.getSetting(makeRequest({ params }), context)),
+        save: () => ids(handlers.putSetting(makeRequest({ params, body: { reminders: [own] } }), context)),
+      };
+    };
+    expect(await sheetAs('super_admin').read()).toEqual([own.id, kept.id]);
+    expect(await sheetAs('super_admin').save()).toEqual([own.id, kept.id]);
+    for (const role of ['editor', 'publisher']) {
+      expect(await sheetAs(role).read()).toEqual([own.id]);
+      expect(await sheetAs(role).save()).toEqual([own.id]);
+    }
+    expect(written).toEqual(Array(3).fill([own.id, kept.id]));
   });
 });

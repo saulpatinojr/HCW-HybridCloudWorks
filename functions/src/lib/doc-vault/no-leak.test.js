@@ -203,6 +203,13 @@ describe('lock 1: nothing outside the Doc Vault names its container or its code'
     // for everything else, and reads a file's bytes and name and nothing of a
     // document's text. Its own tests are certifications/public-evidence.test.js.
     'functions/src/lib/certifications/public-evidence.js',
+    // The Session Catalog's sheet PDFs (#2451) use two of the vault's pure
+    // helpers, so the site has one way of telling a PDF from its bytes
+    // (file-kinds.js sniffKind) and one way of naming a download
+    // (attachment-file.js contentDisposition). It imports nothing else of the
+    // vault, reads no vault document or file, and keeps its sheets in its own
+    // reserved folder, which no vault route can reach.
+    'functions/src/lib/session-catalog/sheet.js',
     // The route inventory, the API contract and the function inventory name
     // routes, not the container.
     'functions/function-inventory.json',

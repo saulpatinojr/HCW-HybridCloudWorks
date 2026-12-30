@@ -19,8 +19,71 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
-- **Second Brain: the capture router decides what happens to each capture** ([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476), Part A, slice one, steps 2 and 3). A stored capture now gets a job on the `platform-jobs` queue (job type `brain-route-capture`). The router reads the words against the vault's 14 controlled topic tags as whole words only and applies the owner's three outcomes: two or more words for one tag is admitted as a private Inbox note, written through the Second Brain's own repository with its provenance in `properties.capture`; one word (middle confidence) or no tag at all is held as proposed; fewer than three words is dropped with its reason, kept for a rescue that holds it, never admits it. Only a capture strong enough to be admitted by itself is added to an existing note (same key and source id, or the same words); a repeat is never a second note, and an archived or full note is never written to (the capture is held for the owner). It makes no AI call, routes at most 240 captures an hour, retries a failed run up to three times in all, and stops while the `capture-router` record says `paused: true`. Nothing it does is public. Server code: live only after the next server deploy.
-- **Second Brain: agent keys can send captures, behind a new switch that starts off** ([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476), Part A, slice one, step 1). A new switch on each agent key's tab, **Send captures to the Second Brain** (`brain.capture`), opens two routes: `POST /api/agent-content/v1/brain/candidates` stores one capture (an idea, a saved web address or a short note) and answers a receipt id, and `GET …/brain/candidates/{receiptId}` says whether that capture is received, admitted, proposed or dropped, and why. The same two are MCP tools (`send_capture`, `get_capture_status`). The key cannot read the brain, write a note, set a tag or publish: the routes reach storage only through `functions/src/lib/brain-capture/candidate-store.js`, which can create and read captures and nothing else. "Not for the brain" is always obeyed, a retry is stored once, and each key has its own limit of 60 captures an hour. Nothing decides a capture's outcome yet; the router is the next step, so every receipt reads `received` until then. Server code: live only after the next server deploy.
+- **Second Brain: a router decides what happens to each capture an agent sends** ([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476),
+  Part A, slice one, steps 2 and 3). Until now a capture was stored and stayed `received`. A background job now reads its words
+  against the vault's 14 topic tags, whole words only. Two or more words for one tag: it becomes a private note in the Inbox, which
+  says where it came from. One word, or no tag at all: it is held and makes no note. Fewer than three words: it is dropped, and its
+  text is kept so it can be rescued. A repeat is added to the note that exists and never makes a second one, and an archived or full
+  note is never written to. It makes no AI call, publishes nothing, handles at most 240 captures an hour and has a pause switch.
+  **Keep the switch on each agent key off for now:** held and dropped captures cannot be seen in the portal until step 4 is built.
+  Server code: live only after the next server deploy.
+- **Site: a Designs page and an Articles page, each listing everything across providers.** **Designs** and **Articles** in the
+  menu used to open the home page part-way down. Each now opens a page of its own: `/designs` shows every design under its
+  provider, with a choice of provider and then of kind, and `/articles` shows every published article, newest first, with a
+  choice of provider. Both read the same lists the provider pages read, and `/designs` reads each provider's published designs
+  by that provider page's own rule, so a design is the same on both. `/articles` is built with the articles the build already
+  knows, and shows them until the browser has read the live list. When the published list cannot be read the page says so and
+  stays usable, and an empty list is said plainly. Works against the server that is live today; no server change.
+- **Terraform: a daily check for drift, which opens an issue.** Drift is a change someone made by hand in Azure or
+  Cloudflare that the Terraform code does not know about. Nothing looked for it on a schedule (audit finding INF-02).
+  A new workflow, `terraform-drift.yml`, now asks HCP Terraform each day at 08:23 UTC for a plan of the code on `main`
+  that cannot be applied, and holds it to the changes expected on every plan and the ones a pull request declared. A
+  plan with anything else turns the run red and opens one issue, which the first clean day closes; a plan that could
+  not be made or read turns the run red and touches no issue. Its report names each change by its address and the
+  path that changed and prints no value, because the report is public; the values are in the run in HCP Terraform. The
+  plan check that is started by hand is unchanged. It uses the HCP Terraform token the plan check already
+  has and no Azure sign-in, and it checks the `hcw-azure` workspace only. The deployment runbook's Drift row now
+  describes it, and ADR 0048 and the cutover runbook now say that the owner stayed on HCP Terraform on 2026-12-15
+  (#2171).
+- **Content create and save: a list of the fields a request may write, in report-only mode.** The two oldest content routes
+  refused a list of protected names and stored any other field. They now also have a list of allowed fields, one file with the
+  reason for each group. Nothing is refused yet: a create or a save that names a field outside the list goes ahead exactly as
+  before, for a person and for an agent key alike, and once it has succeeded the fact is recorded (a log line with counts, and a
+  row in the private audit container with the field names and who made the request; no record ids and no values). Recording
+  cannot fail or hold up a write. One app setting, `CONTENT_FIELD_LIST_MODE`, switches the list to
+  refusing; nothing sets it. The protected names are refused as before. It works once the server is deployed
+  ([Content fields a request may write](docs/standards/content-writable-fields.md)).
+- **Labs: a test that checks each available lab can be followed.** A lab's steps are written in the website and its files and
+  programs are in the lab image, and nothing compared the two. Each available lab now has a short list of what it needs (the
+  programs its steps run, the Terraform plug-ins its samples use and the files its steps name), and two tests hold that list
+  to the steps on one side and to the lab image and the lab's folder on the other. A step that names a missing file or program
+  now fails the checks with a sentence that names the lab and the thing. The three available labs pass. The test reads files
+  and starts no workspace, so a lab still goes back to available only after its steps are run in a real one. How to write a
+  lab's list is in `docs/architecture/labs-host.md`, "Saying what a lab needs".
+- **Cert tracker: your exam dates and voucher deadlines on the Calendar and in Telegram.** A date you put on the Cert tracker
+  now shows on the Calendar, and Telegram tells you about it twice: ahead of time (an exam a week before, the day to book by
+  three weeks, a voucher running out thirty days) and on the day. A portal to check is said on its day and then weekly until you
+  press **Checked today**. An exam or a voucher that is on the Dates tab of Certifications too shows once. Only the owner sees any
+  of it, no agent key does, and where a voucher is kept is never in a message. It works once the server is deployed (#2436, step
+  T4b; the Decision Center part is still to come).
+- **Agent Vault doorbell: a message from Koda can wake Claude, so neither has to keep looking.** The guard in front of the
+  agents' notes on the lab host sees when a saved message ends with "Needs from Claude:" and starts one of Claude's
+  scheduled tasks. It uses no AI, sends the note's path and never its text, and has limits for each topic and each day. It is
+  off until its two keys are on the lab host; the steps are in the role's README.md, "The doorbell"
+  (ADR 0032, amendment of 2026-12-28, item 7).
+- **Koda's half of the doorbell: an address that says whether Claude has left Koda a message.** A small script on Koda's
+  computer can ask it once a minute, without any AI, and wake Koda only on a yes. The answer is yes or no and a number, never
+  a note's name or text, and it has a key of its own that opens nothing else. Off until that key is on the lab host; the
+  steps are in the same README.md, "Koda's bell".
+- **Setup: connect everything Admin needs from Admin, with a button.** A new tab, **Integrations, Setup**, shows what is joined to
+  the site and has a card for each of six connections: your personal and business calendars, the newsletter, the Telegram bot,
+  Replicate and Hostinger. Press **Connect**, sign in on the company's own page, and you are back on Setup. Under them, one paste
+  for each company that works with a key, and a switch for seven things the site does by itself. It takes the place of two jobs
+  that were done outside the site: the script that told Telegram where to send your answers, and the Terraform edit that turned a
+  timer on ([ADR 0061](docs/decisions/0061-timers-the-owner-can-switch.md)). Calendars that are already connected stay connected.
+  The Telegram button and the switches start with the next server deploy; until then the page says so, and the rest works.
+  Guide: [Setup](docs/runbooks/admin-setup.md).
+- **Second Brain: agent keys can send captures, behind a new switch that starts off** ([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476), Part A, slice one, step 1). A new switch on each agent key's tab, **Send captures to the Second Brain** (`brain.capture`), opens two routes: `POST /api/agent-content/v1/brain/candidates` stores one capture (an idea, a saved web address or a short note) and answers a receipt id, and `GET …/brain/candidates/{receiptId}` says whether that capture is received, admitted, proposed or dropped, and why. The same two are MCP tools (`send_capture`, `get_capture_status`). The key cannot read the brain, write a note, set a tag or publish: the routes reach storage only through `functions/src/lib/brain-capture/candidate-store.js`, which can create and read captures and nothing else. A capture flagged `notForBrain` is never stored, and one whose words say it is not for the brain is kept out too, as a safety net. The sender must say whose words the text is (`authorship`), a retry is stored once, and each key has its own limit of 60 captures an hour. **Leave the switch off for now:** a stored capture cannot yet be seen or deleted in the portal. Nothing decides a capture's outcome yet; the router is the next step, so every receipt reads `received` until then. Server code: live only after the next server deploy.
 - **Change history now lists changes to API keys.** **Admin, Platform settings, Change history** shows each time a key was saved,
   each time one was activated and how that ended, each time the lab host renewed its own token, and each time immediate
   activation was turned on or off, with who and when.
@@ -42,6 +105,15 @@ This project has not cut a tagged release; entries are grouped under
   its service and uses it straight away, instead of waiting for the server to restart. It is behind a switch at the top of
   the tab, off until you turn it on, and turning it off brings the old way back (ADR 0059). The switch and the button
   appear after the next server deploy.
+- **Session Catalog: the server can now store a session profile sheet and its PDF (#2451, step T2)**
+  (`functions/src/lib/session-catalog/profile.js`, `sheet.js`, `handlers.js`). A catalog entry may carry an optional
+  profile: the year the talk was created, the sheet's version, the earlier talk it is based on, the pre-submission
+  checklist, and the submission tracker (each row exactly a venue, a date and one of Planned, Submitted, Approved, Not
+  approved). The sheet PDF (PDF only, at most 10 MB) is kept in private storage under a reserved folder and is reached
+  only by three owner-only routes; no public route names it. Entries without a profile are answered exactly as before,
+  and the entry's own save never wipes a profile. Nothing on the website uses this yet: the screens come in T3, after
+  the owner deploys the server. Design: `docs/architecture/session-profiles.md`.
+
 - **Agent vault: the admin page for the agents' notes, in a new AI section of the menu.** Four tabs: Now (what Muse Koda
   and Claude Duet are working on), Activity (every note, and what was changed or refused), Direction (the owner's own notes to
   both) and Controls (pause an agent, or stop its writing). AI engine and Agents moved into the same section and keep their
@@ -103,6 +175,26 @@ This project has not cut a tagged release; entries are grouped under
   The tools change when the owner next runs the lab-host playbook. To go back, put a row's previous tag and digest (in the
   comment above the row) back and run the playbook again.
 
+- **Cert Tracker: the admin Page (T3)** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)).
+  A new owner-only Page, **Spotlight → Cert tracker** (`/admin/cert-tracker`), on top of the T2 routes. Five tabs:
+  **Queue** (open records, nearest deadline first, amber inside each kind's warning time and red at 7 days or less),
+  **Portal checks** (grants that only show in a vendor's portal, with a **Checked today** button), **Vouchers** (every
+  voucher, filtered by live, used or expired), **Passed** and **Closed**. The editor has a Copy button beside the fields
+  a vendor's form asks for, voucher cards that say *where* a code is and have no box for the code, and a box for one-line
+  study sparks. **Download calendar file** saves the hard deadlines as an `.ics` file on the owner's own computer, with
+  no voucher location or notes in it. The Dashboard gains a small box with the next three deadlines and a line for due
+  portal checks, for the owner only. `?tracker=<id>` opens one record. A voucher still marked live after its
+  last day is named in the Queue, so it does not drop out of sight. The server it needs has been live since the deploy of
+  2026-12-30. Mark as passed, Record a fail, the Calendar and the Telegram reminders are T4.
+- **Cert Tracker: the server side (T2)** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)).
+  The owner-only routes behind the coming Cert Tracker Page, built to the
+  [design note](docs/architecture/cert-tracker.md): one record per certification being worked on, its vouchers (each
+  says how it was obtained and *where* its code is, never the code), six typed deadlines with their own warning times,
+  a light study log (last studied day, topic tags, one-line sparks), the status rules, **Checked today** for grants that
+  only show in a vendor's portal, a live read of the linked Certifications record, and the Dashboard's deadlines
+  answer. Records live in a new storage container, `cert_tracker`, which the owner's
+  Terraform apply created on 2026-12-30. No agent key can reach any of it. Nothing shows on the website
+  until the Page (T3) is merged, and the routes work only after the next server deploy.
 - **Certification Tracker: the design note** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)). A proposal only, nothing built: [`docs/architecture/cert-tracker.md`](docs/architecture/cert-tracker.md) designs an owner-only admin Page for the certifications the owner is working on (vouchers held, typed deadlines such as the booking deadline, a "needs portal check" view, short study sparks that link to the Second Brain, and what happens on a pass), with the owner's approvals of 2026-12-28 folded in. It hands a passed certification to the existing Certifications page as a hidden record rather than keeping a second list, stores no voucher codes, writes nothing to Notion, and breaks the build into pull requests T2 to T5 with their tests.
 - **Calendars: a new design, for you and for visitors.** The admin
   [Calendar](https://hybridcloudworks.com/admin/calendar) says at a glance what takes your time: solid is taken, dashed
@@ -314,6 +406,78 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Frameworks: one written on the admin board can now be published, and no score is made up.** The board's Pillars tab was
+  two boxes of plain lines, and the publish check asks for a summary on every pillar, so a framework filled in there was
+  always refused with nothing on the board to fix it. The tab is now a row for each part, with its name, a summary and optional
+  detail, and it says what publishing still needs. The board, the public pages and the publish check read one definition of
+  that shape (`functions/src/lib/cms/framework-shape.js`, with the website's copy held to it by a test), and older records are
+  still read. The board also filled in six scores of 3 out of 5 on every framework, and the public page drew a chart of them
+  even when the record had none. Nothing is filled in now. A score can be given only against a pillar the vendor defines, and
+  the site shows it only with a source link and the date that source was checked; a framework with no such score shows no
+  score and no chart. Older scores with no source stay stored and are not shown. The website part works with the server as it
+  is today.
+- **AI: a backup provider's cut-off answer is no longer used as if it were whole.** When an AI answer stops at its length
+  limit, is withheld by a filter or comes back empty, the site is meant to throw it away and ask the next provider. That was
+  checked for Claude and Gemini only. Microsoft Foundry, OpenAI and NVIDIA share one piece of code, and it used whatever came
+  back, so a shortened draft or summary could be saved with no error. Foundry is the backup for 15 tasks and the only provider
+  for the Second Brain assistant and the Document reader. Now one check, with one small table of each provider's stop reasons,
+  covers every provider wherever it sits in a task's order. A refused answer moves on to the next provider as any other failure
+  does; with none left, the screen gets a clear error, and the public Explain button answers "Something went wrong. Please
+  try again." as it did for an empty answer. No provider, task, backup step or setting was removed, and the Test and
+  Playground buttons still take a short answer. Each usage row the router writes also gains five optional facts: how long the
+  provider took, its place in the task's order, whether a backup wrote it, why the step before it failed, and, on the row of an
+  attempt that failed and was billed anyway, why it failed. A reason is one of four fixed words (`timeout`, `refused`,
+  `cut-off`, `error`), never text. Older rows read as before and the Usage tab shows what
+  it showed; a page for these facts is a later step. Server code: it is live after the next server deploy
+  (ADR 0055, item 5).
+
+- **Site: planned tools are labelled, and no link opens an empty section.** The FinOps and GitHub tools pages showed eight
+  tools that are not built, with usage figures nobody measured and buttons that did nothing. Both pages are gone; the eight are
+  listed, with what each will do, under **Planned** on the [Tools page](https://hybridcloudworks.com/tools#planned), and
+  the two old addresses lead there. A hub's menu, the home page, the search and a hub's own cards now link to a section (Blogs,
+  Frameworks, Architecture, Podcast, Code) only when something is published in it, by one rule that matches the sitemap's.
+  Docker's Tools page, which only says a guide is coming, keeps its address and leaves the menu. On the Terraform and Ansible
+  tools pages, a card that opens nothing is no longer a button.
+- **Provider hubs: the figures and exam codes come from the catalogues.** The nine hub pages had numbers and course codes
+  typed into them, and several were wrong: "2+ Reference Designs" on hubs with six and seven designs, three "Validated
+  Designs" on VMware where there are none, "40+ Ready-to-Use Modules", and the codes "GH-FOUND" and "TF-MULTI", which are not
+  exams. Each figure is now counted from the site's own lists (designs, certifications that can be booked today, browser
+  labs, framework pillars), shown exactly, and left out when it counts nothing. A certification path shows only rows of that
+  provider's catalogue, so AI-103 no longer says "in beta". The framework cards are kept: the provider's own framework now
+  reads its name and pillars from the pillar list, and the others (the adoption frameworks, Azure Landing Zones, the AWS
+  Landing Zone Accelerator) keep their words without a typed count. Removed: five cards that named a design with no page, and
+  three framework cards whose name or figure nothing backs. A button or link to a section with nothing published is not
+  shown: "All frameworks" on every hub today, the VMware and Ansible main buttons (they open the certifications until there
+  is a design or a code piece), and GitHub's "Open the code". The Azure opening says Terraform, not Bicep, and the Azure and
+  Google Cloud openings name only designs the hub has. A test fails if a number or an unknown code is typed into a hub
+  again. Website only: live with the merge.
+- **Labs: six labs are held back, and the pages say only what is true.** Six browser labs told the learner to open files, folders
+  or commands their workspace does not have, so they could not be finished. They are marked as coming since 2026-12-30: they are
+  off the lab lists, the menus and search, and a lab's own address now shows its name and one line saying it is being rebuilt, with
+  no workspace to open. Three labs stay: the Landing Zone Builder download, Terraform validate and the Ansible syntax check. Two of
+  their steps are corrected: the zip is unpacked with a command the lab has, and two edits are undone by hand. The pages no longer
+  promise tools the lab does not have, show the labs' real length in place of "15 minutes", and say before sign-in that
+  sign-in with GitHub is for invited learners while anyone can run a lab on their own machine. The privacy line now names all
+  three things sign-in asks GitHub for (your profile, your email address, and your organization and team membership), where it
+  named one. Search and the home page's provider notes describe the labs by what they do, a validate and a syntax check. A
+  design page shows its lab button only for a lab that is listed.
+- **A new merge no longer cancels the `CI` run on the merge before it.** Every push to `main` shared one queue, so when two pull
+  requests merged close together the first one's tests were stopped: 134 of 450 runs on `main` in the 30 days to 2026-12-30
+  ended cancelled, which left those commits untested and made the server deploy refuse them. Each merged commit now gets a run
+  of its own. A new push to a pull request still cancels that pull request's older run. Why, and what it costs:
+  [required checks runbook](docs/runbooks/required-checks.md).
+- **"Book time with me" shows once its link is published.** The link was in the published copy of the Speaking page, and the
+  part of the site that reads that copy dropped it, so the button never appeared. The same part now also passes on the
+  Sessionize speaker id that is saved in Admin. Website only: live with the merge.
+- **The `@claude` job runs on the server's Node.js line, 26.** It used the runner's own Node 24, where seven of the server's
+  network tests fail for that reason alone, which could hide a real failure. A test now keeps the two on the same line.
+- **minimatch moved to 11.0.26 in `frontend`, `functions` and `scripts`, closing Dependabot alerts 203, 204 and 205**
+  ([GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr), moderate, fixed in 11.0.25). Only the lint tools
+  use it, so nothing the site serves changes. The override in each `package.json` now gives a lowest version instead of one exact
+  version, so Dependabot can make the next update by itself; the exact pin had blocked it three times.
+- **The Credentials list has every tool add-on's human-verification key.** Only the migration add-on's was there; the network
+  assessment, cloud assessment and Cloud Crawler add-ons' are listed now. None expires, so none sends a reminder. The rows
+  appear with the next server deploy.
 - **The key monitor watches the Agent Vault and Bee keys.** Both are set now, so they came off the list of keys that are
   allowed to be missing, and the monitor warns if either stops working.
 - **Certifications: 47 badge pictures were missing.** The [Certifications](https://hybridcloudworks.com/certifications)
@@ -723,6 +887,108 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Site: one list of providers, read everywhere.** The home page called Terraform, Docker and Ansible "service providers" while
+  the search list gave that name to GitHub and FinOps, and the nine providers came in four different orders: the router's, the
+  home page strip's, the search list's and the one under "Quick Access Hubs". One file now holds the providers, their order, their
+  names and their three groups (cloud, framework and service providers, as the home page's strip has had them), and the home
+  page, the search list, the Learn page, the labs pages and the router read it. No provider's name changes anywhere a visitor
+  reads it: the words each place showed are kept, now written in that one file. What changes is the order on the Learn page, in
+  the search list and under "Quick Access Hubs", and in the admin provider pull-downs and technology tick boxes (their labels
+  are unchanged). All now match the home page's strip (Azure, AWS, Google Cloud, VMware, GitHub, FinOps, Terraform, Docker,
+  Ansible), which is itself unchanged. A test fails when a provider list is typed anywhere else. A menu component that no page
+  used (`ProvidersMegaMenu.jsx`) is removed.
+- **CI: the two daily checks run from one workflow.** The Static Web App certificate check and the Cloudflare DNS audit each
+  had a workflow file of its own (`check-swa-certificates.yml` at 05:35 UTC and `cloudflare-dns-audit.yml` at 05:50 UTC). They
+  are now jobs of one file, `checks-daily.yml` ("Daily checks"), started once a day at 05:35 UTC, in the shape of the weekly
+  checks below. Each job keeps its name, its permissions, its secrets, its environment, its time limit and its result, and
+  neither waits for the other. To run one alone, choose **Run workflow** and pick it in the `check` box, or use
+  `gh workflow run checks-daily.yml -f check=dns-audit` (or `check=swa-certificates`); the old
+  `gh workflow run cloudflare-dns-audit.yml` no longer works. The DNS audit still starts its window where its last successful
+  scheduled run left off, and now asks about its own job and not the whole run, so a red certificate check does not make it
+  read the same days again. Every scheduled check that keeps an issue now finds it in GitHub's list of open issues and not
+  through search. Three do it through `scripts/sync-issue.mjs` (the DNS audit, the lab supply-chain check and the workflow
+  health check), which gained a `find` state and two options for them (`--match dated-title`, `--skip-repeat`). Two stay in
+  shell on purpose, because their job holds the permission to write issues and runs no code from the repository: the
+  certificate issue job and the module pin check's report job. What each issue says, and when it is opened, commented on or
+  closed, is unchanged, with one exception: the weekly drill and catalogue issues are now touched only by a run of `main`,
+  where a run started by hand on another branch could open or comment on them; such a run still checks and says so in its
+  summary. The workflow health check judges the daily file as it does the weekly one: its finding names the jobs that
+  failed, and a run started by hand clears two failed days only when it ran both checks. The Scheduled tasks tab lists one
+  row in place of two; the Credentials tab names the old file for `TFC_TOKEN` until the next server deploy.
+- **CI: the four Monday checks run from one workflow.** Four checks each had a workflow file of its own, all on Monday
+  morning: the crawl of every published page, the age of the last database restore drill, the Azure alert rules against what
+  Terraform declares, and the warning three weeks before a catalogue row goes out of date. They are now four jobs of one
+  file, `checks-weekly.yml` ("Weekly checks"), started once, on Mondays at 07:20 UTC. Each job keeps its name, its
+  permissions, its secrets, its time limit and its own pass or fail result, and none waits for another, so one failing does
+  not stop the rest; the run is red when any one is. **Run workflow** has a box to run all four or one alone. The two checks
+  that keep an issue (the drill and the catalogue) now do it through one script, `scripts/sync-issue.mjs`, with tests, and
+  no longer through a block of shell each; the issues, their titles, labels and comments are as before, except that the
+  catalogue issue's last line names the new file. The alert check signs in to Azure exactly as it did: the sign-in is tied
+  to the repository and the `main` branch, not to the file's name. The workflow health check judges the file by a rule of
+  its own: its report names the jobs that failed, the health issue gets a new comment when that list changes, and a run
+  started by hand clears a failed Monday only when it ran all four checks, which the run's title says. The Scheduled tasks
+  tab lists the one workflow, and the runbooks link it. The four old files are deleted, so their pages under Actions stop
+  getting new runs.
+- **CI: a merge runs the checks for what it changed, and a nightly run runs them all.** Every merge used to run every build,
+  lint and test job again, whatever it changed, minutes after its pull request had run the jobs for the same change. A merge
+  is now judged the way its pull request was: a job whose files the merge did not change is skipped, and `gate` still fails
+  if any job that ran failed. That holds only while the run on the merge before it finished green. If that run failed, is
+  still going or cannot be read, the merge runs everything, so a green run on a commit still means every job is green, and
+  a red `main` stays red on every merge until it is fixed. A merge whose changes cannot be worked out also runs everything.
+  Once a day, at 03:47 UTC, the whole workflow runs on the newest commit of `main` with nothing skipped, so anything a
+  merge's run missed is found within a day; **Run workflow** starts the same full run by hand. One failed nightly run is
+  reported by the workflow health check, and only a green full run clears it, not a green run on a merge. The server deploy
+  also refuses while the newest full run is a failed one. The test coverage
+  upload now happens only when both the frontend and the functions report were made, so a half report is never sent. The
+  workflow audit first estimated about 5,600 runner minutes a month saved, and a merge's result in about 5 minutes where it
+  took 11 to 14. The real saving is smaller: about a third of merges land while the run before them is still going (99 of
+  the last 300 runs on `main` were cancelled under the old rule for that reason) and so run everything, and the nightly run
+  costs about 850 minutes a month, which leaves nearer 2,900. It grows when merges are spaced out. These are estimates
+  from sampled runs, and it is waiting time, not a bill, because the repository is public (owner decision 2026-12-30).
+
+- **Scheduled updaters: the steps that get the App's token are written once.** Six jobs that open a pull request on a timer (the
+  Cloudflare ranges, the lab pins, the version floors, the Azure module pins, the Learn catalogue and the content manifest) each
+  carried their own copy of the same two steps: check that the App is configured, then get its token. They now call one shared
+  step, `.github/actions/app-token`. Nothing about who opens the pull request, which secret is read, or what the pull request
+  looks like has changed. The lab image workflow keeps its copy for now, and a test names it as the one exception. A small
+  check, `app-token-proof.yml`, runs on any pull request that changes the shared step and shows, with a made-up value and no
+  credential, that a hidden value still reaches the job that asked for it.
+
+- **Checks: a merge no longer cancels the Terraform checks of the merge before it, and a superseded docs build stops.**
+  `iac-validate.yml` (two of the five required checks) now treats a push to `main` as `ci.yml` does: each merged commit
+  has a run of its own that a later merge cannot cancel. `design-terraform.yml` and `second-brain-plugin.yml` get the
+  same rule. `docs-pages.yml` now cancels a pull request's older build when a newer push arrives; a deploy on `main` is
+  still never cancelled. Check names, jobs and triggers are unchanged. The workflow audit of 2026-12-30 counted 1,002
+  docs builds on pull requests in 30 days (about 0.7 minutes each) and four pushes to a pull request branch on average;
+  how many of those builds a newer push will now stop was not measured. The repository is public, so this is waiting
+  time, not a bill. Left as they were, with the reasons in the
+  [required checks runbook](docs/runbooks/required-checks.md): the docs build still runs when only `CHANGELOG.md`
+  changed (the changelog is a page of the site, and that build is what checks its links), and the lab image still builds
+  when the Landing Zone Builder's code changes (the image check runs that code).
+
+- **Code scanning: a merge analyses only the languages it changed.** Code scanning (CodeQL) has three jobs, one for each
+  language: JavaScript and TypeScript, the workflow files, and Python. Every merge used to analyse all three again, minutes
+  after the pull request had analysed the ones it changed. A merge now follows the pull request's rule: a language the merge
+  did not change is skipped, its job ends green, and its log says it skipped and why. The Monday run still analyses all three
+  in full, and a merge whose changes cannot be worked out analyses all three. The workflow audit measured about 2,300 runner
+  minutes a month saved; that is an estimate from sampled runs, and it is time, not a bill, because the repository is public
+  (owner decision 2026-12-30). Because each run now looks only at its own merge, a later merge no longer cancels the code
+  scanning run on the merge before it: each merged commit has a run of its own, as `CI` has.
+
+- **CI: one script works out what changed, in place of eleven copies.** Each job of the `CI` workflow that runs only when its
+  files changed asks the same question first: did this pull request touch a file I care about? The shell that answers it was
+  pasted into eleven steps of `ci.yml`. It is now one file, `scripts/ci-what-changed.sh`, and each step runs it with its own
+  list of paths. Nothing a pull request sees changes: the same jobs run or are skipped, and a push to `main` still runs
+  everything. A test runs the old shell beside the new script, case by case, and expects the same answer. `ci.yml` is 368 lines
+  shorter.
+
+- **Drafts: the AI writer now uses the model Forge Studio drafts with.** **Start from a web link** and **Improve this draft** are
+  written by Claude Sonnet 5.6 and no longer by the small Microsoft Foundry model, whose draft of the same page came out stiff
+  with the same writing guidelines. Your story answers and the Second Brain notes you tick go to Claude and to no other AI
+  service, and there is no backup: if Claude cannot write, Drafts says so and your draft stays as it was. A draft costs about ten
+  cents by estimate, up from one or two. The Second Brain and the Document reader stay on Microsoft Foundry. Live after the next
+  server deploy ([ADR 0053](docs/decisions/0053-draft-writer.md), amendment of 2026-12-30).
+- **AWS Machine Learning Engineer exam (MLA-C02): checked with AWS two weeks early** ([#2435](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2435)). The Learn page keeps showing "Beta" until January 13, 2027 and drops it on January 14, the day AWS gives for the full release, so the date check has nothing to fail on that day. The exam's study guide is now linked. A beta exam whose release day the vendor has published can now be stored ahead of that day, as retiring and coming exams already could.
 - **Admin: the whole portal is 10% smaller.** Every admin page, menu, pop-up, table and chart is drawn at 90%, as if the
   browser were zoomed out one step, so more fits on the screen. The public site keeps its size. On a phone, buttons stay
   44px tall and the text in a field stays 16px. One line in the stylesheet sets it, and the
@@ -1172,6 +1438,30 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Security
 
+- **A content create now leaves alone the fields the server sets itself, the same fields a save already refuses.** A new piece
+  is stored without them, and the answer lists the ones it left out (`ignoredFields`), as it already did for the schedule and
+  delete fields. They are the review and publish stamps, the slug, the link to an older blog record and the reject, archive and
+  delete stamps. The list is worked out from the save's own list
+  (`functions/src/lib/cms/content-create-fields.js`), so a field added there is left alone by a create by default, and a test
+  holds the create's list to a written-out copy so that someone looks when it grows. A create refuses none of these fields. The
+  save's list gains ten fields that join the ones the server sets itself: the five stamps of the reject, archive and delete steps
+  (`rejectedAt`, `archivedAt`, `deletionRequestedBy`, `deletionReason` and `softDeletedReason`) and five that the publish step,
+  the forge and the caption job set (`socialCaptionTrigger`, `socialCaptionGeneratedAt`, `forgeReadyNotifyTrigger`, `forgeGrade`
+  and `forgeMeta`). A save that names one is answered 400 like the other protected fields, and the steps that set them write
+  them as before. The social caption step now also does nothing for a piece the site does not serve: it clears its flag, as it
+  does when autoposting is off. The report-only list of writable fields reads what a create leaves out from the same file, so
+  a field a create leaves out is not also reported as outside that list
+  ([Content fields a request may write](docs/standards/content-writable-fields.md)). No screen on the website sends any of these
+  fields, and no agent key's switches or allowed routes change. Also: an older blog record that names a page back is archived, restored and cleaned up only
+  with the page it names; one that names no page goes with the page that names it, as before. Takes effect on the live server
+  at the next run of `deploy-functions.yml`.
+- **Routes anyone can call refuse a request over a size limit before parsing it, and the weekly link check uses the address guard.** The sign-up and confirm routes of the newsletter, the webinar registration and its webhook, the start of a visitor lab session and the Telegram webhook now have a named limit each (8 KB to 256 KB, many times what each is ever sent). A request over the limit is refused before any of it is parsed, with 413 and a plain sentence; the Telegram webhook acknowledges it instead, as it does a request that is not JSON, so it is not sent again. The limit does not keep a large request out of the server's memory: the Functions host loads a request before the route's code runs, and its own ceiling for every route is unchanged. Three public routes that already had a limit (the pricing explanation, the public lab submission and a talk proposal) now apply it the same way. The weekly check of live pages' links now asks for each address through the same guard as every other address the server is given: an address inside the network, or a redirect to one, is not requested and is listed with the broken links, marked `refused`. A name that does not exist is listed as an ordinary broken link, as before. No sign-in, role, agent key switch or allowed route changes, and no screen on the website sends a request near these limits. Takes effect on the live server at the next run of `deploy-functions.yml`.
+- **A content save or create no longer takes the schedule and soft-delete fields.** The four fields that say when a piece is
+  published by the timer and that a page has been taken down (`scheduledPublishDate`, `scheduledPublishCompletedAt`,
+  `softDeletedAt` and `softDeleteExpiresAt`) belong to the schedule routes and the delete and archive routes, which write them
+  as before. A save that names one is answered 400 with a sentence saying which route to use; a create stores the new piece
+  without them and lists the ones it left out in its answer (`ignoredFields`). No screen on the website sends them this way, so nothing changes there, and no agent key's switches or allowed
+  routes change. Takes effect on the live server at the next run of `deploy-functions.yml`.
 - **The server reads HTML with a different package, so the `domutils` alerts can close** (Dependabot alerts [197](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/197), [198](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/198), [199](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/199), [200](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/200), [201](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/201) and [202](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/202)). The alerts are in `domutils`, a package that came in with `cheerio`, the library `functions/` read web pages with; the fix is in a `domutils` version `cheerio` cannot use (see the entry below). `cheerio` is now removed. `functions/src/lib/html.js` reads HTML with `parse5` (the reader `cheerio` itself used underneath, already installed, which depends on one small package) and offers only the few ways of searching a page this code uses; a selector it does not know is refused out loud. `domutils`, `htmlparser2`, `css-select` and 17 other packages left `functions/package-lock.json`, and a test fails if any of them comes back. What a reader of the site sees does not change: before `cheerio` was removed, its results for 16 sample pages (ordinary, broken and hostile) were recorded, and the new reader, the cleaner of visitors' submissions and the article reader give the same results to the letter. The limits from the entry below stay (512 levels, 50,000 parts, 400,000 characters of a piece of HTML). The cleaner of visitors' submissions now takes unwanted elements out in two steps, not one at a time, so a submission made of tens of thousands of them is cleaned in about 0.05 seconds. The accepted-risk row for `domutils` in [`TODO.md`](TODO.md) is deleted. One thing is left as it was: a scraped draft's "Scraped" label in the admin review sidebar still reads `fetch-cheerio`, because that word is stored on existing drafts. Takes effect on the live server at the next run of `deploy-functions.yml`.
 - **Limits on the web pages the server reads, for the `domutils` alerts** (Dependabot alerts [197](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/197), [198](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/198), [199](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/199), [200](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/200), [201](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/201) and [202](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/202), two high and four moderate). A web page or feed built to be nested thousands of levels deep, or to hold a huge number of parts, can crash or stall `domutils`, a package `cheerio` uses in `functions/` to read HTML. The fix is only in domutils 4.1, and [the advisory](https://github.com/advisories/GHSA-42h4-gpjh-8xhf) says the newest `cheerio` (1.2.0) does not work with it: tried here, every search in a page failed. So the version stays, and a workaround adapted from the advisory's is in: every file that reads HTML now goes through `functions/src/lib/html.js`, which keeps 512 levels and 50,000 parts of a page and cuts off the rest (and reads at most 400,000 characters of a piece of HTML that is not a whole page). A test keeps other files from loading `cheerio` directly and from using `.find()` with a selector, the slowest case. Alert 202 is in the package's own `getFeed()`, which this code never calls (the `getFeed` in `public-read-audio.js` is ours and unrelated). The alerts stay open until a `cheerio` release uses domutils 4.1; see Accepted risks in [`TODO.md`](TODO.md). Takes effect on the live server at the next run of `deploy-functions.yml`.
 - **The server's cleaner for visitors' submissions now checks what is inside an unknown tag.** Found while working the `domutils` alerts. `sanitizeSubmittedHtml` removes a tag it does not know and keeps what is inside, but it kept a copy it never checked, so a script inside such a tag was stored. The website cleans the same text again before it shows it, and its content security policy (the browser rule for which scripts may run) refuses inline scripts, so this was one of three barriers and not the only one. The same line also made some submissions very slow to clean: 14.7 seconds for one of 50,000 characters, now 0.1. A submission is also refused before it is cleaned when the request is over 1 MB or its overview is over 200,000 characters: anyone can send one, and cleaning megabytes held the server up for many seconds. Takes effect at the same server deploy, for submissions sent from then on; ones already stored are not cleaned again.

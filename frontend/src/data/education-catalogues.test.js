@@ -18,7 +18,7 @@
  *
  * It no longer arrives unannounced. `frontend/scripts/catalogue-due-soon.mjs`
  * asks `findStatusesDueWithin` which rows this test will name in the next 21
- * days, and the Monday `warn-catalogue-due.yml` run keeps one issue on the
+ * days, and the Monday `checks-weekly.yml` run keeps one issue on the
  * board listing them, so each re-verification is scheduled weeks before the
  * build goes red rather than discovered by it (#818). The rows due next are in
  * that issue, not here: a list in this comment went stale the day MLA-C01
@@ -198,20 +198,19 @@ describe('the rows dated 2026-09-30 (#494)', () => {
     expect(deriveStatus(rowFor(aws, 'MLA-C01'), AFTER)).toBe('expiring');
   });
 
-  it('leaves MLA-C02 alone, because betaStartDate is not a claim about today', () => {
-    // #494 called this a false positive: it looks urgent in a date sort
-    // (betaStartDate 2026-09-29) but `dateProblems` checks only betaEndDate and
-    // gaDate for a beta row, and MLA-C02's gaDate is 2027-01-14. Pinned so the
-    // reasoning is enforced rather than restated in prose the next time
-    // somebody sorts the catalogue by date and panics.
+  it('stores MLA-C02 ahead of its GA day, showing "Beta" until then (#2435)', () => {
+    // betaStartDate is not a claim about today (#494): only gaDate turns the
+    // row, and the 2026-12-30 re-read left the alarm nothing to name that day.
     const mla = aws.certifications.find((c) => c.code === 'MLA-C02');
 
     expect(mla.betaStartDate).toBe('2026-09-29');
     expect(findStaleStatuses([mla], AFTER)).toEqual([]);
     expect(deriveStatus(mla, AFTER)).toBe('beta');
-    expect(findStaleStatuses([mla], '2027-01-15')).toEqual([
-      "MLA-C02: status 'beta' but gaDate 2027-01-14 has been reached",
-    ]);
+    expect(deriveStatus(mla, '2027-01-13')).toBe('beta');
+    expect(deriveStatus(mla, '2027-01-14')).toBe('active');
+    for (const day of ['2027-01-13', '2027-01-14', '2027-01-15']) {
+      expect(findStaleStatuses([mla], day), day).toEqual([]);
+    }
   });
 });
 
@@ -304,7 +303,7 @@ describe('the facts the 2026-09-09 audit asked for (#461 items 5–9)', () => {
     expect(a['SOA-C03']?.title).toContain('CloudOps');
     expect(a['MLA-C01']).toMatchObject({ status: 'retired', expiryDate: '2027-01-13' });
     expect(a['MLA-C01'].retiredDate).toBeUndefined();
-    expect(a['MLA-C02']).toMatchObject({ status: 'beta', gaDate: '2027-01-14' });
+    expect(a['MLA-C02']).toMatchObject({ status: 'active', gaDate: '2027-01-14' });
     // SAP-C02 and SAP-C03 are stored ahead of their days since the 2026-11-03
     // re-read (#1497); the describe block for that re-read holds them.
     expect(a['SAP-C02']).toMatchObject({ status: 'retired', expiryDate: '2026-11-16' });
@@ -434,7 +433,7 @@ describe('the 2026-10-05 re-read', () => {
     expect(rowFor(aws, 'SAP-C02')).toMatchObject({ expiryDate: '2026-11-16' });
     // DVA-C02's did the same on 2026-11-23 (#1737).
     expect(rowFor(aws, 'DVA-C02')).toMatchObject({ expiryDate: '2026-11-30' });
-    expect(rowFor(aws, 'MLA-C02')).toMatchObject({ status: 'beta', gaDate: '2027-01-14' });
+    expect(rowFor(aws, 'MLA-C02')).toMatchObject({ status: 'active', gaDate: '2027-01-14' });
   });
 });
 

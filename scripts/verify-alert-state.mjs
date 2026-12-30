@@ -2,7 +2,7 @@
 /**
  * Compare every alert rule `infra/` declares with the rules Azure holds, and
  * fail naming each one that is missing, disabled or not wired to its action
- * group (PLAT-4, #964). `.github/workflows/verify-alert-state.yml` runs this
+ * group (PLAT-4, #964). `.github/workflows/checks-weekly.yml` runs this
  * weekly as `github_alert_reader` (#1053).
  *
  * ## What it reads, and from where

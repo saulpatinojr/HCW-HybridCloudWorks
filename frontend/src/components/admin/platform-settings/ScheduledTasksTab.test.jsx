@@ -127,8 +127,8 @@ describe('ScheduledTasksTab', () => {
       .map((row) => within(row).getAllByRole('cell')[0].querySelector('div').textContent);
     expect(names.slice(0, 2)).toEqual(['Remove CI Access Windows', 'Monitor Functions Registered']);
     // Daily jobs before weekly ones; the weekly ones Monday first, by time.
-    expect(names.indexOf('Cloudflare DNS audit')).toBeLessThan(names.indexOf('CodeQL'));
-    expect(names.indexOf('CodeQL')).toBeLessThan(names.indexOf('Audit published pages'));
+    expect(names.indexOf('Daily checks')).toBeLessThan(names.indexOf('CodeQL'));
+    expect(names.indexOf('CodeQL')).toBeLessThan(names.indexOf('Weekly checks'));
     expect(names[names.length - 1]).toBe('Check cloud module pins');
   });
 });

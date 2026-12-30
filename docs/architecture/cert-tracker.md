@@ -1,9 +1,49 @@
 # Certification Tracker: design note
 
 **Status:** Design, with the owner's approvals of 2026-12-28 folded in.
-Nothing here is built yet. This is task T1 of
-[#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436);
-tasks T2 to T5 build it once this note is merged.
+This is task T1 of
+[#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436).
+**T2 (the server side) is built**, in `functions/src/lib/cert-tracker/`: the
+storage, the record model, the routes and the deadlines answer. The owner's
+Terraform apply created `cert_tracker` on 2026-12-30, and the server deploy of
+the same day made the routes live. **T3 (the admin Page) is built**, in
+`frontend/src/pages/admin/certTracker/` and `CertTrackerPage.jsx`: the nav
+row, the five tabs, the editor, the Dashboard box and the calendar file. **The
+Calendar and Telegram part of T4b is built** (`collector.js`, `attention.js`
+and `reminder-rows.js` in `functions/src/lib/cert-tracker/`); section 2 says
+where it differs from the first plan. The rest of T4 and T5 are still to come:
+the Decision Center source, and the move of the exam-date and voucher
+stopgap's records with the stopgap's removal (see "Since this note" in point 1
+below). The Second Brain
+capture button (section 4 says "T3 needs a small change on the Second Brain
+page") is built with T4c, where the build plan below lists it.
+
+**The order matters: Terraform apply first, then the server deploy.** The new
+server code adds `cert_tracker` to the nightly backup's list. If that code is
+live while the container does not exist, the backup's job for it fails. The
+other containers' files are still written, but the run never counts as
+complete: it gets no manifest (the list a restore reads), and after two days
+without a complete run the "no Cosmos export" alert mails. If a Sunday falls in
+that gap, that week has no complete full backup. The tracker's own routes only
+answer "not set up yet". So:
+
+1. Merge the pull request.
+2. Run the Terraform apply that creates the container.
+3. Check that it exists. In PowerShell this prints the name `cert_tracker`:
+
+   ```powershell
+   az cosmosdb sql container show -a cosmos-site-prod-cus -g rg-db-site-prod-cus --subscription sub-app-site-prod-cus -d hcw -n cert_tracker -o json | ConvertFrom-Json | Select-Object name
+   ```
+
+4. Run [`deploy-functions.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml).
+
+Applying first is harmless, because the older server does not know the
+container. The deploy guards most of this order itself: it refuses to start
+while a Terraform run is waiting for approval or still going
+([`tfc-workspace-busy.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/tfc-workspace-busy.mjs)).
+It cannot tell a run that was applied from one that was discarded or failed,
+or see one that has not appeared yet, which is why step 3 looks for the
+container.
 
 **What the owner's review changed** (the owner's update on #2436, 2026-12-28).
 Where the approvals differed from the first draft of this note, the approvals
@@ -217,7 +257,14 @@ save is refused when a voucher's `label`, `hint` or `folder`, or a study
 spark, contains a run of twelve or more letters and digits with no spaces
 (the usual shape of a voucher code), with the message "This looks like a
 voucher code. Codes stay in the email or portal; write where to find it
-instead." The owner can reword and save.
+instead." The owner can reword and save. *As built,* the run must also hold a
+digit, so ordinary long words pass, and the portal link's path is checked the
+same way. The record's other text and links (name, vendor, exam code, notes,
+mailbox, portal, topic tags, content-tick notes, study resources, the Notion
+link) are checked too, but a link there is refused only where a redemption
+link carries its code (`?code=`, `/redeem/…`), because a Notion page or a
+course video has a long id of its own. Ids of records on other Pages are not
+checked.
 
 The owner's update on #2436 also says that a *live* code, when one exists,
 would go in the admin secret store with the voucher holding only a reference
@@ -330,7 +377,7 @@ record once the owner chooses to work on it there. The role is one constant,
   `LINK_PARAM_NAMES` in
   [`itemLinks.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/lib/itemLinks.js),
   so the Calendar, the Dashboard and Telegram can all link to one record.
-- **Tabs** (a `tabs.js` joined in `adminTabs.js`):
+- **Tabs** (a `tabs.js` given to `HubTabs`):
   - **Queue** (default): records in `holding`, `studying`, `scheduled` and
     `failed`, of both kinds, sorted by the nearest dated deadline (the
     earliest of the typed deadlines in section 1, except the portal check,
@@ -386,7 +433,7 @@ All on the API host, registered with `httpRouteByMethod` in a new
 | `GET cms/cert-tracker` | One page of records (`?status=`, `?kind=`, `?limit=`, `?continuationToken=`), nearest deadline first. |
 | `POST cms/cert-tracker` | Create a record `{ fields }`. |
 | `GET cms/cert-tracker/{id}` | One record, with the live Certifications fields when `certificationId` is set (see "Read live" below). |
-| `PUT cms/cert-tracker/{id}` | Save `{ fields, etag }`, vouchers included. Refused with 409 if the record changed since it was read (the Events rule). `status: passed` and `status: failed`, and any change to `attempts`, are refused here. |
+| `PUT cms/cert-tracker/{id}` | Save `{ fields, etag }`, vouchers included. It replaces every editable field: one left out is cleared, except `kind` and `status`, and a save without the `vouchers` list is refused (an empty list removes them). Refused with 409 if the record changed since it was read (the Events rule). `status: passed` and `status: failed`, and any change to `attempts`, are refused here. |
 | `DELETE cms/cert-tracker/{id}` | Remove `{ etag }`. Does not touch the Certifications record or any draft. |
 | `POST cms/cert-tracker/{id}/sparks` | Add one study spark. Read, change, write under the ETag, retried on a lost race (the Events trip-item rule), so two tabs both land. |
 | `DELETE cms/cert-tracker/{id}/sparks/{sparkId}` | Remove one spark, the same way. |
@@ -424,27 +471,46 @@ warning time (the table in section 1).
   warning time while the record is still `holding` or `studying` (so a
   voucher about to be lost unused is not missed), and portal checks that are
   due.
-- **Calendar.** A collector `cert-tracker` in `COLLECTORS` and the kind in
-  `CALENDAR_KINDS`
+- **Calendar (built).** A collector `cert-tracker` in `COLLECTORS`
   ([`calendar/collectors.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/calendar/collectors.js),
   [`calendar.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/calendar.js)),
-  listed in `OWNER_ONLY_SOURCES` like Events. One item per typed date, with
+  listed in `OWNER_ONLY_SOURCES` like Events. *As built,* it uses the kinds
+  the Dates tab already has, `exam` for an exam and `voucher` for every other
+  date, so an exam looks and filters the same wherever it is kept. An exam and
+  a voucher's last day that the Dates tab also has, on the same day and for the
+  same certification, show once, from the Dates tab (`same-date.js`). The
+  dates stay in HCW: they are not sent to the owner's Outlook, which would also
+  invite the work address to an exam. One item per typed date, with
   its label. `renewalDue` is left out, because the Calendar already shows
   the Certifications record's renewal date (`collectCertifications`) and a
   second item would be a duplicate. It reads only the name, the labels and
   the dates, never the source pointer or notes.
-- **Telegram.** A reminder-row provider in `REMINDER_PROVIDERS` and
+- **Telegram (built).** A reminder-row provider in `REMINDER_PROVIDERS` and
   `PROVIDED_ROWS` (prefix `cert-tracker-`, `agentSection: null` so no agent
-  key ever sees the rows, `ownDashboardSource: true` because the Decision
-  Center source lists the same items), built on `syncProvidedRows`. One row
-  per open record's nearest deadline, and one per portal check due, titled
-  with the name and the deadline's label only.
+  key ever sees the rows, `ownDashboardSource: true` because the Dashboard box
+  lists the same dates), built on `syncProvidedRows`. *As built:*
+  - **One row for each date,** not only a record's nearest one. With the
+    nearest alone, an exam the day after a voucher runs out would first be
+    said on the morning of the exam.
+  - A date is said twice: once when its warning time starts (the table in
+    section 1) and once on the day. The daily check runs at 13:00 UTC, which
+    is 7 or 8 in the morning Central. A date that has passed is dropped, never
+    called overdue. A portal check is said on its day and then weekly until
+    **Checked today** is pressed.
+  - "Book by" goes once the record is `scheduled`, because the exam is booked.
+  - A row is titled with the deadline's label and the certification's name
+    only, and links to the record.
+  - `ownerOnly: true`: the reminders sheet and the alert log are open to
+    editors, so both leave the tracker's rows out for anyone below the owner's
+    role.
+  - At most 30 rows, the soonest first.
 
-What each one reads is worked out once, in one pure function
-(`trackerAttention`, beside the store, reading the warning times from
-`DEADLINE_KINDS`), so the Dashboard, the Decision Center and the reminder
-rows cannot disagree. That is the Ambassador pattern
-(`ambassadorAttention`).
+The dates and their warning times are worked out in one place
+(`recordDeadlines` in `deadlines.js`, reading `DEADLINE_KINDS`), which the
+Dashboard box, the Calendar and the reminder rows all use, so they cannot
+disagree. What is worth reminding of is one pure function on top of it
+(`trackerAttention`), the Ambassador pattern (`ambassadorAttention`), and the
+Decision Center source is to read the same one.
 
 ## 3. The pass transition
 
@@ -692,8 +758,8 @@ T3 is merged only after T2 is **deployed**, not just merged, because every
 screen calls the new routes; until then the Page shows "The server for this
 Page is not deployed yet" and nothing else.
 
-- **T3a: nav, tabs and lists.** The `adminNav.js` row, `tabs.js` joined in
-  `adminTabs.js`, `?tracker=` in `LINK_PARAM_NAMES`, the Queue, Portal
+- **T3a: nav, tabs and lists.** The `adminNav.js` row, `tabs.js` given to
+  `HubTabs`, `?tracker=` in `LINK_PARAM_NAMES`, the Queue, Portal
   checks, Vouchers, Passed and Closed tabs, and
   `frontend/src/pages/admin/certTracker/trackerModel.js` (the browser's copy
   of the lists, the deadline sort and the portal-check list). Tests:

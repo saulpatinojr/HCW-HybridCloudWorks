@@ -4,9 +4,11 @@ import TerraformArt from '@/components/landing/art/TerraformArt';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
 import {
   DesignCards,
-  learningTracksSection,
+  certTracksSection,
   quickLinksSection,
 } from '@/pages/shared/landing/LandingSections';
+import { useHubStats } from '@/pages/shared/landing/hubFigures';
+import * as catalogue from '@/data/terraform/certifications';
 
 /*
  * NOTE: links previously pointed at /terraform/frameworks and
@@ -55,31 +57,11 @@ const QUICK_LINKS = [
   },
 ];
 
-const LEARNING = [
-  {
-    code: 'TA-004',
-    title: 'Terraform Associate',
-    difficulty: 'Associate',
-    duration: '6 weeks',
-    skills: ['HCL', 'State', 'Modules'],
-  },
-  {
-    code: 'TF-MULTI',
-    title: 'Multi-Cloud IaC',
-    difficulty: 'Intermediate',
-    duration: '8 weeks',
-    skills: ['AWS', 'Azure', 'GCP'],
-  },
-  {
-    code: 'HCP-TF',
-    title: 'HCP Terraform Enterprise',
-    difficulty: 'Professional',
-    duration: '10 weeks',
-    skills: ['Sentinel', 'OPA', 'Drift'],
-  },
-];
+/** The stops of the certification path, by their ids in the Terraform catalogue. */
+export const CERT_PATH = ['ta-004', 'ta-adv'];
 
 export default function TerraformLandingPage() {
+  const stats = useHubStats({ provider: 'terraform', catalogue });
   return (
     <ProviderLandingTemplate
       provider="terraform"
@@ -90,11 +72,7 @@ export default function TerraformLandingPage() {
         art: <TerraformArt />,
         cta: { label: 'Browse Modules', to: routes.modules('terraform') },
         also: { label: 'Build a landing zone', to: staticRoutes.landingZone },
-        stats: [
-          { value: '12', label: 'Module Collections' },
-          { value: '3', label: 'Cloud Providers' },
-          { value: '40', suffix: '+', label: 'Ready-to-Use Modules' },
-        ],
+        stats,
       }}
       sections={[
         {
@@ -103,7 +81,7 @@ export default function TerraformLandingPage() {
           content: <DesignCards cards={MODULE_CARDS} />,
         },
         quickLinksSection(QUICK_LINKS),
-        learningTracksSection('terraform', LEARNING),
+        certTracksSection('terraform', { catalogue, ids: CERT_PATH }),
       ]}
     />
   );

@@ -45,8 +45,6 @@ const PAGES = [
   '/azure/architecture-designs/secure-2-tier-azure/',
   '/azure/audio/',
   '/azure/frameworks/',
-  '/github/tools/',
-  '/finops/tools/',
   '/docker/desktop/',
   '/docker/sandboxes/',
   '/speaking/',
@@ -195,14 +193,15 @@ test.describe('the frame', () => {
     }
   });
 
-  test('Designs opens that part of the home page from another page', async ({ page }) => {
+  test('Designs and Articles each open a page of their own from another page', async ({ page }) => {
     await page.setViewportSize(LAPTOP);
     await page.goto('/tools/');
     await menu(page).getByRole('link', { name: 'Designs' }).click();
-    await expect(page).toHaveURL(/\/#designs$/);
-    await expect
-      .poll(async () => (await page.locator('#designs').boundingBox())?.y ?? 9999)
-      .toBeLessThan(LAPTOP.height / 2);
+    await expect(page).toHaveURL(/\/designs\/?$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Designs' })).toBeVisible();
+    await menu(page).getByRole('link', { name: 'Articles' }).click();
+    await expect(page).toHaveURL(/\/articles\/?$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Articles' })).toBeVisible();
   });
 
   test('the theme button changes the page and keeps the choice', async ({ page }) => {

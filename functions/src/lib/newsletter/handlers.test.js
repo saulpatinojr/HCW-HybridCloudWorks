@@ -8,6 +8,7 @@ import { createClientIdentity } from '../auth/client-identity.js';
 import {
   CONFIRM_PAGE_URL,
   NEWSLETTER_FROM,
+  NEWSLETTER_MAX_BODY_BYTES,
   NEWSLETTER_SEGMENT_NAME,
   SUBSCRIBE_PER_ADDRESS_PER_HOUR,
   SUBSCRIBE_PER_CALLER_PER_HOUR,
@@ -15,6 +16,7 @@ import {
   normalizeEmail,
   normalizeSource,
 } from './handlers.js';
+import { jsonOfBytes, streamedBody } from '../http/streamed-body.test-helper.js';
 import { buildConfirmationToken, deriveConfirmationKey } from './confirmation-token.js';
 
 const SECRET = 'cf-secret';
@@ -433,5 +435,70 @@ describe('confirm', () => {
     const { confirm, token } = await signedUp();
     const res = await confirm(request({ body: { token }, cfSecret: 'wrong' }), context());
     expect(res.status).toBe(403);
+  });
+});
+
+describe('the body limit on the two public newsletter routes', () => {
+  /** A request whose body arrives in pieces, from a verified caller. */
+  const streamed = (text) => {
+    const stream = streamedBody(text);
+    return { stream, req: { ...request(), json: undefined, body: stream.body } };
+  };
+
+  it('refuses a sign-up over the limit with 413, sends no email and writes nothing', async () => {
+    const { subscribe, resend, store } = build();
+    const { stream, req } = streamed(jsonOfBytes(NEWSLETTER_MAX_BODY_BYTES * 8, { email: EMAIL }));
+    const ctx = context();
+    const res = await subscribe(req, ctx);
+
+    expect(res.status).toBe(413);
+    expect(bodyOf(res)).toMatchObject({ ok: false, error: 'The request is too large.' });
+    expect(resend.fetch).not.toHaveBeenCalled();
+    expect(store.docs.size).toBe(0);
+    expect(stream.cancelled()).toBe(true);
+    expect(stream.taken()).toBeLessThanOrEqual(NEWSLETTER_MAX_BODY_BYTES + 1024);
+    expect(everyLogLine(ctx)).not.toContain(EMAIL);
+  });
+
+  it('refuses a sign-up from an unverified origin without reading the body, however large it is', async () => {
+    const { subscribe, resend, store } = build();
+    const stream = streamedBody(jsonOfBytes(NEWSLETTER_MAX_BODY_BYTES * 8, { email: EMAIL }));
+    const req = { ...request({ cfSecret: 'not-the-secret' }), json: undefined, body: stream.body };
+    const res = await subscribe(req, context());
+
+    // The origin check's own answer, not the size limit's.
+    expect(res.status).not.toBe(413);
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(stream.taken()).toBe(0);
+    expect(resend.fetch).not.toHaveBeenCalled();
+    expect(store.docs.size).toBe(0);
+  });
+
+  it('still takes an ordinary sign-up that arrives as a stream', async () => {
+    const { subscribe, resend } = build();
+    const { req } = streamed(JSON.stringify({ email: EMAIL, source: 'footer', website: '' }));
+    const res = await subscribe(req, context());
+    expect(res.status).toBe(202);
+    expect(resend.state.emails).toHaveLength(1);
+  });
+
+  it('refuses a confirm over the limit with 413 and adds no one to the list', async () => {
+    const { confirm, resend } = build();
+    const { stream, req } = streamed(jsonOfBytes(NEWSLETTER_MAX_BODY_BYTES * 8, { token: 'x' }));
+    const res = await confirm(req, context());
+
+    expect(res.status).toBe(413);
+    expect(resend.state.contacts.size).toBe(0);
+    expect(resend.state.calls.filter((c) => c.includes('/contacts'))).toEqual([]);
+    expect(stream.cancelled()).toBe(true);
+  });
+
+  it('still confirms a real link that arrives as a stream', async () => {
+    const { subscribe, confirm, resend } = build();
+    await subscribe(request({ body: { email: EMAIL, source: 'footer' } }), context());
+    const { req } = streamed(JSON.stringify({ token: tokenFrom(resend.state.emails[0]) }));
+    const res = await confirm(req, context());
+    expect(res.status).toBe(200);
+    expect(bodyOf(res)).toEqual({ ok: true });
   });
 });

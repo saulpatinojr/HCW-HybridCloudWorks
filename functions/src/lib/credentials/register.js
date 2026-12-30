@@ -228,7 +228,7 @@ const KEY_VAULT_METADATA = Object.freeze({
     lifetimeDays: HAND_ROTATION_DAYS,
     // The catalogue's own warning, which a rotation must not miss.
     rotate:
-      "Revoke and reissue it in BotFather, paste it on Integrations → Keys, then re-run scripts/cutover/04-telegram-webhook.ps1: a new token invalidates the webhook.",
+      "Revoke and reissue it in BotFather, paste it on Integrations → Keys, then press Connect on Integrations → Setup, on the card Messages to you: a new token makes Telegram forget where this site listens.",
   },
   "TELEGRAM-CHAT-ID": {
     issuer: "Telegram",
@@ -583,8 +583,11 @@ const OTHER_ENTRIES = [
     // the terraform-apply environment, once, to copy the state out of HCP
     // Terraform. It is the same kind of token under the same name; it goes
     // away with HCP Terraform at the cutover, and so does this row.
+    // terraform-drift.yml is the one reader that also writes to HCP
+    // Terraform: once a day it asks for a plan-only run, which cannot be
+    // applied. The others only read.
     consumer:
-      "tfc-plan-check.yml; deploy-functions.yml’s apply-in-flight check; cloudflare-dns-audit.yml; monitor-deploy-drift.yml; terraform-state-copy.yml (once, from the terraform-apply environment)",
+      "tfc-plan-check.yml; terraform-drift.yml’s daily plan-only run; deploy-functions.yml’s apply-in-flight check; checks-daily.yml (the DNS audit); monitor-deploy-drift.yml; terraform-state-copy.yml (once, from the terraform-apply environment)",
     // Today this is a USER API token, github-ci-plan-check, made 2026-08-30
     // with a one-year expiry (2027-08-30), and not the team token this row
     // used to name. HCP Terraform's token list (GET
@@ -845,7 +848,7 @@ const OTHER_ENTRIES = [
     name: "github_reader federated credential (main branch)",
     store: "entra",
     consumer:
-      "monitor-functions-registered.yml, monitor-unresolved-secrets.yml, verify-alert-state.yml, publish-content-manifest.yml",
+      "monitor-functions-registered.yml, monitor-unresolved-secrets.yml, publish-content-manifest.yml",
     issuer: "GitHub OIDC, trusted by Entra",
     renewal: "self",
     lifetimeDays: null,
@@ -943,12 +946,54 @@ const OTHER_ENTRIES = [
     rotate:
       "Run scripts/roll-cloudflare-tokens.mjs --target caddy yourself (it rolls the user token and stores the new value with hcw-vault-set); or by hand: roll it in the Cloudflare dashboard, set vault_cloudflare_api_token, and re-run bootstrap.sh. Then record the date here.",
   },
+  // The human-verification secret of each tool add-on: one Turnstile widget
+  // for each, and none expires. register.test.js holds these rows to the
+  // vault keys in lab-host/ansible/group_vars/all.yml.
   {
     id: "lab-addon-migration-turnstile-secret",
     name: "vault_addon_migration_turnstile_secret",
     store: "lab-vault",
     consumer:
       "The migration add-on’s human verification on uploads (hcw-addon-migration, ADR 0035)",
+    issuer:
+      "Cloudflare (the add-on’s own Turnstile widget, separate from the site’s)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Rotate it in the widget’s settings, set the vault key with hcw-vault-set and re-run bootstrap.sh, which recreates the container: docs/runbooks/labs-host.md, "Tool add-ons".',
+  },
+  {
+    id: "lab-addon-network-assessment-turnstile-secret",
+    name: "vault_addon_network_assessment_turnstile_secret",
+    store: "lab-vault",
+    consumer:
+      "The network assessment add-on’s human verification on uploads (hcw-addon-network-assessment, ADR 0035)",
+    issuer:
+      "Cloudflare (the add-on’s own Turnstile widget, separate from the site’s)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Rotate it in the widget’s settings, set the vault key with hcw-vault-set and re-run bootstrap.sh, which recreates the container: docs/runbooks/labs-host.md, "Tool add-ons".',
+  },
+  {
+    id: "lab-addon-cloud-assessment-turnstile-secret",
+    name: "vault_addon_cloud_assessment_turnstile_secret",
+    store: "lab-vault",
+    consumer:
+      "The cloud assessment add-on’s human verification on uploads (hcw-addon-cloud-assessment, ADR 0035)",
+    issuer:
+      "Cloudflare (the add-on’s own Turnstile widget, separate from the site’s)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Rotate it in the widget’s settings, set the vault key with hcw-vault-set and re-run bootstrap.sh, which recreates the container: docs/runbooks/labs-host.md, "Tool add-ons".',
+  },
+  {
+    id: "lab-addon-cloud-crawler-turnstile-secret",
+    name: "vault_addon_cloud_crawler_turnstile_secret",
+    store: "lab-vault",
+    consumer:
+      "The Cloud Crawler add-on’s human verification on uploads (hcw-addon-cloud-crawler, ADR 0035)",
     issuer:
       "Cloudflare (the add-on’s own Turnstile widget, separate from the site’s)",
     renewal: "hand",
@@ -1039,6 +1084,37 @@ const OTHER_ENTRIES = [
     lifetimeDays: null,
     rotate:
       'Obsidian sets it when a remote vault is created, so a new password means a new remote vault. Then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_obsidian_password" and re-run bootstrap.sh.',
+  },
+  // Optional. Starts one of Claude's scheduled tasks when Koda has left it a
+  // message (the doorbell). Anthropic states no expiry
+  // (https://platform.claude.com/docs/en/api/claude-code/routines-fire). No
+  // reminder, like the four above: it can start one task and nothing else, and
+  // a reminder for a key that was never set would be due at once.
+  {
+    id: "lab-agent-notes-claude-bell-key",
+    name: "vault_agent_notes_claude_bell_key",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: the doorbell, which starts one of Claude’s scheduled tasks when Koda has left it a message",
+    issuer: "Anthropic (claude.ai → scheduled tasks → the task’s API trigger)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Open the task at https://claude.ai/code/routines, choose Edit and press Regenerate beside its API token, then (PowerShell, token on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_claude_bell_key" and re-run bootstrap.sh. The old token stops working at once.',
+  },
+  // Optional. Koda's script shows it to ask whether a message waits; it opens
+  // that one address. No reminder, for the reasons above.
+  {
+    id: "lab-agent-notes-koda-bell-key",
+    name: "vault_agent_notes_koda_bell_key",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: the doorbell, which tells the script on Koda’s computer, yes or no, whether Claude has left Koda a message",
+    issuer: "The owner (made in the password manager)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_koda_bell_key" and re-run bootstrap.sh. Then put the same value in the file that Koda’s script reads.',
   },
   // Optional. The site's own copy is kv-agent-notes-site-key, which carries the
   // reminder for both; while this one is unset the site has no way in.

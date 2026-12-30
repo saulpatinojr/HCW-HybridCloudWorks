@@ -31,6 +31,11 @@ const poison = vi.hoisted(() => {
     reviewerNotes: 'CATALOG-REVIEWER-SENTINEL-9f13',
     abstract: 'CATALOG-ABSTRACT-SENTINEL-41e8',
     email: 'catalog-sentinel-2b7c@example.com',
+    // The profile sheet (#2451): its tracker, its checklist and its stored PDF.
+    venue: 'CATALOG-VENUE-SENTINEL-3d90',
+    checklistLabel: 'CATALOG-CHECKLIST-SENTINEL-a61f',
+    sheetName: 'CATALOG-SHEET-SENTINEL-c2e7.pdf',
+    sheetPath: 'session-catalog/placeholder-session/CATALOG-BLOB-SENTINEL-18b4.pdf',
   };
   const doc = {
     id: 'placeholder-session',
@@ -44,12 +49,20 @@ const poison = vi.hoisted(() => {
     abstract: SENTINEL.abstract,
     shortDescription: SENTINEL.abstract,
     speaker: { name: 'Placeholder Speaker', displayEmail: SENTINEL.email },
+    profile: {
+      yearCreated: 2026,
+      sheetVersion: '1.0',
+      basedOn: null,
+      checklist: [{ key: 'own-placeholder', label: SENTINEL.checklistLabel, done: false }],
+      tracker: [{ venue: SENTINEL.venue, submittedOn: '', status: 'planned' }],
+      sheetFile: { name: SENTINEL.sheetName, bytes: 10, sha256: 'x', blobPath: SENTINEL.sheetPath, addedAt: '2026-12-01T00:00:00.000Z' },
+    },
     version: 2,
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-02T00:00:00.000Z',
     changeLog: [],
   };
-  return { SENTINEL, doc, containers: new Set(), verbs: new Map() };
+  return { SENTINEL, doc, containers: new Set(), verbs: new Map(), blobReads: [] };
 });
 
 vi.mock('@azure/cosmos', () => ({ CosmosClient: class {} }));
@@ -112,6 +125,22 @@ vi.mock('../cosmos-client.js', async (importOriginal) => {
   };
 });
 
+/** A blob service that has every file asked for, and notes which were (#2451). */
+vi.mock('../blob-storage.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  const read = (shape) => async (container, name) => {
+    poison.blobReads.push(`${container}/${name}`);
+    return shape(Buffer.from('%PDF-1.7 placeholder', 'latin1'));
+  };
+  const facts = { contentType: 'application/pdf', etag: '"x"', contentLength: 20 };
+  return {
+    ...actual,
+    readBlobForDelivery: read((body) => ({ body, ...facts })),
+    headBlobForDelivery: read(() => ({ ...facts })),
+    downloadBlob: read((body) => body),
+  };
+});
+
 // ── repository files ───────────────────────────────────────────────────────
 
 const REPO = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -151,6 +180,11 @@ describe('lock 1: nothing outside the Session Catalog names its container or its
     // The route inventory, the API contract and the function inventory name routes.
     'functions/function-inventory.json',
     '.azure/api-surface.json',
+    // The list of blob folders no shared route may name (RESERVED_BLOB_PREFIXES)
+    // holds `session-catalog/`, where the profile sheet PDFs are kept (#2451),
+    // so the editors' upload route and the gallery refuse it. It names the
+    // folder only, and reads nothing of the catalog's code, container or files.
+    'functions/src/lib/blob-paths.js',
     // The catalog's own admin page and its client calls.
     'frontend/src/config/adminNav.js',
     'frontend/src/App.jsx',
@@ -204,12 +238,13 @@ describe('lock 2: no public route serves a catalog entry, whatever store it read
     id: 'placeholder-session',
     contentId: 'placeholder-session',
     container: 'content',
-    blobPath: 'placeholder-session.png',
+    // The sheet's own place, asked for by name of every route that takes a path.
+    blobPath: poison.SENTINEL.sheetPath,
   };
 
-  const makeRequest = (method) => ({
+  const makeRequest = (method, params = {}) => ({
     method,
-    params: { ...PARAMS },
+    params: { ...PARAMS, ...params },
     query: new URLSearchParams('limit=5&provider=azure&section=blog&region=eastus&id=placeholder-session&t=x'),
     headers: { get: () => null },
     json: async () => ({}),
@@ -274,6 +309,20 @@ describe('lock 2: no public route serves a catalog entry, whatever store it read
     expect(leaks).toEqual([]);
   });
 
+  it('never read a sheet PDF, though every blob asked for was there', () => {
+    expect(poison.blobReads.filter((name) => name.includes('session-catalog'))).toEqual([]);
+  });
+
+  it('refuses the sheet on the anonymous media route, which does serve a public file', async () => {
+    const media = [...httpRegistrations.values()].find((o) => o.route === 'public/media/{container}/{*blobPath}');
+    const refused = await media.handler(makeRequest('GET'), context);
+    expect(refused.status).toBe(404);
+    const before = poison.blobReads.length;
+    const served = await media.handler(makeRequest('GET', { container: 'covers', blobPath: 'placeholder.png' }), context);
+    expect(served.status).toBe(200);
+    expect(poison.blobReads.slice(before)).toEqual(['covers/placeholder.png']);
+  });
+
   it('has a sentinel for every internal field, so the check above covers each of them', () => {
     for (const field of INTERNAL_FIELDS) expect(poison.SENTINEL).toHaveProperty(field);
   });
@@ -285,7 +334,12 @@ describe('lock 2: no public route serves a catalog entry, whatever store it read
 
   it('registers the catalog routes under cms/ only, none under public/', () => {
     const catalogRoutes = [...httpRegistrations.values()].filter((o) => o.route.includes('session-catalog'));
-    expect(catalogRoutes.map((o) => o.route).sort()).toEqual(['cms/session-catalog', 'cms/session-catalog/{id}']);
+    expect(catalogRoutes.map((o) => o.route).sort()).toEqual([
+      'cms/session-catalog',
+      'cms/session-catalog/{id}',
+      'cms/session-catalog/{id}/profile',
+      'cms/session-catalog/{id}/sheet',
+    ]);
   });
 });
 

@@ -24,6 +24,9 @@
  */
 import { AuthoredError } from '../http/error-response.js';
 import { FORMATS, LEVELS, SHORT_750_MAX, STATUSES, TRACKS } from './lists.js';
+import { toProfileView } from './profile-view.js';
+
+export { toSummary } from './list-row.js';
 
 export const CONTAINER = 'session_catalog';
 
@@ -236,20 +239,40 @@ export function newEntry({ catalogId, fields, user, nowIso }) {
   };
 }
 
-/** The next stored entry, or null when the save changes nothing. */
-export function nextEntry({ current, fields, user, nowIso }) {
-  const changed = changedFields(current, fields);
-  if (changed.length === 0) return null;
+/**
+ * The stored entry with `patch` written over it, one more version and a
+ * change-log line naming `changed` (names only, never values).
+ */
+export function withChange({ current, patch, changed, user, nowIso }) {
   const version = (Number(current.version) || 1) + 1;
   const log = Array.isArray(current.changeLog) ? current.changeLog : [];
   return {
     ...current,
-    ...fields,
+    ...patch,
     version,
     updatedAt: nowIso,
     updatedBy: actorOf(user),
     changeLog: [...log, { version, at: nowIso, by: actorOf(user), fields: changed }].slice(-MAX_CHANGE_LOG),
   };
+}
+
+/**
+ * The next stored entry, or null when the save changes nothing. A stored
+ * `profile` is not one of FIELDS, so it is carried through untouched.
+ */
+export function nextEntry({ current, fields, user, nowIso }) {
+  const changed = changedFields(current, fields);
+  if (changed.length === 0) return null;
+  return withChange({ current, patch: fields, changed, user, nowIso });
+}
+
+/**
+ * The next stored entry with a new profile, or null when the profile is the
+ * same as the stored one. The change-log line names `profile` only.
+ */
+export function nextProfileEntry({ current, profile, user, nowIso }) {
+  if (JSON.stringify(current.profile ?? null) === JSON.stringify(profile)) return null;
+  return withChange({ current, patch: { profile }, changed: ['profile'], user, nowIso });
 }
 
 /** An entry as the admin page reads it: the stored fields, the counts, and the etag. */
@@ -264,20 +287,7 @@ export function toView(doc) {
     createdAt: doc.createdAt ?? null,
     updatedAt: doc.updatedAt ?? null,
     changeLog: Array.isArray(doc.changeLog) ? doc.changeLog : [],
-  };
-}
-
-/** One row of the list: enough to find an entry, none of its long text. */
-export function toSummary(doc) {
-  return {
-    catalogId: doc.id,
-    title: doc.title ?? '',
-    status: doc.status ?? 'primary',
-    sessionFormat: doc.sessionFormat ?? null,
-    level: doc.level ?? null,
-    durations: Array.isArray(doc.durations) ? doc.durations : [],
-    tracks: Array.isArray(doc.tracks) ? doc.tracks : [],
-    version: doc.version ?? 1,
-    updatedAt: doc.updatedAt ?? null,
+    // Additive (#2451): an entry with no stored profile has no `profile` key at all.
+    ...(doc.profile ? { profile: toProfileView(doc.profile) } : {}),
   };
 }

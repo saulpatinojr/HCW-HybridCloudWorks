@@ -9,6 +9,8 @@
  * `infra/functionapp.tf` (generated from `local.timer_flags`, so a timer is
  * armed by adding its suffix to the `enabled_timers` workspace variable)
  * until that timer has been observed firing at the intended time (§6 step 7).
+ * For the few timers on Admin's Setup tab, the owner's switch there stands in
+ * place of the timer's own flag (lib/timers/timer-switches.js).
  *
  * **Every hour below is a UTC hour.** Owner decision 2026-09-07 (#416): all
  * times in this app are UTC. The Function App sets no `WEBSITE_TIME_ZONE`, so
@@ -71,7 +73,8 @@ import { createNewsletterAutoBuild } from '../lib/timers/newsletter-autobuild.js
 import { createReminderCheck } from '../lib/timers/reminders.js';
 import { syncReminderProviders } from '../lib/reminders/providers.js';
 import { createNotifier } from '../lib/notify.js';
-import { logDisabledSkip, timerEnabled } from '../lib/timers/flag-gate.js';
+import { logDisabledSkip } from '../lib/timers/flag-gate.js';
+import { timerIsOn } from '../lib/timers/timer-switches.js';
 import { jsonForLog } from '../lib/http/log-json.js';
 
 /**
@@ -84,7 +87,7 @@ function timer(name, flag, schedule, run) {
   app.timer(name, {
     schedule,
     handler: async (_timer, context) => {
-      if (!timerEnabled(flag)) {
+      if (!(await timerIsOn(flag, { store, log: context }))) {
         logDisabledSkip(context, name);
         return;
       }

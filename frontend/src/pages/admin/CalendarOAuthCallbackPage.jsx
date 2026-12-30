@@ -6,7 +6,8 @@
  * Microsoft's redirect carries `code` and `state`, or `error` when the
  * sign-in was declined or stopped. This page hands the code and state to the
  * server, which checks the state (this person, within ten minutes, once) and
- * exchanges the code, then returns to Your other calendars. Like the MCP
+ * exchanges the code, then returns to Your other calendars, or to Setup when
+ * the sign-in was started there (lib/signInReturn.js). Like the MCP
  * servers' callback (McpOAuthCallbackPage.jsx) it is only a spinner, it
  * leaves with `replace` so that Back never re-submits the code, and it sits
  * under AdminAuthGuard.
@@ -16,6 +17,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { postJSON } from '@/lib/api';
+import { takeReturn } from '@/lib/signInReturn';
 
 const HOME = '/admin/calendar?tab=outside#business-account';
 
@@ -47,13 +49,14 @@ export default function CalendarOAuthCallbackPage() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    const home = takeReturn() ?? HOME;
     finish(params).then(
       () => {
         toast({ title: 'Your business account is connected' });
-        navigate(HOME, { replace: true });
+        navigate(home, { replace: true });
       },
       (error) =>
-        navigate(HOME, {
+        navigate(home, {
           replace: true,
           state: { business: { problem: error?.message || 'The sign-in could not be finished.' } },
         })

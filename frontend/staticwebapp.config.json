@@ -29,21 +29,6 @@
       "statusCode": 301
     },
     {
-      "route": "/aws/labs",
-      "redirect": "/aws/education/labs",
-      "statusCode": 301
-    },
-    {
-      "route": "/gcp/labs",
-      "redirect": "/gcp/education/labs",
-      "statusCode": 301
-    },
-    {
-      "route": "/vmware/labs",
-      "redirect": "/vmware/education/labs",
-      "statusCode": 301
-    },
-    {
       "route": "/terraform/labs",
       "redirect": "/terraform/education/labs",
       "statusCode": 301
@@ -51,11 +36,6 @@
     {
       "route": "/ansible/labs",
       "redirect": "/ansible/education/labs",
-      "statusCode": 301
-    },
-    {
-      "route": "/docker/labs",
-      "redirect": "/docker/education/labs",
       "statusCode": 301
     },
     {
@@ -74,13 +54,13 @@
       "statusCode": 301
     },
     {
-      "route": "/github/rss",
-      "redirect": "/github/news",
+      "route": "/vmware/rss",
+      "redirect": "/vmware/news",
       "statusCode": 301
     },
     {
-      "route": "/terraform/rss",
-      "redirect": "/terraform/news",
+      "route": "/github/rss",
+      "redirect": "/github/news",
       "statusCode": 301
     },
     {
@@ -89,18 +69,18 @@
       "statusCode": 301
     },
     {
-      "route": "/vmware/rss",
-      "redirect": "/vmware/news",
-      "statusCode": 301
-    },
-    {
-      "route": "/ansible/rss",
-      "redirect": "/ansible/news",
+      "route": "/terraform/rss",
+      "redirect": "/terraform/news",
       "statusCode": 301
     },
     {
       "route": "/docker/rss",
       "redirect": "/docker/news",
+      "statusCode": 301
+    },
+    {
+      "route": "/ansible/rss",
+      "redirect": "/ansible/news",
       "statusCode": 301
     },
     {
@@ -119,13 +99,13 @@
       "statusCode": 301
     },
     {
-      "route": "/github/audio-architecture",
-      "redirect": "/github/audio",
+      "route": "/vmware/audio-architecture",
+      "redirect": "/vmware/audio",
       "statusCode": 301
     },
     {
-      "route": "/terraform/audio-architecture",
-      "redirect": "/terraform/audio",
+      "route": "/github/audio-architecture",
+      "redirect": "/github/audio",
       "statusCode": 301
     },
     {
@@ -134,18 +114,18 @@
       "statusCode": 301
     },
     {
-      "route": "/vmware/audio-architecture",
-      "redirect": "/vmware/audio",
-      "statusCode": 301
-    },
-    {
-      "route": "/ansible/audio-architecture",
-      "redirect": "/ansible/audio",
+      "route": "/terraform/audio-architecture",
+      "redirect": "/terraform/audio",
       "statusCode": 301
     },
     {
       "route": "/docker/audio-architecture",
       "redirect": "/docker/audio",
+      "statusCode": 301
+    },
+    {
+      "route": "/ansible/audio-architecture",
+      "redirect": "/ansible/audio",
       "statusCode": 301
     },
     {
@@ -171,6 +151,16 @@
     {
       "route": "/finops/architectures",
       "redirect": "/finops/architecture-designs",
+      "statusCode": 301
+    },
+    {
+      "route": "/finops/tools",
+      "redirect": "/tools#planned",
+      "statusCode": 301
+    },
+    {
+      "route": "/github/tools",
+      "redirect": "/tools#planned",
       "statusCode": 301
     },
     {

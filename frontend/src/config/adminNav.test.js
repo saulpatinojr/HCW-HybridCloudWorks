@@ -304,7 +304,7 @@ describe('minRole on every item', () => {
     }
   });
 
-  it('reads the server: Home and Health are viewer reads, Publish and the Doc vault are publisher, the Session catalog, Events and the Agent vault are super_admin, the rest is editor', () => {
+  it('reads the server: Home and Health are viewer reads, Publish and the Doc vault are publisher, the Session catalog, Events, the Cert tracker and the Agent vault are super_admin, the rest is editor', () => {
     /** An item's role by its label, so the assertions read as the table above ITEMS does. */
     const roleOf = (label) => NAV_ITEMS.find((item) => item.label === label).minRole;
     expect(roleOf('Home')).toBe('viewer');
@@ -316,6 +316,8 @@ describe('minRole on every item', () => {
     expect(roleOf('Session catalog')).toBe('super_admin');
     // The owner's own trips, costs and who pays (attend-events/lists.js EVENTS_ROLE, #2228).
     expect(roleOf('Events')).toBe('super_admin');
+    // The owner's own vouchers, deadlines and study (cert-tracker/lists.js TRACKER_ROLE, #2436).
+    expect(roleOf('Cert tracker')).toBe('super_admin');
     // The agents' notes and their switches (agent-notes/handlers.js, ADR 0057).
     expect(roleOf('Agent vault')).toBe('super_admin');
     for (const label of ['Review queue', 'Live pages', 'Integrations', 'Platform settings']) {
@@ -330,6 +332,7 @@ describe('minRole on every item', () => {
           'Doc vault',
           'Session catalog',
           'Events',
+          'Cert tracker',
           'Agent vault',
         ].includes(item.label)
     );
@@ -354,12 +357,21 @@ describe('visibleNavFor', () => {
     expect(editor).not.toContain('Doc vault');
     expect(editor).not.toContain('Session catalog');
     expect(editor).not.toContain('Events');
+    expect(editor).not.toContain('Cert tracker');
     expect(editor).not.toContain('Agent vault');
     expect(editor).toEqual(
       NAV_ITEMS.filter((i) => !i.requiresBrain)
         .map((i) => i.label)
         .filter(
-          (l) => !['Publish', 'Doc vault', 'Session catalog', 'Events', 'Agent vault'].includes(l)
+          (l) =>
+            ![
+              'Publish',
+              'Doc vault',
+              'Session catalog',
+              'Events',
+              'Cert tracker',
+              'Agent vault',
+            ].includes(l)
         )
     );
     expect(groupIds('editor')).toEqual(NAV_GROUPS.map((g) => g.id));

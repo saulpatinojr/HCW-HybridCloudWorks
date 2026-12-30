@@ -3,6 +3,8 @@ import { coderId, coderUserAnswer, isUserRead } from '../../../test/coder-ids.js
 import { runCosmosQuery } from '../../../test/cosmos-predicate.js';
 import { memoryStore } from '../../../test/memory-store.js';
 import { createClientIdentity } from '../auth/client-identity.js';
+import { jsonOfBytes, streamedBody } from '../http/streamed-body.test-helper.js';
+import { VISITOR_START_MAX_BODY_BYTES } from './visitor-start.js';
 import {
   CLEANUP_LEASE_MS,
   CLEANUP_REARM_MS,
@@ -490,6 +492,64 @@ describe('createVisitorSessionHandlers: startSession', () => {
     expect(res.status).toBe(403);
     const body = JSON.parse(res.body);
     expect(body.code).toBe('ORIGIN_NOT_ALLOWED');
+    process.env = prev;
+  });
+
+  it('refuses a start request over the size limit with 413, after the origin check and before any other check or write', async () => {
+    const prev = process.env;
+    process.env = { ...env };
+    const store = mockStore();
+    const fetchImpl = vi.fn();
+    const handlers = makeHandlers({ store, fetchImpl });
+    const stream = streamedBody(
+      jsonOfBytes(VISITOR_START_MAX_BODY_BYTES * 8, { labId: 'landing-zone-builder-output', turnstileToken: TOKEN })
+    );
+    const res = await handlers.startSession({ headers: fromCaller(ALICE, { origin: SITE }), body: stream.body });
+    expect(res.status).toBe(413);
+    expect(JSON.parse(res.body)).toMatchObject({ ok: false, error: 'The request is too large.' });
+    expect(stream.cancelled()).toBe(true);
+    expect(stream.taken()).toBeLessThanOrEqual(VISITOR_START_MAX_BODY_BYTES + 1024);
+    // No human-verification call, no Coder call, and nothing stored.
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(store.docs.size).toBe(0);
+    process.env = prev;
+  });
+
+  it('refuses a non-site origin without reading the body, however large it is', async () => {
+    const prev = process.env;
+    process.env = { ...env };
+    const handlers = makeHandlers({ store: mockStore() });
+    const stream = streamedBody(jsonOfBytes(VISITOR_START_MAX_BODY_BYTES * 8));
+    const res = await handlers.startSession({
+      headers: fromCaller(ALICE, { origin: 'https://evil.com' }),
+      body: stream.body,
+    });
+    expect(res.status).toBe(403);
+    expect(JSON.parse(res.body).code).toBe('ORIGIN_NOT_ALLOWED');
+    expect(stream.taken()).toBe(0);
+    process.env = prev;
+  });
+
+  it('reads an ordinary start request that arrives as a stream', async () => {
+    const prev = process.env;
+    process.env = { ...env };
+    const handlers = makeHandlers({ store: mockStore() });
+    const stream = streamedBody(JSON.stringify({ labId: 'unknown-lab', turnstileToken: TOKEN }));
+    const res = await handlers.startSession({ headers: fromCaller(ALICE, { origin: SITE }), body: stream.body });
+    // Read and parsed: it is the lab id that is refused, not the body.
+    expect(res.status).toBe(400);
+    expect(JSON.parse(res.body).code).toBe(DOOR_CODES.invalid_lab);
+    process.env = prev;
+  });
+
+  it('answers a body that is not JSON as before', async () => {
+    const prev = process.env;
+    process.env = { ...env };
+    const handlers = makeHandlers({ store: mockStore() });
+    const stream = streamedBody('{not json');
+    const res = await handlers.startSession({ headers: fromCaller(ALICE, { origin: SITE }), body: stream.body });
+    expect(res.status).toBe(400);
+    expect(JSON.parse(res.body)).toEqual({ ok: false, error: 'Malformed JSON body' });
     process.env = prev;
   });
 

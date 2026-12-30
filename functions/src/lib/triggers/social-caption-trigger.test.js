@@ -14,6 +14,9 @@ const contentDoc = (overrides = {}) => ({
   Summary: 'gp2 to gp3 with zero downtime',
   publishedUrl: 'https://hybridcloudworks.com/aws/blog/cut-ebs-cost',
   socialCaptionTrigger: true,
+  // Live, as the publish step leaves a piece when it sets the flag.
+  Live: true,
+  contentStatus: 'published',
   _etag: 'e',
   ...overrides,
 });
@@ -191,5 +194,37 @@ describe('createSocialCaptionQueuer', () => {
     });
     expect(docs.get('doc-1').socialCaptionError).not.toContain('/posts/schedule');
     expect(store.upsertDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe('a piece that is not public', () => {
+  it.each([
+    ['a draft', { Live: false, contentStatus: 'draft' }],
+    ['an archived piece', { Live: false, Status: 'Archived', contentStatus: 'archived' }],
+    ['a piece with no status at all', { Live: undefined, contentStatus: undefined }],
+    ['a live piece that has been taken down', { softDeletedAt: '2026-08-27T00:00:00.000Z' }],
+  ])('schedules nothing for %s, clears the flag and logs one line', async (_what, overrides) => {
+    const { store, ai, publer, docs } = makeQueuer({ doc: contentDoc(overrides) });
+    const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const queuer = createSocialCaptionQueuer({ store, ai, publer, now: () => NOW, uuid: () => 'sp-1', log });
+
+    const result = await queuer.run('doc-1', 'etag-1');
+
+    expect(result).toEqual({ ran: false, reason: 'not_public' });
+    expect(ai.generateTextResponse).not.toHaveBeenCalled();
+    expect(publer.request).not.toHaveBeenCalled();
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+    expect(docs.get('doc-1').socialCaptionTrigger).toBe(false);
+    expect(docs.get('doc-1')[SOCIAL_CAPTION_CLAIM_FIELDS.claimField] ?? null).toBeNull();
+    // One line, and nothing of the piece in it.
+    expect(log.log.mock.calls).toEqual([['[social-caption] a document was skipped: not public']]);
+    expect(log.warn).not.toHaveBeenCalled();
+    expect(log.error).not.toHaveBeenCalled();
+  });
+
+  it('does not read the autopost settings for it', async () => {
+    const { queuer, store } = makeQueuer({ doc: contentDoc({ Live: false, contentStatus: 'draft' }) });
+    await queuer.run('doc-1', 'etag-1');
+    expect(store.readDoc.mock.calls.some(([container]) => container === 'admin_config')).toBe(false);
   });
 });

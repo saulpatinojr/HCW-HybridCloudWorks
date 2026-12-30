@@ -4,8 +4,11 @@ import {
   extractWebhookKey,
   maskEmail,
   parseRegistrantPayload,
+  REGISTER_MAX_BODY_BYTES,
   STREAMYARD_ONAIR_CONFIG_ID,
+  WEBHOOK_MAX_BODY_BYTES,
 } from "./onair.js";
+import { jsonOfBytes, streamedBody } from "../http/streamed-body.test-helper.js";
 import { ADMIN_CONFIG_PARTITION } from "../cosmos-client.js";
 
 function makeStore(initialDoc = null) {
@@ -65,7 +68,7 @@ const context = {
 
 describe("streamyard/onair helpers", () => {
   it("masks email addresses without exposing the local part", () => {
-    expect(maskEmail("Saul.Patino@Example.com")).toBe("s***@example.com");
+    expect(maskEmail("Sam.Example@Example.com")).toBe("s***@example.com");
     expect(maskEmail("invalid")).toBe("***");
   });
 
@@ -328,5 +331,90 @@ describe("createStreamYardHandlers", () => {
     });
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendTelegram).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the body limit on the webhook and the public registration", () => {
+  const build = () => {
+    const store = makeStore();
+    const sendTelegram = vi.fn(async () => ({ sent: true }));
+    const sendEmail = vi.fn(async () => ({ ok: true, id: "email-9" }));
+    const handlers = createStreamYardHandlers({
+      guard: makeGuard(true),
+      identity: { anonymousKey: vi.fn(() => ({ key: "client-hash-9" })) },
+      store,
+      env: { STREAMYARD_API_KEY: "sy-live-key", RESEND_API_KEY: "re-live-key" },
+      createResend: () => ({ sendEmail }),
+      sendTelegram,
+      now: () => Date.parse("2026-10-12T19:30:00.000Z"),
+    });
+    return { handlers, store, sendTelegram, sendEmail };
+  };
+  /** A request whose body arrives in pieces. */
+  const streamed = (text, headers = {}) => {
+    const stream = streamedBody(text);
+    return { stream, req: { ...makeRequest({ headers }), json: undefined, body: stream.body } };
+  };
+  const nothingHappened = ({ store, sendTelegram, sendEmail }) => {
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+    expect(store.incrementIf).not.toHaveBeenCalled();
+    expect(sendTelegram).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
+  };
+
+  it("refuses a webhook call over the limit with 413 and records nothing", async () => {
+    const built = build();
+    const { stream, req } = streamed(
+      jsonOfBytes(WEBHOOK_MAX_BODY_BYTES * 4, { email: "reader@example.com" }),
+      { "X-StreamYard-Api-Key": "sy-live-key" },
+    );
+    const res = await built.handlers.webhook(req, context);
+    expect(res.status).toBe(413);
+    expect(JSON.parse(res.body)).toMatchObject({ ok: false, error: "The request is too large." });
+    expect(stream.cancelled()).toBe(true);
+    expect(stream.taken()).toBeLessThanOrEqual(WEBHOOK_MAX_BODY_BYTES + 1024);
+    nothingHappened(built);
+  });
+
+  it("checks the webhook key before it reads any of the body", async () => {
+    const built = build();
+    const { stream, req } = streamed(jsonOfBytes(WEBHOOK_MAX_BODY_BYTES * 4), {
+      "X-StreamYard-Api-Key": "wrong-key",
+    });
+    const res = await built.handlers.webhook(req, context);
+    expect(res.status).toBe(401);
+    expect(stream.taken()).toBe(0);
+    nothingHappened(built);
+  });
+
+  it("still takes an ordinary webhook call that arrives as a stream", async () => {
+    const built = build();
+    const { req } = streamed(
+      JSON.stringify({ email: "reader@example.com", webinarTitle: "Example Session", status: "registered" }),
+      { "X-StreamYard-Api-Key": "sy-live-key" },
+    );
+    const res = await built.handlers.webhook(req, context);
+    expect(res.status).toBe(200);
+    expect(built.store.upsertDoc).toHaveBeenCalled();
+  });
+
+  it("refuses a public registration over the limit with 413 and records nothing", async () => {
+    const built = build();
+    const { stream, req } = streamed(
+      jsonOfBytes(REGISTER_MAX_BODY_BYTES * 4, { email: "architect@example.com" }),
+    );
+    const res = await built.handlers.publicRegister(req, context);
+    expect(res.status).toBe(413);
+    expect(stream.cancelled()).toBe(true);
+    nothingHappened(built);
+  });
+
+  it("still takes an ordinary public registration that arrives as a stream", async () => {
+    const built = build();
+    const { req } = streamed(
+      JSON.stringify({ email: "architect@example.com", firstName: "Cloud", webinarTitle: "Example Session" }),
+    );
+    const res = await built.handlers.publicRegister(req, context);
+    expect(res.status).toBe(201);
   });
 });

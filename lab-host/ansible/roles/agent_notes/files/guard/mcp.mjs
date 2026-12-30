@@ -1,5 +1,6 @@
 // /mcp: who is calling, what they may do, and then on to the vault server.
 import { Answer, readJson, same } from "./answers.mjs"
+import { listenerFor } from "./listen.mjs"
 import { READ_TOOLS, SITE, checkCall, isObject } from "./rules.mjs"
 import { passedOn } from "./vault-server.mjs"
 
@@ -14,6 +15,8 @@ const callerOf = ({ keys, log }, bearer) => {
     log.add({ agent: "unknown", outcome: "owner token refused" })
     throw new Answer(401, { error: "The owner token is not for agents." })
   }
+  // Koda's script holds this one. It must not get as far as the vault server.
+  if (keys.mailKey && same(bearer, keys.mailKey)) throw new Answer(401, { error: "This key only asks for mail." })
   if (same(bearer, keys.kodaKey)) return "Koda"
   return keys.siteKey && same(bearer, keys.siteKey) ? SITE : "Claude"
 }
@@ -68,8 +71,11 @@ export const mcp = async (guard, req, res, bearer) => {
 
   if (req.method === "POST") {
     // Forward what was checked, never the original bytes.
-    const body = Buffer.from(JSON.stringify(await checkMessage(guard, agent, req)))
-    return vault.forward(req, res, { ...headers, "content-type": "application/json", "content-length": body.length }, body)
+    const message = await checkMessage(guard, agent, req)
+    const body = Buffer.from(JSON.stringify(message))
+    const listen = listenerFor(guard.doorbell, agent, message)
+    if (listen) delete headers["accept-encoding"] // so that the answer can be read
+    return vault.forward(req, res, { ...headers, "content-type": "application/json", "content-length": body.length }, body, listen)
   }
   // Ending a session is fine while paused; listening to one is not.
   if (req.method === "GET" && switches.of(agent).paused) {

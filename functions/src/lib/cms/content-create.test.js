@@ -12,7 +12,10 @@ import { defaultTaxonomy } from "./taxonomy.js";
 import {
   PIECE_ADDRESS_FIELDS,
   PIECE_ADDRESS_REASON,
+  SCHEDULE_AND_DELETE_FIELDS,
 } from "./content-update-validation.js";
+import { AGENT_USER } from "../agent-content/keys.js";
+import { CREATE_SERVER_FIELDS } from "./content-create-fields.js";
 
 const context = { log: vi.fn(), error: vi.fn() };
 
@@ -599,5 +602,147 @@ describe("createContentItem and the Deep review (ADR 0051)", () => {
     // Nor audio this article never had (ADR 0056).
     expect(store.upsertDoc.mock.calls[0][1]).not.toHaveProperty("articleAudio");
     expect(store.upsertDoc.mock.calls[0][1]).not.toHaveProperty("listenAudio");
+  });
+});
+
+describe("createContentItem and the schedule and soft-delete fields", () => {
+  const guardFor = (user, role) => ({
+    requireRole: vi.fn(async () => ({ user, role, error: null })),
+  });
+  const PERSON = { oid: "oid-1", preferred_username: "editor@hcw.dev" };
+
+  it.each(
+    [
+      ["an editor", guardFor(PERSON, "editor")],
+      ["a publisher", guardFor(PERSON, "publisher")],
+      ["an agent key", guardFor(AGENT_USER, "editor")],
+    ].flatMap(([who, guard]) => SCHEDULE_AND_DELETE_FIELDS.map((field) => [field, who, guard])),
+  )("creates the piece without %s when %s sends it", async (field, _who, guard) => {
+    const store = makeStore();
+    const handler = createContentCreateHandler({ guard, store, ...fixed });
+    const res = await handler(
+      makeRequest({
+        data: { Title: "T", contentStatus: "approved", [field]: "2020-01-01T00:00:00.000Z" },
+        forceQualityBypass: true,
+      }),
+      context,
+    );
+    expect(res.status).toBe(200);
+    // The answer names the field it left out, so a caller cannot take the 200 for "scheduled".
+    expect(JSON.parse(res.body).ignoredFields).toEqual([field]);
+    const doc = store.upsertDoc.mock.calls[0][1];
+    expect(doc).toMatchObject({ Title: "T", contentStatus: "approved" });
+    for (const name of SCHEDULE_AND_DELETE_FIELDS) expect(doc).not.toHaveProperty(name);
+  });
+
+  it("drops all four at once and keeps the rest of the piece as sent", async () => {
+    const store = makeStore();
+    const handler = createContentCreateHandler({ guard: guardFor(AGENT_USER, "editor"), store, ...fixed });
+    const res = await handler(
+      makeRequest({
+        data: {
+          Title: "T",
+          summary: "Kept",
+          publishedDate: "2026-08-06",
+          ...Object.fromEntries(SCHEDULE_AND_DELETE_FIELDS.map((field) => [field, null])),
+        },
+      }),
+      context,
+    );
+    expect(res.status).toBe(200);
+    // Sent as null (a copied document carries them so): dropped, and not worth a note.
+    expect(JSON.parse(res.body)).not.toHaveProperty("ignoredFields");
+    const doc = store.upsertDoc.mock.calls[0][1];
+    expect(doc).toMatchObject({ Title: "T", publishedDate: "2026-08-06", contentStatus: "draft" });
+    for (const name of SCHEDULE_AND_DELETE_FIELDS) expect(doc).not.toHaveProperty(name);
+  });
+});
+
+describe("createContentItem and the fields the server sets itself", () => {
+  const guardFor = (user, role) => ({
+    requireRole: vi.fn(async () => ({ user, role, error: null })),
+  });
+  const PERSON = { oid: "oid-1", preferred_username: "editor@hcw.dev" };
+  /** A value of a kind the field would hold; `true` for the retired flag, which is kept as false. */
+  const valueFor = (field) => (field === "approvedForNews" ? true : "sent-by-the-caller");
+
+  it.each(
+    [
+      ["an editor", guardFor(PERSON, "editor")],
+      ["a publisher", guardFor(PERSON, "publisher")],
+      ["an agent key", guardFor(AGENT_USER, "editor")],
+    ].flatMap(([who, guard]) => CREATE_SERVER_FIELDS.map((field) => [field, who, guard])),
+  )("creates the piece without %s when %s sends it, and names it in ignoredFields", async (field, _who, guard) => {
+    const store = makeStore();
+    const handler = createContentCreateHandler({ guard, store, ...fixed });
+    const res = await handler(
+      makeRequest({ data: { Title: "T", summary: "Kept", [field]: valueFor(field) } }),
+      context,
+    );
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body).ignoredFields).toEqual([field]);
+    const doc = store.upsertDoc.mock.calls[0][1];
+    expect(doc).toMatchObject({ Title: "T", summary: "Kept", contentStatus: "draft" });
+    expect(doc).not.toHaveProperty(field);
+  });
+
+  it("drops every one of them at once and stores the rest of the piece as sent", async () => {
+    const store = makeStore();
+    const handler = createContentCreateHandler({ guard: guardFor(PERSON, "editor"), store, ...fixed });
+    const res = await handler(
+      makeRequest({
+        data: {
+          Title: "T",
+          summary: "Kept",
+          keyTopics: ["a"],
+          ...Object.fromEntries(CREATE_SERVER_FIELDS.map((field) => [field, valueFor(field)])),
+        },
+      }),
+      context,
+    );
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body).ignoredFields).toEqual(CREATE_SERVER_FIELDS);
+    const doc = store.upsertDoc.mock.calls[0][1];
+    expect(doc).toMatchObject({ Title: "T", summary: "Kept", keyTopics: ["a"] });
+    for (const field of CREATE_SERVER_FIELDS) expect(doc, field).not.toHaveProperty(field);
+  });
+
+  it("still stores the fields a create handles itself", async () => {
+    const store = makeStore();
+    const handler = createContentCreateHandler({ guard: guardFor(PERSON, "publisher"), store, ...fixed });
+    const res = await handler(
+      makeRequest({
+        data: {
+          Title: "T",
+          type: "framework",
+          contentStatus: "draft",
+          Status: "Draft",
+          Live: false,
+          publishedAt: "2026-07-01T00:00:00.000Z",
+          "Published At": "2026-07-01T00:00:00.000Z",
+          publishedDate: "2026-07-01",
+          createdBy: "someone-else",
+          updatedAt: "2020-01-01T00:00:00.000Z",
+          approvedForNews: false,
+        },
+      }),
+      context,
+    );
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body)).not.toHaveProperty("ignoredFields");
+    expect(store.upsertDoc.mock.calls[0][1]).toMatchObject({
+      type: "framework",
+      contentStatus: "draft",
+      Status: "Draft",
+      Live: false,
+      publishedAt: "2026-07-01T00:00:00.000Z",
+      "Published At": "2026-07-01T00:00:00.000Z",
+      publishedDate: "2026-07-01",
+      approvedForNews: false,
+      // Overwritten with the server's own values, not the ones sent.
+      createdBy: "editor@hcw.dev",
+      updatedAt: "2026-08-06T12:00:00.000Z",
+      "Created At": "2026-08-06T12:00:00.000Z",
+    });
   });
 });

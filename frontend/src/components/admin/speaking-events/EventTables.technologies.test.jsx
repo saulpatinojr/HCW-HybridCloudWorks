@@ -72,7 +72,7 @@ describe('TechnologyChips', () => {
     unmount();
     render(<TechnologyChips values={stored} />);
     expect(chipsIn(document.body)).toEqual(ticked);
-    expect(ticked).toEqual(['AWS', 'GCP', 'GitHub', 'FinOps', 'VMware']);
+    expect(ticked).toEqual(['AWS', 'GCP', 'VMware', 'GitHub', 'FinOps']);
   });
 });
 

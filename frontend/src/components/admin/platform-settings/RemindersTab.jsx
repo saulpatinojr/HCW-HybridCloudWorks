@@ -305,6 +305,14 @@ export const ROW_KEEPERS = Object.freeze([
     href: DEPLOY_WORKFLOW_URL,
     how: 'It goes once a run of Deploy Functions on main succeeds',
   }),
+  // The owner's exam dates and voucher deadlines (#2436). The server sends
+  // these rows to the owner only.
+  Object.freeze({
+    prefix: 'cert-tracker-',
+    label: 'the Cert tracker',
+    href: '/admin/cert-tracker',
+    how: 'It moves with the date, and goes once the date passes, the voucher is used or the record closes',
+  }),
 ]);
 
 /** Who keeps a row, or null for one of the owner's own. */

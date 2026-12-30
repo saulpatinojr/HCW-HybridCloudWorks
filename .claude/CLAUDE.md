@@ -545,17 +545,14 @@ is one row of the nav registry,
 which holds its label, route, icon, description and lowest role. The nav
 stays in code; the owner does not want it editable from the portal.
 
-**How the menu draws them** (#1951). On a desktop the shell
-(`AdminLayout.jsx` and `components/admin/shell/`) shows a narrow rail: every
-Blade first, then the chosen Blade pinned with its Pages beneath, and a
-second sidebar with the open Page's Tabs. Back steps out one level at a
-time. The rail's content is the nav registry; a Page's Tabs come from its
-own `tabs.js` (exports `TABS` and `resolveTab`), joined to the Page's nav id
-by one line in
-[`frontend/src/config/adminTabs.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminTabs.js).
-A Page with Tabs that is not in that file keeps its in-page tab bar and gets
-no Tabs sidebar. Colours, spacing and the three-word limit on Blade, Page
-and Tab labels are in the
+**How the menu draws them** (#1951, redrawn in #2457). The shell
+(`AdminLayout.jsx` and `components/admin/shell/`) has a side bar with every
+Blade, a row at the top of the page with the open Blade's Pages, and the open
+Page's Tabs under its title. On a phone the side bar is a row at the foot of
+the screen, with a **Menu** drawer. The menu's content is the nav registry; a
+Page's Tabs come from its own `tabs.js` (exports `TABS` and `resolveTab`),
+given to `HubTabs`, and nothing else has to list them. Colours, spacing and
+the three-word limit on Blade, Page and Tab labels are in the
 [admin design system](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/standards/admin-design-system.md).
 
 **The four ways Pages connect.** The owner asked for all four:
@@ -692,7 +689,7 @@ and Tab labels are in the
 | Doc Vault files (choose, upload or look at a stored file from another Page) | Keep a reference, `{ documentId, attachmentId }`, never a copy of the bytes. `useVaultFiles` reads the list and stores a new file, `VaultFilePicker` is the dialog, `FilePreviewDialog` shows one, and `refOf`, `refKey` and `entryFor` in `vaultFiles.js` make and compare references. The server keeps a reference only in a field whose cleaner names it (`cleanFiles` in `ambassador/fields.js` does). The routes need the publisher role, so a Page open to editors says what an editor can do instead. A kind of file is added in `file-kinds.js` on the server and in `FILE_KINDS` in `docVault/attachmentsModel.js` (a test fails when the two differ). On the server a reference may also be `{ documentId }` alone, for a text document (`cleanVaultRef`), and the list route's `documents` names the text documents (its presence tells a browser that the server keeps such a reference, so the picker offers text documents only then). In the browser a text document is a row shaped like a stored file (`documentRow`, `libraryRows`, `isTextRef` in `vaultFiles.js`), so one picker, filter and preview serve both. `POST cms/doc-vault/{id}/scan` (`scan.js`) reads one document for a form and suggests values for its fields: Microsoft Foundry only with no fallback provider, publisher role, closed to agent keys, and it saves nothing; the form's own save keeps what the owner accepts. A form that is filled this way uses `useDocumentScan` (reads each added document, one at a time; a 404 or 405 with no code is a server without the route and leaves the form usable) and the one fill rule in `scanFill.js` (`fillBoxes`): a reading writes a box only when it is empty or still holds what the same document wrote, never over typed text or another document's fill. After a reading, a box still empty is marked with the `needed` prop of the fields in `ambassador/Parts.jsx` (light yellow and the words "Still needed"). The name a record keeps with a reference is only what the file was called when it was chosen. A screen shows the name the vault gives today, read with `liveName` from the vault's list (which the screen reads each time it is opened) (or `shownEntry`, which also fixes the kind from the entry as kept, so a new name never changes the preview or the download's extension), and falls back to the name kept while that list is loading, could not be read, was cut short before the row, no longer has the row, or comes from a server that does not list text documents. Nothing writes the live name back, and a save sends the entry as kept. Only a text document's name can change today (it is its title); the vault has no route that renames a stored file. Used by `FileShelf`, the application packet (`Packet.jsx`) and the certification editor's `EvidenceDocs.jsx`. A screen that does not read the vault's list gets the name from the server instead: an evidence row's "From the record" list (`FromRecord.jsx`) is answered by `functions/src/lib/ambassador/record-file-names.js`, which asks `functions/src/lib/doc-vault/current-names.js` for the titles of the text documents named, in one query for a whole answer, and puts each in the entry's `name` in the answer only. The kept name is answered when the document is in Trash or deleted or the read fails, and always to an editor or an agent key: only a signed-in person with the vault's own role (`DOC_VAULT_ROLE`) is answered the current title. Nothing is written, and a stored file's name is answered as kept. A route that renames a stored file must add the file's name in `current-names.js`. Nothing in the vault is public, with one exception (ADR 0054, owner decision 2026-12-26): a stored file that the owner ticked **Public** on a certification's Evidence row is served to visitors by one anonymous route, `GET public/certifications/{certId}/evidence/{documentId}/{attachmentId}` (`functions/src/lib/certifications/public-evidence.js`). On every request it checks the stored records (the certification is displayed, that exact reference is ticked, the document is not in Trash, the kind is one a browser shows: `VIEWABLE_KINDS`, mirrored in the editor's `evidenceDocs.js` and the Certifications page's `certifications.js`) and answers the same 404 for everything else. Only the publisher role may tick a vault file (`makesDocumentPublic` in `cert-evidence-files.js`, asked by the certification save); a text document cannot be ticked. The published certification list carries ticked items only (`withLinksOut` in `snapshots-publish.js`). Another Page that wants a vault file shown publicly is a new owner decision, never a reuse of this route. Today: the application window's Documents and an evidence item's Files on Ambassador, both drawn by `FileShelf`. The certification editor's Evidence box keeps references too ("From Docs", `certifications/EvidenceDocs.jsx`), in the certification's `evidenceFiles`, cleaned by `admin-crud/cert-evidence-files.js`; the reference's shape is checked in one place for every Page, `functions/src/lib/vault-ref.js` (`cleanVaultRef`), which stands outside the vault's own folder because it reads nothing of the vault. A document's category is a folder: one of the built-in ones, or one the owner added (at most 30, kept in one record of the vault's own store, `folder-store.js`; `POST cms/doc-vault/folders`, `.../folders/remove` and `.../folders/rename`, publisher, closed to agent keys). A rename moves the folder's documents to the new name on the server, at most 100 a request (`folder-rename.js`); the page asks again until the answer says `done` (`renameUntilDone` in `docVault/folderRenameModel.js`), a folder whose rename stopped part-way is marked `renaming` in the list answers and still counts and shows its documents (`folder-notes.js`), only a coded refusal in the 400s means "nothing was changed" (`nothingWasChanged`), and a page that holds a folder name (a filter, an open form) moves it to the new name itself (`useFolderActions.js`). The list answers (`cms/doc-vault` and `cms/doc-vault/files`) carry `folders`, and a pull-down of categories reads it with `foldersOf` (`docVault/foldersModel.js`, the page's folder rules), which falls back to the built-in ones for a server that sends none; never offer a fixed list. A folder name is kept in one spelling (Unicode NFKC) and refused when it holds an invisible character, on the server (`folders.js`) and in the page alike. A document may always be saved with the category it already has, even when that folder is gone (`foldersForDocument`), and a form's pull-down then offers it (`categoryOptions`). A folder name is the owner's private text: an audit row says `own folder` (`auditCategory`) and no log line carries one. `POST cms/doc-vault/{id}/notes` (`notes.js`) reads one stored file and answers short notes for the Notes box, saving nothing; it is the one vault route that may send a document outside this site's Azure subscription: its task, `documentNotes`, is locked to the Claude API first and Microsoft Foundry second (owner decision 2026-12-24), while `scan` stays Foundry only. That task alone moves on to the second provider when the first refuses the request itself (`failoverOnRequestRefusal` in `ai/tasks.js`); do not give the flag to a task whose providers would all refuse the same request. Its fill rule is the pick rule (`isOwnText` in `pickedText.js`): typed text is never replaced without the owner pressing a button | `functions/src/lib/doc-vault/files.js`, `functions/src/lib/doc-vault/scan.js`, `frontend/src/components/admin/shared/vault-files/` |
 | Dashboard "waiting on you" list (the Decision Center) | A source in `OTHER_SOURCES`, and its labels in `decisionCenterModel.js` | `functions/src/lib/decision-center/sources.js` |
 | Calendar | A collector in `COLLECTORS` and a kind in `CALENDAR_KINDS`; a second kind that one collector also emits goes in `KIND_COLLECTOR`, and a source only some roles may see goes in `OWNER_ONLY_SOURCES` (the owner's events to attend, #2228) | `functions/src/lib/calendar/collectors.js`, `functions/src/lib/calendar.js` |
-| Telegram reminders | A row provider: an entry in `REMINDER_PROVIDERS`, its id prefix and reserved rows in `PROVIDED_ROWS`, the same prefix in the Reminders tab's `ROW_KEEPERS` (a test holds the two lists together), and a sync built on `syncProvidedRows`, which keeps the timer's stamps, writes under `ifMatch` and never lets an editor's save change a kept row. Each `PROVIDED_ROWS` entry also names its `agentSection` (an agent key with that switch off does not see the rows, or the alerts sent for them, `reminders/agent-visibility.js`) and `ownDashboardSource` (true when the Page lists the same items on the Dashboard itself, so the reminders source skips them). Today: the credential register, Ambassador and the server deploy check (`server-deploy/reminder-rows.js`, #1971, one row while server code on `main` waits for a deploy) | `functions/src/lib/reminders/providers.js`, `functions/src/lib/reminders/provided-rows.js`, `functions/src/lib/reminders/settings.js`, `frontend/src/components/admin/platform-settings/RemindersTab.jsx` |
+| Telegram reminders | A row provider: an entry in `REMINDER_PROVIDERS`, its id prefix and reserved rows in `PROVIDED_ROWS`, the same prefix in the Reminders tab's `ROW_KEEPERS` (a test holds the two lists together), and a sync built on `syncProvidedRows`, which keeps the timer's stamps, writes under `ifMatch` and never lets an editor's save change a kept row. Each `PROVIDED_ROWS` entry also names its `agentSection` (an agent key with that switch off does not see the rows, or the alerts sent for them, `reminders/agent-visibility.js`) and `ownDashboardSource` (true when the Page lists the same items on the Dashboard itself, so the reminders source skips them), and `ownerOnly` for a Page that is the owner's alone (an editor then sees neither the rows nor the alerts sent for them). Today: the credential register, Ambassador, the server deploy check (`server-deploy/reminder-rows.js`, #1971, one row while server code on `main` waits for a deploy) and the Cert tracker (`cert-tracker/reminder-rows.js`, #2436, one row for each exam date and voucher deadline) | `functions/src/lib/reminders/providers.js`, `functions/src/lib/reminders/provided-rows.js`, `functions/src/lib/reminders/settings.js`, `frontend/src/components/admin/platform-settings/RemindersTab.jsx` |
 | What a Page needs from the owner, worked out once | One pure function that turns the Page's records into dated items, read by both its Dashboard source and its reminder rows, so the two cannot disagree (Ambassador's is `ambassadorAttention`) | `functions/src/lib/ambassador/attention.js` |
 | Telegram alerts | `createNotifier().notifyTelegram` with a `source` per thing, so its 15-minute cooldown is per thing | `functions/src/lib/notify.js` |
 | How an Ambassador program is joined, its tiers and its points | A program is data, never a branch on its id. `joining: { model: 'member', since }` means the membership is held from the first day: its state is Active with no application, and no application date of it reaches the Dashboard, the Calendar or Telegram (`null` is "by application"). `scoring: { unit: 'credits', tiers }` names tiers by points, added up over the calendar year. The two are separate. A program's points sheet is read by the `program-points` reader (one program for each import; a second import updates and never adds twice); a new kind of sheet is a new entry in `CSV_READERS`, mirrored in `CSV_IMPORTS`. A built-in program that leaves the catalogue is added to `RETIRED_SEED_IDS`, which marks its stored copy deleted unless it has an application | `functions/src/lib/ambassador/joining-rule.js`, `points-reader.js`, `points-import.js` and `seed-retire.js` beside it, `frontend/src/components/admin/ambassador/membershipModel.js` |
@@ -767,7 +764,7 @@ above does.
 
 1. **The Page exists in the nav registry** (`adminNav.js`), so its name,
    icon and route are known everywhere. Its label is three words at most,
-   and if it has Tabs its `tabs.js` is joined in `adminTabs.js`.
+   and if it has Tabs they are in its own `tabs.js`, given to `HubTabs`.
 2. **It can be opened at one record** through a named `LINK_PARAMS`
    parameter, read with `linkedId` or `useLinkedItem`, or with the router's
    search parameters when the link opens an editor, which then drops the
@@ -1311,9 +1308,19 @@ so it is recorded here, where every session reads it.
     this line (bash):
     `gh api "repos/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1" --jq '.workflow_runs[0] | "\(.head_sha[0:8]) \(.status) \(.conclusion)"'`
     Start the deploy only when it prints the head's commit followed by
-    `completed success`. `in_progress` or `queued` means wait. `cancelled`
-    means a newer push replaced that run (the workflow cancels the older
-    one), so read the line again for the new head. `failure` means fix
+    `completed success`. (Since 2026-12-30 a merge's run covers the jobs
+    for what the merge changed, and only when the run before it was green,
+    so a green run still means every job is green back to the last run that
+    ran everything. This line does not read the nightly full run, but the
+    deploy's own step does: it refuses while the newest full run of
+    `ci.yml` on `main` is a failed one, until a full run is green again,
+    which **Run workflow** on `main` gives in 11 to 14 minutes.)
+    `in_progress` or `queued` means wait. `cancelled`
+    is unusual since 2026-12-30: a newer push no longer cancels the run on
+    an older commit of `main` (each commit has its own run), so it means
+    someone, or GitHub, stopped that run. Read the line again in case
+    `main` has moved on; if the head's own run is the cancelled one, re-run
+    it and wait for it to finish. `failure` means fix
     `main` first; a deploy is never started on a red `main`. Before
     starting, also look for a run already waiting or running on the same
     commit (the workflow's
@@ -1415,8 +1422,10 @@ so it is recorded here, where every session reads it.
     weekly. On a pull request each of the three `Analyze` jobs looks at the
     changed files first and skips its analysis when none is in its language,
     so a green `Analyze` job is either "analysed" or "skipped"; its log says
-    which. It is not a required check, so nothing here greys out the merge
-    button. Before merging, read the three `Analyze` jobs of the CodeQL run
+    which. A push to `main` follows the same rule since the owner's
+    decision of 2026-12-30: a merge analyses only the languages it changed,
+    and the Monday run analyses all three in full. It is not a required
+    check, so nothing here greys out the merge button. Before merging, read the three `Analyze` jobs of the CodeQL run
     on the head (all green, none failed or cancelled) and code scanning's
     review comments, which arrive with the other line comments in the
     comments line above (author `github-advanced-security[bot]`), and work
@@ -1424,11 +1433,16 @@ so it is recorded here, where every session reads it.
     request, the line takes `ref=refs/pull/<n>/merge` in place of
     `ref=refs/heads/main`. After the merge the line is run on `main` as
     written, once the merge's push run has finished (about four
-    minutes) with all three `Analyze` jobs green: a failed or cancelled
-    analysis uploads nothing, and the workflow cancels an in-progress run
-    when the next push lands, so a run that did not succeed is not "no new
-    alerts". Rerun it, or wait for a later `main` run that contains the
-    merge, before reading the list. A new alert is the merging session's
+    minutes) with all three `Analyze` jobs green. On a merge a green job
+    means "analysed" or "skipped" (the merge changed no file of that
+    language); its log says which, and a skipped language keeps the alerts
+    its last analysis left. A failed or cancelled analysis uploads nothing,
+    so a run that did not succeed is not "no new alerts". (Since 2026-12-30
+    a later push no longer cancels the run on `main`: each merged commit has
+    a run of its own.) Rerun it before
+    reading the list. A later `main` run does not stand in for it, because
+    each run looks only at its own push, unless that run's log says it
+    analysed the same language. A new alert is the merging session's
     follow-up. The query goes in the URL: `-f state=open` beside `--paginate`
     silently returned nothing for Dependabot alerts on 2026-09-29, while
     three were open. **A cloud session cannot read the list.** The alerts
@@ -1541,7 +1555,18 @@ so it is recorded here, where every session reads it.
   changes, because only then can the two collide. After each merge the
   session checks that the `CI` run on the push to `main` finishes green; a
   red one is the merging session's to fix at once, in a follow-up pull
-  request.
+  request. Since the owner's decision of 2026-12-30 that run covers the jobs
+  for what the merge changed, as the pull request's run did, but only when
+  the run on the merge before it finished green; otherwise it runs
+  everything, so a red `main` stays red on every merge until it is fixed.
+  A nightly full run (`ci.yml` on its schedule, 03:47 UTC) runs every job
+  on the newest commit of `main`. One red nightly run is reported by the
+  workflow health check (an issue, and a Telegram message), and only a
+  green full run clears it: the next night's, or **Run workflow** on `main`.
+  It is fixed the same way as a red merge, by the first session that sees
+  it; the
+  [required checks runbook](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/runbooks/required-checks.md)
+  has the steps.
 
   So no approval is needed, but **a review that asks for changes still blocks
   the merge** until a newer review from the same reviewer replaces it, even
@@ -1608,8 +1633,9 @@ so it is recorded here, where every session reads it.
     2026-11-04 until then). An alert a change introduces is posted as a
     review comment on the pull request and is worked there before the
     merge. The run on `main` after the merge is still read, because it
-    analyses every language and a skipped language was not analysed on the
-    pull request: an alert that appears on
+    analyses the merged code on `main` itself, for the languages the merge
+    changed (owner decision 2026-12-30; before it, every language), and the
+    Monday run analyses every language in full: an alert that appears on
     [code scanning](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/code-scanning)
     after the merge is fixed by the session that merged, in a follow-up (a
     cloud session cannot look at that page's list, so it hands the owner

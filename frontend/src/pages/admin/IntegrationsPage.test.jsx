@@ -122,7 +122,7 @@ describe('the header and tabs', () => {
       hubTabs()
         .getAllByRole('tab')
         .map((tab) => tab.textContent)
-    ).toEqual(['Overview', 'Services', 'Keys', 'Credentials', 'Identity', 'Directory']);
+    ).toEqual(['Overview', 'Setup', 'Services', 'Keys', 'Credentials', 'Identity', 'Directory']);
   });
 
   it('opens on Overview with no tab in the URL, which is where an old bookmark lands', async () => {
@@ -285,7 +285,7 @@ describe('the header and tabs', () => {
     expect(tabs[0].getAttribute('tabindex')).toBe('0');
     expect(tabs[1].getAttribute('tabindex')).toBe('-1');
     fireEvent.keyDown(tabs[0], { key: 'ArrowRight' });
-    expect(setSearchParams).toHaveBeenLastCalledWith({ tab: 'services' });
+    expect(setSearchParams).toHaveBeenLastCalledWith({ tab: 'setup' });
     fireEvent.keyDown(tabs[0], { key: 'ArrowLeft' });
     expect(setSearchParams).toHaveBeenLastCalledWith({ tab: 'directory' });
     fireEvent.keyDown(tabs[0], { key: 'End' });
@@ -328,7 +328,7 @@ describe('each tab loads its own data', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/HTTP 403/));
     // The page around the tab is still there.
     expect(screen.getByRole('heading', { level: 1, name: 'Integrations' })).toBeTruthy();
-    expect(hubTabs().getAllByRole('tab')).toHaveLength(6);
+    expect(hubTabs().getAllByRole('tab')).toHaveLength(7);
 
     searchParams = 'tab=identity';
     rerender(<IntegrationsPage />);

@@ -452,189 +452,88 @@ describe.skipIf(!runnable)('lab-supply-chain.yml, check: the pin check step reco
 // test set, applying any --jq with the real jq.
 const jqReady = spawnSync('jq', ['--version'], { encoding: 'utf8' }).status === 0;
 
-describe.skipIf(!runnable || !jqReady)('lab-supply-chain.yml, check: the report issue is opened, updated or closed (#1673)', () => {
+// The report issue (#1673). Since 2026-12-30 the step hands the issue to
+// scripts/sync-issue.mjs: finding it, opening it, closing it, and not
+// posting the same findings twice (#1688). Those cases are in
+// sync-issue.test.mjs. What is run here is the shell that stayed: which
+// state each result turns into, the arguments passed, and the report with
+// its findings line. A stand-in `node` records the arguments it was started
+// with, so the real script and `gh` are never started.
+describe.skipIf(!runnable)('lab-supply-chain.yml, check: the report issue is opened, updated or closed (#1673)', () => {
   const TITLE = 'Lab supply chain: pins behind upstream or image vulnerabilities';
-  const RUN_URL = 'https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/1';
-  const OPEN = JSON.stringify([{ number: 12, title: TITLE }]);
+  const REPO_NAME = 'saulpatinojr/HCW-HybridCloudWorks';
+  const RUN_URL = `https://github.com/${REPO_NAME}/actions/runs/1`;
   const SCAN = '## Lab, add-on and sandbox template images against the vulnerability database\n\n### `img`\n\n**1 HIGH** with a fix available. The full table is the run summary: RUN.\n';
   const STEP = runBlock(CHECK, 'Open, update or close the issue');
+  const CLEAN = { pins: '0', scan: '0', notes: 'false' };
   let dir;
   let runs = 0;
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'lab-issue-'));
     mkdirSync(join(dir, 'bin'));
-    writeFileSync(
-      join(dir, 'bin', 'gh'),
-      [
-        '#!/usr/bin/env bash',
-        '(IFS="|"; printf "%s\\n" "$*") >> "$GH_LOG"',
-        'expr=""',
-        'args=("$@")',
-        'for i in "${!args[@]}"; do [ "${args[$i]}" = "--jq" ] && expr="${args[$((i + 1))]}"; done',
-        'case "$1 $2" in',
-        '  "issue list") [ -n "$FAKE_LIST_FAILS" ] && exit 1; answer="$FAKE_LIST" ;;',
-        '  "api "*/comments*) [ -n "$FAKE_VIEW_FAILS" ] && exit 1; answer=$(jq -c ".comments" <<< "$FAKE_VIEW") ;;',
-        '  "api "*/issues/*) [ -n "$FAKE_ISSUE_FAILS" ] && exit 1; answer="$FAKE_VIEW" ;;',
-        '  *) exit 0 ;;',
-        'esac',
-        'if [ -n "$expr" ]; then jq -r "$expr" <<< "$answer"; else printf "%s\\n" "$answer"; fi',
-        '',
-      ].join('\n'),
-      { mode: 0o755 }
-    );
+    writeFileSync(join(dir, 'bin', 'node'), ['#!/usr/bin/env bash', '(IFS="|"; printf "%s\\n" "$*") >> "$NODE_LOG"', 'exit "${FAKE_NODE_EXIT:-0}"', ''].join('\n'), { mode: 0o755 });
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  // What the REST API answers for the open issue (#1688): the issue, with its
-  // body and who wrote it, and its comments, oldest first. A string is text
-  // the workflow posted (`github-actions[bot]`); `{ body, by }` is someone else's.
-  const post = (c) => (c !== null && typeof c === 'object' ? { body: c.body, user: { login: c.by } } : { body: c, user: { login: 'github-actions[bot]' } });
-  const view = (body, ...comments) => JSON.stringify({ ...post(body), comments: comments.map(post) });
-
-  /** Runs the step; returns its status, output, the gh calls that write, and the report it wrote. */
-  function issueStep({ pins = '1', scan = '1', notes = 'false', list = '[]', viewed = view(''), runUrl = RUN_URL, scanText = SCAN, ref = 'refs/heads/main', listFails = false, viewFails = false, issueFails = false } = {}) {
-    const temp = join(dir, `run-${++runs}`);
+  /** Runs the step; returns its status, output, each `node` call as a list of arguments, and the report it wrote. */
+  function issueStep({ pins = '1', scan = '1', notes = 'false', runUrl = RUN_URL, scanText = SCAN, nodeExit = 0 } = {}) {
+    const temp = join(dir, `run-${++runs}`).replace(/\\/g, '/');
     mkdirSync(temp);
     writeFileSync(join(temp, 'pins.md'), '| Component | Pinned | Newest stable | Status |\n| --- | --- | --- | --- |\n| Coder | 2.39.0 | 2.39.1 | BEHIND |\n');
     writeFileSync(join(temp, 'bump-notes.md'), notes === 'true' ? '**host:** a note\n' : '');
     writeFileSync(join(temp, 'scan-summary.md'), scanText.replaceAll('RUN', runUrl));
-    writeFileSync(join(temp, 'gh.log'), '');
+    writeFileSync(join(temp, 'node.log'), '');
     const r = spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', STEP], {
       encoding: 'utf8',
       env: {
         ...process.env,
         PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
         RUNNER_TEMP: temp,
-        GH_LOG: join(temp, 'gh.log'),
-        FAKE_LIST: list,
-        FAKE_VIEW: viewed,
-        REPO: 'saulpatinojr/HCW-HybridCloudWorks',
+        NODE_LOG: `${temp}/node.log`,
+        FAKE_NODE_EXIT: String(nodeExit),
+        REPO: REPO_NAME,
         RUN_URL: runUrl,
         PINS_EXIT: pins,
         SCAN_FAILED: scan,
         NOTES_PRESENT: notes,
         BUMP_SETS: '["host"]',
-        GITHUB_REF: ref,
-        FAKE_LIST_FAILS: listFails ? '1' : '',
-        FAKE_VIEW_FAILS: viewFails ? '1' : '',
-        FAKE_ISSUE_FAILS: issueFails ? '1' : '',
       },
     });
-    const calls = readFileSync(join(temp, 'gh.log'), 'utf8').split('\n').filter(Boolean);
-    const writes = calls.filter((c) => /^issue\|(create|comment|close)\|/.test(c));
+    const calls = readFileSync(join(temp, 'node.log'), 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => line.split('|'));
     const report = existsSync(join(temp, 'issue.md')) ? readFileSync(join(temp, 'issue.md'), 'utf8') : '';
-    return { ...r, calls, writes, report, temp };
+    return { ...r, calls, report, temp };
   }
   const keyOf = (report) => report.match(/<!-- lab-supply-chain findings: [0-9a-f]{64} -->/)?.[0];
 
-  it('finds the issue by the Platform label, never by search', () => {
+  it('something due: one call that reports, by the Platform label and exact title, as a comment unless the newest report already ends with these findings', () => {
     const got = issueStep();
     expect(got.status, got.stderr).toBe(0);
-    expect(got.calls.find((c) => c.startsWith('issue|list|'))).toContain('--label|Platform');
-    expect(got.calls.join('\n')).not.toContain('--search');
+    expect(got.calls).toEqual([
+      ['scripts/sync-issue.mjs', '--repo', REPO_NAME, '--state', 'open', '--label', 'Platform', '--title', TITLE, '--update', 'comment', '--skip-repeat', '<!-- lab-supply-chain findings:', '--body-file', `${got.temp}/issue.md`],
+    ]);
+    expect(STEP).not.toContain('--search');
+    expect(STEP, 'the lookup is the script’s, from the REST list route').not.toContain('gh issue');
   });
 
-  it('due with none open: creates it with the label, the report ending in the findings line', () => {
+  it('the report it writes ends in the findings line, which starts with the marker the script is told to compare', () => {
     const got = issueStep();
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toHaveLength(1);
-    expect(got.writes[0]).toMatch(/^issue\|create\|--repo\|saulpatinojr\/HCW-HybridCloudWorks\|--title\|Lab supply chain: pins behind upstream or image vulnerabilities\|--label\|Platform\|--body-file\|/);
     expect(got.report.trimEnd().split('\n').at(-1)).toMatch(/^<!-- lab-supply-chain findings: [0-9a-f]{64} -->$/);
+    expect(got.report).toContain(`Weekly check, run ${RUN_URL}, `);
   });
 
-  it('due with an older, different report open: comments on it', () => {
-    const got = issueStep({ list: OPEN, viewed: view('old\n<!-- lab-supply-chain findings: ' + '0'.repeat(64) + ' -->') });
+  it('a clean week: one call that closes, on main only, with a comment naming the run, and no report is written', () => {
+    const got = issueStep(CLEAN);
     expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toHaveLength(1);
-    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
-  });
-
-  it('the same findings a week later, in another run: no new comment', () => {
-    const first = issueStep();
-    const key = keyOf(first.report);
-    expect(key).toBeDefined();
-    const later = issueStep({ list: OPEN, viewed: view('first', `last week\n${key}`), runUrl: 'https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/2' });
-    expect(later.status, later.stderr).toBe(0);
-    expect(keyOf(later.report)).toBe(key);
-    expect(later.writes).toEqual([]);
-    expect(later.stdout).toContain('#12 already reports these findings');
-  });
-
-  it('compares with the newest report, and a person\'s comment after it does not count', () => {
-    const key = keyOf(issueStep().report);
-    const same = issueStep({ list: OPEN, viewed: view(`first\n${key}`, 'I am on it.') });
-    expect(same.writes).toEqual([]);
-    const changed = issueStep({ list: OPEN, viewed: view(`first\n${key}`, 'later\n<!-- lab-supply-chain findings: ' + 'f'.repeat(64) + ' -->') });
-    expect(changed.writes[0]).toMatch(/^issue\|comment\|12\|/);
-    expect(changed.stdout).not.toContain('could not be read');
-  });
-
-  it('a findings line copied into someone else\'s comment does not make the findings look reported (#1688)', () => {
-    const key = keyOf(issueStep().report);
-    const got = issueStep({ list: OPEN, viewed: view({ body: 'opened by hand', by: 'someone-else' }, { body: `copied\n${key}`, by: 'someone-else' }) });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
-  });
-
-  it('a key quoted inside a line of an earlier report, not on a line of its own, does not count (#1688)', () => {
-    const key = keyOf(issueStep().report);
-    const got = issueStep({ list: OPEN, viewed: view(`| note | ${key} |`) });
-    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
-  });
-
-  it('reads the earlier reports through REST, every page of comments (#1688)', () => {
-    const got = issueStep({ list: OPEN });
-    const reads = got.calls.filter((c) => c.startsWith('api|'));
-    expect(reads[0]).toMatch(/^api\|repos\/saulpatinojr\/HCW-HybridCloudWorks\/issues\/12\|--jq\|/);
-    expect(reads[1]).toMatch(/^api\|repos\/saulpatinojr\/HCW-HybridCloudWorks\/issues\/12\/comments\?per_page=100\|--paginate\|--jq\|/);
-    expect(got.calls.join('\n')).not.toContain('issue|view|');
-  });
-
-  it.each([
-    ['its comments', { viewFails: true }],
-    ['the issue itself', { issueFails: true }],
-  ])('earlier reports that cannot be read (%s): comments anyway, and says so (#1688)', (_what, fails) => {
-    const key = keyOf(issueStep().report);
-    const got = issueStep({ list: OPEN, viewed: view(`first\n${key}`), ...fails });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
-    expect(got.stdout).toContain('could not be read, so this one is posted');
-  });
-
-  it('the same findings as the newest of several reports: no new comment, read without the fallback (#1688)', () => {
-    // An older report with other findings, then the newest with these: the
-    // step must compare with the newest, and say nothing.
-    const key = keyOf(issueStep().report);
-    const got = issueStep({ list: OPEN, viewed: view(`old\n<!-- lab-supply-chain findings: ${'0'.repeat(64)} -->`, `newest\n${key}`) });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toEqual([]);
-    expect(got.stdout).not.toContain('could not be read');
-  });
-
-  it('an issue opened by hand with no body (null) is read as no report yet', () => {
-    const got = issueStep({ list: OPEN, viewed: view(null) });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
-  });
-
-  it('an open issue with a similar title is left alone, and a new one opened', () => {
-    const got = issueStep({ list: JSON.stringify([{ number: 7, title: `${TITLE} (old)` }]) });
-    expect(got.writes).toHaveLength(1);
-    expect(got.writes[0]).toMatch(/^issue\|create\|/);
-  });
-
-  it('a clean week closes the open issue, with a comment naming the run', () => {
-    const got = issueStep({ pins: '0', scan: '0', notes: 'false', list: OPEN });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toHaveLength(1);
-    expect(got.writes[0]).toMatch(/^issue\|close\|12\|--repo\|saulpatinojr\/HCW-HybridCloudWorks\|--reason\|completed\|--comment\|Clean again: run https:\/\/github\.com\/saulpatinojr\/HCW-HybridCloudWorks\/actions\/runs\/1 /);
-  });
-
-  it('a clean week with none open does nothing', () => {
-    const got = issueStep({ pins: '0', scan: '0', notes: 'false' });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toEqual([]);
+    expect(got.calls).toHaveLength(1);
+    expect(got.calls[0].slice(0, 11)).toEqual(['scripts/sync-issue.mjs', '--repo', REPO_NAME, '--state', 'closed', '--label', 'Platform', '--title', TITLE, '--close-only-on-ref', 'refs/heads/main']);
+    expect(got.calls[0][11]).toBe('--close-comment');
+    expect(got.calls[0][12]).toMatch(new RegExp(`^Clean again: run ${RUN_URL} found every lab host pin current`));
+    expect(got.calls[0]).toHaveLength(13);
+    expect(got.report).toBe('');
   });
 
   it.each([
@@ -645,29 +544,21 @@ describe.skipIf(!runnable || !jqReady)('lab-supply-chain.yml, check: the report 
     ['a scan result that is missing', { pins: '0', scan: '' }],
     ['a notes value that is missing', { pins: '0', scan: '0', notes: '' }],
   ])('never closes on %s: it reports instead', (_why, opts) => {
-    const got = issueStep({ ...opts, list: OPEN });
+    const got = issueStep(opts);
     expect(got.status, got.stderr).toBe(0);
-    expect(got.writes.some((w) => w.startsWith('issue|close|'))).toBe(false);
-    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
+    expect(got.calls).toHaveLength(1);
+    expect(got.calls[0].slice(3, 5)).toEqual(['--state', 'open']);
   });
 
-  it('a run of another branch never closes the issue, even on a clean week', () => {
-    const got = issueStep({ pins: '0', scan: '0', notes: 'false', list: OPEN, ref: 'refs/heads/feature' });
-    expect(got.status, got.stderr).toBe(0);
-    expect(got.writes).toEqual([]);
-    expect(got.stdout).toContain('not main, so #12 is left open');
+  it('fails the step when the issue script does, on either path', () => {
+    expect(issueStep({ ...CLEAN, nodeExit: 1 }).status).not.toBe(0);
+    expect(issueStep({ nodeExit: 1 }).status).not.toBe(0);
   });
 
-  it('fails the step, closing nothing, when the issue list cannot be read', () => {
-    const got = issueStep({ pins: '0', scan: '0', notes: 'false', list: OPEN, listFails: true });
-    expect(got.status).not.toBe(0);
-    expect(got.writes).toEqual([]);
-  });
-
-  it('gives the same fingerprint when only a timestamp in the report changed', () => {
+  it('gives the same fingerprint a week later, in another run, and when only a timestamp in the report changed', () => {
     const failed = (at) => SCAN + `the scan did not complete:\n\`\`\`\n${at}\tFATAL\tunable to pull\n\`\`\`\n`;
     const a = keyOf(issueStep({ scanText: failed('2026-11-10T06:49:53Z') }).report);
-    const b = keyOf(issueStep({ scanText: failed('2026-11-17T06:50:12.345+00:00') }).report);
+    const b = keyOf(issueStep({ scanText: failed('2026-11-17T06:50:12.345+00:00'), runUrl: `https://github.com/${REPO_NAME}/actions/runs/2` }).report);
     expect(a).toBeDefined();
     expect(b).toBe(a);
     const c = keyOf(issueStep({ scanText: failed('2026-11-17T06:50:12Z') + 'a new finding\n' }).report);

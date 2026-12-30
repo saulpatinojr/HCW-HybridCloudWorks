@@ -75,7 +75,7 @@ async function setup({ user = owner, settings = env, words = ['Acme'], timerOn =
   const repo = createBrainRepository(store, 'owner', batch);
   const bee = fakeBee();
   const log = { error: vi.fn(), warn: vi.fn(), log: vi.fn() };
-  const beeRoutes = createBeeHandlers({ guard: guardFor(user), repo, env: settings, log, clientOptions: clientOptions(bee), timerOn });
+  const beeRoutes = createBeeHandlers({ guard: guardFor(user), repo, env: settings, log, clientOptions: clientOptions(bee), timerOn: async () => timerOn });
   const brainRoutes = (who = user) =>
     createBrainHandlers({
       guard: { requireRole: async () => ({ user: who }) },

@@ -513,7 +513,7 @@ describe('MCP tool allowlist (#995, 2026-10-07)', () => {
     requireRole: vi.fn(async () => ({ role: 'super_admin', error: null })),
   };
   const toolResult = () =>
-    response({ jsonrpc: '2.0', id: 2, result: { content: [{ type: 'text', text: 'Saul, Business' }] } });
+    response({ jsonrpc: '2.0', id: 2, result: { content: [{ type: 'text', text: 'Sam, Business' }] } });
   const call = (guard, server, tool, fetch) =>
     createMcpHandlers({ guard, store: makeStore(server), env: { PUBLER_API_KEY: 'pk' }, fetch }).mcpProxy(
       request({ serverId: server.id, tool, arguments: {} }),
@@ -577,7 +577,7 @@ describe('MCP tool allowlist (#995, 2026-10-07)', () => {
     });
     const result = await call(allowGuard, seededPubler(), 'get_publer_user', fetch);
     expect(result.status).toBe(200);
-    expect(JSON.parse(result.body)).toMatchObject({ ok: true, result: 'Saul, Business' });
+    expect(JSON.parse(result.body)).toMatchObject({ ok: true, result: 'Sam, Business' });
   });
 
   it('refuses every call to a Publer-key server stored without a list', async () => {

@@ -587,7 +587,7 @@ The full list is in
 and a test fails if Terraform gains a record the list does not have.
 
 A DNS change made through the site in `hybridcloudworks.com` is reported by
-the daily DNS audit (`cloudflare-dns-audit.yml`) as unexpected and opens an
+the daily DNS audit (the `dns-audit` job of `checks-daily.yml`) as unexpected and opens an
 issue, because the audit does not know this token. That is deliberate for now
 (ADR 0047): close the issue once you have checked the change was yours or
 Network Guy's.

@@ -5,7 +5,7 @@
  *
  * Every test here uses stand-in certificates and a stand-in TLS connection,
  * so nothing reaches the network. The real read is run by hand and by the
- * workflow (.github/workflows/check-swa-certificates.yml).
+ * workflow (.github/workflows/checks-daily.yml).
  */
 import { EventEmitter } from 'node:events';
 import { execFileSync } from 'node:child_process';
@@ -459,7 +459,7 @@ describe('held to the rest of the repository', () => {
     const runbook = readFileSync(join(REPO, 'docs', 'runbooks', 'proxy-site-hosts.md'), 'utf8');
     expect(GOING_BACK_URL.endsWith('#going-back')).toBe(true);
     expect(runbook.split(/\r?\n/)).toContain('## Going back');
-    expect(runbook).toContain('actions/workflows/check-swa-certificates.yml');
+    expect(runbook).toContain('actions/workflows/checks-daily.yml');
   });
 
   it("the runbook's hand check runs this checker, honouring the host variable, in one PowerShell 5.1 line", () => {

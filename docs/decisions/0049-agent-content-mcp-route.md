@@ -68,7 +68,10 @@ buffered whole.
   are sixteen: `get_writing_guide` (any key), `check_readiness` (Read
   drafts), `list_calendar`, `schedule_post` and `unschedule_post` (Put posts
   on the content calendar) and `publish_post` (Publish posts), the last two
-  groups behind switches that start off for every key. `tools/list` shows
+  groups behind switches that start off for every key. Since
+  [#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476)
+  there are eighteen: `send_capture` and `get_capture_status` (Send captures to
+  the Second Brain), behind a switch that starts off too. `tools/list` shows
   only the tools whose capability switch is on for the calling key. A tool
   call runs the v1 route's own handler, so the field allow-list, body cap,
   etag check, dedup, gates and audit rows are the site's own. There is no

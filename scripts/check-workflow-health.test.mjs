@@ -13,7 +13,9 @@
  * one that nearly produced a false positive, because two of its five recent
  * runs were cancelled.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ruleFor, WORKFLOW_RULES } from './lib/workflow-health-assess.mjs';
+import { readFailedJobs, readFailingDetails } from './lib/workflow-health-github.mjs';
 import {
   assessWorkflow,
   assessAll,
@@ -34,6 +36,8 @@ import {
   selfWorkflowPath,
   hasScheduleTrigger,
   runGuarded,
+  failedJobNames,
+  isFullRun,
 } from './check-workflow-health.mjs';
 
 const NOW = new Date('2026-09-08T05:00:00Z');
@@ -818,6 +822,304 @@ describe('a scheduled workflow that keeps failing (#1661)', () => {
     expect(text).toContain('Set aside because it is the workflow running this check');
     // Any other workflow is still judged.
     expect(assessWorkflow(AVM, { ...NOV10, selfPath: SELF }).verdict).toBe('failing');
+  });
+
+  // ci.yml (2026-12-30): a merge's run there runs only the jobs for what the
+  // merge changed, and the nightly run is the one that runs every job. So a
+  // green run on a merge must not clear a failed nightly run, and one failed
+  // night is a finding. The rule is a row of WORKFLOW_RULES, not a branch on
+  // the name; every other workflow keeps the general rule.
+  describe('a workflow whose push runs test only a part: ci.yml', () => {
+    const CI_PATH = '.github/workflows/ci.yml';
+    const nightly = (conclusion, day) => sched(conclusion, `2026-11-${day}T03:47:00Z`);
+    const TWO_FAILED_NIGHTS = [nightly('failure', '10'), nightly('failure', '09'), nightly('success', '08')];
+    const ci = (scheduledRuns, others = []) => ({ path: CI_PATH, runs: [...others, ...scheduledRuns], scheduledRuns });
+    const greenMerge = sched('success', '2026-11-10T09:00:00Z', 'push');
+
+    it('has its rule in the table: only a nightly or hand-started run clears it, and one failed night is enough', () => {
+      expect(Object.keys(WORKFLOW_RULES)).toEqual([CI_PATH, '.github/workflows/checks-weekly.yml', '.github/workflows/checks-daily.yml']);
+      // ci.yml's own row is as it was; the two newer settings are off for it and for every workflow without a row.
+      expect(WORKFLOW_RULES[CI_PATH]).toEqual({ fullRunEvents: ['schedule', 'workflow_dispatch'], failingRuns: 1 });
+      expect(ruleFor(CI_PATH)).toEqual({ fullRunEvents: ['schedule', 'workflow_dispatch'], fullRunTitle: null, namesFailedJobs: false, failingRuns: 1 });
+      expect(ruleFor('.github/workflows/weekly.yml')).toEqual({ fullRunEvents: null, fullRunTitle: null, namesFailedJobs: false, failingRuns: FAILING_SCHEDULED_RUNS });
+    });
+
+    it('two failed nightly runs and then a newer green run on a merge is still failing', () => {
+      const got = assessWorkflow(ci(TWO_FAILED_NIGHTS, [greenMerge]), NOV10);
+      expect(got.verdict).toBe('failing');
+      expect(got.why).toContain('last scheduled run failed (2026-11-10)');
+      // The same green run handed in from the separate success read changes nothing either.
+      expect(assessWorkflow({ ...ci(TWO_FAILED_NIGHTS), defaultBranchSuccesses: [greenMerge] }, NOV10).verdict).toBe('failing');
+      // The same history under any other name is cleared by that run, as before.
+      expect(assessWorkflow({ ...ci(TWO_FAILED_NIGHTS, [greenMerge]), path: '.github/workflows/weekly.yml' }, NOV10).verdict).toBe('healthy');
+    });
+
+    it('names the last full-run success in its sentence, never a newer green run on a merge', () => {
+      const got = assessWorkflow(ci(TWO_FAILED_NIGHTS, [greenMerge]), NOV10);
+      expect(got.why).toContain('last full-run success 2026-11-08');
+      expect(got.why).not.toContain('last success');
+      // With no full run that ever succeeded, it says so, whatever the merges did.
+      const never = assessWorkflow(ci([nightly('failure', '10'), nightly('failure', '09')], [greenMerge]), NOV10);
+      expect(never.why).toContain('no full-run success in the runs read');
+      // Another workflow keeps its wording, and counts any success.
+      const other = assessWorkflow(wf([sched('failure', '2026-11-10T06:00:00Z'), sched('failure', '2026-11-03T06:00:00Z')], [sched('success', '2026-11-01T09:00:00Z', 'push'), sched('failure', '2026-11-10T06:00:00Z'), sched('failure', '2026-11-03T06:00:00Z')]), NOV10);
+      expect(other.why).toContain('last success 2026-11-01');
+    });
+
+    it('one failed night is reported, where another workflow waits for the second', () => {
+      const oneBadNight = [nightly('failure', '10'), nightly('success', '09')];
+      expect(assessWorkflow(ci(oneBadNight, [greenMerge]), NOV10).verdict).toBe('failing');
+      expect(assessWorkflow(wf(oneBadNight), NOV10).verdict).toBe('healthy');
+    });
+
+    it('is cleared by a newer green nightly run, and by the same full run started by hand on main', () => {
+      const laterNight = sched('success', '2026-11-11T03:47:00Z');
+      expect(assessWorkflow(ci([laterNight, ...TWO_FAILED_NIGHTS]), { ...NOV10, now: new Date('2026-11-11T12:00:00Z') }).verdict).toBe('healthy');
+      const byHand = sched('success', '2026-11-10T10:00:00Z', 'workflow_dispatch');
+      expect(assessWorkflow(ci(TWO_FAILED_NIGHTS, [byHand]), NOV10).verdict).toBe('healthy');
+      expect(assessWorkflow({ ...ci(TWO_FAILED_NIGHTS), defaultBranchSuccesses: [byHand] }, NOV10).verdict).toBe('healthy');
+      // Started by hand on another branch, or older than the failure: neither clears it.
+      expect(assessWorkflow(ci(TWO_FAILED_NIGHTS, [{ ...byHand, head_branch: 'fix/something' }]), NOV10).verdict).toBe('failing');
+      expect(assessWorkflow(ci(TWO_FAILED_NIGHTS, [sched('success', '2026-11-09T20:00:00Z', 'workflow_dispatch')]), NOV10).verdict).toBe('failing');
+    });
+
+    it('the report heading does not claim two failed runs when a workflow is reported after one', () => {
+      const text = renderReport(assessAll([ci(TWO_FAILED_NIGHTS, [greenMerge])], NOV10), { staleDays: DEFAULT_STALE_DAYS });
+      expect(text).toContain('**1 scheduled workflow(s) are failing on their own schedule.** Each line says how many runs.');
+      expect(text).toContain(`- \`${CI_PATH}\` — last scheduled run failed`);
+      expect(text).not.toContain('failed their last 2 scheduled runs in a row');
+    });
+
+    describe('the extra read for a workflow that would be failing', () => {
+      afterEach(() => vi.unstubAllGlobals());
+      /** Stubs fetch: records each address, answers a run of the event asked for (or a push run), and the workflow file. */
+      const stubGitHub = (workflow) => {
+        const asked = [];
+        vi.stubGlobal('fetch', async (url) => {
+          asked.push(String(url));
+          const event = new URL(url).searchParams.get('event') ?? 'push';
+          const body = String(url).includes('/contents/')
+            ? { content: Buffer.from('on:\n  schedule:\n    - cron: "47 3 * * *"\n').toString('base64') }
+            : { workflow_runs: [{ workflow_id: workflow.id, event, head_branch: 'main', conclusion: 'success', created_at: '2026-11-10T09:00:00Z' }] };
+          return { ok: true, status: 200, json: async () => body };
+        });
+        return asked;
+      };
+      const runReads = (asked) => asked.filter((url) => url.includes('/runs?')).map((url) => new URL(url).search);
+
+      it('asks for the newest success of each full-run event for ci.yml, never the newest success of any kind', async () => {
+        const workflow = { id: 7, path: CI_PATH };
+        const asked = stubGitHub(workflow);
+        await readFailingDetails(workflow, CI_PATH, { repo: 'example/repo', token: 't', defaultBranch: 'main' });
+        expect(runReads(asked)).toEqual(['?branch=main&event=schedule&status=success&per_page=1', '?branch=main&event=workflow_dispatch&status=success&per_page=1']);
+        expect(workflow.defaultBranchSuccesses.map((r) => r.event)).toEqual(['schedule', 'workflow_dispatch']);
+        expect(workflow.hasSchedule).toBe(true);
+      });
+
+      it('asks once, for any event, for every other workflow, as before', async () => {
+        const workflow = { id: 8, path: '.github/workflows/weekly.yml' };
+        const asked = stubGitHub(workflow);
+        await readFailingDetails(workflow, workflow.path, { repo: 'example/repo', token: 't', defaultBranch: 'main' });
+        expect(runReads(asked)).toEqual(['?branch=main&status=success&per_page=1']);
+        expect(workflow.defaultBranchSuccesses).toHaveLength(1);
+      });
+    });
+  });
+
+  // checks-daily.yml (2026-12-30): the two daily checks in one file, judged
+  // by the same rule as checks-weekly.yml below, whose cases cover how the
+  // rule works. Held here: that the daily file has the rule at all, with its
+  // own title, and that it does what the rule is for.
+  describe('the two daily checks in one file: checks-daily.yml', () => {
+    const DAILY = '.github/workflows/checks-daily.yml';
+    const ALL = 'Daily checks: all';
+    const CERTS = 'Static Web App certificates good for more than 30 days';
+    const AUDIT = 'DNS-record changes on the production zone against the allowlist';
+    const morning = (conclusion, day) => ({ ...sched(conclusion, `2026-11-${day}T05:35:00Z`), id: Number(day), display_title: ALL });
+    const byHand = (title) => ({ ...sched('success', '2026-11-10T09:00:00Z', 'workflow_dispatch'), display_title: title });
+    const TWO_FAILED_DAYS = [morning('failure', '10'), morning('failure', '09'), morning('success', '08')];
+    const daily = (others = [], extra = {}) => ({ path: DAILY, runs: [...others, ...TWO_FAILED_DAYS], scheduledRuns: TWO_FAILED_DAYS, ...extra });
+
+    it('has its rule in the table: a full run is a scheduled or hand-started run titled for both checks', () => {
+      expect(ruleFor(DAILY)).toEqual({ fullRunEvents: ['schedule', 'workflow_dispatch'], fullRunTitle: ALL, namesFailedJobs: true, failingRuns: FAILING_SCHEDULED_RUNS });
+    });
+
+    it('two failed days are cleared by a green hand-started run of both checks, and not by one of the DNS audit alone', () => {
+      expect(assessWorkflow(daily([byHand('Daily checks: dns-audit')]), NOV10).verdict).toBe('failing');
+      expect(assessWorkflow(daily([byHand(ALL)]), NOV10).verdict).toBe('healthy');
+    });
+
+    it('names the failed jobs, so the audit starting to fail beside a certificate that is already red is a new finding', () => {
+      const certs = assessWorkflow(daily([], { failedJobs: [CERTS] }), NOV10);
+      const both = assessWorkflow(daily([], { failedJobs: [AUDIT, CERTS] }), NOV10);
+      expect(certs.newestFailedRunId).toBe(10);
+      expect(certs.why).toMatch(/; failed jobs: Static Web App certificates good for more than 30 days$/);
+      expect(findingsKey([both])).not.toBe(findingsKey([certs]));
+    });
+  });
+
+  // checks-weekly.yml (2026-12-30): four weekly checks, one job each, in one
+  // file. Run workflow can start one check alone, so a green run started by
+  // hand clears a failed scheduled run only when it ran every check, which
+  // its title says. And one check stays red for weeks on purpose, so the
+  // finding names the jobs that failed and changes when that list does.
+  describe('a workflow that is several checks, one of which can be run alone: checks-weekly.yml', () => {
+    const WEEKLY = '.github/workflows/checks-weekly.yml';
+    const ALL = 'Weekly checks: all';
+    const monday = (conclusion, date) => ({ ...sched(conclusion, `2026-${date}T07:20:00Z`), id: Number(date.slice(3)), display_title: ALL });
+    const byHand = (title, when = '2026-11-10T09:00:00Z') => ({ ...sched('success', when, 'workflow_dispatch'), display_title: title });
+    const TWO_FAILED_MONDAYS = [monday('failure', '11-09'), monday('failure', '11-02'), monday('success', '10-26')];
+    const weekly = (others = [], extra = {}) => ({ path: WEEKLY, runs: [...others, ...TWO_FAILED_MONDAYS], scheduledRuns: TWO_FAILED_MONDAYS, ...extra });
+    const DRILL = 'Last Cosmos restore drill within 100 days';
+    const ALERTS = 'Verify alert rule state';
+
+    it('has its rule in the table: a full run is a scheduled or hand-started run titled for every check, after two failed Mondays', () => {
+      expect(ruleFor(WEEKLY)).toEqual({ fullRunEvents: ['schedule', 'workflow_dispatch'], fullRunTitle: ALL, namesFailedJobs: true, failingRuns: FAILING_SCHEDULED_RUNS });
+    });
+
+    it('tells a full run from a part by event and title, and for a workflow with no rule every run is full', () => {
+      const rule = ruleFor(WEEKLY);
+      expect(isFullRun(rule, byHand(ALL))).toBe(true);
+      expect(isFullRun(rule, monday('success', '11-16'))).toBe(true);
+      expect(isFullRun(rule, byHand('Weekly checks: alert-state'))).toBe(false);
+      expect(isFullRun(rule, { ...byHand(ALL), event: 'push' })).toBe(false);
+      expect(isFullRun(rule, { event: 'workflow_dispatch' })).toBe(false);
+      expect(isFullRun(ruleFor('.github/workflows/weekly.yml'), { event: 'push' })).toBe(true);
+      // ci.yml names no title, so its event alone decides, as before.
+      expect(isFullRun(ruleFor('.github/workflows/ci.yml'), { event: 'workflow_dispatch', display_title: 'anything' })).toBe(true);
+    });
+
+    it('two failed Mondays, then a green hand-started run of ONE check: still failing', () => {
+      const one = byHand('Weekly checks: alert-state');
+      expect(assessWorkflow(weekly([one]), NOV10).verdict).toBe('failing');
+      // The same run handed in from the separate success read changes nothing either.
+      expect(assessWorkflow(weekly([], { defaultBranchSuccesses: [one] }), NOV10).verdict).toBe('failing');
+      // The sentence names the last run of everything, not that run.
+      expect(assessWorkflow(weekly([one]), NOV10).why).toContain('last full-run success 2026-10-26');
+    });
+
+    it('then a green hand-started run of every check clears it, the same day, and so does the next green Monday', () => {
+      const one = byHand('Weekly checks: alert-state', '2026-11-10T10:00:00Z');
+      expect(assessWorkflow(weekly([one, byHand(ALL)]), NOV10).verdict).toBe('healthy');
+      // From the separate success read too, behind a newer run of one check.
+      expect(assessWorkflow(weekly([one], { defaultBranchSuccesses: [byHand(ALL)] }), NOV10).verdict).toBe('healthy');
+      const nextMonday = [monday('success', '11-16'), ...TWO_FAILED_MONDAYS];
+      expect(assessWorkflow({ path: WEEKLY, runs: nextMonday, scheduledRuns: nextMonday }, NOV10).verdict).toBe('healthy');
+    });
+
+    it('a hand-started run of every check on another branch, or older than the failure, does not clear it', () => {
+      expect(assessWorkflow(weekly([{ ...byHand(ALL), head_branch: 'feature' }]), NOV10).verdict).toBe('failing');
+      expect(assessWorkflow(weekly([byHand(ALL, '2026-11-05T09:00:00Z')]), NOV10).verdict).toBe('failing');
+    });
+
+    it('another workflow with the same history is cleared by any green run on main, as before', () => {
+      const got = assessWorkflow({ ...weekly([byHand('Weekly checks: alert-state')]), path: '.github/workflows/weekly.yml' }, NOV10);
+      expect(got.verdict).toBe('healthy');
+    });
+
+    it('hands back the newest failed run, so its jobs can be read, only for a workflow whose rule names jobs', () => {
+      expect(assessWorkflow(weekly(), NOV10).newestFailedRunId).toBe(9);
+      expect(assessWorkflow({ ...weekly(), path: '.github/workflows/weekly.yml' }, NOV10)).not.toHaveProperty('newestFailedRunId');
+    });
+
+    it('names the failed jobs in the finding once they were read', () => {
+      const got = assessWorkflow(weekly([], { failedJobs: [DRILL] }), NOV10);
+      expect(got.verdict).toBe('failing');
+      expect(got.failedJobs).toEqual([DRILL]);
+      expect(got.why).toMatch(/; failed jobs: Last Cosmos restore drill within 100 days$/);
+      expect(renderReport([got], { staleDays: DEFAULT_STALE_DAYS })).toContain(`- \`${WEEKLY}\` — last 2 scheduled runs failed`);
+    });
+
+    it('a second job that starts failing changes the findings line, so the issue gets a new comment; the same jobs do not', () => {
+      const key = (failedJobs) => findingsKey([assessWorkflow(weekly([], { failedJobs }), NOV10)]);
+      expect(key([DRILL])).toBe(`<!-- workflow-health findings: ${WEEKLY}:failing[Last-Cosmos-restore-drill-within-100-days] -->`);
+      expect(key([DRILL, ALERTS])).toBe(`<!-- workflow-health findings: ${WEEKLY}:failing[Last-Cosmos-restore-drill-within-100-days+Verify-alert-rule-state] -->`);
+      expect(key([DRILL, ALERTS])).not.toBe(key([DRILL]));
+      // A later red Monday with the same job failing is not news.
+      const later = { ...weekly([], { failedJobs: [DRILL] }), scheduledRuns: [monday('failure', '11-16'), ...TWO_FAILED_MONDAYS] };
+      expect(findingsKey([assessWorkflow(later, { ...NOV10, now: new Date('2026-11-16T12:00:00Z') })])).toBe(key([DRILL]));
+    });
+
+    it('when the jobs could not be read the finding still stands, and says so', () => {
+      const got = assessWorkflow(weekly([], { failedJobs: null }), NOV10);
+      expect(got.verdict).toBe('failing');
+      expect(hasFinding([got])).toBe(true);
+      expect(got.why).toContain('its failed jobs could not be read');
+      expect(got).not.toHaveProperty('failedJobs');
+      expect(findingsKey([got])).toBe(`<!-- workflow-health findings: ${WEEKLY}:failing -->`);
+      // A run that lists no failed job is said too, and keeps the plain key.
+      const none = assessWorkflow(weekly([], { failedJobs: [] }), NOV10);
+      expect(none.why).toContain('the run lists no failed job');
+      expect(findingsKey([none])).toBe(findingsKey([got]));
+    });
+
+    it('another workflow never names jobs, even when handed some', () => {
+      const got = assessWorkflow({ ...weekly([], { failedJobs: [DRILL] }), path: '.github/workflows/weekly.yml' }, NOV10);
+      expect(got.why).not.toContain('failed jobs');
+      expect(findingsKey([got])).toBe('<!-- workflow-health findings: .github/workflows/weekly.yml:failing -->');
+    });
+
+    it('reads the failed jobs out of the answer of the jobs route, sorted, and refuses an answer that is not a list', () => {
+      const jobs = [
+        { name: ALERTS, conclusion: 'failure' },
+        { name: 'Crawl the sitemap', conclusion: 'success' },
+        { name: DRILL, conclusion: 'timed_out' },
+        { name: 'Is ALERT_READER_CLIENT_ID set?', conclusion: 'skipped' },
+        { name: 'Keep the catalogue-due issue in step with the next 21 days', conclusion: 'cancelled' },
+        { conclusion: 'failure' },
+      ];
+      expect(failedJobNames({ jobs })).toEqual([DRILL, ALERTS]);
+      expect(failedJobNames({ jobs: [] })).toEqual([]);
+      expect(failedJobNames({})).toBeNull();
+      expect(failedJobNames(null)).toBeNull();
+    });
+
+    describe('the read of the jobs', () => {
+      afterEach(() => vi.restoreAllMocks());
+      const io = (read) => ({ repo: 'example/repo', token: 't', read });
+
+      it('asks the jobs route of that run once, and hands back the failed names', async () => {
+        const asked = [];
+        const read = async (path) => {
+          asked.push(path);
+          return { jobs: [{ name: DRILL, conclusion: 'failure' }] };
+        };
+        expect(await readFailedJobs(9, io(read))).toEqual([DRILL]);
+        expect(asked).toEqual(['/repos/example/repo/actions/runs/9/jobs?per_page=100']);
+      });
+
+      it('fails soft: a refused read, or a run with no usable id, is null and never throws', async () => {
+        const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const refused = async () => {
+          throw new Error('GET /x → HTTP 502');
+        };
+        expect(await readFailedJobs(9, io(refused))).toBeNull();
+        expect(said.mock.calls.flat().join(' ')).toContain('The finding is reported without them');
+        expect(await readFailedJobs(undefined, io(refused))).toBeNull();
+        expect(await readFailedJobs(9, io(async () => ({ message: 'not a list' })))).toBeNull();
+      });
+    });
+
+    describe('the extra read of successes', () => {
+      afterEach(() => vi.unstubAllGlobals());
+
+      it('reads a page of successes for each full-run event, because the newest hand-started run may be of one check', async () => {
+        const asked = [];
+        vi.stubGlobal('fetch', async (url) => {
+          asked.push(String(url));
+          const event = new URL(url).searchParams.get('event');
+          const body = String(url).includes('/contents/')
+            ? { content: Buffer.from('on:\n  schedule:\n    - cron: "20 7 * * 1"\n').toString('base64') }
+            : { workflow_runs: [{ workflow_id: 9, event, head_branch: 'main', conclusion: 'success', created_at: '2026-11-10T09:00:00Z', display_title: ALL }] };
+          return { ok: true, status: 200, json: async () => body };
+        });
+        const workflow = { id: 9, path: WEEKLY };
+        await readFailingDetails(workflow, WEEKLY, { repo: 'example/repo', token: 't', defaultBranch: 'main' });
+        const reads = asked.filter((url) => url.includes('/runs?')).map((url) => new URL(url).search);
+        expect(reads).toEqual(['?branch=main&event=schedule&status=success&per_page=100', '?branch=main&event=workflow_dispatch&status=success&per_page=100']);
+        expect(workflow.defaultBranchSuccesses.map((r) => r.display_title)).toEqual([ALL, ALL]);
+      });
+    });
   });
 
   /**
