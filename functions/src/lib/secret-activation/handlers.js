@@ -382,12 +382,14 @@ async function settle({ store, worker, now }, { name, run, outcome, judged, acto
   const { result, sentence, status = null, checked = false, held = false, values = {}, refused = null } = outcome;
   const turn = { name, run, judged };
   const at = now();
-  const together = Object.fromEntries(Object.entries(values).map(([secret, { version }]) => [secret, version]));
-  const names = [...new Set([name, ...Object.keys(values)])];
+  const versionsOf = (keys) => Object.fromEntries(Object.entries(keys).map(([secret, { version }]) => [secret, version]));
+  const together = versionsOf(values);
+  const names = [...new Set([name, ...Object.keys(values), ...Object.keys(refused ?? {})])];
   const records = await updateSecretRecords(store, names, (secret, stored) => {
     assertStillCurrent(secret, stored, turn);
     const record = secret === name ? endRun(stored, run.id) : stored;
-    if (outcome.repeated) return record;
+    // The other half of a refused pair, when it is not at fault: judged, so it must not have moved, but not marked.
+    if (outcome.repeated || (secret !== name && !values[secret])) return record;
     if (result === 'unreachable') {
       // Nothing was learned, so an earlier decision, and what it asks of workers, still stands.
       const earlier = isCurrentActivation(record) ? record.activation : null;
@@ -403,8 +405,8 @@ async function settle({ store, worker, now }, { name, run, outcome, judged, acto
         // What workers should run, and with which other keys it was judged (worker.js).
         version: values[secret]?.version ?? null,
         together,
-        // The vault's newest version when this was decided. Another one there later sets it aside.
-        judged: (refused ?? values)[secret]?.version ?? null,
+        // The vault's newest version of every key judged. Another one there later sets the decision aside.
+        judged: versionsOf(refused ?? values),
         held,
         checked,
         sentence,

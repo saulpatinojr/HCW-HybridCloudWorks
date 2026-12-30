@@ -83,10 +83,13 @@ export function createWorkerKeys({ store, env, reader, nowMs = Date.now }) {
   async function wantedBy(activation, records) {
     const values = {};
     const newest = {};
+    // Every key that was judged, the half of a pair that was not at fault included.
+    for (const [name, version] of Object.entries(activation.judged)) {
+      newest[name] = await reader.read(name);
+      if (newest[name].version !== version) return null;
+    }
     for (const [name, version] of Object.entries(activation.together)) {
       if (pinnedVersion(records[name], nowMs()) !== version) return null;
-      newest[name] = await reader.read(name);
-      if (newest[name].version !== records[name].activation.judged) return null;
       values[name] = newest[name].version === version ? newest[name] : await reader.read(name, version);
       if (!values[name].value) return null;
     }

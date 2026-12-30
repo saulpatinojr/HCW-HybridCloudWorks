@@ -407,6 +407,29 @@ describe('a pair that is checked together', () => {
     expect(other.env).toMatchObject(NEW_PAIR);
   });
 
+  it('leaves a good new pair alone once the other half has been saved too', async () => {
+    await one.save(NEW_PAIR.PODBEAN_CLIENT_ID, ID);
+    expect((await one.activate(ID)).jsonBody.secret.activation.last.held).toBe(true);
+    await one.save(NEW_PAIR.PODBEAN_CLIENT_SECRET, SECRET);
+    const fresh = site.startWorker({ ...NEW_PAIR }, site.clock.ms + 1);
+    await fresh.worker.sync();
+    expect(fresh.env).toMatchObject(NEW_PAIR);
+  });
+
+  it('throws the verdict away when the other half is saved during the check', async () => {
+    await one.save(NEW_PAIR.PODBEAN_CLIENT_ID, ID);
+    const judge = site.provider.getMockImplementation();
+    site.provider.mockImplementationOnce(async (...args) => {
+      await one.save(NEW_PAIR.PODBEAN_CLIENT_SECRET, SECRET);
+      return judge(...args);
+    });
+    expect((await one.activate(ID)).jsonBody.code).toBe('SAVED_MEANWHILE');
+    const fresh = site.startWorker({ ...NEW_PAIR }, site.clock.ms + 1);
+    await fresh.worker.sync();
+    expect(fresh.env).toMatchObject(NEW_PAIR);
+    expect((await one.activate(ID)).jsonBody.activated).toBe(true);
+  });
+
   it('falls back by changing only the half that is wrong', async () => {
     await one.save('bad-id-9999999', ID);
     await one.activate(ID);

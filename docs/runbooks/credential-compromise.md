@@ -71,6 +71,8 @@ For any secret referenced by `infra/functionapp.tf`:
    Azure Functions caches versionless Key Vault references for the life of the
    process, and a restart makes it read the new version. With **Immediate
    activation** on, **Activate now** beside the key does it without a restart;
+   revoke the leaked key at its service before you press it, because a refused
+   new key makes the site fall back on the newest older one that still works;
    in an incident, restart anyway, so no copy of the server is left on the
    leaked key. PowerShell:
    ```powershell
