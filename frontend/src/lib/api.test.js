@@ -156,6 +156,9 @@ describe('the Networking page’s timeouts (#1905)', () => {
     expect(timeoutForFunction('cms/doc-vault/doc-1/attachments')).toBe(120000);
     expect(timeoutForFunction('cms/doc-vault/doc-1/attachments/att-1')).toBe(120000);
     expect(timeoutForFunction('cms/doc-vault/doc-1')).toBe(20000);
+    // So does a session's sheet PDF; saving its profile is the ordinary wait.
+    expect(timeoutForFunction('cms/session-catalog/example-session-a/sheet')).toBe(120000);
+    expect(timeoutForFunction('cms/session-catalog/example-session-a/profile')).toBe(20000);
     // Reading a stored document for a form waits for a model: 60 s.
     expect(timeoutForFunction('cms/doc-vault/doc-1/scan')).toBe(60000);
     // So does writing notes about a stored file.
