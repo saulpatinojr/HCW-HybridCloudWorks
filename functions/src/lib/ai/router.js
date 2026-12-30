@@ -202,6 +202,7 @@ import {
 import { recommendedModelFor } from './provider-recommendations.js';
 import { MIN_ATTEMPT_MS, startBackgroundLimit, startBudget } from './time-budget.js';
 import { attemptLimitMs, timesFor } from './task-times.js';
+import { stampAttempt } from './attempt-facts.js';
 import { createKeyVerdictReporter, recordKeyVerdict } from '../key-verdict.js';
 import { createGuidelinesLoader } from '../writing-guidelines/library.js';
 import { withGuidelines } from '../writing-guidelines/prompt.js';
@@ -556,6 +557,7 @@ async function tryChain(ctx, { chain, explicitModel, budget, feature, collected,
     // An explicit model from the call site wins; then the resolver's choice
     // (the chain's or the document's); then the purpose table.
     const model = explicitModel || configuredModel;
+    const stamp = attemptStamp(ctx, collected, { index, attempts });
     try {
       const result = await withRetry(
         ctx.clock,
@@ -565,9 +567,11 @@ async function tryChain(ctx, { chain, explicitModel, budget, feature, collected,
       );
       await ctx.reportKeyVerdict(provider, { ok: true });
       markSelection(collected, explicitModel, selection);
+      stamp();
       return result;
     } catch (error) {
       markSelection(collected, explicitModel, selection);
+      stamp(error);
       attempts.push({ provider, error });
       await failOverOrThrow(ctx, provider, error, { chain, feature });
     }
@@ -575,6 +579,20 @@ async function tryChain(ctx, { chain, explicitModel, budget, feature, collected,
 
   // Unreachable: the loop either returns or throws on its last iteration.
   throw attempts.at(-1)?.error || new AiNotConfiguredError('No AI provider was tried');
+}
+
+/**
+ * Starts the clock on one step of a chain. The function it returns, called
+ * when the step ends, writes onto the usage entries the step added how long
+ * it took, its place in the chain, why the step before it failed and, given
+ * an error, why this one did (attempt-facts.js; four fixed words, no text).
+ */
+function attemptStamp(ctx, collected, { index, attempts }) {
+  const from = collected.length;
+  const startedAt = ctx.now();
+  const previous = attempts.at(-1)?.error;
+  return (error) =>
+    stampAttempt(collected.slice(from), { elapsedMs: ctx.now() - startedAt, position: index + 1, previous, error });
 }
 
 /**

@@ -18,6 +18,8 @@ import {
   validateExplainRequest,
 } from './index.js';
 
+import { createAiRouter } from '../../ai/router.js';
+
 const NOW = Date.parse('2026-09-15T12:00:00Z');
 
 const validBody = () => ({
@@ -573,6 +575,49 @@ describe('POST /api/public/cloud-tools/explain', () => {
     expect(parse(res)).toEqual(refused(EXPLAIN_CODES.empty));
     expect(store.upsertDoc).not.toHaveBeenCalled();
   });
+
+  // The real router with stand-in providers (no provider is called): Claude
+  // fails, and OpenAI, the backup of the public explain tasks, answers with a
+  // text the answer check turns away (lib/ai/answer-check.js).
+  for (const [stop, text] of [
+    ['content_filter', ''],
+    ['length', 'Azure is cheapest by $14. Extras add'],
+  ]) {
+    it(`answers 502 and stores nothing when the last provider's answer stopped for '${stop}'`, async () => {
+      const fetchImpl = vi.fn(async (url) =>
+        new URL(url).host === 'api.anthropic.com'
+          ? { ok: false, status: 503, text: async () => JSON.stringify({ error: { message: 'stand-in failure' } }) }
+          : {
+              ok: true,
+              status: 200,
+              text: async () =>
+                JSON.stringify({
+                  choices: [{ message: { content: text }, finish_reason: stop }],
+                  usage: { prompt_tokens: 10, completion_tokens: 5 },
+                }),
+            }
+      );
+      const ai = createAiRouter({
+        env: { ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o' },
+        fetch: fetchImpl,
+        sleep: async () => {},
+        log: { warn: vi.fn() },
+      });
+      const store = memStore();
+      const ctx = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+      const res = await handler({ store, ai }).explain(request(validBody()), ctx);
+
+      expect(fetchImpl.mock.calls.map(([url]) => new URL(url).host).at(-1)).toBe('api.openai.com');
+      expect(res.status).toBe(502);
+      expect(parse(res)).toEqual(refused(EXPLAIN_CODES.empty));
+      // A warning, as for an empty text, and not the 500's error line.
+      expect(ctx.warn).toHaveBeenCalledWith('explain failed: the model returned nothing');
+      expect(ctx.error).not.toHaveBeenCalled();
+      // No provider's name reaches the visitor, and a cut-off text is never cached.
+      expect(res.body).not.toMatch(/openai|claude|anthropic/i);
+      expect(store.upsertDoc).not.toHaveBeenCalled();
+    });
+  }
 
   it('answers 500 without leaking the error when the store throws', async () => {
     const store = memStore();
