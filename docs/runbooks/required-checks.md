@@ -440,3 +440,73 @@ every push to `main` is what catches that, and the merging session fixes a red
 one in a follow-up pull request. The `merge_group` triggers stay in the four
 workflows: they cost nothing without a queue, and they are ready if the
 repository ever moves to an organization.
+
+## A merge no longer cancels the `CI` run before it (2026-12-30)
+
+`ci.yml` has a concurrency group (a rule that lets a newer run of a workflow
+replace an older one). It is there so that a new push to a pull request stops
+that pull request's older run, which nobody needs any more.
+
+Until 2026-12-30 the same rule also applied to `main`: every push to `main`
+was in one group, so when two pull requests merged close together the `CI`
+run on the first merge was cancelled by the second. In the 30 days to
+2026-12-30, 134 of 450 `CI` runs on pushes to `main` (30%) ended cancelled.
+A cancelled run leaves that merged commit with no result. That matters twice:
+the `CI` run on `main` is the only thing that tests two pull requests
+together (see "no queue on a personal account" above), and the server deploy
+refuses a commit whose `CI` run was cancelled
+([`ci-green-for-commit.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-green-for-commit.mjs)).
+
+What the block says now:
+
+```yaml
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+```
+
+- **A pull request, or a merge queue entry:** unchanged. The group is named
+  after its ref (its own branch of the pull request), and a newer run cancels
+  the older one.
+- **A push to `main`:** the group is named after the commit, so each merged
+  commit is alone in its group and nothing can replace its run. Runs on
+  several commits go at the same time; none waits for another.
+
+Why the commit is in the name, and `cancel-in-progress: false` alone was not
+enough: GitHub's page
+[Control the concurrency of workflows and jobs](https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/control-the-concurrency-of-workflows-and-jobs)
+(read 2026-12-30) says "By default, any existing `pending` job or workflow in
+the same concurrency group will be canceled". So with one shared group, three
+merges in a row would still lose the middle run: it would be waiting behind
+the first and be dropped when the third arrived. The same page says
+`cancel-in-progress` may be written "as an expression", and lists `github`
+among the contexts allowed there. It also describes a `queue: max` setting
+that lets up to 100 runs wait in one group; that was not used, because it
+would make each run on `main` wait for the one before it.
+
+What it costs: the runs that used to be cancelled now finish. That is at most
+134 more runs a month. A full run on `main` adds up to about 28 to 34 minutes
+of runner time over its jobs (28 is the average of sampled runs; one run
+measured on 2026-12-30 came to 34), so at most about 3,750 to 4,600 minutes a
+month, and less in practice because a cancelled run had already used part of
+that before it was stopped. The repository is public and the jobs run on GitHub's standard
+runners, which GitHub does not bill for public repositories
+([About billing for GitHub Actions](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions)).
+The Qlty coverage upload also runs once for every merge now, not only for the
+ones that were not cancelled.
+
+Runs on `main` now overlap, where before a cancelled run gave its runners
+back. A run on `main` starts 19 jobs, and GitHub limits how many jobs an
+account runs at once (20 on the Free plan, 40 on Pro:
+[Actions limits](https://docs.github.com/en/actions/reference/limits)). So
+during a burst of merges, pull request checks and the newest run on `main`
+wait longer for a runner. The server deploy's own check waits 15 minutes for
+`CI` on its commit; after a burst it may give up and ask for the deploy to be
+started again. That is the safe direction: it never deploys a commit whose
+checks have not finished green.
+
+A cancelled `CI` run on `main` is unusual from now on. It means someone
+pressed **Cancel workflow**, or GitHub stopped the run. Open the run and
+press **Re-run all jobs**.
+[`scripts/ci-workflow-steps.test.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-workflow-steps.test.mjs)
+holds the block.

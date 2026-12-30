@@ -1,8 +1,9 @@
 import React from 'react';
 
 /**
- * A sample lab terminal session (init, lint, syntax check), written by hand
- * and not the output of a running lab; each place that shows it labels it
+ * A sample lab terminal session (init, validate, syntax check), written by
+ * hand with commands the labs really run and the lines those tools print, and
+ * not the output of a running lab; each place that shows it labels it
  * "Example output". Shown on the
  * lab pre-flight card and the home page's workbench showcase. Each place
  * passes its own text sizes and colours.
@@ -17,17 +18,20 @@ export default function LabTerminalTranscript({ className, noteClassName, passCl
     <div className={className}>
       <div>
         <span className="text-emerald-400">$ </span>
-        <span className="text-slate-100">terraform init &amp;&amp; tflint --module</span>
+        <span className="text-slate-100">
+          terraform init -backend=false &amp;&amp; terraform validate
+        </span>
       </div>
       <div className={noteClassName}>
-        ✓ Initialized providers: azurerm, aws, google
-        <br />✓ Linting complete: 0 issues found (AVM policy passed)
+        Terraform has been successfully initialized!
+        <br />
+        Success! The configuration is valid.
       </div>
       <div>
         <span className="text-emerald-400">$ </span>
         <span className="text-slate-100">ansible-playbook --syntax-check site.yml</span>
       </div>
-      <div className={passClassName}>playbook: site.yml [PASS - syntax verified]</div>
+      <div className={passClassName}>playbook: site.yml</div>
     </div>
   );
 }

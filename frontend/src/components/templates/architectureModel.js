@@ -4,6 +4,7 @@
 
 import { assessmentName } from '@/config/wellArchitectedPillars';
 import { designDiagram } from '@/data/designDiagrams';
+import { labById } from '@/data/labs/catalogue';
 
 function hasText(value) {
   return Boolean(value) && String(value).trim() !== '';
@@ -72,7 +73,11 @@ function overviewSection(architecture) {
 function implementationSection(architecture) {
   const deploymentSteps = listOf(architecture?.deploymentSteps, hasText);
   const terraformCode = hasText(architecture?.terraformCode) ? architecture.terraformCode : '';
-  const hasLab = hasText(architecture?.interactiveLabId);
+  // Only a lab the labs pages list: a held-back lab, or an id the catalogue
+  // does not have, gets no card, so the button never leads to a dead end.
+  const hasLab =
+    hasText(architecture?.interactiveLabId) &&
+    labById(architecture.interactiveLabId)?.status === 'available';
   return {
     deploymentSteps,
     terraformCode,

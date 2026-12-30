@@ -1429,3 +1429,29 @@ describe.skipIf(!TOOLS.ready)(`a close step does not give up at the first error 
     expect(readFileSync(`${dir}/sleeps`, 'utf8')).toBe('1\n2\n1\n1\n');
   });
 });
+
+// A second merge used to cancel the CI run on the merge before it: every push to main shared one concurrency
+// group with `cancel-in-progress: true`, and 134 of 450 runs on main in the 30 days to 2026-12-30 ended cancelled.
+describe('ci.yml: a newer run replaces an older one on a pull request, never on main', () => {
+  const block = CI.slice(CI.indexOf('\nconcurrency:\n') + 1, CI.indexOf('\njobs:\n'));
+
+  it('names the group after the commit on a push and after the ref otherwise, and cancels only what is not a push', () => {
+    expect(block).toBe(
+      [
+        'concurrency:',
+        "  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}",
+        "  cancel-in-progress: ${{ github.event_name != 'push' }}",
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('is the only concurrency rule in the file, and the only event that pushes is a push to main', () => {
+    expect(CI.split('\n').filter((line) => /^\s*concurrency:/.test(line))).toEqual(['concurrency:']);
+    const on = CI.slice(CI.indexOf('\non:\n') + 1, CI.indexOf('\npermissions:\n'));
+    expect(on.split('\n').filter((line) => /^ {2}[^\s#]/.test(line))).toEqual(['  pull_request:', '  push:', '  merge_group:']);
+    // The whole push entry, up to the next event: a tag or another branch added under it fails here.
+    const push = on.slice(on.indexOf('\n  push:\n') + 1, on.indexOf('\n  merge_group:\n') + 1);
+    expect(push.split('\n').filter((line) => line.trim() && !line.trim().startsWith('#'))).toEqual(['  push:', '    branches: [main]']);
+  });
+});

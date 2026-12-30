@@ -6,7 +6,9 @@
  * design pages in `architectures.js` became pre-built pages of their own.
  * Each one links to a browser lab twice: the "Test in Browser Lab" button
  * (`/education/labs/<interactiveLabId>`) and the button of the lab card on
- * its Implementation tab, which opens the same address.
+ * its Implementation tab, which opens the same address. A design whose lab is
+ * held back (`status: 'coming'` in the lab catalogue) shows no lab card, so it
+ * has no link to check (architectureModel.js).
  * Ten of them pointed at `/education/labs/terraform-validate`, a lab id
  * the lab catalogue does not have, so those links led to the not-found page.
  *
@@ -19,10 +21,14 @@ import { describe, it, expect } from 'vitest';
 import manifest from '../../data/content-manifest.json';
 import { routes } from '../../scripts/prerender-entry.jsx';
 import { architecturesByProvider } from './architectures';
+import { labById } from './labs/catalogue';
+import { deepDiveSections } from '@/components/templates/architectureModel';
 
-/** The lab a design page links to, from both of its buttons. */
+/** The lab a design page links to, from both of its buttons: only a lab that is listed. */
 const labLinks = (design) =>
-  design.interactiveLabId ? [`/education/labs/${design.interactiveLabId}`] : [];
+  labById(design.interactiveLabId)?.status === 'available'
+    ? [`/education/labs/${design.interactiveLabId}`]
+    : [];
 
 describe('architecture design lab links (#1613)', () => {
   const built = new Set(routes(manifest));
@@ -32,6 +38,15 @@ describe('architecture design lab links (#1613)', () => {
 
   it('reads every design in the catalogue', () => {
     expect(designs.length).toBe(25);
+  });
+
+  it('shows a lab card only for a lab the labs pages list', () => {
+    for (const { id, design } of designs) {
+      expect(deepDiveSections(design).hasLab, id).toBe(labLinks(design).length > 0);
+    }
+    // Both cases exist, so the rule above is exercised.
+    expect(designs.some(({ design }) => labLinks(design).length > 0)).toBe(true);
+    expect(designs.some(({ design }) => labLinks(design).length === 0)).toBe(true);
   });
 
   it('links only to pages the build writes', () => {

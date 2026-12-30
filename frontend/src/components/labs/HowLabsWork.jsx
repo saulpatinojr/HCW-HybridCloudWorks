@@ -17,6 +17,7 @@
  */
 import React from 'react';
 import { FlaskConical, Monitor, Bot } from 'lucide-react';
+import { LAB_SIGN_IN_PERMISSIONS, labDurationLabel } from '@/data/labs/catalogue';
 
 export const LAB_CONCEPTS = Object.freeze([
   Object.freeze({
@@ -49,6 +50,7 @@ const MUTED = 'text-ink-2';
  */
 export default function HowLabsWork({ headingLevel = 'h2', id = 'how-labs-work' }) {
   const Heading = headingLevel;
+  const duration = labDurationLabel();
   return (
     <section
       aria-labelledby={`${id}-heading`}
@@ -74,9 +76,11 @@ export default function HowLabsWork({ headingLevel = 'h2', id = 'how-labs-work' 
         className="flex flex-wrap items-center justify-between gap-3 text-ink-2"
       >
         <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft">
-            15-Min Scenarios
-          </span>
+          {duration ? (
+            <span className="rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft">
+              {duration}
+            </span>
+          ) : null}
           <span className="rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft">
             Browser Terminal
           </span>
@@ -84,9 +88,7 @@ export default function HowLabsWork({ headingLevel = 'h2', id = 'how-labs-work' 
             Zero Cloud Account Required
           </span>
         </div>
-        <p className="m-0">
-          GitHub public identity check only (read:user scope). No repository write access.
-        </p>
+        <p className="m-0">{LAB_SIGN_IN_PERMISSIONS}</p>
       </div>
     </section>
   );

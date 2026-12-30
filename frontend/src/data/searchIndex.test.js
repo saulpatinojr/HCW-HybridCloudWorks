@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STATIC_SEARCH_ITEMS, SEARCH_CATEGORIES, filterSearchItems } from './searchIndex';
-import { availableLabs } from './labs/catalogue';
+import { availableLabs, providersWithLabs } from './labs/catalogue';
 import { availableAddons } from './addons/catalogue';
 import { certifications as azureCertifications } from './azure/certifications';
 import { deriveStatus } from '../lib/certStatus';
@@ -133,6 +133,30 @@ describe('searchIndex', () => {
     const results = filterSearchItems('terraform validate');
     expect(results.length).toBeGreaterThan(0);
     expect(results[0].id).toBe('lab-terraform-validate');
+  });
+
+  it('describes the labs by what they do: a validate and a syntax check, no lint and no plan', () => {
+    const byId = (id) => STATIC_SEARCH_ITEMS.find((item) => item.id === id);
+    const terraform = byId('lab-terraform-validate');
+    const ansible = byId('lab-ansible-syntax');
+    expect(terraform.title).toBe('Terraform Lab: Validate');
+    expect(ansible.title).toBe('Ansible Lab: Playbook Syntax Check');
+    for (const item of [terraform, ansible]) {
+      const words = [item.title, item.subtitle, ...item.keywords].join(' ');
+      expect(words, item.id).not.toMatch(/lint|\bplan\b/i);
+    }
+  });
+
+  it('names on the labs hub entry only the providers that list a lab, and offers no labs page without one', () => {
+    const hub = STATIC_SEARCH_ITEMS.find((item) => item.id === 'lab-browser-labs-hub');
+    expect(hub.subtitle).toBe('Hands-on labs in the browser for Azure, Terraform and Ansible');
+    expect(hub.subtitle).not.toMatch(/Docker|AWS|Google|VMware/);
+    const labsPages = STATIC_SEARCH_ITEMS.filter((item) => /^section-.+-labs$/.test(item.id));
+    expect(labsPages.map((item) => item.path).sort()).toEqual(
+      providersWithLabs()
+        .map((provider) => `/${provider}/education/labs`)
+        .sort()
+    );
   });
 
   it('returns empty array when no item matches', () => {

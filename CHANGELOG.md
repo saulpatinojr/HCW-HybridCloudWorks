@@ -364,6 +364,21 @@ This project has not cut a tagged release; entries are grouped under
   frameworks" link shows only when a framework is published, cards that named a design with no page are gone, and the Azure
   opening says Terraform, not Bicep. A test fails if a number or an unknown code is typed into a hub again. Website only:
   live with the merge.
+- **Labs: six labs are held back, and the pages say only what is true.** Six browser labs told the learner to open files, folders
+  or commands their workspace does not have, so they could not be finished. They are marked as coming since 2026-12-30: they are
+  off the lab lists, the menus and search, and a lab's own address now shows its name and one line saying it is being rebuilt, with
+  no workspace to open. Three labs stay: the Landing Zone Builder download, Terraform validate and the Ansible syntax check. Two of
+  their steps are corrected: the zip is unpacked with a command the lab has, and two edits are undone by hand. The pages no longer
+  promise tools the lab does not have, show the labs' real length in place of "15 minutes", and say before sign-in that
+  sign-in with GitHub is for invited learners while anyone can run a lab on their own machine. The privacy line now names all
+  three things sign-in asks GitHub for (your profile, your email address, and your organization and team membership), where it
+  named one. Search and the home page's provider notes describe the labs by what they do, a validate and a syntax check. A
+  design page shows its lab button only for a lab that is listed.
+- **A new merge no longer cancels the `CI` run on the merge before it.** Every push to `main` shared one queue, so when two pull
+  requests merged close together the first one's tests were stopped: 134 of 450 runs on `main` in the 30 days to 2026-12-30
+  ended cancelled, which left those commits untested and made the server deploy refuse them. Each merged commit now gets a run
+  of its own. A new push to a pull request still cancels that pull request's older run. Why, and what it costs:
+  [required checks runbook](docs/runbooks/required-checks.md).
 - **"Book time with me" shows once its link is published.** The link was in the published copy of the Speaking page, and the
   part of the site that reads that copy dropped it, so the button never appeared. The same part now also passes on the
   Sessionize speaker id that is saved in Admin. Website only: live with the merge.

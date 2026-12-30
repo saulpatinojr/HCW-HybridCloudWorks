@@ -8,12 +8,12 @@ export default function AnsibleToolsPage() {
 
   const tools = [
     {
-      title: 'Ansible Playbook & Lint Lab',
+      title: 'Ansible Syntax Check Lab',
       description:
-        'Write, lint, and dry-run Ansible playbooks directly in your browser using ansible-playbook and ansible-lint with no local setup required.',
+        'Run ansible-playbook --syntax-check over a real playbook directly in your browser, with no local setup required.',
       category: 'Learn',
       complexity: 'Beginner',
-      tags: ['Ansible', 'Lint', 'Interactive'],
+      tags: ['Ansible', 'Syntax check', 'Interactive'],
       path: routes.labs('ansible'),
     },
     {

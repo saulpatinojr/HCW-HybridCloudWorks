@@ -29,21 +29,6 @@
       "statusCode": 301
     },
     {
-      "route": "/aws/labs",
-      "redirect": "/aws/education/labs",
-      "statusCode": 301
-    },
-    {
-      "route": "/gcp/labs",
-      "redirect": "/gcp/education/labs",
-      "statusCode": 301
-    },
-    {
-      "route": "/vmware/labs",
-      "redirect": "/vmware/education/labs",
-      "statusCode": 301
-    },
-    {
       "route": "/terraform/labs",
       "redirect": "/terraform/education/labs",
       "statusCode": 301
@@ -51,11 +36,6 @@
     {
       "route": "/ansible/labs",
       "redirect": "/ansible/education/labs",
-      "statusCode": 301
-    },
-    {
-      "route": "/docker/labs",
-      "redirect": "/docker/education/labs",
       "statusCode": 301
     },
     {
