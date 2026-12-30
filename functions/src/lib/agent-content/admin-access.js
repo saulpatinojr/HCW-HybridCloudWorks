@@ -62,7 +62,7 @@
  */
 import { CAPABILITIES, capabilitySwitches, defaultCapabilities } from './keys.js';
 import { createKeyAwareGuard } from './admin-key-guard.js';
-import { RECORD_SOURCES, agentSectionOf } from '../record-sources/sources.js';
+import { IMPORT_SOURCE_IDS, RECORD_SOURCES, agentSectionOf } from '../record-sources/sources.js';
 
 export { agentUserFor, checkBodyRule } from './admin-key-guard.js';
 
@@ -145,9 +145,20 @@ const RECORD_SOURCE_SECTIONS = Object.freeze(
 const RECORD_SECTIONS = Object.freeze([...new Set(Object.values(RECORD_SOURCE_SECTIONS))]);
 
 /**
- * The same source names, each opened by Spotlight: the map for a Spotlight
- * route that takes a source name in its address. A name that is not a
- * record source opens nothing.
+ * The sources the evidence import can file from, of those a key can be let
+ * into. The two import routes take one of these names; a source that is
+ * only picked from (the built-in designs, the labs) is not one, so those
+ * routes stay closed to its name as they are to any name that is not a
+ * source.
+ */
+const KEYED_IMPORT_SOURCES = Object.freeze(
+  KEYED_RECORD_SOURCES.filter((source) => IMPORT_SOURCE_IDS.includes(source.id))
+);
+
+/**
+ * Those source names, each opened by Spotlight: the map for a Spotlight
+ * route that takes a source name in its address. A name that is not an
+ * import source opens nothing.
  *
  * It names Spotlight for every source on purpose. A `segments` map REPLACES
  * the row's switch with the one it names; it cannot ask for two switches at
@@ -157,7 +168,7 @@ const RECORD_SECTIONS = Object.freeze([...new Set(Object.values(RECORD_SOURCE_SE
  * (record-sources/agent-access.js).
  */
 const SPOTLIGHT_SOURCE_SECTIONS = Object.freeze(
-  Object.fromEntries(KEYED_RECORD_SOURCES.map((source) => [source.id, S]))
+  Object.fromEntries(KEYED_IMPORT_SOURCES.map((source) => [source.id, S]))
 );
 
 /**
@@ -507,7 +518,7 @@ function segmentLimitText(name, map, section) {
  * so the list never shows a source as open when the handler would refuse it.
  */
 function sourceLimitTexts(field, section) {
-  return KEYED_RECORD_SOURCES.filter((source) => source.agentSection !== section).map((source) => {
+  return KEYED_IMPORT_SOURCES.filter((source) => source.agentSection !== section).map((source) => {
     const also = CAPABILITIES.find((entry) => entry.id === source.agentSection)?.label || source.agentSection;
     return `${field} ${source.id} also needs the switch ${also}`;
   });

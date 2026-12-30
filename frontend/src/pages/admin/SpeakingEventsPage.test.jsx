@@ -494,7 +494,14 @@ describe('a talk’s technologies', () => {
     await editMeetup();
     fireEvent.click(field().getByRole('checkbox', { name: 'Azure' }));
     fireEvent.click(form().getByRole('button', { name: 'Save' }));
-    const alert = await screen.findByRole('alert');
+    // The talk's Live pieces box is on the same form and has an alert of its
+    // own when its list cannot be read, so the save's alert is found by its words.
+    const savedAlert = () =>
+      screen
+        .getAllByRole('alert')
+        .find((entry) => entry.textContent.includes('This was not saved'));
+    await waitFor(() => expect(savedAlert()).toBeTruthy());
+    const alert = savedAlert();
     expect(alert.textContent).toContain(
       'This was not saved: Unknown speaker event field(s): technologies'
     );

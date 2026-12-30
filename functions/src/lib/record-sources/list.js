@@ -79,12 +79,26 @@ function rowWith(reader, doc, asked) {
 const queryFor = (reader, asked) => (asked.length > 0 && reader.fieldsQuery) || reader.listQuery;
 
 /**
+ * A reader's records: what its own function answers, for records kept as
+ * code (readers.js, `docs`), otherwise what its query answers.
+ */
+const docsOf = (store, reader, asked) =>
+  reader.docs ? reader.docs() : store.queryDocs(reader.container, queryFor(reader, asked), []);
+
+/**
+ * The rows a picker is offered: the reader's own rule for its list, when it
+ * names one (readers.js, `offered`), over the rows already read. Only
+ * `listRecords` asks; `readRecordRows` answers every row.
+ */
+const offeredRows = (store, reader, rows) => (reader.offered ? reader.offered(store, rows) : rows);
+
+/**
  * The rows a reader's query answers that pass its rule, as rows, newest
  * first. `asked` is the extra fields each row is to carry, already held to
  * the ones the reader has.
  */
 async function rowsOf(store, reader, asked = NO_FIELDS) {
-  const docs = await store.queryDocs(reader.container, queryFor(reader, asked), []);
+  const docs = await docsOf(store, reader, asked);
   return docs
     .filter((doc) => !reader.accepts || reader.accepts(doc))
     .map((doc) => rowWith(reader, doc, asked))
@@ -246,7 +260,7 @@ export function createRecordLister({ sourceById = recordSourceById, readers = RE
       if (checked.error) return { ok: false, reason: INVALID_INPUT, error: checked.error };
 
       const asked = fieldsOf(reader, checked.fields);
-      const all = await rowsOf(store, reader, asked);
+      const all = await offeredRows(store, reader, await rowsOf(store, reader, asked));
       const matching = all.filter(
         (row) => textFound(row, checked.q, asked) && namesTechnology(row, checked.technology)
       );

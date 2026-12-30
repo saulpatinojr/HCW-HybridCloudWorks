@@ -64,6 +64,7 @@ import {
   validateTaxonomyFieldsWithStore,
 } from "./taxonomy-fields.js";
 import { planFieldCheck, recordFieldCheck } from "./content-field-list.js";
+import { relationsForCreate } from "./relations-save.js";
 import { frameworkFieldProblem } from "./framework-fields.js";
 
 const json = (status, body) => ({
@@ -389,6 +390,27 @@ function refuseOrPlanCreate(data, auth, context, env) {
   return { refusal: fieldCheck.refusal, fieldCheck };
 }
 
+/** The create route as the agent key table spells it, for a denial row. */
+const CREATE_ROUTE = Object.freeze({ method: "POST", route: "createContentItem" });
+
+/**
+ * Create a piece once what it covers has been checked (relations-save.js):
+ * the create's own answer, or the answer refusing the list. Data that names
+ * no `relations` goes straight to the create.
+ */
+async function createWithCheckedRelations(deps, args) {
+  const related = await relationsForCreate(deps, {
+    user: args.user,
+    data: args.data,
+    where: CREATE_ROUTE,
+  });
+  if (related.refusal) {
+    const { status, error } = related.refusal;
+    return { status, body: { success: false, error } };
+  }
+  return createContentDocument({ ...args, data: related.data });
+}
+
 export function createContentCreateHandler({
   guard,
   store,
@@ -398,6 +420,8 @@ export function createContentCreateHandler({
   // Read for the field list's mode (content-field-list.js): report-only
   // unless the setting says enforce.
   env = process.env,
+  // Where an agent key refused a relation source is written down.
+  auditDenial = null,
 }) {
   return async function createContentItem(request, context) {
     const auth = await guard.requireRole(request, "editor");
@@ -439,7 +463,7 @@ export function createContentCreateHandler({
         });
       }
 
-      const result = await createContentDocument({
+      const result = await createWithCheckedRelations({ store, auditDenial }, {
         store,
         user,
         data,

@@ -119,18 +119,50 @@ export async function listContent(store, request, context) {
 }
 
 /**
+ * What the slug lookups select: the detail projection, and the piece's
+ * stored `relations` beside it. The stored list is read only to work out
+ * the public one (cms/relations-public.js); it is not on the response
+ * allowlist, so `projectFields` never lets it through as stored.
+ */
+const DETAIL_SELECT = `${CONTENT_DETAIL_PROJECTION}, c["relations"]`;
+
+/** What a piece covers when no reader of it was given: nothing. */
+const noRelations = async () => [];
+
+/**
+ * The 200 for one public document: its allowlisted fields, and what it
+ * covers as a visitor may be told it, `relations`, each with the related
+ * record's name and link and only for a record that is itself public. The
+ * field is left out when there is none to show.
+ *
+ * `relationsOf(store, doc)` works that list out. It is handed in by the
+ * route's registration (cms/relations-public.js publicRelationsOf) and not
+ * imported here: the build scripts and the website's tests load this file,
+ * and that reader brings in the record sources and the publish rules, which
+ * they have no use for. With none handed in, no relation is answered.
+ */
+async function detailAnswer({ store, relationsOf = noRelations }, doc, container) {
+  const item = projectFields(doc, PUBLIC_CONTENT_DETAIL_FIELDS);
+  const relations = await relationsOf(store, doc);
+  if (relations.length > 0) item.relations = relations;
+  return json(200, { success: true, item, source: container }, 300);
+}
+
+/**
  * GET /api/public/content/{slugOrId} — id, then slug/Slug in content,
  * then the same three lookups in legacy blogs: the fallback chain the
  * detail templates run client-side today, folded server-side.
  *
  * The item is projected to PUBLIC_CONTENT_DETAIL_FIELDS: in SQL for the
  * slug lookups, and in code for both paths, since a point read by id
- * always returns the whole document.
+ * always returns the whole document. A piece that names related records
+ * also carries `relations`, built by `detailAnswer` above.
  *
  * @param {object} request the Functions HTTP request
  * @param {object} context the invocation context, for error logging
+ * @param {(store: object, doc: object) => Promise<object[]>} [relationsOf] what a piece covers, as a visitor may be told it (`detailAnswer`)
  */
-export async function getContent(store, request, context) {
+export async function getContent(store, request, context, relationsOf) {
   try {
     const slugOrId = String(request.params.slugOrId || '').trim();
     if (!slugOrId) return json(400, { error: 'slugOrId required' });
@@ -138,20 +170,12 @@ export async function getContent(store, request, context) {
     for (const container of ['content', 'blogs']) {
       const byId = await store.readDoc(container, slugOrId, slugOrId);
       if (byId && isPublicDocument(byId)) {
-        return json(
-          200,
-          {
-            success: true,
-            item: projectFields(byId, PUBLIC_CONTENT_DETAIL_FIELDS),
-            source: container,
-          },
-          300
-        );
+        return await detailAnswer({ store, relationsOf }, byId, container);
       }
       for (const field of ['slug', 'Slug']) {
         const rows = await store.queryDocs(
           container,
-          `SELECT TOP ${SLUG_CANDIDATES} ${CONTENT_DETAIL_PROJECTION} FROM c WHERE c["${field}"] = @slug ORDER BY c._ts DESC`,
+          `SELECT TOP ${SLUG_CANDIDATES} ${DETAIL_SELECT} FROM c WHERE c["${field}"] = @slug ORDER BY c._ts DESC`,
           [{ name: '@slug', value: slugOrId }]
         );
         // `find`, not `rows[0] && isPublicDocument(...)`. Filtering after
@@ -159,17 +183,7 @@ export async function getContent(store, request, context) {
         // unpublished document happened to share its slug and win the
         // arbitrary pick (T-305).
         const match = rows.find(isPublicDocument);
-        if (match) {
-          return json(
-            200,
-            {
-              success: true,
-              item: projectFields(match, PUBLIC_CONTENT_DETAIL_FIELDS),
-              source: container,
-            },
-            300
-          );
-        }
+        if (match) return await detailAnswer({ store, relationsOf }, match, container);
       }
     }
     // Non-public and missing answer identically — see header rule 1.

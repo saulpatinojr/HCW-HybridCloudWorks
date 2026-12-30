@@ -8,7 +8,7 @@
  * that has no link is not offered at all.
  */
 import { describe, expect, it } from 'vitest';
-import { RECORD_SOURCES } from '@/lib/recordSources';
+import { LINK_RECORD_SOURCE_IDS, RECORD_SOURCES } from '@/lib/recordSources';
 import {
   ALREADY_ADDED,
   LINK_LABEL_MAX,
@@ -31,10 +31,13 @@ const PIECE = {
 const PORTFOLIO = { label: 'Example Portfolio', url: 'https://example.com/portfolio' };
 
 describe('LINK_SOURCES', () => {
-  it('is every record source whose rows can carry a link, in the list’s order', () => {
-    expect(LINK_SOURCES).toEqual(
-      RECORD_SOURCES.filter((source) => source.hasLink).map((source) => source.id)
-    );
+  it('is the record sources a link field is offered, in the list’s order', () => {
+    // The shared list: every source whose rows can carry a link, but for
+    // the ones lib/recordSources.js holds back from link fields by name.
+    expect(LINK_SOURCES).toEqual(LINK_RECORD_SOURCE_IDS);
+    for (const id of LINK_SOURCES) {
+      expect(RECORD_SOURCES.find((source) => source.id === id).hasLink, id).toBe(true);
+    }
     expect(LINK_SOURCES).toEqual(['speaking', 'certifications', 'content']);
   });
 

@@ -36,6 +36,7 @@ import { PROVIDER_ALIASES } from "../public-reads.js";
 import { normalizePublishTarget } from "./publish-targets.js";
 import { ARTICLE_TOPICS, isArticleTopic } from "./article-topics.js";
 import { ADDRESS_FIELDS } from "./piece-address.js";
+import { checkRelations } from "./relation-rules.js";
 
 // The field checks every validator here uses are in content-field-checks.js,
 // re-exported so callers keep importing them from this file.
@@ -386,6 +387,19 @@ function normalizeFrameworkSourceUrlsField(normalized, _field, value) {
   normalized.frameworkSourceUrls = urls.filter(Boolean);
 }
 
+/**
+ * What the piece covers (relation-rules.js): a list of references, each
+ * `{ source, id }` and nothing else. Entries that are not well formed are
+ * left out; a value that is not a list, or more references than a piece may
+ * keep, is refused. Who may name which source is checked by the save itself
+ * (relations-save.js), which knows the caller.
+ */
+function normalizeRelationsField(normalized, _field, value) {
+  const checked = checkRelations(value);
+  if (checked.error) throw new ContentValidationError(checked.error);
+  normalized.relations = checked.value;
+}
+
 const isOneOf =
   (...names) =>
   (field) =>
@@ -406,6 +420,7 @@ const KNOWN_FIELD_NORMALIZERS = [
   [isOneOf("keyTopics"), normalizeKeyTopicsField],
   [isOneOf("topic"), normalizeTopicField],
   [isOneOf("frameworkSourceUrls"), normalizeFrameworkSourceUrlsField],
+  [isOneOf("relations"), normalizeRelationsField],
 ];
 
 /** True when a known-field normalizer consumed the entry. */
