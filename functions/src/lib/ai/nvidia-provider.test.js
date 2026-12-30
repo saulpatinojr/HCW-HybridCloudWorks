@@ -580,6 +580,9 @@ describe('usage — recorded, at zero cost', () => {
         costUsd: 0,
         // Placed first by the store above.
         selection: 'custom',
+        // The step's time and its place in the chain (attempt-facts.js).
+        elapsedMs: expect.any(Number),
+        chainPosition: 1,
       },
     ]);
   });
