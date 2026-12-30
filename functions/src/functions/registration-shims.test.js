@@ -74,6 +74,7 @@ const EXPECTED_SHIM_FILES = [
   "attend-events-http.js",
   "bee-http.js",
   "blog-sources-http.js",
+  "brain-capture-jobs.js",
   "brain-http.js",
   "calendar-alerts-http.js",
   "calendar-http.js",

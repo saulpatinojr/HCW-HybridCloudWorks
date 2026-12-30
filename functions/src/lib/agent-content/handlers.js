@@ -133,6 +133,7 @@ export function withoutBody(response) {
  *   the publish pipeline (publish.js processPublishContent) over the given readDoc, for `posts.publish`
  * @param {(contentId: string) => Promise<unknown>} [deps.onContentDeleted]
  * @param {object} [deps.captureStore] the capture routes' store (brain-capture/handlers.js), for `brain.capture`
+ * @param {Function} [deps.queueRouting] writes a stored capture's routing job (brain-capture/route-job.js)
  * @param {Record<string, string | undefined>} [deps.env]
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
@@ -146,6 +147,7 @@ export function createAgentContentHandlers({
   processPublish = null,
   onContentDeleted = null,
   captureStore = null,
+  queueRouting = null,
   env = process.env,
   now,
   uuid,
@@ -155,6 +157,7 @@ export function createAgentContentHandlers({
   const published = createPublicReadHandlers({ store: publicStore });
   const captures = createCaptureHandlers({
     store: captureStore || noCaptureStore,
+    queueRouting,
     env,
     ...(now ? { now } : {}),
   });

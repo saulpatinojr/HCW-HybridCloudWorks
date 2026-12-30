@@ -480,10 +480,11 @@ Second Brain**, on each key's tab on the
 [Agents page](https://hybridcloudworks.com/admin/agents). It starts **off**
 for every key, Koda's included.
 
-**Leave it off for now.** Once a capture is stored you cannot see it or delete
-it anywhere in the portal, and it is included in the site's backups. Turn the
-switch on only when the captures window (a later step on the same issue, which
-will list captures and let you act on them) exists.
+**Leave it off for now.** A capture that becomes a note shows in your Second
+Brain Inbox like any other note. One that is held or dropped cannot be seen or
+deleted anywhere in the portal yet, and every capture is included in the site's
+backups. Turn the switch on only when the captures window (a later step on the
+same issue, which will list captures and let you act on them) exists.
 
 What the switch opens, and what it does not:
 
@@ -518,11 +519,71 @@ What the switch opens, and what it does not:
 - Both routes answer 404 while the Second Brain is not switched on for the
   site (the `BRAIN_ENABLED` setting and the owner ids on the function app).
 
-**What happens to a capture today.** It is stored and waits as `received`.
-The router (the step that decides whether a capture becomes a note, waits as a
-proposed new area, or is dropped) is the next step on #2476; until it is
-merged **and** the server is deployed, every receipt reads `received` and no
-note is made from a capture.
+**What happens to a capture after it is stored** (steps 2 and 3 of #2476).
+The intake route writes one job for it on the site's job queue
+(`platform-jobs`), and the *router* (the job that decides) runs it a moment
+later, never inside the key's own request. The router:
+
+1. **Stops if you paused it.** The kill switch is one record in the Second
+   Brain's store, `capture-router`, with `paused: true`. While it is paused
+   every new capture is stored and stays `received`. Switching it back on does
+   not route those by itself: see *A capture that stays `received`* below.
+   (The admin window, step 4, will give the pause a button.)
+2. **Reads the words against the controlled tags.** These are the vault's 14
+   topic tags (`TOPIC_TAGS`, listed on the
+   [vault convention](../standards/vault-convention.md#tags)); the router never
+   invents a tag. Each tag has a short table of words, matched as whole words
+   only. Two forms of one word ("agent", "agents") and two names of one thing
+   ("Kubernetes", "K8s") count once
+   (`functions/src/lib/brain-capture/tag-registry.js`). A saved link's address
+   is read too, without its ending, so `claude.ai` is not read as "AI".
+3. **Applies your three outcomes:**
+   - two or more different words for one tag: **admitted**, written live as a
+     private Inbox note through the Second Brain's own code, so sync, search,
+     the map and Obsidian see it like any other note;
+   - only one word for a tag (middle confidence): **proposed**, held outside
+     the notes with the tag it might have. Middle confidence never admits;
+   - real text that no tag fits: **proposed** as a possible new area, with its
+     most frequent words;
+   - fewer than three words: **dropped**, with its reason. Its text is kept so
+     it can be rescued; a rescued capture is held as proposed, never admitted
+     straight away. How long dropped captures are kept is still your decision
+     (#2476); nothing deletes them yet.
+4. **Adds repeats to the note that exists, never a second note.** Only a
+   capture strong enough to be admitted by itself is ever added to a note. A
+   later one from the same key and `sourceId` goes under a dated heading that
+   says whose words it is; the same words from another source add one "Seen
+   again" line. A weak repeat is
+   held beside the note instead. A note you archived, or one too full to take
+   the capture whole, is not written to: the capture is held for you
+   (`held-for-owner`). If two captures with the same words arrive together,
+   the second waits until the first note exists. If the first one's job died,
+   the second takes its place after 30 minutes.
+
+Every admitted note says where it came from in its properties
+(`properties.capture`): the inlet (which key), the kind, when it was
+captured, whose words the text is, the rule that admitted it and the words
+that led to each tag, and the receipt of every capture in it. Text a key
+marked `ai-written` starts with a line saying so, and the note is marked as
+holding AI text for good. The draft writer refuses such a note when you tick it
+on the Drafts page, because it gives your notes to the model as your own words.
+
+**Limits.** The router makes no AI call, so it costs nothing beyond database
+work. It routes at most 240 captures an hour across all keys; over that, a
+capture waits and is tried again by the job sweeper (the timer that restarts
+waiting jobs, `PLATFORM_JOB_SWEEPER`, when it is switched on). A run that
+fails is tried again up to three times in all: at once the first time, then by
+the job sweeper.
+
+**A capture that stays `received`.** This happens when the router was paused,
+when all three tries failed, or when a job was lost. The text is safe, but
+nothing routes it on its own. Have the key send the same capture again (same
+`sourceId` and text): half an hour or more after it was first stored, that
+starts its routing again and counts as one of the key's captures for the hour.
+Nothing yet sets the pause record or presses rescue: the admin window (step 4
+of #2476) adds those buttons.
+
+None of this is live until the server is deployed after the merge.
 
 ## What the API expects from Koda, in brief
 
