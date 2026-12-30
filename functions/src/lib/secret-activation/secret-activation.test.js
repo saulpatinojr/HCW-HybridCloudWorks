@@ -609,10 +609,12 @@ describe('what is written down', () => {
     await one.turn(true);
     await one.save(NEW);
     await one.activate();
-    const [, asked, finished] = site.store.audit;
+    const [, saved, asked, finished] = site.store.audit;
+    expect(saved).toMatchObject({ action: 'secret_saved', details: { secret: 'RESEND-API-KEY' } });
     expect(asked).toMatchObject({ action: 'secret_activation_requested', userId: 'owner-1', before: { state: 'pending' } });
     expect(finished).toMatchObject({
       action: 'secret_activation_finished',
+      // The Change history reads the key's name from here (key-history.js).
       resource: 'secret_state:RESEND-API-KEY',
       before: { state: 'pending' },
       after: { state: 'live' },

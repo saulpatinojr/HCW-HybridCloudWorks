@@ -167,6 +167,34 @@ describe('the Change history tab', () => {
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });
 
+  it('offers API keys as a filter only when the server says it lists them', async () => {
+    const { unmount } = render(<ChangeHistoryTab />);
+    await screen.findByRole('table');
+    expect(screen.queryByRole('option', { name: 'API keys (Integrations)' })).toBeNull();
+    unmount();
+
+    const saved = entry({
+      setting: 'keys',
+      summary: { key: 'RESEND-API-KEY', change: 'activation', result: 'accepted' },
+    });
+    getJSON.mockResolvedValue({
+      success: true,
+      entries: [saved],
+      includesKeys: true,
+      nextAfter: null,
+    });
+    render(<ChangeHistoryTab />);
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('API keys (Integrations)')).toBeTruthy();
+    expect(within(table).getByText('key: RESEND-API-KEY')).toBeTruthy();
+    getJSON.mockRejectedValue(new Error('HTTP 500'));
+    const filter = screen.getByLabelText('Setting');
+    fireEvent.change(filter, { target: { value: 'keys' } });
+    await screen.findByRole('alert');
+    expect(getJSON).toHaveBeenLastCalledWith(historyRoute({ setting: 'keys' }));
+    expect(filter.value).toBe('keys');
+  });
+
   it('keeps the rows it has when Load more fails', async () => {
     getJSON.mockResolvedValueOnce({
       success: true,

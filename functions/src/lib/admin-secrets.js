@@ -62,7 +62,9 @@ import {
   settingToSecret,
 } from './secret-catalog.js';
 import { refreshKeyVaultReferences, setVaultSecret } from './secret-vault.js';
+import { recordMutationAudit } from './audit.js';
 import { errorFacts } from './http/error-response.js';
+import { SECRET_SAVED_ACTION } from './key-history.js';
 import { presentSecret, readState, updateSecretRecord } from './secret-state.js';
 import { rejectSecretValue } from './secret-value-rules.js';
 
@@ -314,7 +316,7 @@ async function runAfterSecretWrite(afterSecretWrite, log) {
 }
 
 /** Seed or rotate one secret. */
-async function putSecret(deps, request, _context) {
+async function putSecret(deps, request, context) {
   const { guard, store, env, now, vault, randomSecret, log, afterSecretWrite, workerStartedAt } = deps;
   const auth = await guard.requireRole(request, SECRETS_ROLE);
   if (auth.error) return auth.error;
@@ -337,6 +339,14 @@ async function putSecret(deps, request, _context) {
     { name, value: chosen.value, actor: auth.user?.oid ?? auth.user?.preferred_username ?? 'unknown' }
   );
   if (!written.vaultWritten) return bad(written.status, written.error);
+  // Who saved which key and when, for the Change history. Never the value.
+  await recordMutationAudit(store, {
+    action: SECRET_SAVED_ACTION,
+    actor: auth.user,
+    resource: `secret_state:${name}`,
+    details: { secret: name, generated: body?.generate === true },
+    context,
+  });
   const { refresh } = written;
   if (written.recorded && afterSecretWrite) await runAfterSecretWrite(afterSecretWrite, log);
 

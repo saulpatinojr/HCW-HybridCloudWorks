@@ -42,7 +42,7 @@ The owner asked for a button that checks a saved key with its service and puts i
 - When both halves of a pair are bad, or one was refused before, the row of a good half can show an error until the pair is accepted.
 - "Checked" means the service accepted the key, not that the key may do everything the site needs.
 - Until a copy of the server has followed, it still uses the old key. When replacing a key, delete the old one at the service a few minutes after activating, not before.
-- Audit rows are in the database and have no page of their own. The last attempt for each key is shown in its details.
+- How each attempt ended, each save of a key and each change of the switch are listed in **Platform settings, Change history** under **API keys**, for a super admin only. Rows are kept for 90 days. The last attempt for each key is also in its details.
 
 ## Turning it off
 

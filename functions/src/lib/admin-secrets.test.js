@@ -20,7 +20,7 @@ const entry = { setting: 'GEMINI_API_KEY', secret: 'GEMINI-API-KEY' };
 /**
  * The state document with real ETag semantics: a replace with a stale
  * `_etag` is a 412 and a create over an existing document a 409, as Cosmos
- * answers them. `upsertDoc` is there only to prove nothing calls it: a blind
+ * answers them. `upsertDoc` takes audit rows and nothing else: a blind
  * whole-document write is what lost concurrent writes (review of #1030).
  */
 function buildStore(initial = {}) {
@@ -41,7 +41,8 @@ function buildStore(initial = {}) {
       doc = stamp(next);
       return doc;
     }),
-    upsertDoc: vi.fn(async () => {
+    upsertDoc: vi.fn(async (container) => {
+      if (container === 'admin_audit_logs') return;
       throw new Error('the state document must not be written blind');
     }),
     current: () => doc,
@@ -108,6 +109,25 @@ describe('the value never comes back', () => {
       request({ secret: 'GEMINI-API-KEY', value: 'gem-BRANDNEW-9999999999' })
     );
     expect(JSON.stringify(deps._store.current())).not.toContain('BRANDNEW');
+  });
+
+  it('records who saved which key for the Change history, without the value, and still answers when that fails', async () => {
+    const deps = buildDeps();
+    const rows = [];
+    deps.store.upsertDoc = vi.fn(async (container, row) => rows.push([container, row]));
+    const save = (body) => createAdminSecretHandlers(deps).putSecret(request(body));
+    await save({ secret: 'GEMINI-API-KEY', value: 'gem-BRANDNEW-9999999999' });
+    expect(rows).toEqual([
+      ['admin_audit_logs', expect.objectContaining({ action: 'secret_saved', userId: 'admin-1', details: { secret: 'GEMINI-API-KEY', generated: false } })],
+    ]);
+    expect(JSON.stringify(rows)).not.toContain('BRANDNEW');
+
+    deps.store.upsertDoc.mockRejectedValue(new Error('down'));
+    expect((await save({ secret: 'GEMINI-API-KEY', value: 'gem-BRANDNEW-9999999999' })).status).toBe(200);
+    deps.store.upsertDoc.mockClear();
+    deps.vault.setVaultSecret.mockRejectedValue(new Error('HTTP 403'));
+    await save({ secret: 'GEMINI-API-KEY', value: 'gem-BRANDNEW-9999999999' });
+    expect(deps.store.upsertDoc).not.toHaveBeenCalled();
   });
 
   it('does not name the value in an error when Key Vault refuses the write', async () => {
