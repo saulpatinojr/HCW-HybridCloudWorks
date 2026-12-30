@@ -489,6 +489,28 @@ describe.skipIf(!TOOLS.ready)(`codeql.yml and iac-validate.yml change-detection 
       // Six runs of bash: more than the default five seconds on a slow machine.
     }, 30_000);
 
+    it('a file renamed out of a language counts as a change in that language, on a merge and on a pull request', () => {
+      // The Python commit, then a commit that only renames its file to .txt. git would print just the new
+      // name; --no-renames lists the old one too, so the language whose file went away is analysed.
+      git('checkout', '-q', '--detach', tagFor(PYTHON));
+      git('mv', PYTHON, PYTHON.replace(/\.py$/, '.txt'));
+      git('commit', '-q', '--no-verify', '-m', 'renamed');
+      git('tag', 'zz-python-renamed-to-text');
+      const before = git('rev-parse', tagFor(PYTHON));
+      // Without --no-renames git reports this commit as one rename and prints only the .txt name.
+      expect(git('diff', '--name-only', '-M', before, 'zz-python-renamed-to-text')).toBe(PYTHON.replace(/\.py$/, '.txt'));
+      for (const entry of CODEQL_ENTRIES) {
+        const wanted = `relevant=${entry.settings.LANGUAGE === 'python'}\n`;
+        const merge = push(entry, { ref: 'zz-python-renamed-to-text', before });
+        expect(merge.status, merge.log).toBe(0);
+        expect(merge.written, `${entry.label}, merge`).toBe(wanted);
+        const pullRequest = run(entry, { ref: 'zz-python-renamed-to-text', base: before, before: '' });
+        expect(pullRequest.status, pullRequest.log).toBe(0);
+        expect(pullRequest.written, `${entry.label}, pull request`).toBe(wanted);
+      }
+      // Six runs of bash: more than the default five seconds on a slow machine.
+    }, 30_000);
+
     it.each(OWN_PATHS['codeql.yml'].map((path) => [path]))('a merge that changes %s analyses every language', (path) => {
       for (const entry of CODEQL_ENTRIES) {
         const result = push(entry, { path });

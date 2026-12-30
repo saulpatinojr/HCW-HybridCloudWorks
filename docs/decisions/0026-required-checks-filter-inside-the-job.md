@@ -204,8 +204,11 @@ list clears depends on why a category is missing.
   file of a language cannot introduce an alert in that language, and `main`
   is still analysed in full on every merge and on the weekly schedule, so no
   coverage is lost. (Since the owner's decision of 2026-12-30 a merge
-  analyses only the languages it changed, by this same rule; the weekly run
-  is the full one. The
+  analyses only the languages it changed, by this same rule, and the weekly
+  run is the full one. So a small group of findings now waits up to a week
+  for the Monday run: those from the JSON and YAML files that a few
+  JavaScript queries read, and a newly published query's matches in code
+  nobody touched. The
   [required checks runbook](../runbooks/required-checks.md) has it.)
 - **When every language skips, no roll-up is posted and nothing hangs.** On
   [#1458](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1458),

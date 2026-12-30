@@ -115,8 +115,25 @@ unanalysed on `main` until the next merge that changes it, or Monday. For
 that reason a push to `main` has a concurrency group of its own, named after
 its commit, the same rule `ci.yml` uses (see the last section of this page):
 a later merge neither cancels it nor takes its place in a queue. If a run on
-`main` is cancelled by hand or by GitHub, re-run it (**Re-run all jobs** on
-that run; a re-run keeps its own before and after commits).
+`main` fails, or is cancelled by hand or by GitHub, first read the log of
+each later run on `main` for the same language. Re-run the failed run
+(**Re-run all jobs** on that run; a re-run keeps its own before and after
+commits) only when none of them says it analysed that language. If a later
+run did analyse it, leave the old run alone: that later analysis already
+covers the older commit's code, and a re-run now would upload the older
+commit's analysis last.
+
+**What to look at after this change merges.** Take the first pull request
+that changes a language the newest commit on `main` did not analyse (for
+example a Python change opened after a documentation-only merge). Its code
+scanning roll-up, the `CodeQL` line among the checks, should read "No new
+alerts" or list alerts. It may also carry the "configurations not found"
+warning for languages the pull request skipped, as it always has. If it says
+"Analysis not found" instead, code scanning could not find an analysis on
+`main` to compare with, and this change should be undone: revert the two
+commits that made it ("Code scanning: a merge analyses the languages it
+changed" and "Code scanning: a later merge does not cancel the run on
+main"), newest first, in one pull request.
 
 ### What a skip looks like, and why it is safe
 
@@ -156,6 +173,27 @@ that kind is caught by the Monday run, or sooner by the next pull request or
 merge that changes a JavaScript file. Until 2026-12-30 the run on `main`
 after each merge caught it within minutes; waiting up to a week for this
 small group of findings is the cost of that day's decision.
+
+**An accepted risk: two merges close together may upload out of order.**
+Every merged commit now has a run of its own, so when two merges change the
+same language within a few minutes, the older commit's analysis can finish
+and upload after the newer one's. GitHub Docs does not say whether the time
+of the upload or the order of the commits decides which analysis the alert
+list for `main` shows (not found on the pages read on 2026-12-30). If the
+time of the upload decides, the list for that language describes the older
+commit until the next merge that changes the language, or the Monday run,
+which analyses everything and puts it right. To check, list the newest
+analyses on `main` and compare their order with the order of the commits
+(bash):
+
+```bash
+gh api "repos/saulpatinojr/HCW-HybridCloudWorks/code-scanning/analyses?ref=refs/heads/main&per_page=10" --jq '.[] | "\(.created_at) \(.commit_sha[0:8]) \(.category)"'
+```
+
+The newest line for each `/language:…` category should carry the newest
+commit that changed that language. Queueing the runs so they cannot overlap
+was left out on purpose: it would make each merge wait for the one before
+it.
 
 ### Advisory, not required: what that means for a merge
 

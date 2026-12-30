@@ -15,8 +15,9 @@
  *    does a push that names no earlier commit to compare with.
  * 3. The skip is per language and skips only the two CodeQL steps, so a
  *    skipped language uploads nothing (an empty upload would close alerts).
- * 4. One run at a time per pull request or branch, so a pull request cannot
- *    cancel a run on `main` or on another pull request.
+ * 4. A newer run replaces an older one on the same pull request, never on
+ *    `main`: every merged commit keeps a run of its own, and a pull request
+ *    cannot cancel a run on `main` or on another pull request.
  * 5. Nothing lets a failure pass as green (`continue-on-error`).
  * 6. The folders the detect step leaves out are the ones the CodeQL settings
  *    file tells CodeQL not to read.
@@ -83,7 +84,7 @@ describe('codeql.yml: the job and its steps', () => {
     expect(env.BEFORE_SHA).toBe('${{ github.event.before }}');
     // One diff, against whichever of the two the event chose. No `github.` value is written into the shell itself.
     const run = step('Detect language changes').run;
-    expect(run.split('\n').filter((line) => !/^\s*#/.test(line) && line.includes('git diff'))).toEqual(['changed="$(git diff --name-only "${base}" HEAD)" || {']);
+    expect(run.split('\n').filter((line) => !/^\s*#/.test(line) && line.includes('git diff'))).toEqual(['changed="$(git diff --name-only --no-renames "${base}" HEAD)" || {']);
     expect(run).not.toContain('${{');
   });
 
@@ -107,7 +108,7 @@ describe('codeql.yml: the job and its steps', () => {
       'echo "${GITHUB_EVENT_NAME} run — analysing every language in full"',
       'exit 0',
       'fi',
-      'changed="$(git diff --name-only "${base}" HEAD)" || {',
+      'changed="$(git diff --name-only --no-renames "${base}" HEAD)" || {',
     ]);
     // Everything that can go wrong before the filter is read answers "analyse": three places write relevant=true early.
     expect(lines.slice(0, 19).filter((line) => line === 'echo "relevant=true" >> "$GITHUB_OUTPUT"')).toHaveLength(3);

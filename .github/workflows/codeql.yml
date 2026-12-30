@@ -76,7 +76,10 @@ permissions:
 # since 2026-12-30, when a merge began to analyse only the languages it
 # changed: a cancelled run would leave its language unanalysed until the next
 # merge that touches it, or Monday. The Monday run has the branch's group to
-# itself. `ci.yml` uses the same rule, for the same reason.
+# itself. `ci.yml` uses the same rule, for the same reason. An accepted
+# risk comes with it: two merges that change the same language close together
+# may upload their analyses out of order, and the Monday run puts that right
+# (docs/runbooks/required-checks.md, "An accepted risk").
 # scripts/codeql-workflow.test.mjs holds this block.
 concurrency:
   group: codeql-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
@@ -201,7 +204,12 @@ jobs:
           # condition, so a failed diff (an unfetchable base sha) would read
           # as "no changes" and silently skip the analysis. A diff that
           # cannot be computed fails toward analysing.
-          changed="$(git diff --name-only "${base}" HEAD)" || {
+          # --no-renames lists a moved or renamed file under both its old
+          # and its new name. Without it git prints only the new name, so a
+          # Python file renamed to .txt would not count as a Python change
+          # and its alerts would stay open. For a pull request this can only
+          # add a language to analyse, never take one away.
+          changed="$(git diff --name-only --no-renames "${base}" HEAD)" || {
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             echo "could not compute the diff — analysing rather than guessing"
             exit 0
