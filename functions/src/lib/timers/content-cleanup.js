@@ -34,6 +34,7 @@
  * document that fails to go.
  */
 import { getDocDateValue } from "../cms/content-dedup.js";
+import { blogGoesWithPiece } from "../cms/linked-blogs.js";
 import { createDashboardStatsMaintainer } from "../triggers/dashboard-stats.js";
 import { writeSystemAudit } from "./workflow-records.js";
 import { errorFacts } from "../http/error-response.js";
@@ -80,10 +81,12 @@ export function partitionByOrigin(candidates, unknownRows) {
 /** Every blog linked to the document (`publishedBlogId`, `blogs.sourceContentId`), deleted; the count. */
 async function deleteLinkedBlogs(store, doc) {
   const blogIds = new Set();
-  if (
+  const named =
     doc.publishedBlogId &&
-    (await store.readDoc("blogs", doc.publishedBlogId, doc.publishedBlogId))
-  ) {
+    (await store.readDoc("blogs", doc.publishedBlogId, doc.publishedBlogId));
+  // Only a blog that goes with this document (cms/linked-blogs.js): one that
+  // names a different document back is left for that document.
+  if (named && blogGoesWithPiece(named, doc.id)) {
     blogIds.add(doc.publishedBlogId);
   }
   const related = await store.queryDocs(

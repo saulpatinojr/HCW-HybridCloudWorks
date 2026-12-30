@@ -46,8 +46,11 @@ import { PUBLISHING_ROLES } from "./content-status-transition.js";
 import {
   addressFieldNamedIn,
   PIECE_ADDRESS_REASON,
-  SCHEDULE_AND_DELETE_FIELDS,
 } from "./content-update-validation.js";
+import {
+  serverFieldsSentIn,
+  withoutServerFields,
+} from "./content-create-fields.js";
 import {
   originRefRefusalStatus,
   resolveOriginRef,
@@ -189,23 +192,13 @@ export async function createContentDocument({
     kind: _kind,
     ideaOrigin: _ideaOrigin,
     originRef: _originRef,
-    // The Deep review has one writer, the deep-review job (ADR 0051); a create
-    // that carried one could plant a sign-off, or a review that never ends.
-    deepReview: _deepReview,
-    // The same for the draft writer's record: its job trusts the note ids in it.
-    draftWriter: _draftWriter,
-    // And for the article's audio (ADR 0056): made for this article, or not at all.
-    articleAudio: _articleAudio,
-    listenAudio: _listenAudio,
-    // When a piece is published and that it is taken down belong to the
-    // schedule and delete routes (SCHEDULE_AND_DELETE_FIELDS); a new piece
-    // starts with neither, whoever creates it.
-    scheduledPublishDate: _scheduledPublishDate,
-    scheduledPublishCompletedAt: _scheduledPublishCompletedAt,
-    softDeletedAt: _softDeletedAt,
-    softDeleteExpiresAt: _softDeleteExpiresAt,
     ...rest
-  } = data;
+    // The fields the server sets itself (content-create-fields.js, the same
+    // ones a save refuses) are left out here: the Deep review, the draft
+    // writer's record, the article's audio, the schedule and delete fields,
+    // the review and publish stamps and the slug. A new piece starts with
+    // none of them, whoever creates it.
+  } = withoutServerFields(data);
 
   const normalizedData = normalizeContentBodyFields({
     ...rest,
@@ -310,15 +303,13 @@ export async function createContentDocument({
 }
 
 /**
- * The answer to a create. A caller that sent a schedule or delete field is
- * told it was left out (`ignoredFields`), so nobody takes a 200 to mean
- * "scheduled". Only fields sent with a value are named: a copied document
- * often carries them as null.
+ * The answer to a create. A caller that sent a field the server sets itself
+ * (content-create-fields.js) is told it was left out (`ignoredFields`), so
+ * nobody takes a 200 to mean "scheduled". Only fields sent with a value are
+ * named: a copied document often carries them as null.
  */
 function createdAnswer(contentId, data) {
-  const ignoredFields = SCHEDULE_AND_DELETE_FIELDS.filter(
-    (field) => Object.hasOwn(data, field) && data[field] != null,
-  );
+  const ignoredFields = serverFieldsSentIn(data);
   const answer = { success: true, contentId };
   if (ignoredFields.length > 0) answer.ignoredFields = ignoredFields;
   return answer;
@@ -406,8 +397,8 @@ export function createContentCreateHandler({
           : {};
       // Which recording an AI draft was written from is set only by that
       // writer (content/draft-from-recording.js), which calls
-      // createContentDocument itself. A caller of this route, an agent key
-      // above all, may not plant one (#2096); no screen sends it.
+      // createContentDocument itself. The server sets it itself, so this
+      // route leaves it out (#2096); no screen sends it.
       // In any capitals (review of #2103).
       const data = Object.fromEntries(
         Object.entries(sent).filter(([key]) => key.toLowerCase() !== "sourcerecordingid"),

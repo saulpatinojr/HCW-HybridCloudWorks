@@ -28,10 +28,16 @@
  * until it has normalised it and a save not until it has read the document,
  * so the first list is by route. Narrowing it by type is a later step.
  *
- * This file imports only the interview field list, so a test can read it
- * without a store.
+ * WHAT A CREATE LEAVES ALONE IS DECIDED ELSEWHERE. The fields a create
+ * drops are the save's protected names, worked out in content-create-fields.js
+ * (CREATE_SERVER_FIELDS). This file reads that list and does not type the
+ * names again, so the two cannot disagree.
+ *
+ * This file imports only lists, so a test can read it without a store.
  */
+import { CREATE_SERVER_FIELDS } from "./content-create-fields.js";
 import { INTERVIEW_UPDATE_FIELDS } from "./content-typed-updates.js";
+import { PIECE_ADDRESS_FIELDS } from "./content-update-validation.js";
 
 /** The two routes that take free-form fields from a request. */
 export const FIELD_LIST_ROUTES = Object.freeze(["create", "update"]);
@@ -203,21 +209,15 @@ export const WRITABLE_FIELD_GROUPS = Object.freeze([
 
 /**
  * Fields a create may name that are never stored as sent, so they are not
- * counted as outside the list: the route drops them, or writes its own value
- * over them. Kept beside the list so a field added to one of those steps in
- * content-create.js gets its line here.
+ * counted as outside the list: the route drops them, refuses them, or writes
+ * its own value over them. content-writable-fields.test.js holds the whole
+ * list to a written-out copy, so a change to it is seen.
  */
 export const CREATE_HANDLED_FIELDS = Object.freeze([
-  // Dropped: the schedule and delete routes are their only writers.
-  "scheduledPublishDate",
-  "scheduledPublishCompletedAt",
-  "softDeletedAt",
-  "softDeleteExpiresAt",
-  // Dropped: each has one writer, a job or its own route.
-  "deepReview",
-  "draftWriter",
-  "articleAudio",
-  "listenAudio",
+  // Dropped: the fields the server sets itself, the same ones a save refuses
+  // (content-create-fields.js). The answer names the ones it left out.
+  ...CREATE_SERVER_FIELDS,
+  // Dropped by the create route before the write path is reached.
   "sourceRecordingId",
   // Dropped: an interview's private blocks (POST cms/interviews writes them).
   "consent",
@@ -225,11 +225,7 @@ export const CREATE_HANDLED_FIELDS = Object.freeze([
   "interview",
   "transcription",
   // Refused before the list is read (addressFieldNamedIn).
-  "slugPageUrl",
-  "publishedUrl",
-  "blogUrl",
-  "publicUrl",
-  "curatedSubpagePath",
+  ...PIECE_ADDRESS_FIELDS,
   // Written by the route itself, over whatever was sent.
   "id",
   "createdBy",
@@ -239,25 +235,6 @@ export const CREATE_HANDLED_FIELDS = Object.freeze([
   "imageReadiness",
   "imageQuality",
   "imageLineage",
-]);
-
-/**
- * Fields the server sets itself. A save refuses each by name
- * (FORBIDDEN_CONTENT_UPDATE_KEYS); none is on the create list, so the report
- * names one if a create sends it.
- */
-export const CREATE_STORED_PROTECTED_FIELDS = Object.freeze([
-  "approvedForNews",
-  "reviewedAt",
-  "reviewedBy",
-  "reviewNotes",
-  "publishedToBlogs",
-  "publishedBlogId",
-  "movedToBlogsAt",
-  "createdAt",
-  "updatedBy",
-  "slug",
-  "Slug",
 ]);
 
 /**
@@ -330,6 +307,5 @@ export function isHandledField(route, field) {
 export const KNOWN_FIELD_NAMES = new Set([
   ...WRITABLE_FIELD_GROUPS.flatMap((entry) => entry.fields),
   ...CREATE_HANDLED_FIELDS,
-  ...CREATE_STORED_PROTECTED_FIELDS,
   ...UNDECIDED_FIELDS.map((entry) => entry.field),
 ]);
