@@ -79,12 +79,19 @@ function rowWith(reader, doc, asked) {
 const queryFor = (reader, asked) => (asked.length > 0 && reader.fieldsQuery) || reader.listQuery;
 
 /**
+ * A reader's records: what its own function answers, for records kept as
+ * code (readers.js, `docs`), otherwise what its query answers.
+ */
+const docsOf = (store, reader, asked) =>
+  reader.docs ? reader.docs() : store.queryDocs(reader.container, queryFor(reader, asked), []);
+
+/**
  * The rows a reader's query answers that pass its rule, as rows, newest
  * first. `asked` is the extra fields each row is to carry, already held to
  * the ones the reader has.
  */
 async function rowsOf(store, reader, asked = NO_FIELDS) {
-  const docs = await store.queryDocs(reader.container, queryFor(reader, asked), []);
+  const docs = await docsOf(store, reader, asked);
   return docs
     .filter((doc) => !reader.accepts || reader.accepts(doc))
     .map((doc) => rowWith(reader, doc, asked))

@@ -51,6 +51,7 @@ import {
 } from "./content-update-validation.js";
 import { validateTransitionRequest } from "./content-status.js";
 import { planFieldCheck, recordFieldCheck } from "./content-field-list.js";
+import { saveTargetWithRelations } from "./relations-save.js";
 import {
   TaxonomyFieldError,
   hasTaxonomyFields,
@@ -183,6 +184,9 @@ async function readUpdateTarget(store, contentId, normalizedUpdates) {
   return { currentData };
 }
 
+/** The save route as the agent key table spells it, for a denial row. */
+const UPDATE_ROUTE = Object.freeze({ method: "POST", route: "updateContentItem" });
+
 /**
  * POST/PATCH updateContentItem — validated partial update + version history +
  * audit row. Source :3564.
@@ -194,6 +198,8 @@ async function readUpdateTarget(store, contentId, normalizedUpdates) {
  * @param {() => string} [deps.uuid]
  * @param {Record<string, string|undefined>} [deps.env] - read for the field
  *   list's mode (content-field-list.js); report-only unless it says enforce
+ * @param {((entry: object) => unknown)|null} [deps.auditDenial] - where an
+ *   agent key refused a relation source is written down (relations-save.js)
  */
 export function createContentUpdateHandler({
   guard,
@@ -201,6 +207,7 @@ export function createContentUpdateHandler({
   now = () => new Date(),
   uuid = randomUUID,
   env = process.env,
+  auditDenial = null,
 }) {
   return async function updateContentItem(request, context) {
     const auth = await guard.requireRole(request, "editor");
@@ -215,10 +222,19 @@ export function createContentUpdateHandler({
       if (parsed.error) return parsed.error;
       const { contentId, normalizedUpdates, fieldCheck } = parsed;
 
-      const target = await readUpdateTarget(
-        store,
-        contentId,
-        normalizedUpdates,
+      // What the piece covers, when the update names it, is checked against
+      // the caller once the piece is read (relations-save.js): the list to
+      // store is written onto the updates, or its refusal is the answer.
+      const target = await saveTargetWithRelations(
+        { store, auditDenial },
+        {
+          target: await readUpdateTarget(store, contentId, normalizedUpdates),
+          user,
+          updates: normalizedUpdates,
+          ownId: contentId,
+          where: UPDATE_ROUTE,
+          refuse: (status, error) => json(status, { error }),
+        },
       );
       if (target.error) return target.error;
       const { currentData } = target;

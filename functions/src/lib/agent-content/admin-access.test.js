@@ -18,11 +18,14 @@ import {
 } from './admin-access.js';
 import { AGENT_USER, CAPABILITY_IDS, agentUserOf, defaultCapabilities, generateKey } from './keys.js';
 import { agentKeyById } from './agent-keys.js';
-import { RECORD_SOURCES, agentSectionOf } from '../record-sources/sources.js';
+import { IMPORT_SOURCE_IDS, RECORD_SOURCES, agentSectionOf } from '../record-sources/sources.js';
 
 /** The record sources a switch can open, and the ones that name no switch. */
 const KEYED_SOURCES = RECORD_SOURCES.filter((source) => agentSectionOf(source.id));
 const UNKEYED_SOURCES = RECORD_SOURCES.filter((source) => !agentSectionOf(source.id));
+/** The keyed sources the evidence import files from; the rest are only picked from. */
+const IMPORT_SOURCES = KEYED_SOURCES.filter((source) => IMPORT_SOURCE_IDS.includes(source.id));
+const PICK_ONLY_SOURCES = KEYED_SOURCES.filter((source) => !IMPORT_SOURCE_IDS.includes(source.id));
 
 /** A key record with every switch on. */
 const EVERY_SWITCH_ON = { capabilities: Object.fromEntries(CAPABILITY_IDS.map((id) => [id, true])) };
@@ -249,7 +252,10 @@ describe('matching', () => {
     expect(records.route).toBe('cms/records/{source}');
     expect(records.role).toBe('editor');
     // One switch per source, read from the one list of sources (record-sources/sources.js).
-    expect(KEYED_SOURCES.map((source) => source.id)).toEqual(['speaking', 'certifications', 'content']);
+    expect(KEYED_SOURCES.map((source) => source.id)).toEqual(['speaking', 'certifications', 'content', 'designs', 'labs']);
+    // The built-in designs open with the Pipeline switch and the labs with Enhanced.
+    expect(sectionsFor(records, 'cms/records/designs')).toEqual(['admin.pipeline']);
+    expect(sectionsFor(records, 'cms/records/labs')).toEqual(['admin.enhanced']);
     for (const source of KEYED_SOURCES) {
       expect(sectionsFor(records, `cms/records/${source.id}`), source.id).toEqual([source.agentSection]);
       expect(records.sections, source.id).toContain(source.agentSection);
@@ -260,7 +266,7 @@ describe('matching', () => {
     // Spotlight on does not open the Pipeline's source, and the reverse.
     expect(openSection(records, { capabilities: { 'admin.pipeline': false, 'admin.spotlight': true } }, 'cms/records/content')).toBeNull();
     expect(openSection(records, { capabilities: { 'admin.pipeline': true, 'admin.spotlight': false } }, 'cms/records/speaking')).toBeNull();
-    for (const name of ['labs', 'Content', 'hasOwnProperty']) expect(sectionsFor(records, `cms/records/${name}`), name).toEqual([]);
+    for (const name of ['workshops', 'Content', 'hasOwnProperty']) expect(sectionsFor(records, `cms/records/${name}`), name).toEqual([]);
     // Listing only: no other method on the route is in the table.
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) expect(matchPolicy(method, 'cms/records/content'), method).toBeNull();
   });
@@ -278,7 +284,7 @@ describe('matching', () => {
       expect(openSection(list, EVERY_SWITCH_ON, `cms/ambassador/evidence/sources/${source.id}`), source.id).toBeNull();
     }
     // And no switch is asked for on its account: the row's switches are the ones the other sources name.
-    expect([...records.sections].sort()).toEqual(['admin.pipeline', 'admin.spotlight']);
+    expect([...records.sections].sort()).toEqual(['admin.enhanced', 'admin.pipeline', 'admin.spotlight']);
   });
 
   it('has no row for cms/recordings: a key can call neither its list nor the one-recording read', () => {
@@ -316,7 +322,11 @@ describe('matching', () => {
     expect(list.route).toBe('cms/ambassador/evidence/sources/{sourceModule}');
     expect(list.sections).toEqual(['admin.spotlight']);
     const path = (name) => `cms/ambassador/evidence/sources/${name}`;
-    for (const source of KEYED_SOURCES) {
+    expect(IMPORT_SOURCES.map((source) => source.id)).toEqual(['speaking', 'certifications', 'content']);
+    // A source that is only picked from is not an import source: its name opens nothing here.
+    expect(PICK_ONLY_SOURCES.map((source) => source.id)).toEqual(['designs', 'labs']);
+    for (const source of PICK_ONLY_SOURCES) expect(sectionsFor(list, path(source.id)), source.id).toEqual([]);
+    for (const source of IMPORT_SOURCES) {
       // The table asks for Spotlight whatever the source: it cannot ask for two switches at once.
       expect(sectionsFor(list, path(source.id)), source.id).toEqual(['admin.spotlight']);
       // A key that could list here before still can, with the same switch.
@@ -324,7 +334,7 @@ describe('matching', () => {
       // And no key gains: the Pipeline switch alone opens nothing here, not even the Pipeline's own source.
       expect(openSection(list, { capabilities: { 'admin.spotlight': false, 'admin.pipeline': true } }, path(source.id)), source.id).toBeNull();
     }
-    for (const name of ['labs', 'Content', 'constructor', 'toString', '__proto__', 'hasOwnProperty']) expect(sectionsFor(list, path(name)), name).toEqual([]);
+    for (const name of ['workshops', 'Content', 'constructor', 'toString', '__proto__', 'hasOwnProperty']) expect(sectionsFor(list, path(name)), name).toEqual([]);
   });
 
   it('leaves the import row under Spotlight alone: its source name is in the body, which the handler checks', () => {
@@ -504,13 +514,14 @@ describe('withAgentAccess', () => {
       expect(result.error, source).toBeNull();
     }
     expect(audits).toEqual([]);
-    for (const name of ['labs', 'constructor', 'toString', '__proto__']) {
+    // A name that is not a source, and a source that is only picked from.
+    for (const name of ['workshops', 'designs', 'labs', 'constructor', 'toString', '__proto__']) {
       const result = await guard.requireRole(request({ method: 'GET', path: `cms/ambassador/evidence/sources/${name}` }), 'editor');
       expect(result.error.status, name).toBe(403);
       expect(audits.at(-1), name).toMatchObject({ reason: 'route-not-allowed', route: template });
     }
     // The address itself never reaches a denial row.
-    expect(JSON.stringify(audits)).not.toContain('labs');
+    expect(JSON.stringify(audits)).not.toContain('workshops');
   });
 
   it('refuses the import list for every source when Spotlight is off, whatever the Pipeline switch says', async () => {
@@ -647,7 +658,9 @@ describe('describePolicy', () => {
     // The new route is listed under each switch with only that switch's sources.
     expect(spotlight.routes).toContainEqual({ method: 'GET', path: '/api/cms/records/{source}', limit: 'source must be one of speaking, certifications' });
     const pipeline = sections.find((s) => s.id === 'admin.pipeline');
-    expect(pipeline.routes).toContainEqual({ method: 'GET', path: '/api/cms/records/{source}', limit: 'source must be one of content' });
+    expect(pipeline.routes).toContainEqual({ method: 'GET', path: '/api/cms/records/{source}', limit: 'source must be one of content, designs' });
+    const enhanced = sections.find((s) => s.id === 'admin.enhanced');
+    expect(enhanced.routes).toContainEqual({ method: 'GET', path: '/api/cms/records/{source}', limit: 'source must be one of labs' });
     // A source that names no switch is on no line of the list: no switch opens it.
     expect(JSON.stringify(describePolicy({ capabilities: {} }))).not.toMatch(/recordings/);
     expect(JSON.stringify(describePolicy(EVERY_SWITCH_ON))).not.toMatch(/recordings/);

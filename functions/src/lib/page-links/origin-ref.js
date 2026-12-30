@@ -38,6 +38,7 @@ import { agentSwitchesOn } from "../agent-content/agent-switches.js";
 import { refusalFor, switchIsOn } from "./origin-switch.js";
 import { stripHiddenOrigins, withoutHiddenOrigins } from "./answer-clean-up.js";
 import { answerWithLiveOriginLabels } from "./live-labels.js";
+import { answerWithLiveRelations } from "../cms/relations-live.js";
 
 /** Record ids on the Pages below: uuids with a prefix, or fixed seed ids. */
 const REF_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -128,7 +129,11 @@ export async function hiddenOriginPages(store, user) {
  * as it is called today. Any other answer is returned as it is.
  */
 export async function answerWithoutHiddenOrigins(store, user, response) {
-  return answerForCaller(store, response, await hiddenOriginPages(store, user));
+  const cleaned = await answerForCaller(store, response, await hiddenOriginPages(store, user));
+  // What a piece covers is named from the records too, for this caller
+  // (cms/relations-live.js): the related records a key may not read are
+  // taken out, and the rest carry their current name and link.
+  return answerWithLiveRelations(store, user, cleaned);
 }
 
 /**

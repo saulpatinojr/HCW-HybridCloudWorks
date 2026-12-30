@@ -207,7 +207,7 @@ describe('listRecords', () => {
 
   it('names an unknown source without reading the store', async () => {
     const store = fakeStore();
-    for (const id of ['labs', '', 'constructor', '__proto__', undefined, null]) {
+    for (const id of ['workshops', '', 'constructor', '__proto__', undefined, null]) {
       expect(await listRecords(store, id), String(id)).toEqual({ ok: false, reason: UNKNOWN_SOURCE });
     }
     expect(store.queryDocs).not.toHaveBeenCalled();
@@ -486,7 +486,7 @@ describe('extra fields, for a caller that asks (#1984)', () => {
     });
 
     it('is a reader’s second query only when a field it has was asked for, and its ordinary query otherwise', async () => {
-      const LABS = { id: 'labs', page: 'example-page', label: 'Example labs', minRole: 'editor', agentSection: 'admin.enhanced' };
+      const LABS = { id: 'workshops', page: 'example-page', label: 'Example workshops', minRole: 'editor', agentSection: 'admin.enhanced' };
       const ORDINARY = 'SELECT TOP 500 c.id, c.name FROM c';
       const WITH_NOTES = 'SELECT TOP 500 c.id, c.name, c.notes FROM c';
       const reader = {
@@ -495,23 +495,23 @@ describe('extra fields, for a caller that asks (#1984)', () => {
         toRow: (doc) => ({ id: doc.id, title: doc.name, date: null, url: null, technology: '' }),
         fields: { notes: (doc) => String(doc.notes || '') },
       };
-      const listerWith = (labs) =>
-        createRecordLister({ sourceById: () => LABS, readers: buildRecordReaders(['labs'], { labs }) });
+      const listerWith = (workshops) =>
+        createRecordLister({ sourceById: () => LABS, readers: buildRecordReaders(['workshops'], { workshops }) });
       const store = selectingStore({ 'example-labs': [{ id: 'lab-1', name: 'Example Lab', notes: 'Example notes' }] });
 
       const two = listerWith({ ...reader, fieldsQuery: WITH_NOTES });
-      expect((await two.listRecords(store, 'labs', { fields: 'notes' })).rows[0].notes).toBe('Example notes');
+      expect((await two.listRecords(store, 'workshops', { fields: 'notes' })).rows[0].notes).toBe('Example notes');
       expect(lastQuery(store)).toBe(WITH_NOTES);
       for (const options of [{}, { fields: 'summary' }, { q: 'example' }]) {
-        await two.listRecords(store, 'labs', options);
+        await two.listRecords(store, 'workshops', options);
         expect(lastQuery(store), JSON.stringify(options)).toBe(ORDINARY);
       }
-      await two.readRecordRows(store, 'labs');
+      await two.readRecordRows(store, 'workshops');
       expect(lastQuery(store)).toBe(ORDINARY);
 
       // A reader that names no second query lists with its ordinary one, asked or not.
       const one = listerWith(reader);
-      await one.listRecords(store, 'labs', { fields: 'notes' });
+      await one.listRecords(store, 'workshops', { fields: 'notes' });
       expect(lastQuery(store)).toBe(ORDINARY);
     });
   });
@@ -538,12 +538,12 @@ describe('extra fields, for a caller that asks (#1984)', () => {
   });
 
   it('works for a source with a reader of its own, and for one whose reader names no fields', async () => {
-    const LABS = { id: 'labs', page: 'example-page', label: 'Example labs', minRole: 'editor', agentSection: 'admin.enhanced' };
+    const LABS = { id: 'workshops', page: 'example-page', label: 'Example workshops', minRole: 'editor', agentSection: 'admin.enhanced' };
     const toRow = (doc) => ({ id: doc.id, title: doc.name, date: null, url: null, technology: '' });
     const lister = createRecordLister({
       sourceById: (id) => (id === LABS.id ? LABS : null),
-      readers: buildRecordReaders(['labs'], {
-        labs: {
+      readers: buildRecordReaders(['workshops'], {
+        workshops: {
           container: 'example-labs',
           listQuery: 'SELECT TOP 500 * FROM c',
           toRow,
@@ -552,17 +552,17 @@ describe('extra fields, for a caller that asks (#1984)', () => {
       }),
     });
     const store = fakeStore({ 'example-labs': [{ id: 'lab-1', name: 'Example Lab', level: 'Example level' }] });
-    expect((await lister.listRecords(store, 'labs', { fields: 'level' })).rows).toEqual([
+    expect((await lister.listRecords(store, 'workshops', { fields: 'level' })).rows).toEqual([
       { id: 'lab-1', title: 'Example Lab', date: null, url: null, technology: '', level: 'Example level' },
     ]);
-    expect((await lister.listRecords(store, 'labs', { q: 'example level', fields: 'level' })).total).toBe(1);
+    expect((await lister.listRecords(store, 'workshops', { q: 'example level', fields: 'level' })).total).toBe(1);
 
     // A reader handed in without the list of fields at all still answers its rows.
     const bare = createRecordLister({
       sourceById: () => LABS,
-      readers: { labs: { container: 'example-labs', listQuery: 'SELECT TOP 500 * FROM c', accepts: null, toRow } },
+      readers: { workshops: { container: 'example-labs', listQuery: 'SELECT TOP 500 * FROM c', accepts: null, toRow } },
     });
-    expect((await bare.listRecords(store, 'labs', { fields: 'level' })).rows).toEqual([
+    expect((await bare.listRecords(store, 'workshops', { fields: 'level' })).rows).toEqual([
       { id: 'lab-1', title: 'Example Lab', date: null, url: null, technology: '' },
     ]);
   });
@@ -572,16 +572,16 @@ describe('a source that is pickable and not importable', () => {
   // A made-up fourth source, defined only in this test. Its reader is its
   // own; the evidence import has no reader for it.
   const LABS = Object.freeze({
-    id: 'labs',
+    id: 'workshops',
     page: 'example-page',
-    label: 'Example labs',
+    label: 'Example workshops',
     minRole: 'editor',
     agentSection: 'admin.enhanced',
   });
   const lister = createRecordLister({
     sourceById: (id) => (id === LABS.id ? LABS : recordSourceById(id)),
     readers: buildRecordReaders([...RECORD_SOURCE_IDS, LABS.id], {
-      labs: {
+      workshops: {
         container: 'example-labs',
         listQuery: 'SELECT TOP 500 * FROM c',
         accepts: (doc) => doc.hidden !== true,
@@ -603,29 +603,29 @@ describe('a source that is pickable and not importable', () => {
 
   it('lists through listRecords with its own reader, search and filter included', async () => {
     const store = fakeStore({ 'example-labs': LAB_DOCS });
-    const all = await lister.listRecords(store, 'labs');
+    const all = await lister.listRecords(store, 'workshops');
     expect(store.queryDocs).toHaveBeenCalledWith('example-labs', 'SELECT TOP 500 * FROM c', []);
     expect(all.rows.map((row) => row.id)).toEqual(['lab-2', 'lab-1']);
     expect(all.technologies).toEqual(['Another Tool', 'Example Tool']);
-    const searched = await lister.listRecords(store, 'labs', { q: 'one', technology: 'example tool' });
+    const searched = await lister.listRecords(store, 'workshops', { q: 'one', technology: 'example tool' });
     expect(searched.rows.map((row) => row.id)).toEqual(['lab-1']);
-    expect((await lister.readRecordRows(store, 'labs')).map((row) => row.id)).toEqual(['lab-2', 'lab-1']);
+    expect((await lister.readRecordRows(store, 'workshops')).map((row) => row.id)).toEqual(['lab-2', 'lab-1']);
   });
 
   it('still lists the three real sources, and is not on the real list itself', async () => {
     const store = fakeStore({ certifications: CERTIFICATIONS, 'example-labs': LAB_DOCS });
     expect((await lister.listRecords(store, 'certifications')).rows).toHaveLength(4);
     // The app's own reads know nothing of it.
-    expect(await listRecords(store, 'labs')).toEqual({ ok: false, reason: UNKNOWN_SOURCE });
-    expect(await readRecordRows(store, 'labs')).toBeNull();
+    expect(await listRecords(store, 'workshops')).toEqual({ ok: false, reason: UNKNOWN_SOURCE });
+    expect(await readRecordRows(store, 'workshops')).toBeNull();
     // And the import has no reader for it: pickable did not make it importable.
-    expect(Object.hasOwn(IMPORT_READERS, 'labs')).toBe(false);
+    expect(Object.hasOwn(IMPORT_READERS, 'workshops')).toBe(false);
   });
 
   it('answers an unknown source for a source whose reader is missing', async () => {
     const noReader = createRecordLister({ sourceById: () => LABS, readers: {} });
-    expect(await noReader.listRecords(fakeStore(), 'labs')).toEqual({ ok: false, reason: UNKNOWN_SOURCE });
-    expect(await noReader.readRecordRows(fakeStore(), 'labs')).toBeNull();
+    expect(await noReader.listRecords(fakeStore(), 'workshops')).toEqual({ ok: false, reason: UNKNOWN_SOURCE });
+    expect(await noReader.readRecordRows(fakeStore(), 'workshops')).toBeNull();
   });
 });
 
@@ -638,6 +638,6 @@ describe('readRecordRows', () => {
     const store = fakeStore({ certifications: many, content: PIECES });
     expect(await readRecordRows(store, 'certifications')).toHaveLength(many.length);
     expect((await readRecordRows(store, 'content')).map((row) => row.id)).toEqual(['live-1']);
-    expect(await readRecordRows(store, 'labs')).toBeNull();
+    expect(await readRecordRows(store, 'workshops')).toBeNull();
   });
 });

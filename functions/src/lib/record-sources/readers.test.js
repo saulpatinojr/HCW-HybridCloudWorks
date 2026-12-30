@@ -63,7 +63,7 @@ describe('the list of record sources', () => {
     const withNone = RECORD_SOURCES.filter((source) => agentSectionOf(source.id) === null);
     expect(withNone.map((source) => source.id)).toEqual(['recordings']);
     // And a name that is not a source has none either.
-    for (const name of ['', 'labs', 'Recordings', 'constructor', '__proto__', undefined, null]) {
+    for (const name of ['', 'workshops', 'Recordings', 'constructor', '__proto__', undefined, null]) {
       expect(agentSectionOf(name), String(name)).toBeNull();
     }
   });
@@ -79,7 +79,7 @@ describe('the list of record sources', () => {
   it('finds a source by its id and nothing by any other name', () => {
     expect(recordSourceById('speaking')?.page).toBe('speaking');
     expect(recordSourceById('content')?.page).toBe('live-pages');
-    for (const name of ['', 'Speaking', 'labs', 'constructor', 'hasOwnProperty', undefined, null]) {
+    for (const name of ['', 'Speaking', 'workshops', 'constructor', 'hasOwnProperty', undefined, null]) {
       expect(recordSourceById(name), String(name)).toBeNull();
     }
   });
@@ -116,7 +116,7 @@ describe('the readers', () => {
   describe('a source with a reader of its own', () => {
     // A made-up fourth source, defined only here: it is on no real list.
     const own = {
-      labs: {
+      workshops: {
         container: 'example-labs',
         listQuery: 'SELECT TOP 500 * FROM c',
         accepts: (doc) => doc.hidden !== true,
@@ -125,27 +125,27 @@ describe('the readers', () => {
     };
 
     it('needs no entry in the import’s readers', () => {
-      const readers = buildRecordReaders([...RECORD_SOURCE_IDS, 'labs'], own);
-      expect(Object.keys(readers).sort()).toEqual([...RECORD_SOURCE_IDS, 'labs'].sort());
-      expect(readers.labs.container).toBe('example-labs');
-      expect(readers.labs.accepts({ hidden: true })).toBe(false);
-      expect(readers.labs.toRow({ id: 'lab-1', name: 'Example Lab' }).title).toBe('Example Lab');
-      expect(Object.isFrozen(readers.labs)).toBe(true);
+      const readers = buildRecordReaders([...RECORD_SOURCE_IDS, 'workshops'], own);
+      expect(Object.keys(readers).sort()).toEqual([...RECORD_SOURCE_IDS, 'workshops'].sort());
+      expect(readers.workshops.container).toBe('example-labs');
+      expect(readers.workshops.accepts({ hidden: true })).toBe(false);
+      expect(readers.workshops.toRow({ id: 'lab-1', name: 'Example Lab' }).title).toBe('Example Lab');
+      expect(Object.isFrozen(readers.workshops)).toBe(true);
       // The three real sources are still read through the import's readers.
       expect(readers.content.listQuery).toBe(IMPORT_READERS.content.listQuery);
       // And the made-up source did not become importable by being pickable.
-      expect(Object.hasOwn(IMPORT_READERS, 'labs')).toBe(false);
+      expect(Object.hasOwn(IMPORT_READERS, 'workshops')).toBe(false);
     });
 
     it('is left out when a part of its reader is missing, and when it has no reader at all', () => {
-      const broken = { labs: { container: 'example-labs', toRow: () => ({}) } };
-      expect(Object.hasOwn(buildRecordReaders(['labs'], broken), 'labs')).toBe(false);
-      expect(Object.hasOwn(buildRecordReaders(['labs']), 'labs')).toBe(false);
+      const broken = { workshops: { container: 'example-labs', toRow: () => ({}) } };
+      expect(Object.hasOwn(buildRecordReaders(['workshops'], broken), 'workshops')).toBe(false);
+      expect(Object.hasOwn(buildRecordReaders(['workshops']), 'workshops')).toBe(false);
       expect(Object.hasOwn(buildRecordReaders(['constructor', '__proto__']), 'constructor')).toBe(false);
     });
 
     it('takes the place of the import’s reader when a source has both', () => {
-      const override = { speaking: { ...own.labs, container: 'example-talks' } };
+      const override = { speaking: { ...own.workshops, container: 'example-talks' } };
       expect(buildRecordReaders(['speaking'], override).speaking.container).toBe('example-talks');
     });
   });
@@ -582,30 +582,30 @@ describe('the extra fields a row can carry (#1984)', () => {
 
   it('are kept for a source with a reader of its own, without anything that cannot read a record', () => {
     const own = {
-      labs: {
+      workshops: {
         container: 'example-labs',
         listQuery: 'SELECT TOP 500 * FROM c',
         toRow: (doc) => ({ id: doc.id, title: doc.name, date: null, url: null, technology: '' }),
         fields: { level: (doc) => String(doc.level || ''), broken: 'not a function', missing: null },
       },
     };
-    const { labs } = buildRecordReaders(['labs'], own);
-    expect(Object.keys(labs.fields)).toEqual(['level']);
-    expect(labs.fields.level({ level: 'Example level' })).toBe('Example level');
-    expect(Object.isFrozen(labs.fields)).toBe(true);
+    const { workshops } = buildRecordReaders(['workshops'], own);
+    expect(Object.keys(workshops.fields)).toEqual(['level']);
+    expect(workshops.fields.level({ level: 'Example level' })).toBe('Example level');
+    expect(Object.isFrozen(workshops.fields)).toBe(true);
     // It names no second query, so it has none; one that names a query keeps it; anything else is none.
-    expect(labs.fieldsQuery).toBeNull();
+    expect(workshops.fieldsQuery).toBeNull();
     const second = 'SELECT TOP 500 c.id, c.name, c.level FROM c';
-    expect(buildRecordReaders(['labs'], { labs: { ...own.labs, fieldsQuery: second } }).labs.fieldsQuery).toBe(second);
+    expect(buildRecordReaders(['workshops'], { workshops: { ...own.workshops, fieldsQuery: second } }).workshops.fieldsQuery).toBe(second);
     for (const notAQuery of ['', 42, null, { text: second }]) {
-      const built = buildRecordReaders(['labs'], { labs: { ...own.labs, fieldsQuery: notAQuery } });
-      expect(built.labs.fieldsQuery, JSON.stringify(notAQuery)).toBeNull();
+      const built = buildRecordReaders(['workshops'], { workshops: { ...own.workshops, fieldsQuery: notAQuery } });
+      expect(built.workshops.fieldsQuery, JSON.stringify(notAQuery)).toBeNull();
     }
     // A reader that names none has none, and one whose list is not a list of fields has none either.
-    const none = buildRecordReaders(['labs'], { labs: { ...own.labs, fields: undefined } });
-    expect(none.labs.fields).toEqual({});
-    const odd = buildRecordReaders(['labs'], { labs: { ...own.labs, fields: 'summary' } });
-    expect(odd.labs.fields).toEqual({});
+    const none = buildRecordReaders(['workshops'], { workshops: { ...own.workshops, fields: undefined } });
+    expect(none.workshops.fields).toEqual({});
+    const odd = buildRecordReaders(['workshops'], { workshops: { ...own.workshops, fields: 'summary' } });
+    expect(odd.workshops.fields).toEqual({});
   });
 });
 
