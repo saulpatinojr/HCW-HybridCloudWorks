@@ -17,6 +17,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ## [Unreleased]
 
+Entries that have merged and are not yet in this file are in
+[`changelog.d/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/changelog.d), one file each. A new entry is added
+there, never typed into this file; that folder's
+[README](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/changelog.d/README.md) has the steps, and
+`node scripts/changelog-gather.mjs --print` shows this part as it reads with them in it.
+
 ### Added
 
 - **Second Brain: a router decides what happens to each capture an agent sends** ([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476),

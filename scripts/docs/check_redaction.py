@@ -3,7 +3,8 @@
 Runs in .github/workflows/docs-pages.yml before `mkdocs build`, over docs/**
 and the three root documents the site pulls in (README, CHANGELOG, TODO).
 Also scans the optional root MEMORY.md continuation handoff, which is not
-published on the docs site.
+published on the docs site, and the changelog entries waiting in
+changelog.d/, which become part of CHANGELOG.md when they are gathered.
 
 Since #1540 it also reads the code and configuration outside docs/ where a
 real Azure identifier has been found or would be most likely to land: the
@@ -65,6 +66,9 @@ if (ROOT / "MEMORY.md").exists():
 # the real repository every one of these directories exists.
 SHELL_SCRIPTS = "**/*.sh"
 SCAN_GLOBS: list[tuple[Path, str]] = [
+    # Changelog entries waiting to be gathered into CHANGELOG.md. They are
+    # Markdown, so they get the same three rules as CHANGELOG.md itself.
+    (ROOT / "changelog.d", "*.md"),
     (ROOT / "infra" / "roles", "*.json"),
     (ROOT / "infra", "**/*.tf"),
     (ROOT / "infra", "**/*.tfvars*"),
