@@ -258,4 +258,52 @@ describe('CertTrackerPage', () => {
       )
     );
   });
+
+  it('saves to the record the form was opened on, under the etag it was opened with (review fix)', async () => {
+    const checked = item({ etag: '"e2"' });
+    const withCheck = summary({
+      vouchers: [
+        {
+          id: 'v_00000000-0000-4000-8000-000000000001',
+          label: 'Example pre-approval',
+          status: 'live',
+          obtainedVia: 'portal-preapproval',
+          source: {
+            kind: 'vendor-portal',
+            portal: 'Example portal',
+            portalUrl: '',
+            mailbox: '',
+            folder: '',
+            hint: '',
+          },
+          portalCheckDate: '2026-02-28',
+          portalCheckedAt: null,
+        },
+      ],
+    });
+    getJSON.mockImplementation((route) => {
+      if (route.startsWith('cms/cert-tracker?'))
+        return Promise.resolve({ ...LIST, items: [withCheck] });
+      if (route === `cms/cert-tracker/${ID}`)
+        return Promise.resolve({ ok: true, item: item({ vouchers: withCheck.vouchers }) });
+      return Promise.reject(refusal(404, 'NOT_FOUND', 'Not found.'));
+    });
+    postJSON.mockResolvedValue({ ok: true, portalChecksDue: 0, item: checked });
+    sendJSON.mockRejectedValue(refusal(409, 'CONFLICT', 'This record was changed somewhere else.'));
+    renderPage({ at: `/admin/cert-tracker?tab=portal-checks&tracker=${ID}` });
+    await screen.findByRole('article', { name: 'Example Cloud Associate' });
+    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    // Checked today moves the etag on while the form is open.
+    fireEvent.click(screen.getByRole('button', { name: /Checked today/ }));
+    await waitFor(() => expect(postJSON).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(sendJSON).toHaveBeenCalledWith(
+        `cms/cert-tracker/${ID}`,
+        'PUT',
+        expect.objectContaining({ etag: '"e1"' })
+      )
+    );
+    expect(await screen.findByRole('button', { name: 'Reload latest' })).toBeInTheDocument();
+  });
 });

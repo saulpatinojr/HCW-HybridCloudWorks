@@ -269,6 +269,50 @@ describe('the form', () => {
     expect(payloadFromForm(form).vouchers[0]).not.toHaveProperty('id');
   });
 
+  it('never sends a box hidden by changing where a voucher is (review fix)', () => {
+    const form = {
+      ...emptyForm(),
+      name: 'Example',
+      vouchers: [
+        {
+          ...emptyVoucher(TODAY),
+          source: {
+            kind: 'vendor-portal',
+            mailbox: 'Old inbox',
+            folder: 'Old folder',
+            portal: 'Example portal',
+            portalUrl: 'https://portal.example.com/',
+            hint: 'Example hint',
+          },
+        },
+      ],
+    };
+    expect(payloadFromForm(form).vouchers[0].source).toEqual({
+      kind: 'vendor-portal',
+      mailbox: '',
+      folder: '',
+      portal: 'Example portal',
+      portalUrl: 'https://portal.example.com/',
+      hint: 'Example hint',
+    });
+  });
+
+  it('sends a Certifications link only on a renewal; otherwise the stored one (review fix)', () => {
+    const typedThenHidden = {
+      ...emptyForm(),
+      name: 'Example',
+      kind: 'earn',
+      certificationId: 'cert-example',
+    };
+    expect(payloadFromForm(typedThenHidden).certificationId).toBeNull();
+    expect(
+      payloadFromForm(typedThenHidden, { certificationId: 'cert-stored' }).certificationId
+    ).toBe('cert-stored');
+    expect(payloadFromForm({ ...typedThenHidden, kind: 'renewal' }).certificationId).toBe(
+      'cert-example'
+    );
+  });
+
   it('reads tags and resources typed one per line', () => {
     expect(splitTags('A, B\nC,,')).toEqual(['A', 'B', 'C']);
     expect(splitResources('Example | https://example.com/a\nhttps://example.com/b\n')).toEqual([

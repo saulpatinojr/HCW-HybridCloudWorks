@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   PORTAL_CHECK_STEP_DAYS,
+  addDays,
   TONE_CLASSES,
   daysWords,
   portalCheckRows,
@@ -73,7 +74,7 @@ function CheckRow({ row, onChecked, onOpen, busy, today }) {
           <Input
             id={`${id}-next`}
             type="date"
-            min={today || undefined}
+            min={today ? addDays(today, 1) : undefined}
             value={nextCheck}
             onChange={(e) => setNextCheck(e.target.value)}
             className="w-44"

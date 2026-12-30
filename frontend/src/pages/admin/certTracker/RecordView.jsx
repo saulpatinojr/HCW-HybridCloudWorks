@@ -141,8 +141,8 @@ function StudyPlan({ item }) {
       <Line label="Topic tags" text={(item.study?.domains || []).join(', ')} />
       {(item.study?.resources || []).length > 0 && (
         <ul className="space-y-1 text-sm">
-          {item.study.resources.map((r) => (
-            <li key={r.url}>
+          {item.study.resources.map((r, i) => (
+            <li key={`${i}-${r.url}`}>
               <ExternalAnchor href={r.url}>{r.label || r.url}</ExternalAnchor>
             </li>
           ))}

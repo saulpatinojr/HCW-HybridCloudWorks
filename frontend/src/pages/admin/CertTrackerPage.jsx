@@ -198,6 +198,21 @@ function Pane({ mode, form, setForm, tracker, today, onSubmit, onCancel, onEdit,
   );
 }
 
+/**
+ * Back or Forward to another `?tracker=` while a form is open: the form is
+ * ended first (asking when it has changes), so it is never left showing over
+ * a different record. Worked out while drawing, when the link changes
+ * (React's pattern for state that follows a value), not in an effect.
+ */
+function useFormFollowsLink({ linked, mode, editingId, dirty, setAsking, endForm }) {
+  const [seenLink, setSeenLink] = useState(linked);
+  if (linked === seenLink) return;
+  setSeenLink(linked);
+  if (!linked || !mode || linked === editingId) return;
+  if (dirty) setAsking({ next: () => {} });
+  else endForm();
+}
+
 function TrackerDesk() {
   const { authReady } = useAuthReady();
   const tracker = useTracker({ authReady });
@@ -206,6 +221,8 @@ function TrackerDesk() {
   const [mode, setMode] = useState(null); // null | 'new' | 'edit'
   const [form, setForm] = useState(null);
   const [original, setOriginal] = useState(null);
+  // The record the edit form was opened on, as it was then: { id, etag, certificationId }.
+  const [editing, setEditing] = useState(null);
   const [asking, setAsking] = useState(null); // null | 'delete' | { next }
   const dirty = useMemo(() => Boolean(form) && isDirty(form, original), [form, original]);
   // The server's day when it has answered; this computer's until then.
@@ -234,8 +251,11 @@ function TrackerDesk() {
     setMode(null);
     setForm(null);
     setOriginal(null);
+    setEditing(null);
   };
   const guard = (next) => (dirty ? setAsking({ next }) : next());
+
+  useFormFollowsLink({ linked, mode, editingId: editing?.id, dirty, setAsking, endForm });
 
   const startNew = () =>
     guard(() => {
@@ -250,6 +270,8 @@ function TrackerDesk() {
     });
   const startEdit = () => {
     const filled = formFromItem(tracker.current);
+    const { id, etag, certificationId } = tracker.current;
+    setEditing({ id, etag, certificationId });
     tracker.clearErrors();
     setMode('edit');
     setForm(filled);
@@ -266,8 +288,9 @@ function TrackerDesk() {
     });
 
   const submit = async () => {
-    const fields = payloadFromForm(form);
-    const saved = mode === 'new' ? await tracker.create(fields) : await tracker.update(fields);
+    const fields = payloadFromForm(form, mode === 'edit' ? editing : null);
+    const saved =
+      mode === 'new' ? await tracker.create(fields) : await tracker.update(fields, editing);
     if (saved) {
       endForm();
       if (mode === 'new' && saved.item?.id) {

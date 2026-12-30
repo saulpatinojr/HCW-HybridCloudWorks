@@ -497,12 +497,41 @@ export function splitResources(value) {
 }
 
 /**
+ * A voucher's source as sent: only the boxes its kind shows, so a box hidden
+ * after "Where it is" changed is never sent, stored or checked. The hint is
+ * always kept.
+ */
+function sourcePayload(source) {
+  const keep = (field, kinds) => (kinds.includes(source.kind) ? source[field].trim() : '');
+  return {
+    kind: source.kind,
+    mailbox: keep('mailbox', ['mailbox']),
+    folder: keep('folder', ['mailbox']),
+    portal: keep('portal', ['vendor-portal']),
+    portalUrl: keep('portalUrl', ['vendor-portal']),
+    hint: source.hint.trim(),
+  };
+}
+
+/**
+ * The Certifications link as sent. A renewal sends what the owner typed. A
+ * record working toward a certification sends back what is stored (only
+ * Mark as passed links one), so a box typed into and then hidden by
+ * switching the kind back is never sent.
+ */
+function certificationPayload(form, stored) {
+  if (form.kind === 'renewal') return orNull(form.certificationId);
+  return stored?.certificationId ?? null;
+}
+
+/**
  * The form as the save's `fields`. The sparks, the attempts, the transition
  * and the record a renewal came from are left out: each is written by its
  * own route, and leaving them out is how a save keeps them as they are. A
  * voucher's `portalCheckedAt` is left out too (only **Checked today** writes it).
+ * `stored` is the record being edited (null for a new one).
  */
-export function payloadFromForm(form) {
+export function payloadFromForm(form, stored = null) {
   return {
     kind: form.kind,
     name: form.name.trim(),
@@ -518,14 +547,7 @@ export function payloadFromForm(form) {
       ...(v.id ? { id: v.id } : {}),
       label: v.label.trim(),
       obtainedVia: v.obtainedVia,
-      source: {
-        kind: v.source.kind,
-        mailbox: v.source.mailbox.trim(),
-        folder: v.source.folder.trim(),
-        portal: v.source.portal.trim(),
-        portalUrl: v.source.portalUrl.trim(),
-        hint: v.source.hint.trim(),
-      },
+      source: sourcePayload(v.source),
       bookingDeadline: dayOrNull(v.bookingDeadline),
       expires: dayOrNull(v.expires),
       portalCheckDate: dayOrNull(v.portalCheckDate),
@@ -544,7 +566,7 @@ export function payloadFromForm(form) {
       ])
     ),
     ambassadorProgramId: orNull(form.ambassadorProgramId),
-    certificationId: orNull(form.certificationId),
+    certificationId: certificationPayload(form, stored),
     notes: form.notes.trim(),
   };
 }
