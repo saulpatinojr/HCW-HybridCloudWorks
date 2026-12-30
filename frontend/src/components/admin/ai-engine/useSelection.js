@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/use-toast';
 import { aiEngine } from '@/lib/aiEngine';
+import { forgetTaskModels } from '@/components/admin/shared/taskModel';
 import { normalizeSelection } from './selectionModel';
 
 const INITIAL = {
@@ -30,7 +31,7 @@ const INITIAL = {
  *   state: typeof INITIAL,
  *   saving: boolean,
  *   reload: () => Promise<void>,
- *   save: (next: object) => Promise<object>,
+ *   save: (next: object, change?: { kind: string, label: string }) => Promise<object>,
  * }}
  */
 export default function useSelection(catalog = null) {
@@ -75,14 +76,19 @@ export default function useSelection(catalog = null) {
     return load();
   }, [load]);
 
+  // `change` is a note of what the save was (a whole group, say). The server
+  // puts it on the row it keeps for undo; an older server ignores it.
   const save = useCallback(
-    async (next) => {
+    async (next, change = null) => {
       setSaving(true);
       try {
         const saved = await aiEngine.saveAiRouting({
           ...next,
           updatedAt: state.selection?.updatedAt ?? null,
+          ...(change ? { change } : {}),
         });
+        // The line beside each feature's AI button reads the same answer; it asks again now.
+        forgetTaskModels();
         const effective = await aiEngine.getEffectiveRouting();
         setState((prev) => ({
           ...prev,

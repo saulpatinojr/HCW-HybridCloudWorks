@@ -33,6 +33,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { getJSON, postJSON } from '@/lib/api';
 import { runJob } from '@/lib/jobs';
 import WritingGuidelinesCard from './WritingGuidelinesCard';
+import ModelIndicator from '@/components/admin/shared/ModelIndicator';
 
 const lines = (value) =>
   String(value || '')
@@ -426,6 +427,7 @@ function CalibrationCard({
         <p className="text-sm text-muted-foreground">
           Nothing changes until you accept it. Accepting one saves the whole form.
         </p>
+        <ModelIndicator task="voiceCalibration" />
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"

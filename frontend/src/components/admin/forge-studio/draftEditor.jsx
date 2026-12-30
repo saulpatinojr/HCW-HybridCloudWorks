@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { TONES } from './brief';
 import { ASSIST_ACTIONS } from './draftModel';
+import ModelIndicator from '@/components/admin/shared/ModelIndicator';
 
 /** The title, summary and body, each written straight onto the session. */
 export function DraftFields({ text, setText, bodyRef }) {
@@ -180,6 +181,7 @@ export function AssistPanel({
             </Button>
           ))}
         </div>
+        <ModelIndicator task="forgeAssist" />
         {busy === 'assist' && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
             <Loader2 className="h-4 w-4 animate-spin" /> Asking the model…

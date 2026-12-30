@@ -320,12 +320,13 @@ describe('the spacing pass (#1951)', () => {
 });
 
 describe('AIEnginePage shell', () => {
-  it('shows the six tabs with Tasks where Site Services was and Developer API last, and no Site Services, Routing or agent key tab at all', async () => {
+  it('shows the seven tabs with Tasks where Site Services was, Presets beside it and Developer API last, and no Site Services, Routing or agent key tab at all', async () => {
     renderPage();
     expect(await screen.findByRole('tab', { name: 'Tasks' })).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'AI services',
       'Tasks',
+      'Presets',
       'MCP servers',
       'Playground',
       'Usage & cost',
