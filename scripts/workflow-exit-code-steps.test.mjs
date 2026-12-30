@@ -167,11 +167,17 @@ describe('the two fixed steps: their shape', () => {
     const after = steps.slice(steps.indexOf(drill) + 1);
     // Since #1681 the issue step runs on every exit, so a current drill (0)
     // can close the issue; it reads the exit from env, and its own runs are in
-    // checks-weekly-issue-steps.test.mjs. The red run still keys on the output.
-    expect(after.map((step) => step.name)).toEqual(['Open, update or close the drill issue', 'Fail the run while the drill is overdue or unreadable']);
-    expect(after[0].if).toBeUndefined();
+    // checks-weekly-issue-steps.test.mjs. Its only condition is the branch:
+    // a run of main keeps the issue, and a run of another branch says so in
+    // its summary. The red run still keys on the output, on every branch.
+    expect(after.map((step) => step.name)).toEqual([
+      'Open, update or close the drill issue',
+      'Say that the issue is only kept on main',
+      'Fail the run while the drill is overdue or unreadable',
+    ]);
+    expect(after[0].if).toBe("github.ref == 'refs/heads/main'");
     expect(after[0].env.DRILL_EXIT).toBe('${{ steps.drill.outputs.exit }}');
-    expect(after[1].if).toBe("steps.drill.outputs.exit != '0'");
+    expect(after[2].if).toBe("steps.drill.outputs.exit != '0'");
   });
 });
 
