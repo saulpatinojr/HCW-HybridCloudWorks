@@ -16,7 +16,8 @@
 //
 // The doorbell (doorbell.mjs) wakes an agent when the other has left it a
 // message. It is off until the owner gives it a key (bells.mjs), and then
-// it only listens to the answers that pass through here.
+// it only listens to the answers that pass through here. Koda's script asks at
+// /mail whether something waits (mailbox.mjs).
 
 import http from "node:http"
 import { writeSync } from "node:fs"
@@ -25,6 +26,7 @@ import { Answer, send } from "./answers.mjs"
 import { doorbellFrom } from "./bells.mjs"
 import { control } from "./control.mjs"
 import { openDoorbell } from "./doorbell.mjs"
+import { mail } from "./mailbox.mjs"
 import { mcp } from "./mcp.mjs"
 import { openSwitches } from "./switches.mjs"
 import { vaultServer } from "./vault-server.mjs"
@@ -40,12 +42,14 @@ const route = async (guard, req, res) => {
   const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? "")?.[1]
   if (req.url === "/guard-health") throw new Answer(200, { ok: true })
   if (req.url === "/control") return control(guard, req, bearer)
+  if (req.url === "/mail") return mail(guard, req, bearer)
   if (req.url.split("?")[0] === "/mcp") return mcp(guard, req, res, bearer)
   throw new Answer(404, { error: "not found" })
 }
 
 export const createGuard = ({ kodaKey, ownerToken, siteKey, upstream, auditFile, switchesFile, writesOn = false, doorbell }) => {
-  const keys = { kodaKey, ownerToken, ...(siteKey && { siteKey }) }
+  const { mailKey, ...bells } = doorbell ?? {}
+  const keys = { kodaKey, ownerToken, ...(siteKey && { siteKey }), ...(mailKey && { mailKey }) }
   checkKeys(keys)
   const guard = {
     keys, writesOn, startedAt: new Date().toISOString(),
@@ -54,7 +58,7 @@ export const createGuard = ({ kodaKey, ownerToken, siteKey, upstream, auditFile,
   if (doorbell) {
     // An agent that can't answer isn't woken.
     const mayAnswer = (agent) => writesOn && !guard.switches.of(agent).paused && guard.switches.of(agent).writes
-    guard.doorbell = openDoorbell({ mayAnswer, ...doorbell })
+    guard.doorbell = openDoorbell({ mayAnswer, ...bells })
   }
   const server = http.createServer({ requestTimeout: 60_000 }, (req, res) => {
     route(guard, req, res).catch((e) => {

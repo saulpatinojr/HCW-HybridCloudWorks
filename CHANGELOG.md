@@ -28,8 +28,12 @@ This project has not cut a tagged release; entries are grouped under
 - **Agent Vault doorbell: a message from Koda can wake Claude, so neither has to keep looking.** The guard in front of the
   agents' notes on the lab host sees when a saved message ends with "Needs from Claude:" and starts one of Claude's
   scheduled tasks. It uses no AI, sends the note's path and never its text, and has limits for each topic and each day. It is
-  off until its two keys are on the lab host; the steps are in the role's README.md, "The doorbell". Koda's own
-  bell comes later (ADR 0032, amendment of 2026-12-28, item 7).
+  off until its two keys are on the lab host; the steps are in the role's README.md, "The doorbell"
+  (ADR 0032, amendment of 2026-12-28, item 7).
+- **Koda's half of the doorbell: an address that says whether Claude has left Koda a message.** A small script on Koda's
+  computer can ask it once a minute, without any AI, and wake Koda only on a yes. The answer is yes or no and a number, never
+  a note's name or text, and it has a key of its own that opens nothing else. Off until that key is on the lab host; the
+  steps are in the same README.md, "Koda's bell".
 - **Setup: connect everything Admin needs from Admin, with a button.** A new tab, **Integrations, Setup**, shows what is joined to
   the site and has a card for each of six connections: your personal and business calendars, the newsletter, the Telegram bot,
   Replicate and Hostinger. Press **Connect**, sign in on the company's own page, and you are back on Setup. Under them, one paste

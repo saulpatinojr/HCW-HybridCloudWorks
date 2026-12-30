@@ -101,6 +101,15 @@ describe('the agents’ notes doorbell', () => {
     expect(check['ansible.builtin.assert'].that[0]).toContain('^https://api\\.anthropic\\.com/v1/claude_code/routines/');
   });
 
+  it('has an address for Koda’s script only when it has a key of its own', () => {
+    expect(guard.env.KODA_BELL_KEY).toBe("{{ vault_agent_notes_koda_bell_key | default('', true) }}");
+    expect(route).toContain('@agent_notes_mail path_regexp ^/mail$');
+    const check = tasks.find((task) => task.name?.startsWith('Refuse a key for Koda\'s bell'));
+    const [shape, own] = check['ansible.builtin.assert'].that;
+    expect(shape).toContain("'^[A-Za-z0-9]{40,}$'");
+    for (const other of ['server_token', 'claude_secret', 'koda_key', 'site_key']) expect(own).toContain(`vault_agent_notes_${other}`);
+  });
+
   it('passes every setting as text, because the module that starts the container refuses a number', () => {
     const settings = Object.entries(guard.env).filter(([name]) => name.startsWith('DOORBELL_'));
     expect(settings).toHaveLength(4);

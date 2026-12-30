@@ -15,6 +15,8 @@ const callerOf = ({ keys, log }, bearer) => {
     log.add({ agent: "unknown", outcome: "owner token refused" })
     throw new Answer(401, { error: "The owner token is not for agents." })
   }
+  // Koda's script holds this one. It must not get as far as the vault server.
+  if (keys.mailKey && same(bearer, keys.mailKey)) throw new Answer(401, { error: "This key only asks for mail." })
   if (same(bearer, keys.kodaKey)) return "Koda"
   return keys.siteKey && same(bearer, keys.siteKey) ? SITE : "Claude"
 }
