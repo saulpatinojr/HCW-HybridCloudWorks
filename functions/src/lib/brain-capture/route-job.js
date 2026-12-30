@@ -88,9 +88,9 @@ async function followUp(candidateId, fields, { store, now, uuid, enqueue }, { at
 }
 
 /** Wait for the sweeper, spending no try; after MAX_DEFERRALS the capture is left `received`. */
-async function wait({ candidateId, attempt, deferrals }, deps, why) {
+async function wait({ candidateId, attempt, deferrals }, deps, error) {
   if (deferrals + 1 > MAX_DEFERRALS) {
-    deps.log.warn?.(`brain-capture: a capture waited too often (${why}); it stays received.`);
+    deps.log.warn?.(`brain-capture: a capture waited too often (${errorCode(error)}); it stays received.`);
     return { outcome: 'left-received' };
   }
   await followUp(candidateId, { attempt, deferrals: deferrals + 1 }, deps, { atOnce: false });
@@ -117,12 +117,12 @@ async function routeOnce(candidateId, { router, store, now, signal }) {
   return router.route(candidateId);
 }
 
-/** Why a run that stopped should wait instead of spending a try; null when it failed. */
-function reasonToWait(error) {
-  if (error?.code === 'SUBMISSION_RATE_LIMIT') return 'hourly cap';
-  // Another capture with the same words is half-way through: wait for it, so no second note is made.
-  return error instanceof RouteLaterError ? 'same words in progress' : null;
-}
+/**
+ * True when a run that stopped should wait instead of spending a try: the
+ * hour is full, or another capture with the same words is half-way through
+ * (waiting for it is what keeps a second note from being made).
+ */
+const shouldWait = (error) => error?.code === 'SUBMISSION_RATE_LIMIT' || error instanceof RouteLaterError;
 
 /**
  * Run one routing job.
@@ -144,8 +144,7 @@ export async function runRouteJob(payload, { enqueue = () => {}, signal = null, 
   try {
     return await routeOnce(job.candidateId, deps);
   } catch (error) {
-    const why = reasonToWait(error);
-    return why ? await wait(job, deps, why) : await retry(job, deps, error);
+    return shouldWait(error) ? await wait(job, deps, error) : await retry(job, deps, error);
   }
 }
 
