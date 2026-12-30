@@ -14,12 +14,14 @@ import { AdminRoleProvider } from '@/hooks/useAdminRole';
 const getJSON = vi.fn();
 const postJSON = vi.fn();
 const sendJSON = vi.fn();
+const authedFetch = vi.fn();
 
 vi.mock('@/hooks/useAuthReady', () => ({ useAuthReady: () => ({ authReady: true }) }));
 vi.mock('@/lib/api', () => ({
   getJSON: (...args) => getJSON(...args),
   postJSON: (...args) => postJSON(...args),
   sendJSON: (...args) => sendJSON(...args),
+  authedFetch: (...args) => authedFetch(...args),
 }));
 
 const refusal = (status, code, message) => Object.assign(new Error(message), { status, code });
@@ -274,5 +276,189 @@ describe('SessionCatalogPage', () => {
     renderPage({ role });
     expect(await screen.findByText("The Session catalog is the owner's alone")).toBeInTheDocument();
     expect(getJSON).not.toHaveBeenCalled();
+  });
+});
+
+/** An entry's session profile (#2451) as the server answers it. */
+const makeProfile = (over = {}) => ({
+  yearCreated: 2026,
+  sheetVersion: '1.0',
+  basedOn: null,
+  checklist: [{ key: 'demo-tested', label: 'Demo tested end to end', done: false }],
+  tracker: [],
+  sheet: null,
+  ...over,
+});
+/** The catalog as the server would answer it: its list, and each entry by its id. */
+function serve(entries, profileCounts = {}) {
+  getJSON.mockImplementation(async (route) => {
+    if (route === 'cms/session-catalog') {
+      const items = entries.map((entry) => ({
+        ...summary(entry),
+        ...(entry.profile
+          ? { profile: { yearCreated: entry.profile.yearCreated, tracker: profileCounts } }
+          : {}),
+      }));
+      return { ok: true, items, total: items.length };
+    }
+    const found = entries.find((entry) => route === `cms/session-catalog/${entry.catalogId}`);
+    if (found) return { ok: true, item: found };
+    throw refusal(404, 'NOT_FOUND', 'No catalog entry has that id.');
+  });
+}
+const profileBox = () => screen.findByRole('region', { name: 'Session profile' });
+
+describe('the session profile on the page (#2451)', () => {
+  it('shows the year box and what came of the submissions in the list', async () => {
+    serve([makeItem({ profile: makeProfile() })], {
+      planned: 0,
+      submitted: 1,
+      approved: 2,
+      not_approved: 0,
+    });
+    renderPage();
+    const list = await screen.findByRole('list', { name: 'Catalog entries' });
+    expect(within(list).getByText('2026')).toHaveAttribute('data-year-colour', 'green');
+    expect(within(list).getByText(/2 approved, 1 waiting/)).toBeInTheDocument();
+  });
+
+  it('adds a profile with the etag it opened, and shows it', async () => {
+    sendJSON.mockImplementation(async () => ({
+      ok: true,
+      unchanged: false,
+      item: makeItem({ profile: makeProfile({ sheetVersion: '3.0' }), etag: '"e2"' }),
+    }));
+    renderPage();
+    await openEntry();
+    fireEvent.click(within(await profileBox()).getByRole('button', { name: 'Add a profile' }));
+    const form = screen.getByRole('form', { name: 'Session profile' });
+    fireEvent.change(within(form).getByLabelText('Sheet version'), { target: { value: '3.0' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save profile' }));
+    expect(await screen.findByText('3.0')).toBeInTheDocument();
+    const [[route, method, body]] = sendJSON.mock.calls;
+    expect([route, method]).toEqual(['cms/session-catalog/placeholder-session/profile', 'PUT']);
+    expect(body.etag).toBe('"e1"');
+    expect(body.profile.sheetVersion).toBe('3.0');
+    expect(screen.queryByRole('form', { name: 'Session profile' })).not.toBeInTheDocument();
+  });
+
+  it('stores a PDF under the etag, keeps what was typed, and saves under the new etag', async () => {
+    const sheet = { name: 'Example Sheet.pdf', bytes: 9, addedAt: null };
+    sendJSON.mockImplementation(async () => ({
+      ok: true,
+      item: makeItem({ profile: makeProfile({ sheet }), etag: '"e2"' }),
+    }));
+    renderPage();
+    await openEntry();
+    fireEvent.click(within(await profileBox()).getByRole('button', { name: 'Add a profile' }));
+    fireEvent.change(screen.getByLabelText('Sheet version'), { target: { value: '4.0' } });
+    fireEvent.change(screen.getByLabelText('Choose the sheet PDF'), {
+      target: { files: [new File(['%PDF-1.7\n'], 'Example Sheet.pdf')] },
+    });
+    expect(await screen.findByText('Example Sheet.pdf')).toBeInTheDocument();
+    expect(sendJSON).toHaveBeenCalledWith('cms/session-catalog/placeholder-session/sheet', 'PUT', {
+      name: 'Example Sheet.pdf',
+      contentBase64: btoa('%PDF-1.7\n'),
+      etag: '"e1"',
+    });
+    expect(screen.getByLabelText('Sheet version')).toHaveValue('4.0');
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
+    await waitFor(() => expect(sendJSON).toHaveBeenCalledTimes(2));
+    expect(sendJSON.mock.calls[1][2].etag).toBe('"e2"');
+  });
+
+  it.each([
+    ['a file of another kind', 'Example.txt', 'words', /must be a PDF/],
+    ['a file that is a PDF in name only', 'Example.pdf', 'words, not a PDF', /not one inside/],
+  ])('refuses %s before it is sent', async (_, name, bytes, says) => {
+    renderPage();
+    await openEntry();
+    fireEvent.click(within(await profileBox()).getByRole('button', { name: 'Add a profile' }));
+    fireEvent.change(screen.getByLabelText('Choose the sheet PDF'), {
+      target: { files: [new File([bytes], name)] },
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent(says);
+    expect(sendJSON).not.toHaveBeenCalled();
+  });
+
+  it('says so, and keeps the page working, when the server has no profile routes yet', async () => {
+    sendJSON.mockRejectedValue(refusal(404, undefined, 'failed with HTTP 404.'));
+    renderPage();
+    await openEntry();
+    fireEvent.click(within(await profileBox()).getByRole('button', { name: 'Add a profile' }));
+    fireEvent.change(screen.getByLabelText('Sheet version'), { target: { value: '1.0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not available yet/);
+    expect(screen.getByLabelText('Sheet version')).toHaveValue('1.0');
+    expect(
+      screen.queryByText('The server has not been updated for the Session catalog yet')
+    ).not.toBeInTheDocument();
+  });
+
+  it('downloads the stored sheet through its own route', async () => {
+    const sheet = { name: 'Example Sheet.pdf', bytes: 9, addedAt: null };
+    serve([makeItem({ profile: makeProfile({ sheet }) })]);
+    authedFetch.mockRejectedValue(
+      refusal(404, 'SHEET_NOT_FOUND', 'This entry has no session sheet stored.')
+    );
+    renderPage();
+    await openEntry();
+    fireEvent.click(within(await profileBox()).getByRole('button', { name: 'Download sheet' }));
+    expect(await screen.findByText('This entry has no session sheet stored.')).toBeInTheDocument();
+    expect(authedFetch).toHaveBeenCalledWith('cms/session-catalog/placeholder-session/sheet', {
+      method: 'GET',
+    });
+  });
+});
+
+describe('deleting an entry another session is based on (#2451)', () => {
+  const later = (catalogId, title, basedOn) =>
+    makeItem({ catalogId, title, profile: makeProfile({ basedOn }) });
+  const link = { catalogId: 'placeholder-session', titleWhenLinked: 'Kept', linkedAt: null };
+  const askToDelete = async () => {
+    const article = await openEntry();
+    fireEvent.click(within(article).getByRole('button', { name: 'Delete' }));
+    return screen.findByRole('dialog', { name: 'Delete this entry?' });
+  };
+
+  it('lists the sessions based on it, suggests retiring, and still lets the owner delete', async () => {
+    serve([
+      makeItem(),
+      later('example-later', 'Example Later Edition', link),
+      later('example-other', 'Example Other', null),
+    ]);
+    sendJSON.mockResolvedValue({ ok: true });
+    renderPage();
+    const dialog = await askToDelete();
+    expect(await within(dialog).findByText('Example Later Edition')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Example Other')).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/set the Catalog status to retired/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(sendJSON).toHaveBeenCalledWith('cms/session-catalog/placeholder-session', 'DELETE', {
+        etag: '"e1"',
+      })
+    );
+  });
+
+  it('says when no session is based on it', async () => {
+    renderPage();
+    const dialog = await askToDelete();
+    expect(
+      await within(dialog).findByText('No other session is based on this one.')
+    ).toBeInTheDocument();
+  });
+
+  it('says when it could not check, and still lets the owner delete', async () => {
+    serve([makeItem(), later('example-later', 'Example Later Edition', link)]);
+    const answered = getJSON.getMockImplementation();
+    getJSON.mockImplementation(async (route) => {
+      if (route.endsWith('/example-later')) throw refusal(500, 'INTERNAL', 'Not now.');
+      return answered(route);
+    });
+    renderPage();
+    const dialog = await askToDelete();
+    expect(await within(dialog).findByText(/could not check/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeEnabled();
   });
 });

@@ -13,15 +13,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getJSON, postJSON, sendJSON } from '@/lib/api';
 import { routeMissing, runWrite, sentence } from '@/lib/adminWrite';
-import { CATALOG_ROUTE, entryRoute } from './catalogModel';
+import { CATALOG_ROUTE, entryRoute, writeOptions } from './catalogModel';
+import { useProfileWrites } from './useProfileWrites';
 
 const isNotProvisioned = (error) => error?.code === 'NOT_PROVISIONED';
-/** The Session catalog's API answers 412 when another tab saved first. */
-const writeOptions = (fallback) => ({
-  fallback,
-  conflictStatus: 412,
-  conflictMessage: 'This entry was changed somewhere else.',
-});
 
 /** A list answer (or its failure) as the list's state. */
 function applyList(answer, failure, { setItems, setNotProvisioned, setServerMissing, setError }) {
@@ -124,6 +119,7 @@ export function useCatalog({ authReady }) {
   const entry = useCatalogEntry(setError, setServerMissing);
   const { current, setCurrent, close } = entry;
   const setters = { setBusy, setError, setConflict, setServerMissing };
+  const profile = useProfileWrites({ current, setCurrent, reloadList: list.reload, setters });
 
   const create = async (catalogId, fields) => {
     const answer = await runWrite(
@@ -165,6 +161,7 @@ export function useCatalog({ authReady }) {
   const clearErrors = () => {
     setError(null);
     setConflict(null);
+    profile.clearMissing();
   };
 
   return {
@@ -183,6 +180,11 @@ export function useCatalog({ authReady }) {
     create,
     update,
     remove,
+    profileMissing: profile.missing,
+    saveProfile: profile.save,
+    uploadSheet: profile.uploadSheet,
+    removeSheet: profile.removeSheet,
+    downloadSheet: profile.downloadSheet,
     clearErrors,
   };
 }

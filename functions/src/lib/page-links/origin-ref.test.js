@@ -231,6 +231,15 @@ describe.each([
   });
 });
 
+/**
+ * The Pages no agent switch opens (`agentSection: null`). The Recording Hub:
+ * recordings are private, and ADR 0038's amendment of 2026-12-01 keeps every
+ * way to one other than the Second Brain closed to every key. The Cert
+ * tracker: it is the owner's alone (docs/architecture/cert-tracker.md,
+ * decision 1). A Page added here is a decision to write down first.
+ */
+const CLOSED_TO_EVERY_KEY = Object.freeze(["recording-hub", "cert-tracker"]);
+
 describe("resolveOriginRef: the Recording Hub entry (#1951 phase 4)", () => {
   const page = "recording-hub";
   const RECORDING = Object.freeze({
@@ -297,7 +306,7 @@ describe("resolveOriginRef: the Recording Hub entry (#1951 phase 4)", () => {
 
     it("leaves the reference out of every answer the key reads, and refuses the filter", async () => {
       const store = await everySwitchOn();
-      expect(await hiddenOriginPages(store, AGENT_USER)).toEqual(["recording-hub"]);
+      expect(await hiddenOriginPages(store, AGENT_USER)).toEqual(CLOSED_TO_EVERY_KEY);
       const ref = { page, id: RECORDING.id, part: null, label: "Example Recording" };
       const response = {
         status: 200,
@@ -318,6 +327,51 @@ describe("resolveOriginRef: the Recording Hub entry (#1951 phase 4)", () => {
   });
 });
 
+describe("resolveOriginRef: the Cert tracker entry (#2436)", () => {
+  const page = "cert-tracker";
+  const RECORD = Object.freeze({
+    id: "cert_tracker_00000000-0000-4000-8000-000000000001",
+    name: " Example Cloud Associate ",
+    notes: "Made-up private notes",
+    vouchers: [{ label: "Example voucher", source: { hint: "Example hint" } }],
+  });
+
+  it("labels a piece with the certification's name and nothing else of the record", async () => {
+    const store = storeIn("cert_tracker", RECORD);
+    expect(await resolveOriginRef(store, { page, id: RECORD.id })).toEqual({
+      page,
+      id: RECORD.id,
+      part: null,
+      label: "Example Cloud Associate",
+    });
+    expect(defaultIdeaOriginFor({ page })).toBe("certification-objective");
+  });
+
+  it("refuses a missing record and any part", async () => {
+    await expect(
+      resolveOriginRef(storeIn("cert_tracker"), { page, id: RECORD.id }),
+    ).rejects.toThrow("No Cert tracker record has that id.");
+    await expect(
+      resolveOriginRef(storeIn("cert_tracker", RECORD), { page, id: RECORD.id, part: "x" }),
+    ).rejects.toThrow("A Cert tracker record has no parts to name.");
+  });
+
+  it("is refused to every agent key before the record is read, and the list filter with it", async () => {
+    const { CAPABILITY_IDS } = await import("../agent-content/keys.js");
+    const capabilities = Object.fromEntries(CAPABILITY_IDS.map((id) => [id, true]));
+    const store = {
+      readDoc: vi.fn(async (container) =>
+        container === "cert_tracker" ? structuredClone(RECORD) : { id: KEY_RECORD_ID, capabilities },
+      ),
+    };
+    await expect(
+      resolveOriginRef(store, { page, id: RECORD.id }, { user: AGENT_USER }),
+    ).rejects.toThrow(/no agent key may send work for it/);
+    expect(store.readDoc.mock.calls.some(([container]) => container === "cert_tracker")).toBe(false);
+    expect(await mayFilterByOrigin(store, AGENT_USER, page)).toBe(false);
+  });
+});
+
 describe("resolveOriginRef: a talk's name", () => {
   it("uses `name` when a stored talk has no `eventName`", async () => {
     const store = storeIn("speakerevents", { id: "manual-1", name: "Example Meetup" });
@@ -325,14 +379,6 @@ describe("resolveOriginRef: a talk's name", () => {
     expect(ref.label).toBe("Example Meetup");
   });
 });
-
-/**
- * The Pages no agent switch opens (`agentSection: null`). Only the Recording
- * Hub: recordings are private, and ADR 0038's amendment of 2026-12-01 keeps
- * every way to one other than the Second Brain closed to every key. A Page
- * added here is a decision to write down there first.
- */
-const CLOSED_TO_EVERY_KEY = Object.freeze(["recording-hub"]);
 
 describe("every Page on the list", () => {
   it("names the switch the agent key's own allow-list uses for the Page's container", async () => {
@@ -459,10 +505,12 @@ describe("what the agent key sees (review of #1890)", () => {
       "speaking",
       "certifications",
       "recording-hub",
+      "cert-tracker",
     ]);
-    // The Recording Hub names no switch, so it stays hidden whatever is on.
+    // The last two name no switch, so they stay hidden whatever is on.
     expect(await hiddenOriginPages(storeWithKey(true), AGENT)).toEqual([
       "recording-hub",
+      "cert-tracker",
     ]);
     const store = storeWithKey(false);
     expect(await hiddenOriginPages(store, { oid: "u1" })).toEqual([]);

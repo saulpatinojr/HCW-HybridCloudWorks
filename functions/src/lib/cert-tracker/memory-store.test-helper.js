@@ -13,6 +13,11 @@ const paramReader = (params) => (name) => params.find((p) => p.name === name)?.v
 // Each answer below is its own small function, so the store itself stays a
 // plain list of methods.
 function certificationRows(state, value) {
+  const code = value('@code');
+  if (code !== undefined) {
+    const same = (v) => typeof v === 'string' && v.trim().toLowerCase() === code;
+    return [...state.certs.values()].filter((c) => same(c.code) || same(c.Code)).map((c) => structuredClone(c));
+  }
   const ids = value('@ids') ?? [];
   return ids
     .filter((id) => state.certs.has(id))
@@ -69,6 +74,21 @@ function deleteIfMatch(state, id, etag) {
   state.docs.delete(id);
 }
 
+/** A write to Certifications by its own save code; anything else upserted is an audit row. */
+function upsert(state, audits, container, doc) {
+  if (container === CERTIFICATIONS) state.certs.set(doc.id, state.stamp(doc));
+  else audits.push(doc);
+  return structuredClone(doc);
+}
+
+function patch(state, container, id, updates, { ifMatch } = {}) {
+  const cur = container === CERTIFICATIONS ? state.certs.get(id) : null;
+  if (!cur) throw err(404);
+  if (ifMatch && cur._etag !== ifMatch) throw err(412);
+  state.certs.set(id, state.stamp({ ...cur, ...updates }));
+  return structuredClone(state.certs.get(id));
+}
+
 export function memoryStore({ certifications = [] } = {}) {
   const docs = new Map();
   const certs = new Map(certifications.map((c) => [c.id, c]));
@@ -92,10 +112,8 @@ export function memoryStore({ certifications = [] } = {}) {
     createDoc: vi.fn(async (container, doc) => createOnly(state, doc)),
     replaceDocIfMatch: vi.fn(async (container, doc) => replaceIfMatch(state, store, doc)),
     deleteDocIfMatch: vi.fn(async (container, id, etag) => deleteIfMatch(state, id, etag)),
-    upsertDoc: vi.fn(async (container, doc) => {
-      audits.push(doc);
-      return doc;
-    }),
+    upsertDoc: vi.fn(async (container, doc) => upsert(state, audits, container, doc)),
+    patchDoc: vi.fn(async (container, id, updates, options) => patch(state, container, id, updates, options)),
   };
   return store;
 }

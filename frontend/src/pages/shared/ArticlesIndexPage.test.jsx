@@ -148,18 +148,14 @@ describe('the Articles page', () => {
     expect(screen.queryByTestId('articles-failed')).toBeNull();
   });
 
-  it('reads the older collection when the current one holds no article', async () => {
+  it('says plainly that nothing is published when the list is empty, whatever the older collection holds', async () => {
+    // The older collection still has copies of articles that were taken down.
     open(async ({ source }) => (source === 'blogs' ? DOCS : []));
-    expect(await screen.findByText('Example newer article')).toBeInTheDocument();
-    expect(live.read.mock.calls.map(([options]) => options.source)).toEqual([undefined, 'blogs']);
-  });
-
-  it('says plainly that nothing is published when both lists are empty', async () => {
-    open(async () => []);
     expect(await screen.findByTestId('articles-empty')).toHaveTextContent(ARTICLES_WORDS.none);
     expect(screen.queryByRole('list')).toBeNull();
     expect(screen.queryByTestId('articles-failed')).toBeNull();
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    expect(live.read.mock.calls.map(([options]) => options.source)).toEqual([undefined]);
   });
 
   it('says the list could not be read, and does not call that empty', async () => {

@@ -9,7 +9,11 @@ the [rollout runbook](../runbooks/second-brain.md).
 `/admin/second-brain` is the private creator workspace: Home, Inbox, Library,
 Topics & Projects, Map, and Ask. Capture is free-form. Notes have Markdown,
 tags, sources, explicit links, collection membership, backlinks, revision
-history, and archive/restore. The existing command palette, Drafts page, and
+history, and archive/restore. Two more views show what comes in from outside:
+Bee ([ADR 0058](../decisions/0058-bee-in-the-second-brain.md)) and Captures,
+which is what agent keys sent and what the router did with it
+([runbook](../runbooks/agent-content-api.md#11-captures-for-the-second-brain-any-key)).
+The existing command palette, Drafts page, and
 content editor expose the same workspace and linked research.
 
 Existing creator records remain authoritative in their existing tools.

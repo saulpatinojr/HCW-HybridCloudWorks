@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Link, MemoryRouter } from 'react-router';
 import SecondBrainPage from './SecondBrainPage';
-import { brainApi } from '@/lib/brainApi';
+import { brainApi, captureApi } from '@/lib/brainApi';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
 import { reauthenticateForApi } from '@/lib/entraAuth';
 
@@ -23,6 +23,7 @@ vi.mock('@/lib/brainApi', () => ({
     context: vi.fn(),
     reindex: vi.fn(),
   },
+  captureApi: { overview: vi.fn() },
 }));
 const note = {
   id: 'note-1',
@@ -148,6 +149,16 @@ describe('Second Brain owner workspace', () => {
     fireEvent.click(link);
     expect(await screen.findByLabelText('Title')).toHaveValue(note.title);
     expect(brainApi.get).toHaveBeenCalledWith(note.id);
+  });
+  it('asks for the agents’ captures only when their view is opened', async () => {
+    captureApi.overview.mockRejectedValue(Object.assign(new Error('failed'), { status: 404 }));
+    mount();
+    await screen.findByText(note.title);
+    expect(captureApi.overview).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Captures', exact: true }));
+    expect(screen.getByRole('heading', { name: 'Captures' })).toBeInTheDocument();
+    // The live server may be older than the page.
+    expect(await screen.findByText(/not deployed yet/)).toBeInTheDocument();
   });
   it('captures free-form notes and preserves private text on a failed save', async () => {
     mount();

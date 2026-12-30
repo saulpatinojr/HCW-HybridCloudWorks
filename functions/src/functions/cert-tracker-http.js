@@ -1,5 +1,5 @@
 /**
- * cert-tracker-http.js: the Cert Tracker (#2436, T2). Registration only;
+ * cert-tracker-http.js: the Cert Tracker (#2436). Registration only;
  * semantics in lib/cert-tracker/handlers.js, design in
  * docs/architecture/cert-tracker.md.
  *
@@ -11,6 +11,7 @@ import { getDefaultGuard } from '../lib/auth/default-guard.js';
 import {
   createDoc,
   deleteDocIfMatch,
+  patchDoc,
   queryDocs,
   queryDocsPage,
   readDoc,
@@ -19,10 +20,12 @@ import {
 } from '../lib/cosmos-client.js';
 import { createCertTrackerHandlers } from '../lib/cert-tracker/handlers.js';
 
+// patchDoc and upsertDoc also write the hidden Certifications entry of a pass
+// (lib/cert-tracker/pass-certification.js).
 const handlers = () =>
   createCertTrackerHandlers({
     guard: getDefaultGuard(),
-    store: { queryDocs, queryDocsPage, readDoc, createDoc, replaceDocIfMatch, deleteDocIfMatch, upsertDoc },
+    store: { queryDocs, queryDocsPage, readDoc, createDoc, replaceDocIfMatch, deleteDocIfMatch, upsertDoc, patchDoc },
   });
 
 httpRouteByMethod('cmsCertTracker', {
@@ -64,6 +67,7 @@ httpRouteByMethod('cmsCertTrackerSpark', {
   authLevel: 'anonymous',
   route: 'cms/cert-tracker/{id}/sparks/{sparkId}',
   handlers: {
+    PUT: (request, context) => handlers().keepSparkNote(request, context),
     DELETE: (request, context) => handlers().removeSpark(request, context),
   },
 });
@@ -73,5 +77,21 @@ httpRouteByMethod('cmsCertTrackerPortalChecked', {
   route: 'cms/cert-tracker/{id}/vouchers/{voucherId}/checked',
   handlers: {
     POST: (request, context) => handlers().portalChecked(request, context),
+  },
+});
+
+httpRouteByMethod('cmsCertTrackerPass', {
+  authLevel: 'anonymous',
+  route: 'cms/cert-tracker/{id}/pass',
+  handlers: {
+    POST: (request, context) => handlers().pass(request, context),
+  },
+});
+
+httpRouteByMethod('cmsCertTrackerFail', {
+  authLevel: 'anonymous',
+  route: 'cms/cert-tracker/{id}/fail',
+  handlers: {
+    POST: (request, context) => handlers().fail(request, context),
   },
 });

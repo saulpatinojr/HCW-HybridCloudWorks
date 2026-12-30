@@ -7,6 +7,16 @@
 
 export const CATALOG_ROUTE = 'cms/session-catalog';
 export const entryRoute = (catalogId) => `${CATALOG_ROUTE}/${encodeURIComponent(catalogId)}`;
+/** An entry's session profile, and the PDF of its sheet (#2451). */
+export const profileRoute = (catalogId) => `${entryRoute(catalogId)}/profile`;
+export const sheetRoute = (catalogId) => `${entryRoute(catalogId)}/sheet`;
+
+/** How every write of the catalog reads a refusal: 412 means another tab saved first. */
+export const writeOptions = (fallback) => ({
+  fallback,
+  conflictStatus: 412,
+  conflictMessage: 'This entry was changed somewhere else.',
+});
 
 /** The lowest role that may open the catalog (functions/src/lib/session-catalog/model.js CATALOG_ROLE). */
 export const CATALOG_MIN_ROLE = 'super_admin';
@@ -44,8 +54,7 @@ export const SHORT_750_MAX = 750;
 /*
  * Session profiles (#2451). Copies of the server's lists in
  * functions/src/lib/session-catalog/lists.js, held to them by
- * lists-mirror.test.js. Nothing on the page uses them yet: the profile
- * screens come once the server that has the profile routes is deployed.
+ * lists-mirror.test.js. What the page does with them is in profileModel.js.
  */
 export const TRACKER_STATUSES = Object.freeze(['planned', 'submitted', 'approved', 'not_approved']);
 export const TRACKER_LABELS = Object.freeze({

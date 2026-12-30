@@ -144,8 +144,11 @@ export const SUMMARY_FIELDS = Object.freeze([
   'updatedAt',
 ]);
 
-/** One row of the list. `deadline` is the nearest dated deadline, worked out by deadlines.js. */
-export function toSummary(doc, { deadline = null } = {}) {
+/**
+ * One row of the list. `deadline` is the nearest dated deadline, worked out by
+ * deadlines.js; `renewalDate` is read live from the linked Certifications record.
+ */
+export function toSummary(doc, { deadline = null, renewalDate = null } = {}) {
   return {
     id: doc.id,
     etag: doc._etag ?? null,
@@ -167,6 +170,7 @@ export function toSummary(doc, { deadline = null } = {}) {
     ambassadorProgramId: doc.ambassadorProgramId ?? null,
     version: doc.version ?? 1,
     updatedAt: doc.updatedAt ?? null,
+    renewalDate,
     nearestDeadline: deadline,
   };
 }

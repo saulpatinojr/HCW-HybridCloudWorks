@@ -8,7 +8,8 @@
  *   1. **Stops if the owner paused it.** The kill switch is one record in
  *      the brain's own store (`capture-router`, `paused: true`). A paused
  *      router leaves every capture `received`, stored and not routed, until
- *      its key sends it again (route-job.js).
+ *      its key sends it again or the owner routes it again (route-job.js). The
+ *      owner's captures window sets the record (router-switch.js).
  *   2. **Classifies** (classify.js) and applies the owner's three outcomes:
  *      admit as a private note, hold as proposed, or drop.
  *   3. **Checks for a repeat before writing.** Only a capture strong enough

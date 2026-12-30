@@ -146,6 +146,7 @@ describe("the query", () => {
       speaking: { id: "r", title: "Title", notes: "x" },
       certifications: { id: "r", name: "Name", issuer: "x" },
       "recording-hub": { id: "r", title: "Title", transcript: "private text" },
+      "cert-tracker": { id: "r", name: "Name", notes: "private text", vouchers: [{ label: "x" }] },
     };
     for (const page of ORIGIN_PAGE_IDS) {
       const fields = ["id", "softDeletedAt", ...ORIGIN_PAGES[page].labelFields];
