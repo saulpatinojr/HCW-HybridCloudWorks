@@ -17,8 +17,6 @@
  *     section with nothing in it.
  */
 import React from 'react';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -53,6 +51,13 @@ afterEach(() => {
 });
 
 const HUB_MODULES = import.meta.glob('/src/pages/*/LandingPage.jsx', { eager: true });
+
+/** The same files as text, for the scan of what is written in them. */
+const HUB_SOURCES = import.meta.glob('/src/pages/*/LandingPage.jsx', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
 /** `{ provider, Page, certPath }` for every hub, in path order. */
 const HUBS = Object.entries(HUB_MODULES)
@@ -181,7 +186,8 @@ describe.each(HUBS)('$provider hub', (hub) => {
   });
 
   it('holds no exam code the catalogues do not have', () => {
-    const source = readFileSync(join(process.cwd(), hub.file), 'utf8');
+    const source = HUB_SOURCES[hub.file];
+    expect(source).toContain('ProviderLandingTemplate');
     const unknown = codeShaped(writtenText(source)).filter(
       (word) => !CATALOGUE_CODES.has(word) && !NOT_EXAM_CODES.has(word)
     );

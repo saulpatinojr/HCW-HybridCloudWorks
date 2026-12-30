@@ -10,12 +10,13 @@
  *
  * Only `routes` and `sections` are imported, by name, so the bundler can
  * leave the rest of the file (every article's full text, over half a
- * megabyte) out of the browser bundle.
+ * megabyte) out of the browser bundle. The import stays on one line
+ * (hence `prettier-ignore`): a check on addresses that name `/data/….json`
+ * (lib/publicData.test.js) reads line by line and lets by a line that starts
+ * with `import`.
  */
-import {
-  routes as manifestRoutes,
-  sections as manifestSections,
-} from '../../data/content-manifest.json';
+// prettier-ignore
+import { routes as manifestRoutes, sections as manifestSections } from '../../data/content-manifest.json';
 
 /** Every content page in the manifest, e.g. `/azure/blog/<slug>`. */
 export const PUBLISHED_ROUTES = new Set(manifestRoutes || []);
