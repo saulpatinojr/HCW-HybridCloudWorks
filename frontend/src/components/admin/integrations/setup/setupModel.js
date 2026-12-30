@@ -12,19 +12,20 @@
  *   later     the server is older than this page
  *   failed    the state could not be read
  */
+import { statusTable } from '@/lib/status';
 import { tabHref } from '../tabs';
 
 export const SETUP_ADDRESS = tabHref('setup');
 
 /** Each state as StatusBadge reads one. */
-export const CARD_STATUS = Object.freeze({
-  on: { id: 'on', label: 'Connected', tone: 'ok' },
-  off: { id: 'off', label: 'Not connected', tone: 'off' },
-  needs: { id: 'needs', label: 'Needs you', tone: 'warn' },
-  busy: { id: 'busy', label: 'Connecting', tone: 'muted' },
-  reading: { id: 'reading', label: 'Checking', tone: 'muted' },
-  later: { id: 'later', label: 'Not ready yet', tone: 'muted' },
-  failed: { id: 'failed', label: 'Not checked', tone: 'warn' },
+export const CARD_STATUS = statusTable({
+  on: ['Connected', 'ok'],
+  off: ['Not connected', 'off'],
+  needs: ['Needs you', 'warn'],
+  busy: ['Connecting', 'muted'],
+  reading: ['Checking', 'muted'],
+  later: ['Not ready yet', 'muted'],
+  failed: ['Not checked', 'warn'],
 });
 
 const names = new Intl.ListFormat('en-US', { type: 'conjunction' });
@@ -68,11 +69,11 @@ export const KEY_ROWS = Object.freeze([
   { id: 'bee', about: 'Your voice notes', tool: true },
 ]);
 
-const KEY_STATUS = Object.freeze({
-  live: { id: 'live', label: 'Works', tone: 'ok' },
-  pending: { id: 'pending', label: 'Saved, waiting', tone: 'warn' },
-  failing: { id: 'failing', label: 'Refused', tone: 'bad' },
-  never: { id: 'never', label: 'No key yet', tone: 'off' },
+const KEY_STATUS = statusTable({
+  live: ['Works', 'ok'],
+  pending: ['Saved, waiting', 'warn'],
+  failing: ['Refused', 'bad'],
+  never: ['No key yet', 'off'],
 });
 
 /** Worst first: a service with two values stands where its worse one does. */

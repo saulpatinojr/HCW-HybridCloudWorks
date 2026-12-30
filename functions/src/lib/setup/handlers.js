@@ -34,7 +34,7 @@ const reply = (status, body) => ({
 });
 const withNoStore = (answer) => ({ ...answer, headers: { ...answer.headers, 'Cache-Control': NO_STORE } });
 
-const audit = (ctx, context, user, action, resource, details = {}) =>
+const audit = (ctx, { context, user }, { action, resource, details = {} }) =>
   recordMutationAudit(ctx.store, {
     action,
     actor: { oid: user?.oid, sub: user?.sub },
@@ -53,7 +53,7 @@ async function actOnTelegram(ctx, request, context, user) {
   const action = String(request.params?.action || '');
   if (!Object.hasOwn(TELEGRAM_ACTIONS, action)) return reply(404, { ok: false, code: 'NOT_FOUND', error: 'There is no such step.' });
   const telegram = await TELEGRAM_ACTIONS[action](telegramDeps(ctx, context));
-  await audit(ctx, context, user, `telegram_bot_${action}ed`, 'telegram:webhook');
+  await audit(ctx, { context, user }, { action: `telegram_bot_${action}ed`, resource: 'telegram:webhook' });
   return reply(200, { ok: true, telegram });
 }
 
@@ -62,7 +62,7 @@ async function changeSwitch(ctx, request, context, user) {
   if (read.tooLarge) throw new AuthoredError('That is too large to be a switch.', { code: 'INVALID', status: 400 });
   const { id, on } = read.body || {};
   const timers = await setSwitch({ store: ctx.store, id, on, now: ctx.now, env: ctx.env });
-  await audit(ctx, context, user, `timer_switched_${on ? 'on' : 'off'}`, `${CONTAINER}:${DOC_ID}`, { timer: id });
+  await audit(ctx, { context, user }, { action: `timer_switched_${on ? 'on' : 'off'}`, resource: `${CONTAINER}:${DOC_ID}`, details: { timer: id } });
   return reply(200, { ok: true, ...timers });
 }
 
