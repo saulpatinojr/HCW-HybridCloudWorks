@@ -7,7 +7,7 @@ import {
   certTracksSection,
   quickLinksSection,
 } from '@/pages/shared/landing/LandingSections';
-import { useHubStats } from '@/pages/shared/landing/hubFigures';
+import { firstOpenButton, hasPublished, useHubStats } from '@/pages/shared/landing/hubFigures';
 import * as catalogue from '@/data/ansible/education';
 
 const CODE_CARDS = [
@@ -53,6 +53,15 @@ export const CERT_PATH = ['rhce', 'ex374', 'ex467'];
 
 export default function AnsibleLandingPage() {
   const stats = useHubStats({ provider: 'ansible', catalogue });
+  // The code list is the main button only once something is published there.
+  const cta = firstOpenButton([
+    {
+      label: 'Browse Code Patterns',
+      to: routes.code('ansible'),
+      open: hasPublished('ansible', 'code', 'coder-corner'),
+    },
+    { label: 'Explore Certifications', to: routes.education('ansible') },
+  ]);
   return (
     <ProviderLandingTemplate
       provider="ansible"
@@ -61,7 +70,7 @@ export default function AnsibleLandingPage() {
         description:
           'Playbooks, event-driven automation patterns, and enterprise workflows for the Red Hat Ansible Automation Platform.',
         art: <AnsibleArt />,
-        cta: { label: 'Browse Code Patterns', to: routes.code('ansible') },
+        cta,
         stats,
       }}
       sections={[

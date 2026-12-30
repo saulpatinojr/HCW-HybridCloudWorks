@@ -4,7 +4,7 @@ import ArticleList from '@/components/shared/ArticleList';
 import GithubArt, { GithubSquares } from '@/components/landing/art/GithubArt';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
 import { DesignCards, GuideCards, certTracksSection } from '@/pages/shared/landing/LandingSections';
-import { useHubStats } from '@/pages/shared/landing/hubFigures';
+import { hasPublished, useHubStats } from '@/pages/shared/landing/hubFigures';
 import * as catalogue from '@/data/github/certifications';
 import { useCoderCornerData } from '@/hooks/useCoderCornerData';
 
@@ -85,6 +85,10 @@ function CoderCornerPanel() {
 
 export default function GitHubLandingPage() {
   const stats = useHubStats({ provider: 'github', catalogue });
+  // The second button opens the code list only once something is published there.
+  const also = hasPublished('github', 'code', 'coder-corner')
+    ? { label: 'Open the code', to: routes.code('github') }
+    : undefined;
   return (
     <ProviderLandingTemplate
       provider="github"
@@ -95,7 +99,7 @@ export default function GitHubLandingPage() {
         art: <GithubArt />,
         under: <GithubSquares />,
         cta: { label: 'Browse Workflows', to: routes.workflows('github') },
-        also: { label: 'Open the code', to: routes.code('github') },
+        also,
         stats,
       }}
       sections={[

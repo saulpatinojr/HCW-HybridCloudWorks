@@ -21,8 +21,23 @@
  */
 import { getFramework } from '@/config/wellArchitectedPillars';
 import { labsForProvider } from '@/data/labs/catalogue';
+import { publishedCount } from '@/data/publishedRoutes';
 import { AVAILABLE_STATUS_WORD, availableCertifications } from '@/lib/certAvailability';
 import { deriveStatus, useToday } from '@/lib/certStatus';
+
+/** Whether any of these sections of a provider has something published. */
+export const hasPublished = (provider, ...sections) =>
+  sections.some((section) => publishedCount(provider, section) > 0);
+
+/**
+ * The first of these buttons that opens something: each is `{ label, to,
+ * open }`, and the last one is used when none is open, so it should be a page
+ * that always has content.
+ */
+export function firstOpenButton(buttons) {
+  const { label, to } = buttons.find((button) => button.open) ?? buttons.at(-1);
+  return { label, to };
+}
 
 /** What the lines of a framework are called: FinOps has domains, the clouds have pillars. */
 const frameworkUnit = (provider) => (provider === 'finops' ? 'domains' : 'pillars');

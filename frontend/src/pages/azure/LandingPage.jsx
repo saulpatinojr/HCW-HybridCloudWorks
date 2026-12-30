@@ -22,6 +22,25 @@ const DESIGNS = staticBlueprints.map((blueprint) => ({
   to: `${routes.architectureDesigns('azure')}/${blueprint.slug}`,
 }));
 
+/*
+ * Frameworks the pillar list does not cover, in words only: no count is typed
+ * here. The second opens the Landing Zone Builder, which the hub's opening
+ * links too.
+ */
+const OTHER_FRAMEWORKS = [
+  {
+    name: 'Cloud Adoption Framework',
+    description:
+      'Microsoft guidance for end-to-end Azure adoption — strategy, planning, readiness, and governance at enterprise scale.',
+  },
+  {
+    name: 'Azure Landing Zones',
+    description:
+      'Prescriptive architecture and platform accelerators for deploying governed Azure environments at scale.',
+    to: staticRoutes.landingZone,
+  },
+];
+
 /** The stops of the certification path, by their ids in the Azure catalogue. */
 export const CERT_PATH = ['az-104', 'az-305', 'az-400', 'ai-103'];
 
@@ -53,7 +72,7 @@ export default function LandingPage() {
       hero={{
         title: 'Architecture intelligence for Azure',
         description:
-          'Deploy enterprise-grade Azure landing zones with Terraform-driven infrastructure as code, hub-spoke networks with ExpressRoute connectivity, private AKS clusters, and layered network security.',
+          'Deploy enterprise-grade Azure landing zones with Terraform-driven infrastructure as code, hub-spoke networks with ExpressRoute connectivity, and layered network security.',
         art: <AzureArt />,
         cta: { label: 'Explore Architectures', to: routes.architectureDesigns('azure') },
         also: { label: 'Build a landing zone', to: staticRoutes.landingZone },
@@ -65,7 +84,7 @@ export default function LandingPage() {
           action: { label: 'All designs', to: routes.architectureDesigns('azure') },
           content: <DesignExplorer designs={DESIGNS} first="enterprise-hub-spoke-landing-zone" />,
         },
-        frameworksSection('azure'),
+        frameworksSection('azure', OTHER_FRAMEWORKS),
         episodesSection('azure', 'Azure podcasts'),
         // Only once there is a published interview (the live list above).
         ...(hasInterviews

@@ -12,17 +12,19 @@
  *     catalogues, in the same order, and nothing else is shown;
  *   - every stop on a certification path is a row of the provider's
  *     catalogue, and every id a hub names is in that catalogue;
- *   - no hub file holds a code shaped like an exam code that no catalogue has.
+ *   - no hub file holds a word shaped like an exam code that no catalogue has;
+ *   - no button in a hub's opening, and no "All frameworks" link, opens a
+ *     section with nothing in it.
  */
 import React from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getFramework } from '@/config/wellArchitectedPillars';
 import { CATALOGUES } from '@/data/catalogues';
-import { labsForProvider } from '@/data/labs/catalogue';
+import { availableLabs, labs, labsForProvider, labsPath } from '@/data/labs/catalogue';
 import { publishedCount } from '@/data/publishedRoutes';
 import { availableCertifications } from '@/lib/certAvailability';
 import { todayIso } from '@/lib/certStatus';
@@ -35,6 +37,20 @@ vi.mock('@/hooks/useCoderCornerData', () => ({
   useCoderCornerData: () => ({ items: [], loading: false, error: null }),
 }));
 vi.mock('@/components/landing/ProviderLatestContentPanel', () => ({ default: () => null }));
+
+// The manifest's own counts, unless a test says otherwise for one section.
+const pretend = vi.hoisted(() => ({ counts: {} }));
+vi.mock('@/data/publishedRoutes', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    publishedCount: (provider, section) =>
+      pretend.counts[`${provider}/${section}`] ?? actual.publishedCount(provider, section),
+  };
+});
+afterEach(() => {
+  pretend.counts = {};
+});
 
 const HUB_MODULES = import.meta.glob('/src/pages/*/LandingPage.jsx', { eager: true });
 
@@ -69,13 +85,66 @@ const shownFigures = (container) =>
     row.querySelector('dd').textContent,
   ]);
 
-/** Every exam code in the nine catalogues. */
+/** Every exam code in the nine catalogues, and each word of one: `RHCE (EX294)` gives both. */
 const CATALOGUE_CODES = new Set(
-  Object.values(CATALOGUES).flatMap((catalogue) => catalogue.certifications.map((row) => row.code))
+  Object.values(CATALOGUES)
+    .flatMap((catalogue) => catalogue.certifications.map((row) => row.code))
+    .flatMap((code) => [code, ...code.split(/[^A-Za-z0-9-]+/)])
 );
 
-/** Capitals and digits joined by hyphens, the shape of an exam code: `AZ-104`, `GH-FOUND`. */
-const CODE_SHAPE = /\b[A-Z]{2,5}(?:-[A-Z0-9]{2,7})+\b/g;
+/**
+ * A word in capitals, with or without digits and hyphens: the shape of an
+ * exam code (`AZ-104`, `GH-FOUND`, `GHAS`, `EX999`).
+ */
+const CODE_SHAPE = /\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*\b/g;
+
+/** The words in a text with that shape, three characters or longer (`CI` and `CD` are not codes). */
+const codeShaped = (text) => (text.match(CODE_SHAPE) ?? []).filter((word) => word.length >= 3);
+
+/**
+ * Words of that shape the hubs use that are not exams: clouds, products and
+ * terms. A new one is added here on purpose, after checking it is not a code.
+ */
+const NOT_EXAM_CODES = new Set([
+  ...['AWS', 'GCP', 'OCI'],
+  ...['HCX', 'NSX', 'SDDC', 'WSL', 'EDA', 'OPA', 'VCS', 'SBOM', 'FOCUS'],
+  // Two instructions of the lab image's build file, on the Docker hub.
+  ...['COPY', 'FROM'],
+]);
+
+/** The text a hub file can put on the page: its quoted strings and the words between its tags. */
+function writtenText(source) {
+  const code = source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/^import [\s\S]*?;$/gm, '');
+  const pieces = code.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`]*`|>[^<>{}]+</g) ?? [];
+  return pieces.join('\n');
+}
+
+/** The addresses of the buttons in a hub's opening. */
+const heroButtons = (container) =>
+  [...container.querySelectorAll('.hub-buttons a')].map((link) => link.getAttribute('href'));
+
+/** Section pages that show only what is published, by the manifest's name for each. */
+const PUBLISHED_SECTIONS = ['blog', 'frameworks', 'code', 'coder-corner', 'audio', 'interviews'];
+
+/** Pages written in the repository, which always have their content. */
+const WRITTEN_PAGES = [/^\/tools\/landing-zone$/, /^\/[a-z]+\/(?:workflows|modules|focus)$/];
+
+/** Whether the page at this address has something on it, by the lists the site keeps. */
+function opensSomething(href) {
+  if (href === labsPath()) return availableLabs.length > 0;
+  const [, provider, section] = href.split('/');
+  if (section === 'architecture-designs') {
+    return blueprintsOf(provider).length + publishedCount(provider, section) > 0;
+  }
+  if (section === 'education') {
+    return availableCertifications(certificationsOf(provider), todayIso()).length > 0;
+  }
+  if (PUBLISHED_SECTIONS.includes(section)) return publishedCount(provider, section) > 0;
+  return WRITTEN_PAGES.some((page) => page.test(href));
+}
 
 describe('the nine hubs are all here', () => {
   it('finds a hub for every catalogue', () => {
@@ -113,14 +182,134 @@ describe.each(HUBS)('$provider hub', (hub) => {
 
   it('holds no exam code the catalogues do not have', () => {
     const source = readFileSync(join(process.cwd(), hub.file), 'utf8');
-    const unknown = (source.match(CODE_SHAPE) ?? []).filter((code) => !CATALOGUE_CODES.has(code));
+    const unknown = codeShaped(writtenText(source)).filter(
+      (word) => !CATALOGUE_CODES.has(word) && !NOT_EXAM_CODES.has(word)
+    );
     expect(unknown).toEqual([]);
+  });
+
+  it('opens with buttons that lead to something', () => {
+    const { container } = renderHub(hub);
+    const buttons = heroButtons(container);
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.filter((href) => !opensSomething(href))).toEqual([]);
+  });
+
+  it('types no number into a guide card', () => {
+    const { container } = renderHub(hub);
+    const fromPillarList = new Set(frameworkGuides(provider).map((guide) => guide.name));
+    const typed = [...container.querySelectorAll('.hub-card-guide')]
+      .filter((card) => !fromPillarList.has(card.querySelector('h3').textContent))
+      .map((card) => card.textContent)
+      .filter((text) => /\d/.test(text));
+    expect(typed).toEqual([]);
   });
 
   it('links to its frameworks page only when something is published there', () => {
     const { container } = renderHub(hub);
     const link = container.querySelector(`a[href="/${provider}/frameworks"]`);
     if (publishedCount(provider, 'frameworks') === 0) expect(link).toBeNull();
+  });
+});
+
+describe('the scan for exam codes', () => {
+  it('finds a code with no hyphen, and one with', () => {
+    const source = "const cards = [{ code: 'GHAS' }, { code: 'EX999' }];\n<p>TF-MULTI and AWS</p>";
+    const found = codeShaped(writtenText(source));
+    expect(found).toEqual(['GHAS', 'EX999', 'TF-MULTI', 'AWS']);
+    expect(found.filter((w) => !CATALOGUE_CODES.has(w) && !NOT_EXAM_CODES.has(w))).toEqual([
+      'GHAS',
+      'EX999',
+      'TF-MULTI',
+    ]);
+  });
+
+  it('does not read comments, imports or names in the code', () => {
+    const source = "// GH-FOUND\n/* TF-MULTI */\nimport X from '@/NOPE';\nconst DESIGNS = [];";
+    expect(codeShaped(writtenText(source))).toEqual([]);
+  });
+});
+
+describe('links that depend on what is published', () => {
+  const hubOf = (provider) => HUBS.find((hub) => hub.provider === provider);
+  const linkNamed = (container, name) =>
+    [...container.querySelectorAll('a')].find((link) => link.textContent.includes(name));
+
+  it('shows "All frameworks" once a framework is published', () => {
+    expect(linkNamed(renderHub(hubOf('azure')).container, 'All frameworks')).toBeUndefined();
+    pretend.counts = { 'azure/frameworks': 2 };
+    const link = linkNamed(renderHub(hubOf('azure')).container, 'All frameworks');
+    expect(link).toHaveAttribute('href', '/azure/frameworks');
+  });
+
+  it('opens VMware with its certifications until it has a design', () => {
+    expect(heroButtons(renderHub(hubOf('vmware')).container)).toEqual(['/vmware/education']);
+    pretend.counts = { 'vmware/architecture-designs': 1 };
+    const { container } = renderHub(hubOf('vmware'));
+    expect(heroButtons(container)).toEqual(['/vmware/architecture-designs']);
+    expect(linkNamed(container, 'All designs')).toHaveAttribute(
+      'href',
+      '/vmware/architecture-designs'
+    );
+  });
+
+  it('opens Ansible and GitHub with the code list only once code is published', () => {
+    expect(heroButtons(renderHub(hubOf('ansible')).container)).toEqual(['/ansible/education']);
+    expect(heroButtons(renderHub(hubOf('github')).container)).toEqual(['/github/workflows']);
+    pretend.counts = { 'ansible/code': 1, 'github/coder-corner': 1 };
+    expect(heroButtons(renderHub(hubOf('ansible')).container)).toEqual(['/ansible/code']);
+    expect(heroButtons(renderHub(hubOf('github')).container)).toEqual([
+      '/github/workflows',
+      '/github/code',
+    ]);
+  });
+});
+
+describe('figures on a fixed day', () => {
+  // Typed on purpose: these are what the catalogues held on 2026-12-30. A
+  // catalogue change that moves one is a reason to read this line again.
+  const figuresOf = (provider) =>
+    Object.fromEntries(
+      hubFigures({
+        provider,
+        blueprints: blueprintsOf(provider),
+        certifications: certificationsOf(provider),
+        today: '2026-12-30',
+      }).map((figure) => [figure.label, figure.value])
+    );
+
+  it('counts four Terraform certifications', () => {
+    expect(figuresOf('terraform').Certifications).toBe(4);
+  });
+
+  it('counts seven Azure designs and five pillars', () => {
+    const azure = figuresOf('azure');
+    expect(azure['Reference designs']).toBe(7);
+    expect(azure['Azure Well-Architected Framework pillars']).toBe(5);
+  });
+
+  it('shows no design figure for VMware', () => {
+    expect(figuresOf('vmware')).not.toHaveProperty('Reference designs');
+  });
+});
+
+describe('the browser labs figure', () => {
+  it.each(Object.keys(CATALOGUES))('counts only %s labs that are available', (provider) => {
+    const counted = labsForProvider(provider);
+    expect(counted.every((lab) => lab.status === 'available')).toBe(true);
+    const listed = labs.filter(
+      (lab) => lab.status === 'available' && lab.providers.includes(provider)
+    );
+    expect(counted.map((lab) => lab.id)).toEqual(listed.map((lab) => lab.id));
+  });
+
+  it('leaves a lab that is coming out of the count', () => {
+    const coming = labs.filter((lab) => lab.status === 'coming');
+    for (const lab of coming) {
+      for (const provider of lab.providers) {
+        expect(labsForProvider(provider).map((row) => row.id)).not.toContain(lab.id);
+      }
+    }
   });
 });
 

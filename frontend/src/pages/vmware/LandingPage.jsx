@@ -3,7 +3,7 @@ import { routes } from '@/lib/routeFactory';
 import VmwareArt from '@/components/landing/art/VmwareArt';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
 import { certTracksSection } from '@/pages/shared/landing/LandingSections';
-import { useHubStats } from '@/pages/shared/landing/hubFigures';
+import { firstOpenButton, hasPublished, useHubStats } from '@/pages/shared/landing/hubFigures';
 import * as catalogue from '@/data/vmware/education';
 import { staticBlueprints } from './architecture-blueprints';
 
@@ -15,7 +15,7 @@ import { staticBlueprints } from './architecture-blueprints';
 const PLATFORM_CARDS = [
   {
     title: 'VMware Cloud Foundation',
-    text: 'Full-stack SDDC blueprint — vSphere, vSAN, NSX, and Aria automation for a consistent private-cloud platform.',
+    text: 'Full-stack SDDC — vSphere, vSAN, NSX, and Aria automation for a consistent private-cloud platform.',
     parts: ['vSphere', 'vSAN', 'NSX', 'Aria'],
   },
   {
@@ -60,9 +60,14 @@ export const CERT_PATH = ['vcp-vcf', 'vcap-vcf-admin', 'vcap-vcf-arch', 'vcap-vc
 
 export default function VMwareLandingPage() {
   const stats = useHubStats({ provider: 'vmware', blueprints: staticBlueprints, catalogue });
-  // "All designs" is offered only when there is a design to open.
-  const allDesigns =
-    staticBlueprints.length > 0 ? { label: 'All designs', to: DESIGNS_PATH } : null;
+  // The designs page is offered only when there is a design to open; until
+  // then the main button opens the certifications.
+  const hasDesigns = staticBlueprints.length > 0 || hasPublished('vmware', 'architecture-designs');
+  const allDesigns = hasDesigns ? { label: 'All designs', to: DESIGNS_PATH } : null;
+  const cta = firstOpenButton([
+    { label: 'Explore Architectures', to: DESIGNS_PATH, open: hasDesigns },
+    { label: 'Explore Certifications', to: routes.education('vmware') },
+  ]);
   return (
     <ProviderLandingTemplate
       provider="vmware"
@@ -71,7 +76,7 @@ export default function VMwareLandingPage() {
         description:
           'Private-cloud and hybrid architectures built on VMware Cloud Foundation — vSphere, vSAN, and NSX patterns for modernizing the data center and extending it to the hyperscalers.',
         art: <VmwareArt />,
-        cta: { label: 'Explore Architectures', to: routes.architectureDesigns('vmware') },
+        cta,
         stats,
       }}
       sections={[

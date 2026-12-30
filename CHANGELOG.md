@@ -355,15 +355,19 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
-- **Provider hubs: the figures, exam codes and framework cards come from the catalogues.** The nine hub pages had numbers and
-  course codes typed into them, and several were wrong: "2+ Reference Designs" on hubs with six and seven designs, three
-  "Validated Designs" on VMware where there are none, "40+ Ready-to-Use Modules", and the codes "GH-FOUND" and "TF-MULTI",
-  which are not exams. Each figure is now counted from the site's own lists (designs, certifications that can be booked today,
-  browser labs, framework pillars), shown exactly, and left out when it counts nothing. A certification path shows only rows
-  of that provider's catalogue, so AI-103 no longer says "in beta". The framework card reads the pillar list, the "All
-  frameworks" link shows only when a framework is published, cards that named a design with no page are gone, and the Azure
-  opening says Terraform, not Bicep. A test fails if a number or an unknown code is typed into a hub again. Website only:
-  live with the merge.
+- **Provider hubs: the figures and exam codes come from the catalogues.** The nine hub pages had numbers and course codes
+  typed into them, and several were wrong: "2+ Reference Designs" on hubs with six and seven designs, three "Validated
+  Designs" on VMware where there are none, "40+ Ready-to-Use Modules", and the codes "GH-FOUND" and "TF-MULTI", which are not
+  exams. Each figure is now counted from the site's own lists (designs, certifications that can be booked today, browser
+  labs, framework pillars), shown exactly, and left out when it counts nothing. A certification path shows only rows of that
+  provider's catalogue, so AI-103 no longer says "in beta". The framework cards are kept: the provider's own framework now
+  reads its name and pillars from the pillar list, and the others (the adoption frameworks, Azure Landing Zones, the AWS
+  Landing Zone Accelerator) keep their words without a typed count. Removed: five cards that named a design with no page, and
+  three framework cards whose name or figure nothing backs. A button or link to a section with nothing published is not
+  shown: "All frameworks" on every hub today, the VMware and Ansible main buttons (they open the certifications until there
+  is a design or a code piece), and GitHub's "Open the code". The Azure opening says Terraform, not Bicep, and the Azure and
+  Google Cloud openings name only designs the hub has. A test fails if a number or an unknown code is typed into a hub
+  again. Website only: live with the merge.
 - **Labs: six labs are held back, and the pages say only what is true.** Six browser labs told the learner to open files, folders
   or commands their workspace does not have, so they could not be finished. They are marked as coming since 2026-12-30: they are
   off the lab lists, the menus and search, and a lab's own address now shows its name and one line saying it is being rebuilt, with

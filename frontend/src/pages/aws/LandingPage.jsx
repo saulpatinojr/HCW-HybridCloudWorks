@@ -15,6 +15,19 @@ import { staticBlueprints } from './architecture-blueprints';
 
 const DESIGNS = blueprintDesigns('aws', staticBlueprints);
 
+/* Frameworks the pillar list does not cover, in words only: no count is typed here. */
+const OTHER_FRAMEWORKS = [
+  {
+    name: 'AWS Cloud Adoption Framework',
+    description: 'Guidance for accelerating cloud adoption.',
+  },
+  {
+    name: 'AWS Landing Zone Accelerator',
+    description:
+      'Automated, multi-account AWS environment setup with security and governance guardrails built in.',
+  },
+];
+
 /** The stops of the certification path, by their ids in the AWS catalogue. */
 export const CERT_PATH = ['clf-c02', 'saa-c03', 'sap-c03', 'scs-c03'];
 
@@ -33,7 +46,7 @@ export default function AWSLandingPage() {
       }}
       sections={[
         designsSection('aws', 'AWS reference architectures', DESIGNS, { columns: 3 }),
-        frameworksSection('aws'),
+        frameworksSection('aws', OTHER_FRAMEWORKS),
         episodesSection('aws', 'AWS podcasts'),
         certTracksSection('aws', {
           catalogue,

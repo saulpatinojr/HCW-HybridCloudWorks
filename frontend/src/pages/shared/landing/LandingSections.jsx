@@ -10,10 +10,9 @@ import { Link } from 'react-router';
 import { routes } from '@/lib/routeFactory';
 import EpisodeCover from '@/components/podcast/EpisodeCover';
 import useAudioEpisodes from '@/hooks/useAudioEpisodes';
-import { publishedCount } from '@/data/publishedRoutes';
 import { useToday } from '@/lib/certStatus';
 import { cn } from '@/lib/utils';
-import { frameworkGuides, pathStops } from './hubFigures';
+import { frameworkGuides, hasPublished, pathStops } from './hubFigures';
 
 /** A card is a link when it opens something, and plain otherwise. */
 function HubCard({ to, className, children }) {
@@ -153,16 +152,17 @@ export function designsSection(provider, title, cards, { action = 'All designs',
 }
 
 /**
- * The framework behind the designs, from the pillar list. The link to the
- * provider's frameworks page is there only when that page has something
- * published.
+ * The frameworks behind the designs: the provider's own framework, from the
+ * pillar list, then the hub's `others`, which are described in words and
+ * carry no count. The link to the provider's frameworks page is there only
+ * when that page has something published.
  */
-export function frameworksSection(provider) {
-  const published = publishedCount(provider, 'frameworks') > 0;
+export function frameworksSection(provider, others = []) {
+  const published = hasPublished(provider, 'frameworks');
   return {
     title: 'Frameworks',
     action: published ? { label: 'All frameworks', to: routes.frameworks(provider) } : undefined,
-    content: <GuideCards guides={frameworkGuides(provider)} />,
+    content: <GuideCards guides={[...frameworkGuides(provider), ...others]} />,
   };
 }
 
