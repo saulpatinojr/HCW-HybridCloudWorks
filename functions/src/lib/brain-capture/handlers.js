@@ -105,8 +105,8 @@ const stored = (doc, created) =>
 
 /**
  * Hand a stored candidate to the router. A failure here does not undo the
- * capture: it stays `received`, and the router picks up what was not handed
- * over. The log line is a fixed sentence.
+ * capture: it stays `received` until its key sends it again (handOverAgain).
+ * The log line is a fixed sentence.
  */
 async function handToRouter(queueRouting, doc, context) {
   if (!queueRouting) return;
@@ -115,6 +115,21 @@ async function handToRouter(queueRouting, doc, context) {
   } catch {
     context?.warn?.('brain-capture: a stored capture could not be queued for routing; it stays received.');
   }
+}
+
+/** A capture still `received` this long after it came has no job left: its job was lost, gave up, or ended while the router was paused. */
+export const HAND_OVER_AGAIN_AFTER_MS = 30 * 60 * 1000;
+
+/**
+ * A capture sent again that nothing has decided yet is handed to the router
+ * once more. It is counted against the key's hour, so a loop cannot fill the
+ * queue; over the limit it is only answered. Routing the same capture twice
+ * is safe: it is decided once.
+ */
+async function handOverAgain({ store, queueRouting }, doc, { agentId, nowMs, context }) {
+  if (doc.status !== 'received' || nowMs - Date.parse(doc.receivedAt) < HAND_OVER_AGAIN_AFTER_MS) return;
+  if (await overLimit(store, agentId, nowMs)) return;
+  await handToRouter(queueRouting, doc, context);
 }
 
 /** The repository's content-free 500, never kept by a browser or a proxy. */
@@ -131,7 +146,10 @@ async function storeCapture({ store, now, queueRouting }, candidates, { body, ag
   const receiptId = receiptIdFor(agentId, candidate.sourceId, hash);
   // A retry is answered before the hour's count, so it costs nothing.
   const already = await candidates.read(candidateDocId(receiptId));
-  if (already) return stored(already, false);
+  if (already) {
+    await handOverAgain({ store, queueRouting }, already, { agentId, nowMs: at.getTime(), context });
+    return stored(already, false);
+  }
   const limited = await overLimit(store, agentId, at.getTime());
   if (limited) return limited;
   const saved = await candidates.create(buildCandidateDocument(candidate, { agentId, receiptId, hash, now: at }));

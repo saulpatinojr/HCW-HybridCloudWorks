@@ -14,9 +14,10 @@
  * Each tag has a short table of words and phrases. Forms of one word are
  * one entry ("speaking|speaker"), and every entry also matches its plural
  * ("agent" finds "agents"), so two forms of one word are one piece of
- * evidence, not two. A word counts only as a
- * whole word (so "ai" is found in "AI agents" and never in "maintain" or
- * "Spain"), whatever its capitals. The table is deliberately narrow: a word
+ * evidence, not two. So are two names of one thing ("kubernetes|k8s"). A
+ * word counts only as a whole word (so "ai" is found in "AI agents" and never
+ * in "maintain" or "Spain"), whatever its capitals, and the ending of a web
+ * address is not a word (the "ai" of "claude.ai"). The table is deliberately narrow: a word
  * that means something else in ordinary speech ("pipeline", "session",
  * "container") is left out, because a wrong tag on a private note is worse
  * than no tag. Nothing here does I/O.
@@ -42,15 +43,15 @@ export const TOPIC_TAGS = Object.freeze([
 /** Words and phrases for each tag, in lower case. `a|b` is one entry with two forms. A phrase is matched with any run of spaces, hyphens or slashes between its words. */
 export const TAG_KEYWORDS = Object.freeze({
   'topic/azure': ['azure', 'entra', 'bicep', 'aks', 'azure arc', 'cosmos db', 'azure functions', 'app service'],
-  'topic/aws': ['aws', 'amazon web services', 'ec2', 'eks', 'cloudformation', 'bedrock'],
+  'topic/aws': ['aws|amazon web services', 'ec2', 'eks', 'cloudformation', 'bedrock'],
   'topic/gcp': ['gcp', 'google cloud', 'bigquery', 'gke', 'cloud run', 'vertex ai'],
-  'topic/hybrid-cloud': ['hybrid cloud', 'on prem', 'on premises', 'azure arc', 'azure local', 'azure stack', 'datacenter', 'data center'],
-  'topic/agents': ['agent|agentic', 'mcp', 'model context protocol', 'multi agent'],
-  'topic/ai': ['ai', 'llm', 'genai', 'generative ai', 'machine learning', 'openai', 'claude', 'gpt', 'rag', 'foundry'],
-  'topic/kubernetes': ['kubernetes', 'k8s', 'aks', 'eks', 'gke', 'helm', 'kubectl'],
+  'topic/hybrid-cloud': ['hybrid cloud', 'on prem|on premises', 'azure arc', 'azure local', 'azure stack', 'data center|datacenter'],
+  'topic/agents': ['agent|agentic', 'mcp|model context protocol', 'multi agent'],
+  'topic/ai': ['ai', 'llm', 'generative ai|genai', 'machine learning', 'openai', 'claude', 'gpt', 'rag', 'foundry'],
+  'topic/kubernetes': ['kubernetes|k8s', 'aks', 'eks', 'gke', 'helm', 'kubectl'],
   'topic/docker': ['docker|dockerfile', 'docker compose', 'container image', 'podman'],
   'topic/devops': ['devops', 'ci cd|cicd', 'github actions', 'azure devops', 'terraform', 'ansible', 'gitops', 'infrastructure as code'],
-  'topic/security': ['security', 'zero trust', 'vulnerability', 'cve', 'defender', 'sentinel', 'least privilege', 'mfa', 'phishing'],
+  'topic/security': ['security', 'zero trust', 'vulnerability|vulnerabilities', 'cve', 'defender', 'sentinel', 'least privilege', 'mfa', 'phishing'],
   'topic/finops': ['finops', 'cost optimization|cost optimisation', 'reserved instances', 'savings plan', 'cloud cost', 'cost management', 'chargeback', 'showback'],
   'topic/data': ['data platform', 'data lake', 'database', 'sql', 'databricks', 'snowflake', 'etl', 'power bi', 'microsoft fabric'],
   'topic/speaking': ['conference', 'call for papers|cfp', 'keynote', 'meetup', 'webinar', 'speaking|speaker'],
@@ -68,7 +69,7 @@ const PATTERNS = Object.freeze(
         const forms = entry.split('|').map((form) => form.split(' ').map(escape).join('[\\s/-]+'));
         return {
           word: entry.split('|')[0],
-          pattern: new RegExp(`(?<![\\p{L}\\p{N}])(?:${forms.join('|')})s?(?![\\p{L}\\p{N}])`, 'iu'),
+          pattern: new RegExp(`(?<![\\p{L}\\p{N}]|[\\p{L}\\p{N}]\\.)(?:${forms.join('|')})s?(?![\\p{L}\\p{N}])`, 'iu'),
         };
       }),
     ]),

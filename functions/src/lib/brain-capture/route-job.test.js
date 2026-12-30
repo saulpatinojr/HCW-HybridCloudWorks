@@ -9,7 +9,7 @@ import {
   routePayload,
   runRouteJob,
 } from './route-job.js';
-import { RouteLaterError } from './router.js';
+import { RouteLaterError } from './same-words.js';
 
 const NOW = new Date('2026-12-29T10:00:00.000Z');
 const ID = 'candidate_cap_0123456789abcdef0123456789abcdef01234567';
@@ -63,11 +63,30 @@ describe('runRouteJob', () => {
     expect(next).toMatchObject({ type: ROUTE_JOB_TYPE, status: 'queued', payload: { candidateId: ID, attempt: 1, deferrals: 0 } });
     expect(failing.enqueue).toHaveBeenCalledWith({ jobId: next.id, type: ROUTE_JOB_TYPE });
 
+    // The last try is left to the sweeper, so it falls outside a short outage.
+    const second = setup({ route: async () => Promise.reject(new Error('store down')) });
+    expect(await runRouteJob({ candidateId: ID, attempt: 1 }, second.deps)).toEqual({ outcome: 'retrying' });
+    expect(jobsIn(second.store)[0].payload.attempt).toBe(2);
+    expect(second.enqueue).not.toHaveBeenCalled();
+
     const last = setup({ route: async () => Promise.reject(new Error('store down')) });
     await expect(runRouteJob({ candidateId: ID, attempt: MAX_ROUTE_ATTEMPTS - 1 }, last.deps)).rejects.toThrow(
       `after ${MAX_ROUTE_ATTEMPTS} tries; it stays received`,
     );
     expect(jobsIn(last.store)).toHaveLength(0);
+  });
+
+  it('tries again when the first read, or the count, meets a brief fault', async () => {
+    const reading = setup();
+    reading.router.isPaused.mockRejectedValue(Object.assign(new Error('busy'), { code: 503 }));
+    expect(await runRouteJob({ candidateId: ID }, reading.deps)).toEqual({ outcome: 'retrying' });
+    expect(jobsIn(reading.store)).toHaveLength(1);
+
+    const counting = setup();
+    counting.store.incrementIf.mockRejectedValue(Object.assign(new Error('busy'), { code: 503 }));
+    expect(await runRouteJob({ candidateId: ID }, counting.deps)).toEqual({ outcome: 'retrying' });
+    expect(counting.router.route).not.toHaveBeenCalled();
+    expect(jobsIn(counting.store)).toHaveLength(1);
   });
 
   it('waits over the hourly cap: a new job without a message, so the job sweeper starts it later', async () => {

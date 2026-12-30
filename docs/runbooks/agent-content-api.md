@@ -526,15 +526,17 @@ later, never inside the key's own request. The router:
 
 1. **Stops if you paused it.** The kill switch is one record in the Second
    Brain's store, `capture-router`, with `paused: true`. While it is paused
-   every capture stays `received`; nothing is lost. (The admin window, step 4,
-   will give this a button.)
+   every new capture is stored and stays `received`. Switching it back on does
+   not route those by itself: see *A capture that stays `received`* below.
+   (The admin window, step 4, will give the pause a button.)
 2. **Reads the words against the controlled tags.** These are the vault's 14
    topic tags (`TOPIC_TAGS`, listed on the
    [vault convention](../standards/vault-convention.md#tags)); the router never
    invents a tag. Each tag has a short table of words, matched as whole words
-   only, with two forms of one word ("agent", "agents") counted once
+   only. Two forms of one word ("agent", "agents") and two names of one thing
+   ("Kubernetes", "K8s") count once
    (`functions/src/lib/brain-capture/tag-registry.js`). A saved link's address
-   is read too.
+   is read too, without its ending, so `claude.ai` is not read as "AI".
 3. **Applies your three outcomes:**
    - two or more different words for one tag: **admitted**, written live as a
      private Inbox note through the Second Brain's own code, so sync, search,
@@ -549,27 +551,37 @@ later, never inside the key's own request. The router:
      (#2476); nothing deletes them yet.
 4. **Adds repeats to the note that exists, never a second note.** Only a
    capture strong enough to be admitted by itself is ever added to a note. A
-   later one from the same key and `sourceId` goes under a dated heading; the
-   same words from another source add one "Seen again" line. A weak repeat is
+   later one from the same key and `sourceId` goes under a dated heading that
+   says whose words it is; the same words from another source add one "Seen
+   again" line. A weak repeat is
    held beside the note instead. A note you archived, or one too full to take
    the capture whole, is not written to: the capture is held for you
    (`held-for-owner`). If two captures with the same words arrive together,
-   the second waits until the first note exists.
+   the second waits until the first note exists. If the first one's job died,
+   the second takes its place after 30 minutes.
 
 Every admitted note says where it came from in its properties
 (`properties.capture`): the inlet (which key), the kind, when it was
 captured, whose words the text is, the rule that admitted it and the words
 that led to each tag, and the receipt of every capture in it. Text a key
-marked `ai-written` starts with a line saying so.
+marked `ai-written` starts with a line saying so, and the note is marked as
+holding AI text for good. The draft writer refuses such a note when you tick it
+on the Drafts page, because it gives your notes to the model as your own words.
 
 **Limits.** The router makes no AI call, so it costs nothing beyond database
 work. It routes at most 240 captures an hour across all keys; over that, a
 capture waits and is tried again by the job sweeper (the timer that restarts
 waiting jobs, `PLATFORM_JOB_SWEEPER`, when it is switched on). A run that
-fails is tried again up to three times in all; after that, or when a job is
-lost, the capture stays `received`. Nothing routes such a capture again yet,
-and nothing yet sets the pause record or presses rescue: the admin window
-(step 4 of #2476) adds those buttons.
+fails is tried again up to three times in all: at once the first time, then by
+the job sweeper.
+
+**A capture that stays `received`.** This happens when the router was paused,
+when all three tries failed, or when a job was lost. The text is safe, but
+nothing routes it on its own. Have the key send the same capture again (same
+`sourceId` and text): half an hour or more after it was first stored, that
+starts its routing again and counts as one of the key's captures for the hour.
+Nothing yet sets the pause record or presses rescue: the admin window (step 4
+of #2476) adds those buttons.
 
 None of this is live until the server is deployed after the merge.
 

@@ -46,18 +46,25 @@ const STOP_WORDS = new Set(
 
 const wordsOf = (text) => String(text || '').normalize('NFKC').toLowerCase().match(/[\p{L}][\p{L}\p{N}'-]*/gu) || [];
 
-/** The text the classifier reads: the capture's words, and for a saved web address the words of its host and path. */
-export function classifiableText({ text, url }) {
-  if (!url) return String(text || '');
-  let extra = '';
+/** An address's path with its % codes read; as it is written when they cannot be read. */
+function readablePath(path) {
   try {
-    const parsed = new URL(url);
-    extra = `${parsed.hostname} ${decodeURIComponent(parsed.pathname)}`.replace(/[._/+-]+/g, ' ');
+    return decodeURIComponent(path);
   } catch {
-    extra = '';
+    return path;
   }
-  return `${text || ''}\n${extra}`;
 }
+
+/** The words of a saved address: its host without the ending (".com", ".ai"), and its path. */
+function addressWords(url) {
+  if (!URL.canParse(url)) return '';
+  const { hostname, pathname } = new URL(url);
+  const host = hostname.split('.').slice(0, -1).join(' ');
+  return `${host} ${readablePath(pathname)}`.replace(/[._/+-]+/g, ' ');
+}
+
+/** The text the classifier reads: the capture's words, and for a saved web address the words of its host and path. */
+export const classifiableText = ({ text, url }) => (url ? `${text || ''}\n${addressWords(url)}` : String(text || ''));
 
 /** The most frequent long words, as the area a capture with no tag might be. */
 function proposedTerms(text) {

@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { memoryStore } from '../../../test/memory-store.js';
 import { BrainError, RECORDS, validateRecord } from '../brain/model.js';
 import { buildCandidateDocument, contentHash, presentReceipt, receiptIdFor } from './candidate.js';
-import { ROUTER_SETTINGS_ID, RouteLaterError, createCaptureRouter, hashIndexId, sourceNoteId } from './router.js';
+import { sourceNoteId } from './decide.js';
+import { ROUTER_SETTINGS_ID, createCaptureRouter } from './router.js';
+import { CLAIM_HOLDS_MS, RouteLaterError, hashIndexId } from './same-words.js';
 
 // Placeholder ids only: this repository is public.
 const OWNER = '00000000-0000-0000-0000-000000000001';
@@ -25,11 +27,11 @@ function memoryRepo() {
   };
 }
 
-function setup() {
+function setup({ now = () => NOW } = {}) {
   const store = memoryStore();
   const repo = memoryRepo();
   const sources = { indexItem: vi.fn(async () => {}) };
-  const router = createCaptureRouter({ store, repo, sources, ownerId: OWNER, now: () => NOW });
+  const router = createCaptureRouter({ store, repo, sources, ownerId: OWNER, now });
   return { store, repo, sources, router };
 }
 
@@ -118,6 +120,20 @@ describe('capture router: the three outcomes', () => {
     const note = repo.notes.get(sourceNoteId('koda', 'msg-0001'));
     expect(note.body.startsWith('> AI-written capture')).toBe(true);
     expect(note.properties.capture.authorshipLabel).toMatch(/AI-written/);
+    expect(note.properties.capture.containsAiWritten).toBe(true);
+  });
+
+  it('says whose words each later capture is, and marks the note once any of it is AI-written', async () => {
+    const { store, repo, router } = setup();
+    const noteId = sourceNoteId('koda', 'msg-0001');
+    await router.route(await capture(store, { text: STRONG }));
+    expect(repo.notes.get(noteId).properties.capture.containsAiWritten).toBeUndefined();
+    await router.route(await capture(store, { text: 'More on Ansible playbooks and GitOps.', authorship: 'lightly-cleaned' }));
+    await router.route(await capture(store, { text: 'A summary of Terraform and DevOps for the example.', authorship: 'ai-written' }));
+    const note = repo.notes.get(noteId);
+    expect(note.body).toContain("## Added 2026-12-29\n\n> The owner's words, lightly cleaned.\n\nMore on Ansible");
+    expect(note.body).toContain("## Added 2026-12-29\n\n> AI-written: not the owner's own words.\n\nA summary of Terraform");
+    expect(note.properties.capture.containsAiWritten).toBe(true);
   });
 });
 
@@ -174,6 +190,91 @@ describe('capture router: repeats are appended, never twins', () => {
     }
     expect(repo.notes.size).toBe(1);
     expect([...repo.notes.values()][0].properties.capture.captures).toBe(2);
+  });
+
+  it('makes one note when the first note is saved between the two reads of a repeat', async () => {
+    const { store, repo, router } = setup();
+    const a = await capture(store, { text: STRONG, sourceId: 'msg-a' });
+    const b = await capture(store, { text: STRONG, sourceId: 'msg-b' });
+    // The first capture has claimed the words and has not saved its note yet.
+    const noteA = sourceNoteId('koda', 'msg-a');
+    const at = NOW.toISOString();
+    const hash = contentHash(STRONG);
+    await store.createDoc(RECORDS, { id: hashIndexId(hash), ownerId: OWNER, type: 'capture-index', contentHash: hash, noteId: noteA, candidateId: a, createdAt: at, claimedAt: at });
+    const readNote = repo.read.getMockImplementation();
+    repo.read.mockImplementation(async (id) => {
+      const found = await readNote(id);
+      if (id === noteA && !found && !repo.notes.size) {
+        repo.read.mockImplementation(readNote);
+        await router.route(a);
+      }
+      return found;
+    });
+    await expect(router.route(b)).rejects.toBeInstanceOf(RouteLaterError);
+    expect(await router.route(b)).toEqual({ outcome: 'admitted' });
+    expect([...repo.notes.keys()]).toEqual([noteA]);
+  });
+
+  it('takes over from a first capture whose job died, once its claim is old, and the first joins it later', async () => {
+    let clock = NOW.getTime();
+    const { store, repo, router } = setup({ now: () => new Date(clock) });
+    const a = await capture(store, { text: STRONG, sourceId: 'msg-a' });
+    const b = await capture(store, { text: STRONG, sourceId: 'msg-b' });
+    repo.commit.mockRejectedValueOnce(new Error('store down'));
+    await expect(router.route(a)).rejects.toThrow('store down');
+    await expect(router.route(b)).rejects.toBeInstanceOf(RouteLaterError);
+
+    clock += CLAIM_HOLDS_MS;
+    expect(await router.route(b)).toEqual({ outcome: 'admitted' });
+    expect(await router.route(a)).toEqual({ outcome: 'admitted' });
+    expect([...repo.notes.keys()]).toEqual([sourceNoteId('koda', 'msg-b')]);
+  });
+
+  it('remembers the words of a later capture too, so they join the note they are on', async () => {
+    const { store, repo, router } = setup();
+    const later = 'More on Ansible playbooks and GitOps for the example.';
+    await router.route(await capture(store, { text: STRONG }));
+    await router.route(await capture(store, { text: later }));
+    expect(await router.route(await capture(store, { text: later, sourceId: 'msg-0099' }))).toEqual({ outcome: 'admitted' });
+    expect(repo.notes.size).toBe(1);
+    expect(repo.notes.get(sourceNoteId('koda', 'msg-0001')).body.match(/Ansible playbooks/g)).toHaveLength(1);
+  });
+
+  it('holds a capture when the owner archives the note during the save', async () => {
+    const { store, repo, router } = setup();
+    await router.route(await capture(store, { text: STRONG }));
+    const noteId = sourceNoteId('koda', 'msg-0001');
+    repo.commit.mockImplementationOnce(async () => {
+      repo.notes.set(noteId, { ...repo.notes.get(noteId), archived: true, version: 2 });
+      throw new BrainError(412, 'CONFLICT', 'This item changed.');
+    });
+    const second = await capture(store, { text: 'More on Ansible playbooks and GitOps for the example.' });
+    expect(await router.route(second)).toEqual({ outcome: 'proposed' });
+    expect((await read(store, second)).decision).toMatchObject({ reason: 'held-for-owner', noteId: null, relatedNoteId: noteId });
+  });
+
+  it('tries again, and records no note, when the owner erases the note during the save', async () => {
+    const { store, repo, router } = setup();
+    await router.route(await capture(store, { text: STRONG }));
+    repo.commit.mockImplementationOnce(async () => {
+      repo.notes.clear();
+      throw new BrainError(412, 'CONFLICT', 'This item changed.');
+    });
+    const second = await capture(store, { text: 'More on Ansible playbooks and GitOps for the example.' });
+    await expect(router.route(second)).rejects.toThrow(/erased/);
+    expect((await read(store, second)).status).toBe('received');
+  });
+
+  it('puts an address in the text when the note\'s list of links is full', async () => {
+    const { store, repo, router } = setup();
+    await router.route(await capture(store, { text: STRONG }));
+    const noteId = sourceNoteId('koda', 'msg-0001');
+    const urls = Array.from({ length: 30 }, (_, i) => `https://example.com/${i}`);
+    repo.notes.set(noteId, { ...repo.notes.get(noteId), urls });
+    await router.route(await capture(store, { text: 'Ansible and GitOps, a saved page.', kind: 'saved-url', url: 'https://example.com/last' }));
+    const note = repo.notes.get(noteId);
+    expect(note.urls).toEqual(urls);
+    expect(note.body.endsWith('https://example.com/last')).toBe(true);
   });
 
   it('holds a strong repeat for the owner instead of writing to an archived note', async () => {

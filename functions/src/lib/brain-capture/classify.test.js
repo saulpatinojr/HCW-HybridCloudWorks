@@ -70,6 +70,24 @@ describe('classifyCandidate', () => {
     expect(classifyCandidate({ text: 'Call the insurance agent about the agents fees' }).outcome).toBe('propose');
   });
 
+  it('counts two names of one thing, and a web address\'s ending, as no second piece of evidence', () => {
+    for (const text of [
+      'Kubernetes (K8s) is on my mind this week.',
+      'The Model Context Protocol (MCP) came up again today.',
+      'Is it on-prem or on premises, I keep asking.',
+      'See claude.ai for the dinner recipes.',
+      'A generative AI, or GenAI, thought for later.',
+    ])
+      expect({ text, outcome: classifyCandidate({ text }).outcome }).toEqual({ text, outcome: 'propose' });
+    const saved = classifyCandidate({ text: 'Dinner recipes for later.', url: 'https://claude.ai/share/example' });
+    expect(saved).toMatchObject({ outcome: 'propose', tags: ['topic/ai'] });
+  });
+
+  it('reads a saved address whose % codes cannot be read as it is written', () => {
+    const reading = classifyCandidate({ text: 'Read this', url: 'https://example.com/kubernetes/helm/100%' });
+    expect(reading).toMatchObject({ outcome: 'admit', tags: ['topic/kubernetes'] });
+  });
+
   it('gives at most five tags', () => {
     const reading = classifyCandidate({
       text: 'Azure Bicep, AWS EC2, GCP BigQuery, Kubernetes Helm, Docker Podman, Terraform Ansible, FinOps chargeback.',

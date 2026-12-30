@@ -7,12 +7,14 @@
  *     when it stores a capture (`routeJobDoc`) and sends its queue message.
  *     If that message is lost, the job sweeper (functions/jobs-sweeper.js,
  *     when its timer is armed) sends it again. A capture whose job was never
- *     written, ran out of time or used up its tries stays `received`; nothing
- *     routes it again yet (the admin window, a later step of #2476, adds
- *     that).
- *   - **Bounded retry.** A run that fails is tried again as a new job, up
- *     to MAX_ROUTE_ATTEMPTS in all; after that the job fails with a fixed
- *     sentence and the capture stays `received`. Nothing is lost.
+ *     written, ran out of time or used up its tries stays `received` until
+ *     its key sends it again (the admin window, a later step of #2476, adds a
+ *     button).
+ *   - **Bounded retry.** A run that fails, its first read included, is tried
+ *     again as a new job, up to MAX_ROUTE_ATTEMPTS in all: at once the first
+ *     time, and then by the job sweeper, so the last try falls outside a
+ *     short outage. After that the job fails with a fixed sentence and the
+ *     capture stays `received`.
  *   - **Hourly cap.** At most ROUTED_PER_HOUR captures are routed in an
  *     hour, across every key. Over it, or while another capture with the
  *     same words is half-way through, the capture waits: a new job is
@@ -21,6 +23,9 @@
  *     more, and only when its timer is armed). A capture waits at most
  *     MAX_DEFERRALS times.
  *   - **Kill switch.** A paused router routes nothing and counts nothing.
+ *     The job ends; the capture stays `received`.
+ *   - **Sent again.** A capture still `received` half an hour after it came
+ *     is queued again when its key sends it again (handlers.js).
  *
  * The router makes no model call, so the cap bounds database work, not
  * spend. Log lines are fixed sentences: no id, text or source.
@@ -29,7 +34,7 @@ import { JOBS_CONTAINER, JobFailedError, newJobDoc } from '../jobs.js';
 import { errorCode } from '../http/error-response.js';
 import { enforceSubmissionQuota } from '../submissions.js';
 import { CANDIDATE_ID_PREFIX } from './candidate.js';
-import { RouteLaterError } from './router.js';
+import { RouteLaterError } from './same-words.js';
 
 export const ROUTE_JOB_TYPE = 'brain-route-capture';
 
@@ -72,6 +77,54 @@ export function routePayload(payload) {
 }
 
 /**
+ * The next job for the same capture. With a message it starts as soon as this
+ * one ends; without one the job sweeper starts it once it has waited ten
+ * minutes.
+ */
+async function followUp(candidateId, fields, { store, now, uuid, enqueue }, { atOnce }) {
+  const doc = routeJobDoc({ jobId: uuid(), candidateId, createdAt: now().toISOString(), ...fields });
+  await store.upsertDoc(JOBS_CONTAINER, doc);
+  if (atOnce) enqueue({ jobId: doc.id, type: doc.type });
+}
+
+/** Wait for the sweeper, spending no try; after MAX_DEFERRALS the capture is left `received`. */
+async function wait({ candidateId, attempt, deferrals }, deps, why) {
+  if (deferrals + 1 > MAX_DEFERRALS) {
+    deps.log.warn?.(`brain-capture: a capture waited too often (${why}); it stays received.`);
+    return { outcome: 'left-received' };
+  }
+  await followUp(candidateId, { attempt, deferrals: deferrals + 1 }, deps, { atOnce: false });
+  return { outcome: 'deferred' };
+}
+
+/** Try again as a new job, or fail for good once the tries are used up. */
+async function retry({ candidateId, attempt, deferrals }, deps, error) {
+  const next = attempt + 1;
+  if (next >= MAX_ROUTE_ATTEMPTS) {
+    deps.log.warn?.(`brain-capture: routing a capture failed on its last try (${errorCode(error)}); it stays received.`);
+    throw new JobFailedError(`The capture could not be routed after ${MAX_ROUTE_ATTEMPTS} tries; it stays received.`);
+  }
+  deps.log.warn?.(`brain-capture: routing a capture failed (${errorCode(error)}); it will be tried again.`);
+  await followUp(candidateId, { attempt: next, deferrals }, deps, { atOnce: next === 1 });
+  return { outcome: 'retrying' };
+}
+
+/** One run: the kill switch, the hourly cap, then the router. */
+async function routeOnce(candidateId, { router, store, now, signal }) {
+  if (await router.isPaused()) return { outcome: 'paused' };
+  await enforceSubmissionQuota(store, ROUTER_QUOTA_KEY, { now: now().getTime(), limit: ROUTED_PER_HOUR });
+  signal?.throwIfAborted?.();
+  return router.route(candidateId);
+}
+
+/** Why a run that stopped should wait instead of spending a try; null when it failed. */
+function reasonToWait(error) {
+  if (error?.code === 'SUBMISSION_RATE_LIMIT') return 'hourly cap';
+  // Another capture with the same words is half-way through: wait for it, so no second note is made.
+  return error instanceof RouteLaterError ? 'same words in progress' : null;
+}
+
+/**
  * Run one routing job.
  *
  * @param {unknown} payload
@@ -84,47 +137,15 @@ export function routePayload(payload) {
  * @param {AbortSignal} [deps.signal] the job's deadline: no new step starts once it has fired
  * @param {object} [deps.log]
  */
-export async function runRouteJob(payload, { router, store, now, uuid, enqueue = () => {}, signal = null, log = {} }) {
+export async function runRouteJob(payload, { enqueue = () => {}, signal = null, log = {}, ...given }) {
   const job = routePayload(payload);
   if (!job) throw new JobFailedError('The routing job does not name a capture.');
-  if (await router.isPaused()) return { outcome: 'paused' };
-
-  const followUp = async (fields, { send }) => {
-    const doc = routeJobDoc({ jobId: uuid(), candidateId: job.candidateId, createdAt: now().toISOString(), ...fields });
-    await store.upsertDoc(JOBS_CONTAINER, doc);
-    if (send) enqueue({ jobId: doc.id, type: doc.type });
-  };
-
-  /** Wait without a message: the job sweeper starts a queued job once it has waited ten minutes. */
-  const wait = async (why) => {
-    if (job.deferrals + 1 > MAX_DEFERRALS) {
-      log.warn?.(`brain-capture: a capture waited too often (${why}); it stays received.`);
-      return { outcome: 'left-received' };
-    }
-    await followUp({ attempt: job.attempt, deferrals: job.deferrals + 1 }, { send: false });
-    return { outcome: 'deferred' };
-  };
-
+  const deps = { ...given, enqueue, signal, log };
   try {
-    await enforceSubmissionQuota(store, ROUTER_QUOTA_KEY, { now: now().getTime(), limit: ROUTED_PER_HOUR });
+    return await routeOnce(job.candidateId, deps);
   } catch (error) {
-    if (error?.code !== 'SUBMISSION_RATE_LIMIT') throw error;
-    return wait('hourly cap');
-  }
-
-  try {
-    signal?.throwIfAborted?.();
-    return await router.route(job.candidateId);
-  } catch (error) {
-    // Another capture with the same words is half-way through: wait for it, so no second note is made.
-    if (error instanceof RouteLaterError) return wait('same words in progress');
-    if (job.attempt + 1 >= MAX_ROUTE_ATTEMPTS) {
-      log.warn?.(`brain-capture: routing a capture failed on its last try (${errorCode(error)}); it stays received.`);
-      throw new JobFailedError(`The capture could not be routed after ${MAX_ROUTE_ATTEMPTS} tries; it stays received.`);
-    }
-    log.warn?.(`brain-capture: routing a capture failed (${errorCode(error)}); it will be tried again.`);
-    await followUp({ attempt: job.attempt + 1, deferrals: job.deferrals }, { send: true });
-    return { outcome: 'retrying' };
+    const why = reasonToWait(error);
+    return why ? await wait(job, deps, why) : await retry(job, deps, error);
   }
 }
 

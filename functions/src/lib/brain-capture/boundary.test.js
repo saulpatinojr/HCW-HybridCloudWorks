@@ -17,7 +17,9 @@ import { RECORDS, SEARCH } from '../brain/model.js';
 import { createBrainRepository } from '../brain/repository.js';
 import { createSourceService } from '../brain/sources.js';
 import { createCaptureHandlers } from './handlers.js';
-import { createCaptureRouter, hashIndexId, sourceNoteId } from './router.js';
+import { sourceNoteId } from './decide.js';
+import { createCaptureRouter } from './router.js';
+import { hashIndexId } from './same-words.js';
 
 const OWNER = '00000000-0000-0000-0000-000000000001';
 const ENV = {
