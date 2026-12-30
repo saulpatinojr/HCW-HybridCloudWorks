@@ -130,7 +130,7 @@ export default function ProfileForm({
           set={set}
           choices={basedOnChoices(items, item.catalogId, item.profile?.basedOn)}
         />
-        <ChecklistEditor items={form.checklist} onChange={(checklist) => set({ checklist })} />
+        <ChecklistEditor items={form.checklist} ownItem={form.ownItem} onChange={set} />
         <TrackerEditor rows={form.tracker} onChange={(tracker) => set({ tracker })} />
         <div className="flex gap-2">
           <Button type="submit" disabled={busy}>

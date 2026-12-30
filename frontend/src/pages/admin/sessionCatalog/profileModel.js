@@ -148,10 +148,16 @@ export function profileFormFromItem(item) {
     sheetVersion: sheetVersion ?? '',
     basedOnId: basedOn?.catalogId ?? '',
     checklist: (checklist ?? PROFILE_CHECKLIST.map(standardItem)).map((entry) => ({ ...entry })),
+    // Typed and not added yet. It counts as a change, and a save adds it.
+    ownItem: '',
     // `rowId` is the page's own, so a row keeps its boxes when it moves. It is never sent.
     tracker: (tracker ?? []).map((row, i) => ({ ...row, rowId: `row-${i + 1}` })),
   };
 }
+
+/** The checklist with the item still in the box, if there is one. */
+const checklistToSave = ({ checklist, ownItem }) =>
+  ownItem.trim() ? withOwnItem(checklist, ownItem) : checklist;
 
 /** The form as the API's `profile`. The sheet PDF has routes of its own and is never in it. */
 export function profilePayload(form) {
@@ -159,19 +165,19 @@ export function profilePayload(form) {
     yearCreated: form.yearCreated.trim(),
     sheetVersion: form.sheetVersion.trim(),
     basedOn: form.basedOnId ? { catalogId: form.basedOnId } : null,
-    checklist: form.checklist.map(({ key, label, done }) => ({ key, label, done })),
+    checklist: checklistToSave(form).map(({ key, label, done }) => ({ key, label, done })),
     tracker: form.tracker.map(({ venue, submittedOn, status }) => ({ venue, submittedOn, status })),
   };
 }
 
 /** The checklist with an item of the owner's own at the end. */
-export const withOwnItem = (list, label) => {
+export function withOwnItem(list, label) {
   const key = nextId(
     'own-',
     list.map((entry) => entry.key)
   );
   return [...list, { key, label: label.trim(), done: false }];
-};
+}
 
 /** The standard items the owner has removed, ready to be put back. */
 export const missingStandardItems = (list) =>

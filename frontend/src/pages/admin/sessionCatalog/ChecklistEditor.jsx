@@ -1,9 +1,10 @@
 /**
  * The pre-submission checklist in the profile form (#2451): tick an item,
  * remove one, add one of your own, and put back a standard item that was
- * removed.
+ * removed. The text of an own item is part of the form, so one that is typed
+ * and not added is never lost: Save adds it, and leaving asks first.
  */
-import React, { useId, useState } from 'react';
+import React, { useId } from 'react';
 import AdminField from '@/components/admin/shared/AdminField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,13 +31,10 @@ function Item({ entry, onTick, onRemove }) {
   );
 }
 
-function AddItem({ full, onAdd }) {
+function AddItem({ full, label, onLabel, onAdd }) {
   const id = `${useId()}-own-item`;
-  const [label, setLabel] = useState('');
   const add = () => {
-    if (full || !label.trim()) return;
-    onAdd(label);
-    setLabel('');
+    if (!full && label.trim()) onAdd();
   };
   // Enter here adds the item; without this it would save the whole form.
   const onKeyDown = (event) => {
@@ -51,7 +49,7 @@ function AddItem({ full, onAdd }) {
           id={id}
           value={label}
           maxLength={PROFILE_LIMITS.checklistLabelChars}
-          onChange={(e) => setLabel(e.target.value)}
+          onChange={(e) => onLabel(e.target.value)}
           onKeyDown={onKeyDown}
         />
       </AdminField>
@@ -62,9 +60,11 @@ function AddItem({ full, onAdd }) {
   );
 }
 
-export default function ChecklistEditor({ items, onChange }) {
+/** `onChange` takes the changed parts of the form: `checklist`, `ownItem` or both. */
+export default function ChecklistEditor({ items, ownItem, onChange }) {
+  const setItems = (checklist) => onChange({ checklist });
   const tick = (key) =>
-    onChange(items.map((entry) => (entry.key === key ? { ...entry, done: !entry.done } : entry)));
+    setItems(items.map((entry) => (entry.key === key ? { ...entry, done: !entry.done } : entry)));
   const missing = missingStandardItems(items);
   return (
     <fieldset className="space-y-3 rounded-lg border border-border p-3">
@@ -75,20 +75,22 @@ export default function ChecklistEditor({ items, onChange }) {
             key={entry.key}
             entry={entry}
             onTick={() => tick(entry.key)}
-            onRemove={() => onChange(items.filter(({ key }) => key !== entry.key))}
+            onRemove={() => setItems(items.filter(({ key }) => key !== entry.key))}
           />
         ))}
       </ul>
       <AddItem
         full={items.length >= PROFILE_LIMITS.checklistItems}
-        onAdd={(label) => onChange(withOwnItem(items, label))}
+        label={ownItem}
+        onLabel={(label) => onChange({ ownItem: label })}
+        onAdd={() => onChange({ checklist: withOwnItem(items, ownItem), ownItem: '' })}
       />
       {missing.length > 0 && (
         <Button
           type="button"
           size="sm"
           variant="outline"
-          onClick={() => onChange([...items, ...missing])}
+          onClick={() => setItems([...items, ...missing])}
         >
           Put back the standard items
         </Button>

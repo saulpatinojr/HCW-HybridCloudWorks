@@ -160,6 +160,14 @@ describe('the form', () => {
     expect(missingStandardItems(form.checklist)).toHaveLength(PROFILE_CHECKLIST.length);
   });
 
+  it('sends an item that was typed and not added, and nothing for an empty box', () => {
+    const form = profileFormFromItem({ profile: { ...PROFILE, checklist: [] } });
+    expect(profilePayload({ ...form, ownItem: ' Placeholder item ' }).checklist).toEqual([
+      { key: 'own-1', label: 'Placeholder item', done: false },
+    ]);
+    expect(profilePayload({ ...form, ownItem: '  ' }).checklist).toEqual([]);
+  });
+
   it("gives an item of the owner's own a key of its own", () => {
     const list = withOwnItem(PROFILE.checklist, '  Another placeholder ');
     expect(list.at(-1)).toEqual({ key: 'own-3', label: 'Another placeholder', done: false });
