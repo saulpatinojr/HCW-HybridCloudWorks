@@ -19,7 +19,7 @@ import BrandChip from '@/components/admin/shared/BrandChip';
 
 const FRAMEWORKS_HELP = [
   'What arrives here: content created with the Framework type on Submit URLs, or classified as a framework on the review page.',
-  'A framework is a structured guide: pillars, maturity scores, patterns, an IaC example and official sources. Its board on the review page has a tab for each.',
+  'A framework is a structured guide: its pillars or concepts with a summary for each, patterns, an IaC example and official sources. Its board on the review page has a tab for each. Scores are optional and show on the site only with a source link and the date it was checked.',
   'What to do: View opens the review board; Approve sends it to the Editor and Publish stages; Reject removes it (recoverable for about eight days).',
   'Where it goes next: approved frameworks are polished in the Editor and go live from the Publish page under /<provider>/frameworks.',
 ];

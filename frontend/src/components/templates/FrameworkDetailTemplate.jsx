@@ -1,5 +1,5 @@
 /* eslint-disable complexity */
-import React, { lazy, Suspense } from 'react';
+import React from 'react';
 import CodeSample from '@/components/shared/CodeSample';
 import RichTextBody from '@/components/shared/RichTextBody';
 import { Helmet } from 'react-helmet-async';
@@ -11,11 +11,12 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, ExternalLink, Code, Loader2, BookOpen, Layers } from 'lucide-react';
-const FrameworkRadar = lazy(() => import('@/components/widgets/FrameworkRadar'));
+import { ArrowLeft, ExternalLink, Code, Loader2, BookOpen } from 'lucide-react';
 import ContextSidebar from '@/components/layout/ContextSidebar';
 import ListenToArticle from '@/components/shared/ListenToArticle';
 import ShareVia from '@/components/shared/ShareVia';
+import { frameworkPartsOf, sourcedScoresOf } from '@/lib/frameworkShape';
+import { PillarCards, SourcedScores } from './FrameworkDetailParts';
 
 /**
  * Detail page template for framework entries.
@@ -62,27 +63,11 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
     );
   }
 
-  // Prepare radar data
-  const maturityScores = framework.maturityScores || {
-    Security: 3,
-    Reliability: 3,
-    Cost: 3,
-    Operations: 3,
-    Performance: 3,
-    Sustainability: 3,
-  };
-  const radarData = {
-    labels: Object.keys(maturityScores),
-    datasets: [
-      {
-        label: 'Maturity Level',
-        data: Object.values(maturityScores),
-        backgroundColor: 'rgba(61, 73, 123, 0.2)',
-        borderColor: 'rgba(61, 73, 123, 1)',
-        borderWidth: 2,
-      },
-    ],
-  };
+  // The parts and the scores, read the one way the admin board writes them
+  // (lib/frameworkShape.js). A score with no source and date is not in the
+  // list, and an empty list draws nothing.
+  const parts = frameworkPartsOf(framework);
+  const scores = sourcedScoresOf(framework, provider);
 
   return (
     <div className="page-shell">
@@ -161,7 +146,9 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
         {/* ── OVERVIEW ── */}
         <TabsContent value="overview" className="mt-6">
           <div className="grid md:grid-cols-3 gap-6">
-            <div className="md:col-span-2 prose page-text">
+            <div
+              className={`${scores.length > 0 ? 'md:col-span-2' : 'md:col-span-3'} prose page-text`}
+            >
               {framework.overviewHtml || framework.postContent || framework.blogDraft ? (
                 <RichTextBody
                   value={framework.overviewHtml || framework.postContent || framework.blogDraft}
@@ -202,44 +189,20 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
               )}
             </div>
 
-            {/* Dynamic Widget */}
-            <div className="md:col-span-1">
-              <div className="sticky top-6">
-                <Suspense
-                  fallback={
-                    <div className="h-64 flex items-center justify-center text-ink-2">
-                      Loading chart…
-                    </div>
-                  }
-                >
-                  <FrameworkRadar data={radarData} title="Maturity Model" />
-                </Suspense>
+            {scores.length > 0 && (
+              <div className="md:col-span-1">
+                <div className="sticky top-6">
+                  <SourcedScores scores={scores} />
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </TabsContent>
 
         {/* ── PILLARS ── */}
         <TabsContent value="pillars" className="mt-6">
           <div className="space-y-4">
-            {framework.keyPillars && framework.keyPillars.length > 0 ? (
-              <div className="grid md:grid-cols-2 gap-4">
-                {framework.keyPillars.map((pillar, i) => (
-                  <Card key={i} className="bg-card">
-                    <CardContent className="flex items-start gap-3 pt-6">
-                      <Layers className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                      <p className="font-semibold">{pillar}</p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            ) : (
-              <Card className="bg-card">
-                <CardContent className="pt-6">
-                  <p className="text-ink-2">Framework pillars are coming soon.</p>
-                </CardContent>
-              </Card>
-            )}
+            <PillarCards parts={parts} />
 
             {framework.patterns && framework.patterns.length > 0 && (
               <>
