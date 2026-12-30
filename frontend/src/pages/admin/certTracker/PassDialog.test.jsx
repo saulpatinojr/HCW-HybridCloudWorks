@@ -180,7 +180,7 @@ describe('PassDialog', () => {
     fireEvent.click(await screen.findByRole('button', { name: /How I passed/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Create draft' }));
     await waitFor(() => expect(postJSON).toHaveBeenCalled());
-    const [route, sent] = postJSON.mock.calls[0];
+    const [[route, sent]] = postJSON.mock.calls;
     expect(route).toBe('cms/drafts');
     expect(sent.originRef).toEqual({ page: 'cert-tracker', id: 'cert_tracker_1' });
     expect(sent.fields.title).toBe('How I passed Example Cloud Associate');

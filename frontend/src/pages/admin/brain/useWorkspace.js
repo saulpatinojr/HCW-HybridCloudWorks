@@ -221,9 +221,10 @@ export function useSelection(guard, { setBusy, setError }) {
     (fields) => {
       const seq = ++openSequence.current;
       canLeave().then((leave) => {
-        if (!leave || seq !== openSequence.current) return;
-        setError('');
-        select(blank('note', fields), []);
+        if (leave && seq === openSequence.current) {
+          setError('');
+          select(blank('note', fields), []);
+        }
       });
     },
     [canLeave, select, setError]

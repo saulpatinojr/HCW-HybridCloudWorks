@@ -401,7 +401,7 @@ describe('a note started from the Cert tracker (#2436)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
     const back = await screen.findByRole('link', { name: 'Back to the Cert tracker' });
     expect(back).toHaveAttribute('href', '/admin/cert-tracker?tracker=cert_tracker_1');
-    const [saved] = brainApi.save.mock.calls[0];
+    const [[saved]] = brainApi.save.mock.calls;
     expect(sendJSON).toHaveBeenCalledTimes(1);
     expect(sendJSON).toHaveBeenCalledWith('cms/cert-tracker/cert_tracker_1/sparks/s_1', 'PUT', {
       brainNoteRef: saved.id,

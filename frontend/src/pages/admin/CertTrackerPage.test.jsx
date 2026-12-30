@@ -162,7 +162,7 @@ describe('CertTrackerPage', () => {
   });
 
   it('gives a passed row its renewal day, its entry on Certifications and its renewal record', async () => {
-    const row = LIST.items[1];
+    const [, row] = LIST.items;
     const answer = (more) => ({
       ...LIST,
       items: [row, summary({ id: 'cert_tracker_next', kind: 'renewal', previousId: ID2 })].map(
