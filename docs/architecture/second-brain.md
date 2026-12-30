@@ -106,7 +106,9 @@ files governed by computer and OneDrive access permissions.
 
 The owner's Bee, a wearable recorder, is a source of notes
 ([ADR 0058](../decisions/0058-bee-in-the-second-brain.md),
-[runbook](../runbooks/bee.md)). `functions/src/lib/bee/` holds it:
+[runbook](../runbooks/bee.md)). It has its own page, `/admin/bee`, for the same
+one account, and the same view inside the workspace. `functions/src/lib/bee/`
+holds it:
 
 - `collector.js` runs every 30 minutes (`collectBeeNotes`, off until armed) and
   on **Collect now**. It saves new voice notes as Inbox notes and holds back any

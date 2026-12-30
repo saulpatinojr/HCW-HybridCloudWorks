@@ -40,6 +40,7 @@
  */
 import { ADMIN_ROLES } from '@/config/admin-v2';
 import {
+  AudioLines,
   Brain,
   BrainCircuit,
   Activity,
@@ -261,6 +262,14 @@ const ITEMS = [
     Brain,
     'Second Brain',
     'Your private notes, connected content, projects, and research.',
+    { minRole: 'editor', requiresBrain: true },
+  ],
+  [
+    'creative',
+    '/admin/bee',
+    AudioLines,
+    'Bee',
+    'What your Bee recorded: voice notes to collect, and conversations to keep or dismiss. Private: not shown on the site.',
     { minRole: 'editor', requiresBrain: true },
   ],
   [

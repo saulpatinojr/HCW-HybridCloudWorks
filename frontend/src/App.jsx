@@ -172,6 +172,7 @@ const AdminInterviewsPage = lazyPage(() => import('@/pages/admin/InterviewsPage'
 const AdminInterviewNewPage = lazyPage(() => import('@/pages/admin/InterviewNewPage'));
 const AdminInterviewEditPage = lazyPage(() => import('@/pages/admin/InterviewEditPage'));
 const SecondBrainPage = lazyPage(() => import('@/pages/admin/SecondBrainPage'));
+const AdminBeePage = lazyPage(() => import('@/pages/admin/BeePage'));
 const AdminQueuePage = lazyPage(() => import('@/pages/admin/QueuePage'));
 const AdminReviewPage = lazyPage(() => import('@/pages/admin/ReviewPage'));
 const AdminEditorPage = lazyPage(() => import('@/pages/admin/EditorPage'));
@@ -566,6 +567,7 @@ function App() {
                 <Route path="interviews/new" element={<AdminInterviewNewPage />} />
                 <Route path="interviews/:interviewId" element={<AdminInterviewEditPage />} />
                 <Route path="second-brain" element={<SecondBrainPage />} />
+                <Route path="bee" element={<AdminBeePage />} />
                 <Route path="review-queue" element={<AdminQueuePage />} />
                 <Route path="review-queue/:blogId" element={<AdminReviewPage />} />
                 <Route path="editor" element={<AdminEditorListPage />} />
