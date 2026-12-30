@@ -9,7 +9,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import ReviewBoardShell, { TAB_PANEL, TextareaCard } from './ReviewBoardShell';
 import ArchitectureReviewBoard from './ArchitectureReviewBoard';
-import FrameworkReviewBoard from './FrameworkReviewBoard';
 import { ScheduleCard } from './blog-review/BlogReviewHeader';
 
 const shell = (props = {}) =>
@@ -121,20 +120,6 @@ describe('the Infrastructure box fits its card (#2054, item 17)', () => {
     expect(content).toHaveClass('flex-1', 'min-h-0', 'p-0');
     expect(content).not.toHaveClass('h-full');
     expect(content.parentElement).toHaveClass('flex', 'flex-col', 'h-full');
-  });
-});
-
-describe('framework preview card', () => {
-  it('has no extra 16px under the chart', () => {
-    render(
-      <FrameworkReviewBoard
-        blog={{ id: 'f1', type: 'framework' }}
-        onSave={vi.fn()}
-        onPublish={vi.fn()}
-      />
-    );
-    const card = screen.getByText('Framework preview').closest('.rounded-xl');
-    expect(card.querySelector('.h-62\\.5')).not.toHaveClass('mb-4');
   });
 });
 

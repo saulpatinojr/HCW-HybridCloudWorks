@@ -622,7 +622,7 @@ export const PUBLIC_CONTENT_DETAIL_FIELDS = Object.freeze([
     'landingZonePreset',
     'demoUrl',
     'relatedArchitectures',
-    // framework — FrameworkDetailTemplate radar and Pillars tab
+    // framework — FrameworkDetailTemplate scores and Pillars tab
     'maturityScores',
     'patterns',
   ]),

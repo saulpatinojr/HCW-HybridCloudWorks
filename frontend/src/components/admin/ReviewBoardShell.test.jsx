@@ -56,18 +56,14 @@ describe('board initial forms (PR #841)', () => {
       officialSources: ['https://docs'],
       recommendation: 'Use it',
     });
-    expect(form.frameworkConcepts).toEqual(['Posture']);
+    expect(form.frameworkConcepts).toEqual([
+      expect.objectContaining({ label: 'Posture', summary: '', details: '' }),
+    ]);
     expect(form.frameworkSourceUrls).toEqual(['https://docs']);
     expect(form.architectureRecommendation).toBe('Use it');
     expect(form.complexity).toBe('Foundation');
-    expect(form.maturityScores).toEqual({
-      Security: 3,
-      Reliability: 3,
-      Cost: 3,
-      Operations: 3,
-      Performance: 3,
-      Sustainability: 3,
-    });
+    // No score is filled in: a framework starts with none.
+    expect(form.maturityScores).toEqual([]);
   });
 });
 
