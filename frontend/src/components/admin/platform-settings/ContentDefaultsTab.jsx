@@ -1,7 +1,9 @@
 /**
- * Content defaults — what a published post falls back to.
+ * Content defaults — what a published post falls back to, and what the
+ * public home page features.
  *
  *   Default covers   admin_config/default_heroes   read by triggers/ai-cover.js
+ *   Home page        admin_config/home_featured    read by GET public/home/featured
  *
  * The newsletter's settings are not repeated here: they have their own
  * Settings tab in the Newsletter hub, and a second form over the same
@@ -26,6 +28,7 @@ import {
   StoredState,
   useSetting,
 } from './settingShared';
+import HomeFeaturedCard from './HomeFeaturedCard';
 
 /** The covers shipped with the site under frontend/public/images/default-heroes/. */
 export const bundledDefaultHeroes = () =>
@@ -173,6 +176,7 @@ export default function ContentDefaultsTab() {
           />
         )}
       />
+      <HomeFeaturedCard />
       <NewsletterSettingsLinkCard />
     </div>
   );

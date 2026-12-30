@@ -31,6 +31,15 @@ export const SETTINGS_INDEX = Object.freeze([
     history: true,
   },
   {
+    id: 'home-featured',
+    label: 'Home page featured items',
+    storedAt: 'admin_config/home_featured',
+    editedIn: 'Platform settings → Content defaults',
+    readBy: 'The public home page: which designs and tools it features.',
+    href: '/admin/platform-settings?tab=content',
+    history: true,
+  },
+  {
     id: 'content-taxonomy',
     label: 'Content types & idea origins',
     storedAt: 'admin_config/content_taxonomy',

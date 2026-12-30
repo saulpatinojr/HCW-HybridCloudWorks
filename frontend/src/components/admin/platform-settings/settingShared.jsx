@@ -78,6 +78,7 @@ export const SETTING_LABELS = Object.freeze({
   'content-taxonomy': 'Content types & idea origins',
   reminders: 'Reminders',
   'labs-public': 'Labs host referral link',
+  'home-featured': 'Home page featured items',
   integrations: 'Sessionize speaker id (Integrations)',
   keys: 'API keys (Integrations)',
 });
