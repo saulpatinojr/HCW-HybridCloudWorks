@@ -17,7 +17,7 @@
  *     asked for.
  */
 import { describe, expect, it } from 'vitest';
-import { API, CouldNotTell, PLANNED, RUNS_WINDOW, main, mainConfiguration, planOnlyRequest, verdictOf } from './check-terraform-drift.mjs';
+import { API, CouldNotTell, PLANNED, RUNS_WINDOW, checkerArguments, main, mainConfiguration, planOnlyRequest, verdictOf } from './check-terraform-drift.mjs';
 
 /** A made-up value placed in every stand-in answer. It must never be printed. */
 const CANARY = 'canary-value-that-must-never-be-printed';
@@ -90,8 +90,13 @@ function standIn({ page = USUAL_PAGE, statuses = [PLANNED], created = drift('pen
   return { fetchImpl, calls };
 }
 
+/** What the checker prints when it has read a plan and found something in it. */
+const FINDINGS = 'run     : run-Drift00000000001\n\nUNEXPECTED  azurerm_storage_account.site: update network_rules[0].ip_rules[0]\n';
+/** What it prints when an expected change is absent and nothing else is wrong. */
+const ONLY_MISSING = 'MISSING     azapi_resource_action.function_app_settings: expected to be replaced every apply.\n';
+
 /** Runs the check against a stand-in and returns its exit, what it printed, the calls made and the runs handed to the checker. */
-async function check({ checkerExit = 0, env = { TFC_TOKEN: 'made-up-token', GITHUB_RUN_ID: '42' }, clockStep = 1000, ...service } = {}) {
+async function check({ checkerExit = 0, checkerPrints = FINDINGS, env = { TFC_TOKEN: 'made-up-token', GITHUB_RUN_ID: '42' }, clockStep = 1000, ...service } = {}) {
   const { fetchImpl, calls } = standIn(service);
   const printed = [];
   const checked = [];
@@ -101,7 +106,7 @@ async function check({ checkerExit = 0, env = { TFC_TOKEN: 'made-up-token', GITH
     fetchImpl,
     log: (line) => printed.push(line),
     fail: (line) => printed.push(line),
-    check: (runId) => (checked.push(runId), checkerExit),
+    check: (runId) => (checked.push(runId), { status: checkerExit, output: checkerPrints }),
     now: () => clock,
     sleep: async (ms) => void (clock += Math.max(ms, clockStep)),
     waitMs: 60_000,
@@ -212,8 +217,36 @@ describe('what the checker says', () => {
     [null, 2, 'the checker was stopped before it ended'],
     [137, 2, 'an exit nobody defined'],
   ])('checker exit %s becomes exit %s (%s)', async (checkerExit, exit) => {
-    expect(verdictOf(checkerExit)).toBe(exit);
+    expect(verdictOf({ status: checkerExit, output: FINDINGS })).toBe(exit);
     expect((await check({ checkerExit })).exit).toBe(exit);
+  });
+
+  // Node ends with 1 when a program crashes, so exit 1 alone is not a finding.
+  it.each([
+    ['nothing at all', ''],
+    ['a crash while loading', "node:internal/modules/esm/resolve:1\nError [ERR_MODULE_NOT_FOUND]: Cannot find module './lib/plan-report.mjs'\n"],
+    ['the word inside a sentence, not a finding line', 'SyntaxError: UNEXPECTED token in MISSING file\n'],
+    ['a finding word with nothing after it', 'UNEXPECTED\nMISSING\n'],
+  ])('exit 1 with %s is "could not tell" (2), never drift', async (_what, checkerPrints) => {
+    expect(verdictOf({ status: 1, output: checkerPrints })).toBe(2);
+    expect((await check({ checkerExit: 1, checkerPrints })).exit).toBe(2);
+  });
+
+  it.each([
+    ['an UNEXPECTED line', FINDINGS],
+    ['only MISSING lines', ONLY_MISSING],
+  ])('exit 1 with %s is drift (1)', async (_what, checkerPrints) => {
+    expect((await check({ checkerExit: 1, checkerPrints })).exit).toBe(1);
+  });
+
+  it('a finding line never turns another exit into drift', () => {
+    expect(verdictOf({ status: 2, output: FINDINGS })).toBe(2);
+    expect(verdictOf({ status: 0, output: FINDINGS })).toBe(0);
+    expect(verdictOf()).toBe(2);
+  });
+
+  it('starts the checker on that run with the flag that keeps values out of the report', () => {
+    expect(checkerArguments('run-Drift00000000001').slice(1)).toEqual(['--run', 'run-Drift00000000001', '--paths-only']);
   });
 });
 

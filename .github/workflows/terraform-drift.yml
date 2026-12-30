@@ -20,14 +20,28 @@
 #
 #   0  only the expected changes ...... green run; the drift issue, if one is
 #                                       open, is closed
-#   1  something else in the plan ..... RED run; ONE issue is opened, or the
+#   1  something else in the plan, or
+#      an expected change absent ...... RED run; ONE issue is opened, or the
 #                                       open one's text is replaced
 #   2  could not tell ................. RED run; no issue is opened, changed
 #                                       or closed
 #
+# WHILE DRIFT STANDS, EXPECT TWO REPORTS OF IT, NOT ONE. A finding turns
+# this run red every day until it is dealt with; that is the design, so the
+# daily session sees it. The workflow health check (the last step of
+# monitor-deploy-drift.yml, scripts/check-workflow-health.mjs) reads every
+# workflow's scheduled runs, so once this one has been red on consecutive
+# days it names this workflow as failing as well. That is the same finding
+# said twice: this workflow's red run and its issue, and the health check's
+# line. Nothing is broken in the workflow. Both clear the same way: put the
+# hand change into `infra/`, have the owner apply over it, or declare the
+# waiting change, and the next daily run is green, closes the issue and
+# ends the health check's count.
+#
 # "Could not tell" covers a missing or refused token, HCP Terraform not
 # answering, no configuration version from `main`, a plan that did not finish
-# in 20 minutes, and a plan the checker could not read. It is kept apart from
+# in 20 minutes, a plan the checker could not read, and a checker that
+# stopped with an error before giving a verdict. It is kept apart from
 # exit 1 on purpose: "the plan holds a surprise" and "the plan was not read"
 # are opposite findings, and an issue that says "drift" for the second would
 # be false. The daily scheduled session picks up a red run either way.
@@ -63,20 +77,34 @@
 # to HCP Terraform cannot write to GitHub, and the job that can write an
 # issue never sees the token.
 #
-# THE PLAN NEVER REACHES THE LOG, except through the checker's report. A plan
-# holds secret values. The drift script never asks for the plan and prints
-# only fixed words and identifiers; the checker masks values by the rules in
-# scripts/lib/plan-report.mjs. The issue carries a link to this run, not the
-# report.
+# NO VALUE FROM THE PLAN REACHES THE LOG. A plan holds secret values, and
+# this repository's logs and summaries are public. The drift script never
+# asks for the plan and prints only fixed words and identifiers. The checker
+# reads the plan and is started with `--paths-only`: it names each change by
+# its resource address, what is done to it and the path that changed, and
+# prints no value, masked or not. Its usual masking (scripts/lib/
+# plan-report.mjs) hides what Terraform marks sensitive; it cannot know that
+# a hand-changed address in a firewall rule or a DNS record's content should
+# stay private, and this report goes out every day with nobody starting it.
+# The values are in the run in HCP Terraform, behind its sign-in, which the
+# summary and the issue link. tfc-plan-check.yml is unchanged and still
+# prints masked values.
+#
+# TWO KINDS OF FINDING LINE. `UNEXPECTED` names a change the plan holds that
+# nobody expected. `MISSING` names a change that is expected on every plan
+# and is absent from this one. A report can hold either or both.
 #
 # ONLY `hcw-azure`. The lab workspace `hcw-lab` (infra-lab/) is not checked:
 # the checker's list of expected changes is for `hcw-azure`, and what a
 # normal plan of `hcw-lab` looks like has not been recorded, so a "no
 # changes" test could be red every day for a reason that is not drift.
 #
-# RUNNING IT BY HAND. Run workflow, on `main`. A run of another branch still
-# plans `main`'s code but judges it with that branch's checker and
-# declarations, so it reports in its summary and never touches the issue.
+# RUNNING IT BY HAND. Run workflow, on `main`, and only there. The
+# `automation` environment admits the branch `main` alone (its deployment
+# branch rule, read from the API on 2026-12-30), so on any other branch
+# GitHub refuses the `plan` job before its first step: no plan is asked for,
+# nothing is reported, and the issue job is skipped. The `main`-only test on
+# the issue job is a second lock, for the day that rule changes.
 name: Terraform drift
 
 on:
@@ -192,12 +220,14 @@ jobs:
                 echo "**No drift.** A fresh plan of \`main\` holds only the changes expected on every plan, plus any change declared in \`scripts/assert-expected-plan.mjs\`."
                 ;;
               1)
-                echo "**The plan holds a change the code does not expect.** Either a resource was changed by hand, or a change merged that is not applied yet and was not declared. The lines marked UNEXPECTED below name each one."
+                echo "**The plan is not what the code expects.** Either a resource was changed by hand, or a change merged that is not applied yet and was not declared. Below, a line marked UNEXPECTED names a change nobody expected, and a line marked MISSING names a change that is in every plan and is absent from this one. Each change is named by its address and the path that changed; the values are not printed here and are in the run in HCP Terraform (sign-in needed)."
                 ;;
               *)
                 echo "**Could not tell.** The plan was not made or could not be read, so this says nothing about drift. No issue was opened, changed or closed. The last lines below say what stopped it."
                 ;;
             esac
+            echo ""
+            echo "The report says the run is \"planned_and_finished — not a plan awaiting your decision\" and that \"You chose this run yourself\". That note is expected here every day: the checker was written for a plan someone is about to confirm, and this check hands it a plan-only run it made itself, which nobody can confirm."
             echo ""
             echo '```'
             cat "${REPORT}"
@@ -206,7 +236,7 @@ jobs:
           case "${CODE}" in
             0) exit 0 ;;
             1)
-              echo "::error::The daily plan of hcw-azure holds a change the code does not expect. See the summary and the issue."
+              echo "::error::The daily plan of hcw-azure is not what the code expects: it holds an unexpected change or lacks an expected one. See the summary and the issue."
               exit 1
               ;;
             *)
@@ -248,8 +278,9 @@ jobs:
       # change. The check runs daily, so an open issue's text is replaced
       # (`--update body`) and no comment is added each day; the red run is
       # the daily signal. The text links this run, whose summary holds the
-      # checker's masked report; the report itself is not copied into the
-      # issue. The run id is used only when it has the shape of one.
+      # checker's report (addresses and paths, no values); the report itself
+      # is not copied into the issue. The run id is used only when it has
+      # the shape of one.
       - name: Open, update or close the drift issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -274,14 +305,16 @@ jobs:
           {
             echo "The daily drift check found something in the Terraform plan that the code does not expect."
             echo
-            echo "- Last checked: $(date -u +%Y-%m-%d), by run ${RUN_URL}. Its summary names each change on a line marked UNEXPECTED, with secret values masked."
-            echo "- The plan itself, in HCP Terraform (sign-in needed): ${plan_link}. It is a plan-only run: it cannot be confirmed or applied."
+            echo "- Last checked: $(date -u +%Y-%m-%d), by run ${RUN_URL}. Its summary names each finding: a line marked UNEXPECTED is a change nobody expected, and a line marked MISSING is a change that is in every plan and is absent from this one. Each is named by its address and the path that changed. No value is printed there."
+            echo "- The plan itself, with the values, in HCP Terraform (sign-in needed): ${plan_link}. It is a plan-only run: it cannot be confirmed or applied."
             echo
-            echo "**What this means.** The check plans the code on \`main\` against what is really deployed. Every plan holds a few known changes (\`EXPECTED\` in \`scripts/assert-expected-plan.mjs\`); this one holds more. There are two causes:"
+            echo "**What this means.** The check plans the code on \`main\` against what is really deployed. Every plan holds a few known changes (\`EXPECTED\` in \`scripts/assert-expected-plan.mjs\`); this one holds more, or lacks one of them. There are two causes:"
             echo
             echo "1. **A resource was changed by hand** (in the Azure portal, with \`az\`, in the Cloudflare dashboard). That is drift. Either put the change into \`infra/\` in a pull request so the code matches, or have the owner apply a run so Terraform puts the resource back."
             echo "2. **A change merged and is not applied yet**, and its pull request did not declare it. Check ${runs_page} for a run waiting at Needs Confirmation. Once the owner confirms it, the next daily check is clean. A change that is meant to wait is declared in \`DECLARED\` in \`scripts/assert-expected-plan.mjs\`."
             echo
             echo "Nothing is applied or changed by this check. This text is replaced each day while the finding stands, and the issue is closed by the first daily run that finds only the expected changes."
+            echo
+            echo "While it stands, the daily run is red on purpose, and after consecutive red days the workflow health check (in \`monitor-deploy-drift.yml\`) names this workflow as failing too. That is this same finding reported a second time, not a broken workflow; the green run that closes this issue clears it as well."
           } > "${RUNNER_TEMP}/issue.md"
           node scripts/sync-issue.mjs --repo "$REPO" --state open --label "$label" --title "$title" --update body --body-file "${RUNNER_TEMP}/issue.md"

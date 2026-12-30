@@ -935,7 +935,7 @@ function toleratedPaths() {
  * The UNEXPECTED lines for one update (#719): every difference that is
  * neither tolerated nor declared.
  */
-function checkUpdate(change, { tolerated, declared, matched, pending, secrets }) {
+function checkUpdate(change, { tolerated, declared, matched, pending, secrets, values }) {
   const address = change.address;
   const absent = MARKERS.filter((key) => !Object.hasOwn(change.change, key));
   if (absent.length > 0) {
@@ -958,7 +958,9 @@ function checkUpdate(change, { tolerated, declared, matched, pending, secrets })
     if (tolerated.get(address)?.has(difference.path)) continue;
     // Which declarations cover it, and whether that can be told yet, is
     // lib/plan-declarations.mjs's (#1929); an uncovered difference is named.
-    const line = `${address}: update ${difference.path}: ${describeDifference(difference, secrets)}`;
+    // With `values: "hide"` the line stops at the path (see checkPlan).
+    const shown = values === "hide" ? "" : `: ${describeDifference(difference, secrets)}`;
+    const line = `${address}: update ${difference.path}${shown}`;
     if (!coverDifference({ declared, matched, pending }, address, difference, line)) lines.push(line);
   }
   return lines;
@@ -1007,15 +1009,26 @@ function checkChange(change, action, context) {
  * `declared` defaults to `DECLARED` and is a parameter so the tests can supply
  * their own.
  *
+ * `values` is "print" (the default: an update is named with its before and
+ * after values, masked by lib/plan-report.mjs) or "hide" (an update is named
+ * by its address and the path that changed, and no value from the plan is in
+ * any line). The daily drift check uses "hide": it publishes its report every
+ * day with nobody starting it, and the masking cannot know that a value
+ * Terraform does not mark sensitive, an address in a firewall rule or a DNS
+ * record's content, should stay private. Any other word is refused.
+ *
  * @param {object} plan `terraform show -json` output
  * @returns {{ok: boolean, unexpected: string[], missing: string[],
  *            declared: object[], unused: object[]}}
  *   `declared` lists the declarations this plan matched. `unused` lists those
  *   it did not, which the caller reports without failing.
  */
-export function checkPlan(plan, { declared = DECLARED } = {}) {
+export function checkPlan(plan, { declared = DECLARED, values = "print" } = {}) {
   if (!plan || typeof plan !== "object") {
     throw new Error("plan is not an object");
+  }
+  if (values !== "print" && values !== "hide") {
+    throw new Error('checkPlan: values must be "print" or "hide"');
   }
   // `resource_changes` is absent from a genuinely empty plan, which is valid.
   const changes = plan.resource_changes ?? [];
@@ -1032,6 +1045,7 @@ export function checkPlan(plan, { declared = DECLARED } = {}) {
     matched,
     pending: [],
     secrets: secretsOf(plan),
+    values,
   };
 
   const unexpected = [];

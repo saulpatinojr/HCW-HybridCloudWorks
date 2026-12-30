@@ -33,6 +33,12 @@
  *
  *     TFC_TOKEN=... node scripts/check-tfc-plan.mjs
  *     TFC_TOKEN=... node scripts/check-tfc-plan.mjs --run run-AbCdEf1234567890
+ *     TFC_TOKEN=... node scripts/check-tfc-plan.mjs --run run-AbCdEf1234567890 --paths-only
+ *
+ * `--paths-only` names each unexpected update by its address and the path
+ * that changed and prints no value from the plan. Only the daily drift check
+ * (check-terraform-drift.mjs) passes it; without it the report is what it
+ * always was.
  *
  * The token must be a HCP Terraform **user** or **team** token with admin
  * access to the workspace:
@@ -64,6 +70,14 @@ export { AWAITING_DECISION, FINISHED, isAwaitingDecision, normaliseRunId, indexI
 export const API = 'https://app.terraform.io/api/v2';
 const ORGANIZATION = 'hcw';
 const WORKSPACE = 'hcw-azure';
+
+/** The flag the daily drift check passes: name each change by its address and path, and print no value from the plan. */
+export const PATHS_ONLY_FLAG = '--paths-only';
+
+/** How values are reported for these arguments: hidden with `--paths-only`, printed otherwise (as it always was). */
+export function reportOptions(argv = process.argv) {
+  return { values: argv.includes(PATHS_ONLY_FLAG) ? 'hide' : 'print' };
+}
 
 function arg(name) {
   const i = process.argv.indexOf(`--${name}`);
@@ -222,7 +236,7 @@ async function checkRunPlan(token, run) {
 
   let result;
   try {
-    result = checkPlan(json);
+    result = checkPlan(json, reportOptions());
   } catch (error) {
     console.error(`\nmalformed plan: ${error.message}`);
     return 2;
@@ -250,6 +264,9 @@ function reportExpected(result) {
 
 function reportUnexpected(result) {
   console.error('');
+  if (reportOptions().values === 'hide') {
+    console.error('Values are not printed in this report: each change is named by its address and the path that changed. Read the values in the run in HCP Terraform.');
+  }
   for (const line of declarationLines(result)) console.error(line);
   for (const line of result.unexpected) console.error(`UNEXPECTED  ${line}`);
   for (const address of result.missing) {

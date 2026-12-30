@@ -24,7 +24,9 @@ This project has not cut a tagged release; entries are grouped under
   A new workflow, `terraform-drift.yml`, now asks HCP Terraform each day at 08:23 UTC for a plan of the code on `main`
   that cannot be applied, and holds it to the changes expected on every plan and the ones a pull request declared. A
   plan with anything else turns the run red and opens one issue, which the first clean day closes; a plan that could
-  not be made or read turns the run red and touches no issue. It uses the HCP Terraform token the plan check already
+  not be made or read turns the run red and touches no issue. Its report names each change by its address and the
+  path that changed and prints no value, because the report is public; the values are in the run in HCP Terraform. The
+  plan check that is started by hand is unchanged. It uses the HCP Terraform token the plan check already
   has and no Azure sign-in, and it checks the `hcw-azure` workspace only. The deployment runbook's Drift row now
   describes it, and ADR 0048 and the cutover runbook now say that the owner stayed on HCP Terraform on 2026-12-15
   (#2171).

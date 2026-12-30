@@ -12,7 +12,9 @@
  *   - what each exit of the script turns into: 0 closes the issue, 1 opens
  *     or rewrites it, and anything else touches no issue at all;
  *   - that the text written into the issue is fixed words and links, never
- *     the report.
+ *     the report;
+ *   - that the summary and the issue speak of both kinds of finding line
+ *     (UNEXPECTED and MISSING) and say that no value is printed.
  *
  * The steps' shell is taken out of the workflow and run with `bash -e`, as a
  * runner does, with a stand-in `node` first on the path. The stand-in
@@ -40,6 +42,7 @@ const ISSUE_STEP = 'Open, update or close the drift issue';
 const TITLE = 'Terraform drift: the daily plan of hcw-azure holds a change the code does not expect';
 const drift = PLAN?.steps.find((s) => s.name === DRIFT_STEP);
 const issue = ISSUE?.steps.find((s) => s.name === ISSUE_STEP);
+const report = PLAN?.steps.find((s) => s.name === 'Report');
 
 /** The `<name>: write` grants of one job, as the file has them. */
 const writeGrants = (job) => job.lines.filter((l) => /^\s+[\w-]+:\s*write\b/.test(l)).map((l) => l.trim());
@@ -158,6 +161,7 @@ describe.skipIf(!TOOLS.ready)(`terraform-drift.yml steps: run with bash -e${SKIP
     mkdirSync(dir);
     for (const name of ['node.log', 'output.txt', 'summary.md']) writeFileSync(`${dir}/${name}`, '');
     writeFileSync(`${dir}/prints.txt`, prints);
+    writeFileSync(`${dir}/terraform-drift.txt`, 'run     : run-Drift00000000001\nthe checker\'s report\n');
     const result = spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', step.run], {
       cwd: REPO,
       env: {
@@ -180,6 +184,8 @@ describe.skipIf(!TOOLS.ready)(`terraform-drift.yml steps: run with bash -e${SKIP
       outputs: lines('output.txt'),
       calls: lines('node.log').map((line) => line.split('|')),
       body: existsSync(`${dir}/issue.md`) ? readFileSync(`${dir}/issue.md`, 'utf8') : '',
+      summary: readFileSync(`${dir}/summary.md`, 'utf8'),
+      stdout: result.stdout,
       dir,
     };
   }
@@ -188,6 +194,31 @@ describe.skipIf(!TOOLS.ready)(`terraform-drift.yml steps: run with bash -e${SKIP
     runStep(drift, { TFC_TOKEN: 'made-up-token' }, { nodeExit, prints });
   const runIssue = (exit, driftRun = RUN_ID) =>
     runStep(issue, { GH_TOKEN: 'not-a-real-token', REPO: REPO_NAME, RUN_URL, CODE: String(exit), DRIFT_RUN: driftRun });
+
+  const runReport = (exit) => runStep(report, { CODE: String(exit), GITHUB_REF: 'refs/heads/main', GITHUB_SHA: '0'.repeat(40) });
+
+  it.each([
+    [0, 0, '**No drift.**'],
+    [1, 1, '**The plan is not what the code expects.**'],
+    [2, 1, '**Could not tell.**'],
+    ['', 1, '**Could not tell.**'],
+  ])('the report for code "%s" ends the step with %s and says %s', (exit, status, words) => {
+    const got = runReport(exit);
+    expect(got.status, got.stderr).toBe(status);
+    expect(got.summary).toContain(words);
+    expect(got.summary).toContain("the checker's report");
+  });
+
+  it('a finding is explained as either kind of line, and says the values are not printed', () => {
+    const { summary, stdout } = runReport(1);
+    expect(summary).toMatch(/a line marked UNEXPECTED names a change nobody expected, and a line marked MISSING names a change that is in every plan and is absent/);
+    expect(summary).toContain('the values are not printed here and are in the run in HCP Terraform');
+    expect(stdout).toContain('::error::The daily plan of hcw-azure is not what the code expects: it holds an unexpected change or lacks an expected one.');
+  });
+
+  it('every report says why the checker\'s "You chose this run yourself" note is there', () => {
+    for (const exit of [0, 1, 2]) expect(runReport(exit).summary).toContain('That note is expected here every day');
+  });
 
   it.each([
     [0, 0],
@@ -246,6 +277,9 @@ describe.skipIf(!TOOLS.ready)(`terraform-drift.yml steps: run with bash -e${SKIP
     expect(body).toContain('**A resource was changed by hand**');
     expect(body).toContain('**A change merged and is not applied yet**');
     expect(body).toContain('Nothing is applied or changed by this check.');
+    expect(body).toContain('a line marked UNEXPECTED is a change nobody expected, and a line marked MISSING is a change that is in every plan and is absent');
+    expect(body).toContain('No value is printed there.');
+    expect(body).toContain('That is this same finding reported a second time, not a broken workflow');
     expect(issue.run).not.toMatch(/terraform-drift\.txt|GITHUB_STEP_SUMMARY/);
   });
 

@@ -24,7 +24,9 @@
  *   5. Hands the run to the existing checker, `check-tfc-plan.mjs --run`,
  *      which reads the plan and compares it with the changes that are
  *      expected on every plan (`EXPECTED` in assert-expected-plan.mjs) and
- *      the ones a pull request declared (`DECLARED`, same file).
+ *      the ones a pull request declared (`DECLARED`, same file). It is
+ *      started with `--paths-only`, so its report names each change by its
+ *      address and the path that changed and prints no value.
  *
  * WHY STEP 2 NAMES A CONFIGURATION VERSION. HashiCorp's page for creating a
  * run says that without one "the run defaults to the workspace's most
@@ -53,18 +55,25 @@
  * NOTHING OF THE PLAN IS PRINTED HERE. A plan holds secret values. This
  * script never asks for the plan: it reads the workspace, the list of runs
  * and the run's status, and prints only fixed words plus identifiers it has
- * checked the shape of. The plan is read by the checker alone, whose report
- * masks values (scripts/lib/plan-report.mjs). An answer HCP Terraform gives
- * to a failed call is never printed either, only its status number.
+ * checked the shape of. The plan is read by the checker alone, and for this
+ * check its report holds no value from the plan at all, masked or not: this
+ * repository is public, the report is printed every day with nobody starting
+ * it, and a hand-changed value Terraform does not mark sensitive (an address
+ * in a firewall rule, a DNS record's content) would otherwise be published.
+ * The values stay in HCP Terraform, behind its sign-in. An answer HCP
+ * Terraform gives to a failed call is never printed either, only its status
+ * number.
  *
  * Exit codes, the checker's own:
  *   0  the plan holds only the expected and declared changes: no drift.
- *   1  the plan holds something else. Either someone changed a resource by
- *      hand, or a change was merged that is not applied yet and was not
- *      declared.
+ *   1  the plan holds something else, or lacks a change that is expected
+ *      on every plan. Either someone changed a resource by hand, or a change
+ *      was merged that is not applied yet and was not declared. Only when
+ *      the checker's own output names a finding (`verdictOf`).
  *   2  it could not tell: no token, HCP Terraform could not be read, no
  *      configuration version from `main` was found, the plan did not finish
- *      in time, or the checker could not read the plan. Nothing is judged.
+ *      in time, the checker could not read the plan, or the checker stopped
+ *      without a verdict. Nothing is judged.
  *
  * Usage: TFC_TOKEN=... node scripts/check-terraform-drift.mjs
  *
@@ -74,6 +83,7 @@
 import './lib/require-new-node.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { PATHS_ONLY_FLAG } from './check-tfc-plan.mjs';
 import { FINISHED, indexIncluded } from './lib/tfc-run-select.mjs';
 
 export const API = 'https://app.terraform.io/api/v2';
@@ -257,18 +267,45 @@ export async function planMain(io) {
   return runId;
 }
 
-/** Runs the existing checker on one run, with its output going where this script's does. Returns its exit code. */
-function runChecker(runId) {
-  return spawnSync(process.execPath, [CHECKER, '--run', runId], { stdio: 'inherit' }).status;
-}
-
-/** The checker's exit as this script's: 0 and 1 are verdicts, and anything else is "could not tell". */
-export function verdictOf(status) {
-  return status === 0 || status === 1 ? status : 2;
+/** What the checker is started with: the run, and the flag that keeps every value of the plan out of its report. */
+export function checkerArguments(runId) {
+  return [CHECKER, '--run', runId, PATHS_ONLY_FLAG];
 }
 
 /**
- * @param {{env?: NodeJS.ProcessEnv, fetchImpl?: typeof fetch, check?: (runId: string) => number | null,
+ * Runs the existing checker on one run. Its output is passed on as it is,
+ * the ordinary lines first and then the lines it wrote as errors, which is
+ * the order it writes them in; nothing is added to it. The output is also
+ * returned, so `verdictOf` can read it.
+ *
+ * @returns {{status: number | null, output: string}}
+ */
+function runChecker(runId) {
+  const done = spawnSync(process.execPath, checkerArguments(runId), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+  process.stdout.write(done.stdout ?? '');
+  process.stderr.write(done.stderr ?? '');
+  return { status: done.error ? null : done.status, output: `${done.stdout ?? ''}\n${done.stderr ?? ''}` };
+}
+
+/** A line the checker prints only when it has read the plan and found something: `UNEXPECTED  ...` or `MISSING     ...`. */
+const FINDING = /^(?:UNEXPECTED|MISSING) {2,}\S/m;
+
+/**
+ * The checker's result as this script's exit.
+ *
+ * 0 is "no drift". 1 is "drift" only when the checker's own output holds a
+ * finding. Node also ends with 1 when a program crashes (a file that will
+ * not load, an error nobody caught), and a crash is not a finding: taken as
+ * one, it would open an issue that says "drift" about a plan nobody read.
+ * So exit 1 without a finding, and every other exit, is 2: could not tell.
+ */
+export function verdictOf({ status, output = '' } = {}) {
+  if (status === 0) return 0;
+  return status === 1 && FINDING.test(output) ? 1 : 2;
+}
+
+/**
+ * @param {{env?: NodeJS.ProcessEnv, fetchImpl?: typeof fetch, check?: (runId: string) => {status: number | null, output?: string},
  *   log?: (line: string) => void, fail?: (line: string) => void, now?: () => number,
  *   sleep?: (ms: number) => Promise<void>, waitMs?: number, pollMs?: number}} [given]
  * @returns {Promise<number>} the exit code
