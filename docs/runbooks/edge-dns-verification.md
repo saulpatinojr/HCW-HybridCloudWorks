@@ -399,7 +399,9 @@ edit. A new legitimate actor is a new entry with its reason, added to
 `scripts/cloudflare-dns-audit.test.mjs`, in a reviewed pull request; an
 existing entry is never widened in place.
 
-**What it needs.** The `CLOUDFLARE_AUDIT_LOG_TOKEN` repository secret, a
+**What it needs.** The `CLOUDFLARE_AUDIT_LOG_TOKEN` secret of the
+`automation` environment (not a repository-level secret: the job runs in that
+environment and takes its copy), a
 Cloudflare API token with *Account → Account Settings → Read* on the one
 account and nothing else (that is the permission the audit-log endpoint
 accepts; the token catalogue has no separate audit-log read), and the

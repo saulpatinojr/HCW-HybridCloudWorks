@@ -26,7 +26,7 @@ export const FINDINGS_MARKER = '<!-- cloudflare-dns-audit findings:';
 
 /** Environment variable names, and what each is for. */
 export const ENV = {
-  /** The audit-read token: Account → Account Settings → Read on the one account. A repository secret. */
+  /** The audit-read token: Account → Account Settings → Read on the one account. A secret of the `automation` environment. */
   token: 'CLOUDFLARE_AUDIT_LOG_TOKEN',
   /** The Cloudflare account id. An identifier, so a repository variable. */
   accountId: 'CLOUDFLARE_ACCOUNT_ID',

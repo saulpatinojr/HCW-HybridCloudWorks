@@ -24,7 +24,7 @@ import {
   docRows,
   evidenceFilesChange,
   withDocs,
-} from './evidenceDocs';
+} from './evidenceDocsModel';
 import { validateCertification } from '../../../../../functions/src/lib/admin-crud/certification-rules.js';
 import { EVIDENCE_FILES_MAX } from '../../../../../functions/src/lib/admin-crud/cert-evidence-files.js';
 
@@ -202,7 +202,7 @@ describe('the Evidence box: From URL and From Docs', () => {
   });
 });
 
-describe('evidenceDocs.js', () => {
+describe('evidenceDocsModel.js', () => {
   const row = { name: 'Score report.pdf', vault: REPORT_REF };
 
   it('names the list only when it changed', () => {
