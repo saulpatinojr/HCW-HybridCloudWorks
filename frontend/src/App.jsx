@@ -20,6 +20,7 @@ import { AUTH_REDIRECT_PATH } from '@/lib/authRoutes';
 // bundle: every retired admin path and where it goes now (#442, #569, #570,
 // and the slugs renamed to their menu labels for AP-F13, #937).
 import { adminLegacyRoutes } from '@/config/adminRedirects';
+import { PLANNED_TOOLS_PATH } from '@/data/tools/plannedTools';
 
 const lazyPage = (loader) => lazy(loader);
 
@@ -69,7 +70,6 @@ const GCPRssPage = lazyPage(() => import('@/pages/gcp/RssPage'));
 
 // FinOps
 const FinOpsLandingPage = lazyPage(() => import('@/pages/finops/LandingPage'));
-const FinOpsToolsPage = lazyPage(() => import('@/pages/finops/ToolsPage'));
 const FinOpsFocusPage = lazyPage(() => import('@/pages/finops/FocusPage'));
 const FinOpsArchitecturePage = lazyPage(() => import('@/pages/finops/ArchitecturePage'));
 const FinOpsBlogPage = lazyPage(() => import('@/pages/finops/BlogPage'));
@@ -90,7 +90,6 @@ const TerraformEducationPage = lazyPage(() => import('@/pages/terraform/Educatio
 const GitHubLandingPage = lazyPage(() => import('@/pages/github/LandingPage'));
 const GitHubWorkflowsPage = lazyPage(() => import('@/pages/github/WorkflowsPage'));
 const GitHubCodePage = lazyPage(() => import('@/pages/github/CodePage'));
-const GitHubToolsPage = lazyPage(() => import('@/pages/github/ToolsPage'));
 const GitHubBlogPage = lazyPage(() => import('@/pages/github/BlogPage'));
 const GitHubRssPage = lazyPage(() => import('@/pages/github/RssPage'));
 const GitHubEducationPage = lazyPage(() => import('@/pages/github/EducationPage'));
@@ -502,7 +501,10 @@ function App() {
               {/* Azure Specifics */}
               {/* GCP Specifics */}
               {/* FinOps Specifics */}
-              <Route path="/finops/tools" element={<FinOpsToolsPage />} />
+              {/* The FinOps and GitHub tools pages described tools that are
+                  not built. They are now the "Planned" list on the Tools
+                  page; staticwebapp.config.json redirects both there too. */}
+              <Route path="/finops/tools" element={<Navigate to={PLANNED_TOOLS_PATH} replace />} />
               <Route path="/finops/focus" element={<FinOpsFocusPage />} />
               {/* The same page as `/finops/architecture-designs`, which is the
                   one kept; staticwebapp.config.json redirects it too. */}
@@ -520,7 +522,7 @@ function App() {
               <Route path="/docker/tools" element={<DockerToolsPage />} />
               {/* GitHub Specifics */}
               <Route path="/github/workflows" element={<GitHubWorkflowsPage />} />
-              <Route path="/github/tools" element={<GitHubToolsPage />} />
+              <Route path="/github/tools" element={<Navigate to={PLANNED_TOOLS_PATH} replace />} />
               {/* Ansible Specifics */}
               <Route path="/ansible/tools" element={<AnsibleToolsPage />} />
               {/* --- Cloud Tools --- */}

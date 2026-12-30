@@ -8,6 +8,10 @@
  * independently built tools shown in a pane). Nothing is listed that does not
  * work: no `coming` AddOn and no "Coming Soon" placeholder page.
  *
+ * AND, LAST, WHAT IS PLANNED. The rows of data/tools/plannedTools.js, under
+ * "Planned": a name and what the tool is meant to do. A planned tool has no
+ * link, no button and no figure, because there is nothing to open or measure.
+ *
  * NOTHING IS FETCHED. The whole page is fixed data, so the file built for it
  * ahead of time (scripts/prerender-entry.jsx) already holds every title and
  * link, and the page reads the same with or without the server.
@@ -30,6 +34,13 @@ import {
   toolsInGroup,
   toolsIndex,
 } from '@/data/tools/toolsIndex';
+import {
+  PLANNED_HEADING,
+  PLANNED_LABEL,
+  PLANNED_NOTE,
+  PLANNED_TOOLS,
+  PLANNED_TOOLS_ID,
+} from '@/data/tools/plannedTools';
 
 export const TOOLS_PAGE_TITLE = 'Tools';
 export const TOOLS_PAGE_INTRO = 'Tools you can use in the browser.';
@@ -42,14 +53,48 @@ const SITE_ORIGIN = 'https://hybridcloudworks.com';
 /** The small "Lab edition" label. Its meaning is a tooltip, and is also read out by a screen reader. */
 export function LabEditionChip() {
   return (
-    <span
-      data-testid="lab-edition-chip"
-      title={LAB_EDITION_MEANING}
-      className="whitespace-nowrap rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft"
-    >
+    <span data-testid="lab-edition-chip" title={LAB_EDITION_MEANING} className={CHIP}>
       {LAB_EDITION_LABEL}
       <span className="sr-only">{`: ${LAB_EDITION_MEANING}`}</span>
     </span>
+  );
+}
+
+const CHIP = 'whitespace-nowrap rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft';
+
+/** One planned tool: the area it belongs to, its name, the "Planned" label and what it is meant to do. */
+function PlannedCard({ tool }) {
+  return (
+    <li
+      data-testid={`planned-tool-${tool.id}`}
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6"
+    >
+      <p className="m-0 font-semibold text-ink-2">{tool.area}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <h3 className="type-card-title text-ink">{tool.title}</h3>
+        <span className={CHIP}>{PLANNED_LABEL}</span>
+      </div>
+      <p className="m-0 text-ink-2">{tool.summary}</p>
+    </li>
+  );
+}
+
+/** The planned tools, at `/tools#planned`. Left out, heading and all, when there are none. */
+function PlannedTools({ tools }) {
+  if (tools.length === 0) return null;
+  const headingId = `tools-group-${PLANNED_TOOLS_ID}`;
+  return (
+    <section id={PLANNED_TOOLS_ID} aria-labelledby={headingId} className="flex flex-col gap-4">
+      <h2 id={headingId} className="type-section-title text-ink">
+        {PLANNED_HEADING}
+      </h2>
+      <p className="type-lead m-0 text-ink-2">{PLANNED_NOTE}</p>
+      <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 list-none p-0 m-0">
+        {tools.map((tool) => (
+          <PlannedCard key={tool.id} tool={tool} />
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -103,8 +148,11 @@ function ToolGroup({ group, tools }) {
   );
 }
 
-/** `tools` is the list to show; the default is the site's own, and a test passes its own rows. */
-export default function ToolsIndexPage({ tools = toolsIndex }) {
+/**
+ * `tools` is the list to show and `plannedTools` the planned ones; the
+ * defaults are the site's own, and a test passes its own rows.
+ */
+export default function ToolsIndexPage({ tools = toolsIndex, plannedTools = PLANNED_TOOLS }) {
   return (
     <>
       <Helmet>
@@ -119,6 +167,7 @@ export default function ToolsIndexPage({ tools = toolsIndex }) {
           // A group with nothing in it is left out, heading and all.
           return rows.length > 0 ? <ToolGroup key={group.id} group={group} tools={rows} /> : null;
         })}
+        <PlannedTools tools={plannedTools} />
       </div>
     </>
   );

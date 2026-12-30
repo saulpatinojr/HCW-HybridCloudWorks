@@ -365,6 +365,13 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Site: planned tools are labelled, and no link opens an empty section.** The FinOps and GitHub tools pages showed eight
+  tools that are not built, with usage figures nobody measured and buttons that did nothing. Both pages are gone; the eight are
+  listed, with what each will do, under **Planned** on the [Tools page](https://hybridcloudworks.com/tools#planned), and
+  the two old addresses lead there. A hub's menu, the home page, the search and a hub's own cards now link to a section (Blogs,
+  Frameworks, Architecture, Podcast, Code) only when something is published in it, by one rule that matches the sitemap's.
+  Docker's Tools page, which only says a guide is coming, keeps its address and leaves the menu. On the Terraform and Ansible
+  tools pages, a card that opens nothing is no longer a button.
 - **Provider hubs: the figures and exam codes come from the catalogues.** The nine hub pages had numbers and course codes
   typed into them, and several were wrong: "2+ Reference Designs" on hubs with six and seven designs, three "Validated
   Designs" on VMware where there are none, "40+ Ready-to-Use Modules", and the codes "GH-FOUND" and "TF-MULTI", which are not

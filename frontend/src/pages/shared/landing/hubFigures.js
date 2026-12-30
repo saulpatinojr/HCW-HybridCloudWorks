@@ -21,13 +21,20 @@
  */
 import { getFramework } from '@/config/wellArchitectedPillars';
 import { labsForProvider } from '@/data/labs/catalogue';
-import { publishedCount } from '@/data/publishedRoutes';
+import { sectionCount } from '@/data/sectionContent';
 import { AVAILABLE_STATUS_WORD, availableCertifications } from '@/lib/certAvailability';
 import { deriveStatus, useToday } from '@/lib/certStatus';
 
-/** Whether any of these sections of a provider has something published. */
+/**
+ * Whether any of these sections of a provider has something on its page. The
+ * answer is the site's one rule for an empty section, `sectionCount` in
+ * data/sectionContent.js, which is held equal to the sitemap's: the menus,
+ * the search and a hub's cards ask the same thing. A name that is not a
+ * section page of its own (`coder-corner`, whose pieces the Code page shows)
+ * counts nothing.
+ */
 export const hasPublished = (provider, ...sections) =>
-  sections.some((section) => publishedCount(provider, section) > 0);
+  sections.some((section) => (sectionCount(provider, section) ?? 0) > 0);
 
 /**
  * The first of these buttons that opens something: each is `{ label, to,

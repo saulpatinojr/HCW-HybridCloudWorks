@@ -7,16 +7,19 @@
  */
 import React from 'react';
 import { Link } from 'react-router';
+import { linkHasContent } from '@/data/sectionContent';
 import { routes } from '@/lib/routeFactory';
 import EpisodeCover from '@/components/podcast/EpisodeCover';
 import useAudioEpisodes from '@/hooks/useAudioEpisodes';
 import { useToday } from '@/lib/certStatus';
 import { cn } from '@/lib/utils';
-import { frameworkGuides, hasPublished, pathStops } from './hubFigures';
+import { frameworkGuides, pathStops } from './hubFigures';
 
 /** A card is a link when it opens something, and plain otherwise. */
 function HubCard({ to, className, children }) {
-  if (!to) return <div className={cn('hub-card', className)}>{children}</div>;
+  // Plain too when `to` is a section with nothing published yet.
+  if (!to || !linkHasContent(to))
+    return <div className={cn('hub-card', className)}>{children}</div>;
   return (
     <Link to={to} className={cn('hub-card', className)}>
       {children}
@@ -154,14 +157,14 @@ export function designsSection(provider, title, cards, { action = 'All designs',
 /**
  * The frameworks behind the designs: the provider's own framework, from the
  * pillar list, then the hub's `others`, which are described in words and
- * carry no count. The link to the provider's frameworks page is there only
- * when that page has something published.
+ * carry no count. The link to the provider's frameworks page is drawn only
+ * when that page has something published: ProviderLandingTemplate leaves out
+ * any section's link to an empty page, so it is not decided here as well.
  */
 export function frameworksSection(provider, others = []) {
-  const published = hasPublished(provider, 'frameworks');
   return {
     title: 'Frameworks',
-    action: published ? { label: 'All frameworks', to: routes.frameworks(provider) } : undefined,
+    action: { label: 'All frameworks', to: routes.frameworks(provider) },
     content: <GuideCards guides={[...frameworkGuides(provider), ...others]} />,
   };
 }

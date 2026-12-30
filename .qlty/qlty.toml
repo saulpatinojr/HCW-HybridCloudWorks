@@ -309,6 +309,7 @@ match.file_patterns = [
   "frontend/src/data/designDetails/gcp/zero-trust-security/details.js",
   "frontend/src/data/labs/catalogue.js",
   "frontend/src/data/serviceDocsData.js",
+  "frontend/src/data/tools/plannedTools.js",
   "frontend/src/data/vmware/education.js",
   "frontend/src/lib/landingZone/hcl/aws/index.js",
   "frontend/src/lib/landingZone/hcl/aws/readme.js",

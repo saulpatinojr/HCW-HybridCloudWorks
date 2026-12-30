@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { routes } from '@/lib/routeFactory';
+import { PLANNED_TOOLS_PATH } from '@/data/tools/plannedTools';
 import FinopsArt from '@/components/landing/art/FinopsArt';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
 import { CertPath, GuideCards, frameworksSection } from '@/pages/shared/landing/LandingSections';
@@ -107,10 +108,10 @@ function LearningPanel() {
         columns={1}
         guides={[
           {
-            name: 'Cloud cost tools',
+            name: 'Planned cost tools',
             description:
-              'Zombie Hunter, Bill Decoder, and other utilities for hands-on cost analysis.',
-            to: routes.tools('finops'),
+              'Zombie Hunter, Bill Decoder, and two more cost tools are planned. None is built yet.',
+            to: PLANNED_TOOLS_PATH,
           },
         ]}
       />

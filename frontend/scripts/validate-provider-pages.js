@@ -78,14 +78,12 @@ const LIVE_FILES = [
   'src/pages/github/CodePage.jsx',
   'src/pages/github/EducationPage.jsx',
   'src/pages/github/RssPage.jsx',
-  'src/pages/github/ToolsPage.jsx',
   'src/pages/github/WorkflowsPage.jsx',
   'src/pages/finops/BlogPage.jsx',
   'src/pages/finops/EducationPage.jsx',
   'src/pages/finops/FocusPage.jsx',
   'src/pages/finops/FrameworksPage.jsx',
   'src/pages/finops/RssPage.jsx',
-  'src/pages/finops/ToolsPage.jsx',
 ];
 
 function read(relativePath) {

@@ -24,6 +24,7 @@ import { getFramework } from '@/config/wellArchitectedPillars';
 import { CATALOGUES } from '@/data/catalogues';
 import { availableLabs, labs, labsForProvider, labsPath } from '@/data/labs/catalogue';
 import { publishedCount } from '@/data/publishedRoutes';
+import { linkHasContent } from '@/data/sectionContent';
 import { availableCertifications } from '@/lib/certAvailability';
 import { todayIso } from '@/lib/certStatus';
 import { BLUEPRINTS_BY_PROVIDER } from '@/components/home/homeContent';
@@ -211,6 +212,15 @@ describe.each(HUBS)('$provider hub', (hub) => {
     expect(typed).toEqual([]);
   });
 
+  it('draws no link to a section page with nothing on it, anywhere on the page', () => {
+    // Every link the hub draws: its buttons, its cards and each section's
+    // "All …" link. The rule is the one the menus and the search use.
+    const { container } = renderHub(hub);
+    const hrefs = [...container.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'));
+    expect(hrefs.length).toBeGreaterThan(3);
+    expect(hrefs.filter((href) => href.startsWith('/') && !linkHasContent(href))).toEqual([]);
+  });
+
   it('links to its frameworks page only when something is published there', () => {
     const { container } = renderHub(hub);
     const link = container.querySelector(`a[href="/${provider}/frameworks"]`);
@@ -262,7 +272,9 @@ describe('links that depend on what is published', () => {
   it('opens Ansible and GitHub with the code list only once code is published', () => {
     expect(heroButtons(renderHub(hubOf('ansible')).container)).toEqual(['/ansible/education']);
     expect(heroButtons(renderHub(hubOf('github')).container)).toEqual(['/github/workflows']);
-    pretend.counts = { 'ansible/code': 1, 'github/coder-corner': 1 };
+    // The count of the Code page itself, as the sitemap reads it: the one
+    // rule for an empty section (data/sectionContent.js).
+    pretend.counts = { 'ansible/code': 1, 'github/code': 1 };
     expect(heroButtons(renderHub(hubOf('ansible')).container)).toEqual(['/ansible/code']);
     expect(heroButtons(renderHub(hubOf('github')).container)).toEqual([
       '/github/workflows',

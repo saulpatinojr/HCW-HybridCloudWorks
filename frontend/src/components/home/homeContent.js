@@ -22,22 +22,11 @@ import { normalizeContentFields, pickPublicImageUrl, stripHtmlTags } from '@/lib
 import { getCanonicalContentType, getContentPublicPath } from '@/lib/contentModel';
 import { canonicalizeProvider } from '@/lib/providers';
 import { toMillis } from '@/lib/dateUtils';
+import { BLUEPRINTS_BY_PROVIDER } from '@/data/blueprintCatalogue';
 
-// Eager: the counts are needed for the first render, which the pre-renderer
-// captures. Each module is plain data, a few kilobytes in all.
-const BLUEPRINT_MODULES = import.meta.glob('/src/pages/*/architecture-blueprints.js', {
-  eager: true,
-  import: 'staticBlueprints',
-});
-
-/** `{ aws: [...], azure: [...], ... }`, providers in path order. */
-export const BLUEPRINTS_BY_PROVIDER = Object.freeze(
-  Object.fromEntries(
-    Object.entries(BLUEPRINT_MODULES)
-      .map(([file, blueprints]) => [file.split('/').at(-2), blueprints || []])
-      .sort(([a], [b]) => a.localeCompare(b))
-  )
-);
+// The designs by provider are read in data/blueprintCatalogue.js, which the
+// menus and the search list count from too.
+export { BLUEPRINTS_BY_PROVIDER };
 
 /** How many reference blueprints the architecture pages show, all providers together. */
 export const BLUEPRINT_COUNT = Object.values(BLUEPRINTS_BY_PROVIDER).reduce(
