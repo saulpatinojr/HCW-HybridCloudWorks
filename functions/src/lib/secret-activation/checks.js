@@ -290,16 +290,8 @@ export function checkFor(secretName) {
   return CHECKS.find((check) => check.settings.includes(setting)) ?? null;
 }
 
-/** Two halves of one credential that no service here can check. Half of one alone never works. */
-const UNCHECKED_PAIRS = [
-  ['AWS-ACCESS-KEY-ID', 'AWS-SECRET-ACCESS-KEY'],
-  ['PLAUD-EMBEDDED-CLIENT-ID', 'PLAUD-EMBEDDED-API-KEY'],
-];
-
-/** The other Key Vault secrets a key goes together with: a client id's secret, for one. */
+/** The other Key Vault secrets a key is checked together with: a client id's secret, for one. */
 export function checkedWith(secretName) {
-  const pair = UNCHECKED_PAIRS.find((names) => names.includes(secretName));
-  if (pair) return pair.filter((name) => name !== secretName);
   return (checkFor(secretName)?.settings ?? [])
     .map(settingToSecret)
     .filter((name) => name && name !== secretName && findBySecretName(name));

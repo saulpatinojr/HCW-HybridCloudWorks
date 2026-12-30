@@ -70,8 +70,8 @@ export function createVaultReader({ env = process.env, fetch: fetchImpl = global
       return { value: typeof body?.value === 'string' ? body.value : '', version: versionFromId(body?.id) };
     },
 
-    /** The newest usable version older than `version`, or null. Lists versions; reads no value. */
-    async previousVersion(name, version) {
+    /** Usable versions older than `version`, newest first. Lists versions; reads no value. */
+    async olderVersions(name, version) {
       const origin = new URL(vaultBaseUrl(env)).origin;
       const found = [];
       let url = secretUrl(name, '/versions');
@@ -87,7 +87,7 @@ export function createVaultReader({ env = process.env, fetch: fetchImpl = global
         .map((item) => ({ version: versionFromId(item?.id), created: Number(item?.attributes?.created) || 0 }))
         .sort((a, b) => b.created - a.created);
       const at = usable.findIndex((item) => item.version === version);
-      return at < 0 ? null : (usable[at + 1]?.version ?? null);
+      return at < 0 ? [] : usable.slice(at + 1).map((item) => item.version);
     },
   };
 }

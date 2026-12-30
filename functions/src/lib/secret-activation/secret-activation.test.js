@@ -63,10 +63,8 @@ function buildVault(initial = {}) {
         if (!all[at - 1]) throw Object.assign(new Error('HTTP 404'), { status: 404 });
         return { value: all[at - 1], version: `v${at}` };
       }),
-      previousVersion: vi.fn(async (_name, version) => {
-        const at = Number(version.slice(1)) - 1;
-        return at > 0 ? `v${at}` : null;
-      }),
+      olderVersions: vi.fn(async (_name, version) =>
+        Array.from({ length: Number(version.slice(1)) - 1 }, (_, at) => `v${at + 1}`).reverse()),
     },
   };
 }
@@ -238,7 +236,7 @@ describe('a key the service refuses', () => {
     const { status, jsonBody } = await one.activate();
     expect(status).toBe(200);
     expect(jsonBody).toMatchObject({ activated: false, result: 'rejected', secret: { state: 'failing', lastFailStatus: 401 } });
-    expect(jsonBody.message).toMatch(/Resend answered HTTP 401.*goes on using the previous key.*Paste a correct key/s);
+    expect(jsonBody.message).toMatch(/Resend answered HTTP 401.*goes on using an earlier key, which still works.*Paste a correct key/s);
     expect(one.env.RESEND_API_KEY).toBe(OLD);
     expect(site.vault.snapshot()).toBe(before);
   });
@@ -357,54 +355,66 @@ describe('a pair that is checked together', () => {
     expect(one.env.PODBEAN_CLIENT_ID).toBe('new-id-1111111');
     expect((await one.row(ID)).state).toBe('live');
   });
-});
 
-describe('two halves that no service can check', () => {
-  const ID = 'AWS-ACCESS-KEY-ID';
-  const SECRET = 'AWS-SECRET-ACCESS-KEY';
-  const was = { AWS_ACCESS_KEY_ID: 'old-access-key-id', AWS_SECRET_ACCESS_KEY: 'old-secret-access-key' };
+  const OLD_PAIR = { PODBEAN_CLIENT_ID: 'old-id-0000000', PODBEAN_CLIENT_SECRET: 'old-secret-000' };
+  const NEW_PAIR = { PODBEAN_CLIENT_ID: 'new-id-1111111', PODBEAN_CLIENT_SECRET: 'new-secret-111' };
 
-  beforeEach(async () => {
-    site = buildSite({ vault: { [ID]: [was.AWS_ACCESS_KEY_ID], [SECRET]: [was.AWS_SECRET_ACCESS_KEY] }, env: was });
-    one = site.one;
-    await one.turn(true);
+  it('stays whole when the press lands on a server that started between the two saves', async () => {
+    const older = site.startWorker({ ...OLD_PAIR });
+    await one.save(NEW_PAIR.PODBEAN_CLIENT_ID, ID);
+    site.clock.ms += 1000;
+    const between = site.startWorker({ ...OLD_PAIR, PODBEAN_CLIENT_ID: NEW_PAIR.PODBEAN_CLIENT_ID }, site.clock.ms);
+    await between.save(NEW_PAIR.PODBEAN_CLIENT_SECRET, SECRET);
+    expect((await between.activate(SECRET)).jsonBody.activated).toBe(true);
+    expect(between.env).toMatchObject(NEW_PAIR);
+    await older.worker.sync();
+    expect(older.env).toMatchObject(NEW_PAIR);
   });
 
-  it('are never changed one at a time', async () => {
-    await one.save('new-access-key-id', ID);
-    const { jsonBody } = await one.activate(ID);
-    expect(jsonBody).toMatchObject({ activated: false, result: 'unreachable' });
-    expect(jsonBody.message).toMatch(/only works together with AWS-SECRET-ACCESS-KEY.*Save both/);
-    expect(one.env).toMatchObject(was);
-    await one.save('new-secret-access-key', SECRET);
-    expect((await one.activate(ID)).jsonBody.activated).toBe(true);
-    expect(one.env).toMatchObject({ AWS_ACCESS_KEY_ID: 'new-access-key-id', AWS_SECRET_ACCESS_KEY: 'new-secret-access-key' });
-  });
-
-  it('reach another worker together or not at all', async () => {
-    await one.save('new-access-key-id', ID);
-    await one.save('new-secret-access-key', SECRET);
+  const activateBoth = async () => {
+    await one.save(NEW_PAIR.PODBEAN_CLIENT_ID, ID);
+    await one.save(NEW_PAIR.PODBEAN_CLIENT_SECRET, SECRET);
     await one.activate(ID);
-    const two = site.startWorker(was);
-    two.env.AWS_ACCESS_KEY_ID = was.AWS_ACCESS_KEY_ID;
+  };
+
+  it('is not taken by a server at all once one half has been saved again', async () => {
+    await activateBoth();
+    await one.save('another-id-222', ID);
+    const idle = site.startWorker({ ...OLD_PAIR });
+    await idle.worker.sync();
+    expect(idle.env).toMatchObject(OLD_PAIR);
+  });
+
+  it('is not taken when only one half can be read', async () => {
+    await activateBoth();
+    const idle = site.startWorker({ ...OLD_PAIR });
     const read = site.vault.reader.read.getMockImplementation();
     site.vault.reader.read.mockImplementation(async (name, version) => {
       if (name === SECRET) throw new Error('down');
       return read(name, version);
     });
-    await two.worker.sync();
-    expect(two.env.AWS_ACCESS_KEY_ID).toBe(was.AWS_ACCESS_KEY_ID);
+    await idle.worker.sync();
+    expect(idle.env).toMatchObject(OLD_PAIR);
     site.vault.reader.read.mockImplementation(read);
-    await two.worker.sync();
-    expect(two.env).toMatchObject({ AWS_ACCESS_KEY_ID: 'new-access-key-id', AWS_SECRET_ACCESS_KEY: 'new-secret-access-key' });
+    await idle.worker.sync();
+    expect(idle.env).toMatchObject(NEW_PAIR);
   });
 
-  it('are pairs of keys that exist', () => {
-    for (const name of [ID, SECRET, 'PLAUD-EMBEDDED-CLIENT-ID', 'PLAUD-EMBEDDED-API-KEY']) {
-      const [other] = checkedWith(name);
-      expect(checkedWith(other)).toEqual([name]);
-      expect(SECRET_CATALOG.some((entry) => entry.secret === other)).toBe(true);
-    }
+  it('is put in whole by a repeated press on another server', async () => {
+    await activateBoth();
+    const other = site.startWorker({ ...OLD_PAIR });
+    expect((await other.activate(ID)).jsonBody.activated).toBe(true);
+    expect(other.env).toMatchObject(NEW_PAIR);
+  });
+
+  it('falls back by changing only the half that is wrong', async () => {
+    await one.save('bad-id-9999999', ID);
+    await one.activate(ID);
+    // The secret was right all along, so its row is not marked.
+    expect((await one.row(SECRET)).state).toBe('live');
+    const fresh = site.startWorker({ ...OLD_PAIR, PODBEAN_CLIENT_ID: 'bad-id-9999999' }, site.clock.ms + 1);
+    await fresh.worker.sync();
+    expect(fresh.env).toMatchObject(OLD_PAIR);
   });
 });
 
@@ -450,43 +460,76 @@ describe('something changes during the check', () => {
 });
 
 describe('the key to fall back on', () => {
+  const BAD_TOO = 'bad-resend-key-333333';
   beforeEach(() => one.turn(true));
-  const fresh = async () => {
-    const worker = site.startWorker({ RESEND_API_KEY: 'given-by-the-platform' });
-    await worker.worker.sync();
-    return worker.env.RESEND_API_KEY;
+  /** What a server ends up running when Azure started it with `given`. */
+  const startedWith = async (given) => {
+    const server = site.startWorker({ RESEND_API_KEY: given }, site.clock.ms + 1);
+    await server.worker.sync();
+    return server.env.RESEND_API_KEY;
+  };
+  const answers = (...statuses) => {
+    for (const status of statuses) site.provider.mockResolvedValueOnce(new Response('{}', { status }));
   };
 
   it('is still found after two bad keys in a row', async () => {
     await one.save(BAD);
     await one.activate();
-    await one.save('bad-resend-key-333333');
+    await one.save(BAD_TOO);
     expect((await one.activate()).jsonBody.secret.activation.last.held).toBe(true);
-    expect(await fresh()).toBe(OLD);
+    expect(await startedWith(BAD_TOO)).toBe(OLD);
   });
 
-  it('is held even when the service stops answering before it can be checked', async () => {
+  it('is found even when the first bad key could not be judged, or the old key could not', async () => {
     await one.save(BAD);
-    site.provider
-      .mockResolvedValueOnce(new Response('{}', { status: 401 }))
-      .mockResolvedValueOnce(new Response('{}', { status: 503 }));
+    answers(401, 503);
     expect((await one.activate()).jsonBody.message).toMatch(/could not be checked just now/);
-    expect(await fresh()).toBe(OLD);
+    expect(await startedWith(BAD)).toBe(OLD);
+    await one.save(BAD_TOO);
+    await one.activate();
+    expect(await startedWith(BAD_TOO)).toBe(OLD);
+  });
+
+  it('is the newest that works, and never replaces a key a server runs', async () => {
+    await one.save(NEW);
+    await one.activate();
+    const SCRIPTED = 'scripted-resend-key-1';
+    await site.vault.set('RESEND-API-KEY', SCRIPTED);
+    site.accepted.add(SCRIPTED).delete(NEW);
+    const running = site.startWorker({ RESEND_API_KEY: SCRIPTED });
+    await running.save(BAD);
+    await running.activate();
+    expect(running.env.RESEND_API_KEY).toBe(SCRIPTED);
+    expect(await startedWith(BAD)).toBe(SCRIPTED);
+    // Unproven: used in place of the refused key only.
+    answers(401, 503);
+    expect((await running.activate()).jsonBody.message).toMatch(/could not be checked just now/);
+    expect(running.env.RESEND_API_KEY).toBe(SCRIPTED);
+    expect(await startedWith('something-that-works')).toBe('something-that-works');
+  });
+
+  it('is looked for when the saved value could not even be a key', async () => {
+    await site.vault.set('RESEND-API-KEY', 'x');
+    expect((await one.activate()).jsonBody).toMatchObject({ result: 'rejected', secret: { activation: { last: { held: true } } } });
   });
 
   it.each([BAD, NEW])('gives way to a key replaced straight in Key Vault', async (judged) => {
     await one.save(judged);
     await one.activate();
     await site.vault.set('RESEND-API-KEY', 'replaced-by-a-script');
-    expect(await fresh()).toBe('given-by-the-platform');
+    expect(await startedWith('replaced-by-a-script')).toBe('replaced-by-a-script');
   });
 
-  it('asks again about a key that has failed since it was accepted', async () => {
+  it('asks again about a key that failed since it was accepted, and no answer undoes nothing', async () => {
     await one.save(NEW);
     await one.activate();
+    const record = () => site.store.docs.get('secret_state').secrets['RESEND-API-KEY'];
+    record().lastFailAt = new Date(site.clock.ms + 500).toISOString();
+    answers(503);
+    expect((await one.activate()).jsonBody).toMatchObject({ activated: false, result: 'unreachable' });
+    expect(record().activation).toMatchObject({ result: 'active', version: 'v2' });
+    expect(await startedWith(OLD)).toBe(NEW);
     site.accepted.delete(NEW);
-    const record = site.store.docs.get('secret_state').secrets['RESEND-API-KEY'];
-    record.lastFailAt = new Date(site.clock.ms + 500).toISOString();
     expect((await one.activate()).jsonBody).toMatchObject({ activated: false, result: 'rejected' });
   });
 });
@@ -592,6 +635,11 @@ describe('the worker nudge', () => {
     expect(done).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(done).toHaveBeenCalled();
+    // Once, not for each piece of work while the database still hangs.
+    const next = vi.fn();
+    one.worker.beforeWork().then(next);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(next).toHaveBeenCalled();
     vi.useRealTimers();
   });
 });
@@ -599,7 +647,14 @@ describe('the worker nudge', () => {
 describe('which keys, and which check', () => {
   it('leaves alone the keys a running server cannot change', async () => {
     await one.turn(true);
-    expect(Object.keys(NOT_ACTIVATABLE)).toEqual(['CF-ORIGIN-SECRET', 'CLIENT-IP-SALT']);
+    expect(Object.keys(NOT_ACTIVATABLE)).toEqual([
+      'CF-ORIGIN-SECRET', 'CLIENT-IP-SALT',
+      // Pairs nothing here can check.
+      'AWS-ACCESS-KEY-ID', 'AWS-SECRET-ACCESS-KEY', 'PLAUD-EMBEDDED-CLIENT-ID', 'PLAUD-EMBEDDED-API-KEY',
+    ]);
+    // A half that no check covers must be on that list, or it would be used alone.
+    const halves = SECRET_CATALOG.map((entry) => entry.secret).filter((name) => /-(CLIENT|ACCESS-KEY)-ID$/.test(name));
+    expect(halves.filter((name) => !NOT_ACTIVATABLE[name] && !checkedWith(name).length)).toEqual([]);
     for (const name of Object.keys(NOT_ACTIVATABLE)) {
       expect((await one.activate(name)).jsonBody.code).toBe('NOT_ACTIVATABLE');
     }
@@ -699,8 +754,8 @@ describe('the vault reader', () => {
     const item = (version, created, enabled = true) => ({ id: `${base}secrets/RESEND-API-KEY/${version}`, attributes: { created, enabled } });
     const fetchImpl = vi.fn(async () =>
       Response.json({ value: [item('a', 1), item('c', 3), item('b', 2, false)], nextLink: 'https://elsewhere.test/next' }));
-    expect(await build(fetchImpl).previousVersion('RESEND-API-KEY', 'c')).toBe('a');
-    expect(await build(fetchImpl).previousVersion('RESEND-API-KEY', 'a')).toBeNull();
+    expect(await build(fetchImpl).olderVersions('RESEND-API-KEY', 'c')).toEqual(['a']);
+    expect(await build(fetchImpl).olderVersions('RESEND-API-KEY', 'a')).toEqual([]);
     expect(fetchImpl.mock.calls.every(([url]) => url.startsWith(base))).toBe(true);
   });
 

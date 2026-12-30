@@ -11,18 +11,29 @@ export const ACTIVATION_CONFIG_ID = 'secret_activation';
 const CONTAINER = 'admin_config';
 const PK = { partitionKey: ADMIN_CONFIG_PARTITION };
 
+const UNCHECKED_PAIR =
+  'This is half of a pair, and the site has no way to check the two together. It goes live when the server next restarts.';
+
 /**
  * Keys this workflow leaves alone, with the reason the page shows.
  *
- * Both are read once, when a worker builds its visitor check
+ * The first two are read once, when a worker builds its visitor check
  * (auth/client-identity.js), so changing them in a running worker would be
  * reported and not be true. The origin secret must also change in Cloudflare
  * at the same moment, or every public form is refused.
+ *
+ * The other four are two pairs that no check here can judge. Half of a pair
+ * never works, and nothing could say whether the two saved halves belong
+ * together, so the site does not guess.
  */
 export const NOT_ACTIVATABLE = Object.freeze({
   'CF-ORIGIN-SECRET':
     'The server reads this once, when it starts, and Cloudflare must change at the same moment. It goes live when the server next restarts.',
   'CLIENT-IP-SALT': 'The server reads this once, when it starts. It goes live when the server next restarts.',
+  'AWS-ACCESS-KEY-ID': UNCHECKED_PAIR,
+  'AWS-SECRET-ACCESS-KEY': UNCHECKED_PAIR,
+  'PLAUD-EMBEDDED-CLIENT-ID': UNCHECKED_PAIR,
+  'PLAUD-EMBEDDED-API-KEY': UNCHECKED_PAIR,
 });
 
 const readDoc = (store) => store.readDoc(CONTAINER, ACTIVATION_CONFIG_ID, ADMIN_CONFIG_PARTITION);

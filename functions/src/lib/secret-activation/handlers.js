@@ -12,9 +12,8 @@
  *   accepted     this worker uses the new value from now on, and the record
  *                tells every other worker to (worker.js)
  *   refused      workers running the old key keep it. The record also tells
- *                workers that start later to use the last version the service
- *                accepted (or the one before the refused one), unless the
- *                service refuses that too
+ *                workers that start later which older version to use instead:
+ *                the newest one the service still accepts
  *   no verdict   nothing. The key stays saved and waiting, as before
  *   overtaken    nothing. Another value was saved, another run took over or
  *                the switch was turned off while the service was being asked
@@ -230,52 +229,53 @@ async function activate(deps, request, context) {
 }
 
 /**
- * Read the saved value (and any saved value it is checked together with), and
- * ask the service. Changes nothing. `values` maps each secret to the
- * `{ value, version }` workers should run: the new ones when accepted, the
- * ones before them when refused and those still pass.
+ * Read the saved value, and that of any key it is checked together with, and
+ * ask the service about them as one. Changes nothing. `values` maps each
+ * secret to the `{ value, version }` workers should run: the saved ones when
+ * accepted, older ones when refused and there are some to fall back on.
  */
-async function decide({ env, reader, worker, startedAt, runCheck }, name, records) {
-  const newest = await reader.read(name);
-  const shape = rejectSecretValue(newest.value);
-  if (shape) return { result: 'rejected', sentence: `The saved key cannot be right: ${shape}.`, status: null };
+async function decide(deps, name, records) {
+  const started = Date.now();
+  const { env, reader, runCheck } = deps;
+  const partners = checkedWith(name);
+  const saved = { [name]: await reader.read(name) };
+  for (const partner of partners) {
+    try {
+      saved[partner] = await reader.read(partner);
+    } catch (error) {
+      // Never saved: the check itself says that it is missing.
+      if (error?.status !== 404) throw error;
+    }
+  }
 
   const record = records[name] ?? {};
   const current = isCurrentActivation(record) ? record.activation : null;
   // A failure seen since then is a reason to ask again, not to repeat "accepted".
-  const failedSince = Date.parse(record.lastFailAt ?? '') > Date.parse(current?.at ?? '');
-  if (current?.result === 'active' && current.version === newest.version && !failedSince) {
+  const failedSince = Date.parse(record.lastFailAt ?? '') > Date.parse(current?.decidedAt ?? '');
+  const same = Object.entries(saved).every(([secret, { version }]) => current?.together?.[secret] === version);
+  if (current?.result === 'active' && same && !failedSince) {
     // Pressed twice, or by two people: the same answer, and the service is not asked again.
-    return { ...current, status: null, repeated: true, values: { [name]: newest } };
-  }
-
-  const values = { [name]: newest };
-  const partners = checkedWith(name);
-  for (const partner of partners) {
-    if (!isWaiting({ env, worker, startedAt }, partner, records[partner] ?? {})) continue;
-    values[partner] = await reader.read(partner);
+    return { ...current, status: null, repeated: true, values: saved };
   }
 
   const check = checkFor(name);
-  if (!check && partners.some((partner) => !values[partner])) {
-    return {
-      result: 'unreachable',
-      status: null,
-      sentence: `This key only works together with ${partners.join(' and ')}, and no new value of that is waiting. Nothing was changed. Save both, then activate.`,
-    };
-  }
+  const shape = rejectSecretValue(saved[name].value);
   if (!check) {
-    return {
-      result: 'active',
-      checked: false,
-      values,
-      sentence: 'In use now. No service can confirm this one, so only its shape was checked.',
-      status: null,
-    };
+    return shape
+      ? { result: 'rejected', sentence: `The saved key cannot be right: ${shape}.`, status: null }
+      : {
+          result: 'active',
+          checked: false,
+          values: saved,
+          sentence: 'In use now. No service can confirm this one, so only its shape was checked.',
+          status: null,
+        };
   }
-  const verdict = await runCheck(check, withValues(env, values));
+  const verdict = shape
+    ? { outcome: 'rejected', sentence: `The saved key cannot be right: ${shape}.`, status: null }
+    : await runCheck(check, withValues(env, saved));
   if (verdict.outcome === 'valid') {
-    return { result: 'active', checked: true, values, sentence: `${verdict.sentence} In use now.`, status: null };
+    return { result: 'active', checked: true, values: saved, sentence: `${verdict.sentence} In use now.`, status: null };
   }
   if (verdict.outcome !== 'rejected') {
     return {
@@ -284,19 +284,14 @@ async function decide({ env, reader, worker, startedAt, runCheck }, name, record
       sentence: `${verdict.sentence} Nothing was changed. ${verdict.outcome === 'incomplete' ? 'Save what is missing, then try again.' : 'Try again in a few minutes.'}`,
     };
   }
-  const held = await previousToHold({ env, reader, runCheck }, check, values, records);
+  const held = await olderToHold(deps, check, name, saved, started);
   return {
     result: 'rejected',
     status: verdict.status,
     values: held?.values ?? {},
-    refused: values,
+    refused: saved,
     held: Boolean(held),
-    heldWorks: held?.works === true,
-    sentence: `${verdict.sentence} ${
-      held
-        ? `The site goes on using the previous key, ${held.works ? 'which still works' : 'which could not be checked just now'}.`
-        : 'A server that is running keeps the key it has.'
-    } ${
+    sentence: `${verdict.sentence} ${heldSentence(held)} ${
       partners.length
         ? `It is checked together with ${partners.join(' and ')}: if you are replacing both, save both, then activate.`
         : 'Paste a correct key and save it.'
@@ -304,16 +299,11 @@ async function decide({ env, reader, worker, startedAt, runCheck }, name, record
   };
 }
 
-/**
- * Whether a partner's saved value is not the one in use, so it must be judged
- * together with this one: just saved, or refused earlier because its other
- * half had not been replaced yet.
- */
-function isWaiting({ env, worker, startedAt }, partner, record) {
-  if (NOT_ACTIVATABLE[partner]) return false;
-  if (isCurrentActivation(record) && record.activation.result === 'rejected') return true;
-  const activation = { applied: worker.applied };
-  return computeSecretState(findBySecretName(partner), { env, record, startedAt: startedAt(), activation }) === 'pending';
+function heldSentence(held) {
+  if (!held) return 'A server that is running keeps the key it has.';
+  return held.works
+    ? 'The site goes on using an earlier key, which still works.'
+    : 'A server that is running keeps the key it has. One that starts later uses an earlier key, which could not be checked just now.';
 }
 
 const withValues = (env, values) => ({
@@ -321,25 +311,57 @@ const withValues = (env, values) => ({
   ...Object.fromEntries(Object.entries(values).map(([secret, { value }]) => [findBySecretName(secret).setting, value])),
 });
 
+/** How far back to look for a key that works, and when to stop starting new checks (the edge gives up at 100 s). */
+const OLDER_VERSIONS = 5;
+const MAX_TRIES = 8;
+const LAST_TRY_MS = 45_000;
+
+/** Steps back to try, nearest first: [1], [2] … for one key; [1,0], [0,1], [1,1] … for a pair. */
+function stepsBack(lengths) {
+  let all = [[]];
+  for (const length of lengths) {
+    all = all.flatMap((steps) => Array.from({ length }, (_, step) => [...steps, step]));
+  }
+  const total = (steps) => steps.reduce((sum, step) => sum + step, 0);
+  // Of two equally near, the pressed key steps back first: it is the likelier wrong one.
+  return all.filter(total).sort((a, b) => total(a) - total(b) || b[0] - a[0]);
+}
+
 /**
- * What to hold instead of the refused values: the last versions the service
- * accepted, or the ones saved just before. Null when the service refuses
- * those too, or there are none. When it gives no answer they are held all the
- * same (`works: false`), because the only other choice is a key it refused.
+ * The older versions to use instead of refused ones: the nearest the service
+ * accepts. When it stops answering, the one it could not judge, marked
+ * `works: false`: a worker takes that only in place of the refused key
+ * itself. Null when there is none. Only keys that step back are in `values`.
  */
-async function previousToHold({ env, reader, runCheck }, check, refused, records) {
+async function olderToHold({ env, reader, runCheck }, check, name, refused, started) {
   try {
-    const values = {};
-    for (const [secret, { version }] of Object.entries(refused)) {
-      const accepted = records[secret]?.acceptedVersion ?? null;
-      const older = accepted && accepted !== version ? accepted : await reader.previousVersion(secret, version);
-      if (!older) return null;
-      values[secret] = await reader.read(secret, older);
+    const names = Object.keys(refused);
+    const versions = {};
+    for (const secret of names) {
+      const older = await reader.olderVersions(secret, refused[secret].version);
+      versions[secret] = [refused[secret].version, ...older.slice(0, OLDER_VERSIONS)];
     }
-    const { outcome } = await runCheck(check, withValues(env, values));
-    return ['valid', 'unreachable'].includes(outcome) ? { values, works: outcome === 'valid' } : null;
+    const found = new Map();
+    const read = async (secret, version) => {
+      const key = `${secret}/${version}`;
+      if (!found.has(key)) found.set(key, await reader.read(secret, version));
+      return found.get(key);
+    };
+    const tries = stepsBack(names.map((secret) => versions[secret].length)).slice(0, MAX_TRIES);
+    for (const steps of tries) {
+      if (Date.now() - started > LAST_TRY_MS) return null;
+      const candidate = {};
+      for (const [index, secret] of names.entries()) {
+        candidate[secret] = steps[index] ? await read(secret, versions[secret][steps[index]]) : refused[secret];
+      }
+      const { outcome } = await runCheck(check, withValues(env, candidate));
+      if (outcome === 'rejected') continue;
+      const values = Object.fromEntries(names.filter((_, index) => steps[index]).map((secret) => [secret, candidate[secret]]));
+      return { values, works: outcome === 'valid' };
+    }
+    return null;
   } catch {
-    // Holding the old key is a bonus. Failing to must not hide that the new one was refused.
+    // Holding an older key is a bonus. Failing to must not hide that the new one was refused.
     return null;
   }
 }
@@ -357,48 +379,43 @@ function assertStillCurrent(secret, stored, { name, run, judged }) {
  * no record explains would be a key only one worker has.
  */
 async function settle({ store, worker, now }, { name, run, outcome, judged, actor }) {
-  const { result, sentence, status = null, checked = false, held = false, values = {} } = outcome;
+  const { result, sentence, status = null, checked = false, held = false, values = {}, refused = null } = outcome;
   const turn = { name, run, judged };
-  if (outcome.repeated) {
-    const records = await updateSecretRecords(store, [name], (secret, record) => {
-      assertStillCurrent(secret, record, turn);
-      return endRun(record, run.id);
-    });
-    worker.apply(name, values[name].value, values[name].version);
-    return records;
-  }
   const at = now();
-  const refused = outcome.refused ?? {};
-  const proven = result === 'active' ? checked : outcome.heldWorks === true;
-  const names = [...new Set([name, ...Object.keys(values), ...Object.keys(refused)])];
+  const together = Object.fromEntries(Object.entries(values).map(([secret, { version }]) => [secret, version]));
+  const names = [...new Set([name, ...Object.keys(values)])];
   const records = await updateSecretRecords(store, names, (secret, stored) => {
     assertStillCurrent(secret, stored, turn);
     const record = secret === name ? endRun(stored, run.id) : stored;
-    const previous = isCurrentActivation(record) ? record.activation : null;
-    // No verdict replaces no verdict: an earlier refusal, and the key held for it, still stand.
-    const kept = result === 'unreachable' && previous?.result === 'rejected' ? previous : null;
-    const version = values[secret]?.version ?? kept?.version ?? null;
+    if (outcome.repeated) return record;
+    if (result === 'unreachable') {
+      // Nothing was learned, so an earlier decision, and what it asks of workers, still stands.
+      const earlier = isCurrentActivation(record) ? record.activation : null;
+      const told = { sentence, at, by: actor };
+      if (earlier && earlier.result !== 'unreachable') return { ...record, activation: { ...earlier, ...told } };
+      return { ...record, activation: { for: record.lastWriteVersion ?? null, result, ...told } };
+    }
     const next = {
       ...record,
-      // Outlives the next save, so two bad pastes in a row still lead back to a key that works.
-      ...(proven && values[secret] ? { acceptedVersion: version } : {}),
       activation: {
         for: record.lastWriteVersion ?? null,
-        result: kept ? 'rejected' : result,
-        version,
-        // The vault's newest version when this was decided; worker.js compares it.
-        judged: (refused[secret] ?? values[secret])?.version ?? kept?.judged ?? null,
-        held: kept ? kept.held === true : held,
+        result,
+        // What workers should run, and with which other keys it was judged (worker.js).
+        version: values[secret]?.version ?? null,
+        together,
+        // The vault's newest version when this was decided. Another one there later sets it aside.
+        judged: (refused ?? values)[secret]?.version ?? null,
+        held,
         checked,
         sentence,
         at,
+        decidedAt: at,
         by: actor,
       },
     };
-    if (result === 'active' && checked) return { ...next, lastOkAt: at };
-    if (result === 'rejected') return { ...next, lastFailAt: at, lastFailStatus: status, lastFailDetail: sentence };
-    return next;
+    if (result === 'active') return checked ? { ...next, lastOkAt: at } : next;
+    return { ...next, lastFailAt: at, lastFailStatus: status, lastFailDetail: sentence };
   });
-  for (const [secret, { value, version }] of Object.entries(values)) worker.apply(secret, value, version);
+  worker.take(values, refused);
   return records;
 }
