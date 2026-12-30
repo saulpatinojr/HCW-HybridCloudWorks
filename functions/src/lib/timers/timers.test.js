@@ -13,6 +13,7 @@ import {
   collectLiveLinkTargets,
   LIVE_PIECES_BOUND,
   probeUrl,
+  REFUSED,
 } from './link-check.js';
 import { createCertReverify, parseExpiryMs, isCredlyUrl } from './cert-reverify.js';
 import {
@@ -696,6 +697,14 @@ describe('publishing watchdog', () => {
 });
 
 describe('link check', () => {
+  // The address guard's seams (http/guarded-fetch.test.js uses the same ones):
+  // every name resolves to one public address, and no real connection is pinned.
+  const PUBLIC_ADDRESS = '93.184.216.34';
+  const GUARD = {
+    resolve: async () => ({ address: PUBLIC_ADDRESS }),
+    dispatcherFor: () => ({ close: async () => {} }),
+  };
+
   it('collects page and source targets, confirms HEAD failures with GET, alerts on rot only', async () => {
     expect(
       collectLiveLinkTargets({ curatedSubpagePath: 'aws/x', sourceUrl: 'https://s' }, 'd')
@@ -711,20 +720,20 @@ describe('link check', () => {
       if (url === 'https://dead') throw new Error('ECONNRESET');
       return { status: 200 };
     });
-    expect(await probeUrl('https://headhater', fetch)).toBe(200);
-    expect(await probeUrl('https://dead', fetch)).toBe(0);
+    expect(await probeUrl('https://headhater', fetch, GUARD)).toBe(200);
+    expect(await probeUrl('https://dead', fetch, GUARD)).toBe(0);
     // HEAD refused, then the GET drops: no answer, and the rest of the check goes on.
     const dropsGet = async (_url, { method }) => {
       if (method === 'GET') throw new Error('ECONNRESET');
       return { status: 404 };
     };
-    expect(await probeUrl('https://drops', dropsGet)).toBe(0);
+    expect(await probeUrl('https://drops', dropsGet, GUARD)).toBe(0);
     const store = memStore({}, () => [
       { id: 'a', slugPageUrl: 'https://ok', sourceUrl: 'https://gone' },
       { id: 'b', publicUrl: 'https://flaky' },
       { id: 'c', publishedUrl: 'https://dead' },
     ]);
-    const r = await createLinkCheck({ store, fetch, now }).run();
+    const r = await createLinkCheck({ store, fetch, now, ...GUARD }).run();
     expect(r).toEqual({ checked: 4, broken: 2 });
     expect(store.data.workflow_alerts.get('link-rot-2026-08-21')).toMatchObject({
       alertType: 'link_rot_detected',
@@ -734,6 +743,74 @@ describe('link check', () => {
         { docId: 'a', kind: 'source', url: 'https://gone', status: 404 },
         { docId: 'c', kind: 'page', url: 'https://dead', status: 0 },
       ],
+    });
+  });
+
+  describe('addresses the guard will not request', () => {
+    const inside = (address) => ({ ...GUARD, resolve: async () => ({ address }) });
+
+    it.each([
+      ['a private address', '10.0.0.5'],
+      ['the cloud metadata address', '169.254.169.254'],
+      ['loopback', '127.0.0.1'],
+      ['the platform address', '168.63.129.16'],
+    ])('answers refused for %s and sends no request', async (_name, address) => {
+      const fetch = vi.fn(async () => ({ status: 200 }));
+      expect(await probeUrl('https://inside.example/', fetch, inside(address))).toBe(REFUSED);
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('answers refused for localhost, an address literal and a name that does not resolve', async () => {
+      const fetch = vi.fn(async () => ({ status: 200 }));
+      const unresolved = { ...GUARD, resolve: async () => { throw Object.assign(new Error('nope'), { code: 'ENOTFOUND' }); } };
+      expect(await probeUrl('http://localhost:7071/admin', fetch, GUARD)).toBe(REFUSED);
+      expect(await probeUrl('http://[::1]/', fetch, GUARD)).toBe(REFUSED);
+      expect(await probeUrl('https://gone.example/', fetch, unresolved)).toBe(REFUSED);
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('answers refused when a public address redirects to one inside the network', async () => {
+      const resolve = async (host) => ({ address: host === 'inside.example' ? '10.0.0.5' : PUBLIC_ADDRESS });
+      const fetch = vi.fn(async () => ({
+        status: 302,
+        headers: new Headers({ location: 'http://inside.example/secret' }),
+      }));
+      expect(await probeUrl('https://outside.example/', fetch, { ...GUARD, resolve })).toBe(REFUSED);
+      // The first hop only: the address it pointed at was never requested.
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(fetch.mock.calls[0][0]).toBe('https://outside.example/');
+      expect(fetch.mock.calls[0][1]).toMatchObject({ redirect: 'manual', method: 'HEAD' });
+    });
+
+    it('follows a redirect between public addresses and reports the last status', async () => {
+      const fetch = vi.fn(async (url) =>
+        url === 'https://old.example/'
+          ? { status: 301, headers: new Headers({ location: 'https://new.example/' }) }
+          : { status: 404 }
+      );
+      expect(await probeUrl('https://old.example/', fetch, GUARD)).toBe(404);
+    });
+
+    it('lists a refused link in the alert, marked refused, beside a broken public one', async () => {
+      const resolve = async (host) => ({ address: host === 'inside.example' ? '10.0.0.5' : PUBLIC_ADDRESS });
+      const fetch = vi.fn(async (url) => ({ status: url === 'https://gone.example/x' ? 404 : 200 }));
+      const store = memStore({}, () => [
+        { id: 'a', slugPageUrl: 'https://ok.example/a', sourceUrl: 'https://inside.example/meta' },
+        { id: 'b', slugPageUrl: 'https://ok.example/b', sourceUrl: 'https://gone.example/x' },
+      ]);
+      const log = { warn: vi.fn(), log: vi.fn() };
+      const r = await createLinkCheck({ store, fetch, now, log, ...GUARD, resolve }).run();
+      expect(r).toEqual({ checked: 4, broken: 2 });
+      expect(store.data.workflow_alerts.get('link-rot-2026-08-21')).toMatchObject({
+        brokenCount: 2,
+        sampleBroken: [
+          { docId: 'a', kind: 'source', url: 'https://inside.example/meta', status: 0, refused: true },
+          { docId: 'b', kind: 'source', url: 'https://gone.example/x', status: 404 },
+        ],
+      });
+      // No request left for the refused address, and no log line names an address.
+      expect(fetch.mock.calls.some(([url]) => String(url).includes('inside.example'))).toBe(false);
+      expect(log.warn.mock.calls.flat().join(' ')).not.toMatch(/example|10\.0\.0\.5/);
     });
   });
 
@@ -749,7 +826,7 @@ describe('link check', () => {
       return store;
     };
     const check = (store, status = 200) =>
-      createLinkCheck({ store, now, fetch: async () => ({ status }) }).run();
+      createLinkCheck({ store, now, fetch: async () => ({ status }), ...GUARD }).run();
     const saved = (store, id) => store.data.workflow_alerts.get(id);
 
     it('resolves open and acknowledged ones after a clean check, and keeps who acknowledged', async () => {

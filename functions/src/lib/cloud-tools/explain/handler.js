@@ -57,6 +57,7 @@ import { stripUrls } from './prompt.js';
 import { takeClientQuota, takeDailyQuota } from './quota.js';
 import { EXPLAIN_MAX_BODY_BYTES, explainCacheId } from './validate.js';
 import { errorFacts } from '../../http/error-response.js';
+import { readTextWithin } from '../../http/bounded-body.js';
 
 export const EXPLAIN_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60;
 /** Seconds a cache hit may be served from an HTTP cache: the text is a week old at most anyway. */
@@ -114,12 +115,13 @@ const explanation = (doc, cached) => ({
 
 /** The raw body as JSON, or the sentence for the 400. */
 async function parseBody(request) {
-  const raw = String((await request.text().catch(() => '')) ?? '');
-  if (Buffer.byteLength(raw, 'utf8') > EXPLAIN_MAX_BODY_BYTES) {
+  // Counted as it arrives, so a body over the limit is never held whole.
+  const read = await readTextWithin(request, EXPLAIN_MAX_BODY_BYTES).catch(() => ({ tooLarge: false, text: '' }));
+  if (read.tooLarge) {
     return { error: `Body must be at most ${EXPLAIN_MAX_BODY_BYTES} bytes` };
   }
   try {
-    return { body: JSON.parse(raw) };
+    return { body: JSON.parse(read.text) };
   } catch {
     return { error: 'Body must be valid JSON' };
   }

@@ -196,3 +196,47 @@ describe('the enqueue the bot is handed', () => {
     );
   });
 });
+
+const { jsonOfBytes, streamedBody } = await import('../lib/http/streamed-body.test-helper.js');
+const { TELEGRAM_MAX_UPDATE_BYTES } = await import('./telegram-http.js');
+
+describe('the size limit on an update', () => {
+  const streamed = (text, secret) => {
+    const stream = streamedBody(text);
+    return {
+      stream,
+      req: { headers: new Headers({ 'x-telegram-bot-api-secret-token': secret }), body: stream.body },
+    };
+  };
+
+  it('acknowledges an update over the limit without reading it all or calling the bot', async () => {
+    const context = makeContext();
+    const { stream, req } = streamed(
+      jsonOfBytes(TELEGRAM_MAX_UPDATE_BYTES * 2, { update_id: 9 }),
+      expectedWebhookSecret(process.env)
+    );
+    const response = await route().handler(req, context);
+
+    // 200, not 413: Telegram sends a refused update again (this file's header).
+    expect(response).toEqual({ status: 200, body: 'ok' });
+    expect(handleUpdate).not.toHaveBeenCalled();
+    expect(stream.cancelled()).toBe(true);
+    expect(stream.taken()).toBeLessThanOrEqual(TELEGRAM_MAX_UPDATE_BYTES + 1024);
+    expect(context.warn).toHaveBeenCalledWith('[telegram] ignored an update over the size limit.');
+  });
+
+  it('checks the secret before it reads any of the body', async () => {
+    const { stream, req } = streamed(jsonOfBytes(TELEGRAM_MAX_UPDATE_BYTES * 2), 'not-the-secret');
+    const response = await route().handler(req, makeContext());
+    expect(response.status).toBe(401);
+    expect(stream.taken()).toBe(0);
+  });
+
+  it('passes an ordinary update that arrives as a stream to the bot', async () => {
+    const update = { update_id: 10, message: { text: '/status' } };
+    const { req } = streamed(JSON.stringify(update), expectedWebhookSecret(process.env));
+    const response = await route().handler(req, makeContext());
+    expect(response).toEqual({ status: 200, body: 'ok' });
+    expect(handleUpdate).toHaveBeenCalledWith(update);
+  });
+});
