@@ -39,7 +39,6 @@ const EXCEPTIONS = {
   'publish-content-manifest.yml': 'Not moved yet: each workflow moves in its own commit, so each can be undone alone.',
   'publish-lab-image.yml':
     'Left on its own copy on 2026-12-30: other work was changing this file the day the shared action was added. It moves the same way as the rest.',
-  'update-learn-catalogue.yml': 'Not moved yet: each workflow moves in its own commit, so each can be undone alone.',
 };
 
 /** The ways a workflow here opens a pull request: the GitHub CLI, or one of the two scripts that call the API. */
