@@ -1,6 +1,6 @@
 /**
  * The page's side of the owner's own folders (docVaultModel.js) and of
- * "Write notes with AI" (fileNotes.js, useVaultFolders.js): which folders
+ * "Write notes with AI" (fileNotesModel.js, useVaultFolders.js): which folders
  * are shown, with and without a server that sends a folder list; the checks
  * on a new name; where notes go; and the sentence for each failure.
  *
@@ -26,7 +26,7 @@ import {
   notesFailure,
   notesPlacement,
   notesRouteMissing,
-} from './fileNotes';
+} from './fileNotesModel';
 import { FOLDERS_NOT_AVAILABLE_YET, folderFailure, folderRouteMissing } from './useVaultFolders';
 
 const error = (status, code, message = 'x') => Object.assign(new Error(message), { status, code });

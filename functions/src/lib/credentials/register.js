@@ -157,6 +157,19 @@ export const CLAUDE_CODE_OAUTH_TOKEN_DAYS = 365;
 export const CLOUDFLARE_ADMIN_TOKEN_DAYS = 365;
 
 /**
+ * The Cloudflare audit-log token's lifetime: the owner makes it "with an end
+ * date at most a year out" (docs/standards/required-inputs.md, §4.3), so a
+ * year is the longest it can last. Cloudflare sets no expiry of its own: the
+ * step is optional, and its choices are "No expiration, 7 days, 30 days, 90
+ * days, 1 year, or Custom"
+ * (https://developers.cloudflare.com/fundamentals/api/get-started/create-token/,
+ * step 8, read 2026-12-30). After the end date the daily DNS audit fails
+ * every day until a new token is set, so this is a deadline. A token made
+ * with a shorter end date stops on that date, earlier than this reminder.
+ */
+export const CLOUDFLARE_AUDIT_LOG_TOKEN_DAYS = 365;
+
+/**
  * When Muse's Azure secret is due for rotation: `muse_reader_secret_days`
  * in infra/muse-reader.tf, which that file sets to the hand-rotation rule
  * above. Each secret keeps working for `MUSE_READER_GRACE_DAYS` more, so
@@ -632,6 +645,32 @@ const OTHER_ENTRIES = [
     lifetimeDays: CLAUDE_CODE_OAUTH_TOKEN_DAYS,
     rotate:
       "Run claude setup-token on the owner’s computer, then the one PowerShell line on Integrations → Services → Gen AI → Anthropic → Claude Code, which sets the CLAUDE_CODE_OAUTH_TOKEN secret in this repository and the four add-ons. Test it with an @claude comment.",
+  },
+  {
+    // Only one job reads it: the DNS audit in checks-daily.yml, which runs in
+    // the `automation` environment, so the secret is that environment's. A
+    // secret of the same name at repository level is a leftover: the job
+    // takes the environment's, and nothing else reads the name
+    // (scripts/credential-register-workflow-users.test.mjs holds that). The
+    // site never holds this token, so it has no Key Vault row; its box is on
+    // the Cloudflare card (CloudflareAuditLogNote, ListedCredential.jsx).
+    // The permission is Account Settings Read on the one account: Cloudflare
+    // lists it among the three the Audit Logs endpoint accepts
+    // (https://developers.cloudflare.com/api/resources/accounts/subresources/logs/subresources/audit/methods/list/,
+    // read 2026-12-30). Whether it is a user token or an account-owned one
+    // is not written down anywhere in this repository, so `issuer` does not
+    // say: cloudflare-token-kinds.test.js holds a row that names a kind to
+    // one of the two, and a guess here would be a wrong fact on the tab.
+    id: "gh-cloudflare-audit-log-token",
+    name: "CLOUDFLARE_AUDIT_LOG_TOKEN",
+    store: "github-actions",
+    consumer:
+      "checks-daily.yml (the DNS audit job, which reads it from the automation environment): one read of the Cloudflare account’s audit log a day",
+    issuer: "Cloudflare (read-only: Account Settings Read on the one account)",
+    renewal: "hand",
+    lifetimeDays: CLOUDFLARE_AUDIT_LOG_TOKEN_DAYS,
+    rotate:
+      "Make a new token in the Cloudflare dashboard with the one permission Account Settings Read on the one account and an end date at most a year out, then run gh secret set CLOUDFLARE_AUDIT_LOG_TOKEN --env automation --repo saulpatinojr/HCW-HybridCloudWorks and paste it when asked. Run the DNS audit from the checks-daily workflow to test it, then delete the old token in Cloudflare.",
   },
   {
     id: "gh-copilot-review-app-private-key",

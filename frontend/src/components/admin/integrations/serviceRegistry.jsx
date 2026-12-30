@@ -1420,6 +1420,13 @@ export const SERVICES = Object.freeze([
         secrets: ['CLOUDFLARE-ANALYTICS-TOKEN'],
       },
       { title: 'Turnstile (the human check on the lab)', secrets: ['TURNSTILE-SECRET-KEY'] },
+      // Listed, not held: only the daily DNS audit in GitHub reads it, so it
+      // has no Key Vault key and the card's Test does not read it. Its box
+      // says how it is tested, replaced and when it expires.
+      {
+        title: 'Audit-log token (held by GitHub, for the daily DNS check)',
+        panel: 'cloudflareAuditLog',
+      },
     ],
     capabilities: [
       'Read the zone’s settings, change one, and empty the cache',
@@ -1429,6 +1436,7 @@ export const SERVICES = Object.freeze([
       'Prove a visitor reached the site through Cloudflare',
       'Read the site’s monthly page-view count',
       'Verify the human check on the lab',
+      'Read the account’s audit log once a day, from GitHub, to check every DNS change',
     ],
     usedIn: [
       CLOUDFLARE_PAGE,
@@ -1437,6 +1445,7 @@ export const SERVICES = Object.freeze([
       'The monthly page-view count (a timer)',
       'Labs',
       'Landing Zone Builder',
+      'GitHub (the daily DNS check)',
     ],
     cost: 'Nothing today: the zone is on Cloudflare’s Free plan, and its API, the human check and the analytics read are free. A paid plan would be a subscription.',
     costOnLedger: true,
@@ -1445,7 +1454,7 @@ export const SERVICES = Object.freeze([
       'Change the origin secret in Cloudflare at the same moment, or public forms are refused until both match.',
     dataDirection: `Both ways: the site reads the zone’s settings, records and rules and sends the changes an admin or ${NETWORK_AGENT} makes; a human-check token goes to Cloudflare to verify; the page-view count comes back once a month.`,
     securityNote:
-      'The admin token is an account-owned token limited to two zones, the site’s and the lab’s, read on the server only and never sent to a browser. It can change settings, DNS records and rules, but no route deletes anything, and the records and rules that keep the site running are locked. The origin secret and the Turnstile secret go only to Cloudflare, and the analytics token can read page views and nothing else.',
+      'The admin token is an account-owned token limited to two zones, the site’s and the lab’s, read on the server only and never sent to a browser. It can change settings, DNS records and rules, but no route deletes anything, and the records and rules that keep the site running are locked. The origin secret and the Turnstile secret go only to Cloudflare, and the analytics token can read page views and nothing else. The audit-log token is read-only (Account Settings Read on the one account) and held only by GitHub; this site cannot read or write it.',
   },
 
   // ── Hybrid Lab (ADR 0033) ────────────────────────────────────────────────

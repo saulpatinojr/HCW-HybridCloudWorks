@@ -113,7 +113,16 @@ describe('the service registry', () => {
       ['CF-ORIGIN-SECRET'],
       ['CLOUDFLARE-ANALYTICS-TOKEN'],
       ['TURNSTILE-SECRET-KEY'],
+      // The audit-log token is GitHub's alone: a listed box, with no key of the site's.
+      undefined,
     ]);
+    expect(card.keyGroups.at(-1)).toEqual({
+      title: 'Audit-log token (held by GitHub, for the daily DNS check)',
+      panel: 'cloudflareAuditLog',
+    });
+    expect(card.secrets.join(' ')).not.toMatch(/AUDIT/);
+    expect(card.usedIn).toContain('GitHub (the daily DNS check)');
+    expect(card.securityNote).toMatch(/audit-log token is read-only/);
     expect(card.keyGroups[0].title).toBe(
       'Admin token (the Networking page, Claude Network Guy and the daily rate limit check use it)'
     );
@@ -293,6 +302,7 @@ describe('the service registry', () => {
       'replicateMcp',
       'hostingerMcp',
       'copilotReview',
+      'cloudflareAuditLog',
       'museReader',
       'terraformRunIdentity',
       'tailscaleAuthKey',

@@ -93,6 +93,8 @@ describe("redaction outside docs/ (#1540)", () => {
     [".github/workflows/deploy.yaml", `env:\n  AZURE_CLIENT_ID: ${REAL_LOOKING}\n`, ".github/workflows/deploy.yaml:2"],
     ["scripts/bootstrap.ps1", `$SubscriptionId = '${REAL_LOOKING}'\n`, "scripts/bootstrap.ps1:1"],
     ["scripts/bootstrap.sh", `SUBSCRIPTION_ID="${REAL_LOOKING}"\n`, "scripts/bootstrap.sh:1"],
+    // A changelog entry waiting in changelog.d/ becomes part of CHANGELOG.md.
+    ["changelog.d/a-change.fixed.md", `- **A fix.** In ${REAL_LOOKING}.\n`, "changelog.d/a-change.fixed.md:1"],
   ])("rejects a real-looking GUID in %s", (rel, contents, where) => {
     const result = check({ files: { [rel]: contents } });
     expect(result.status).toBe(1);
@@ -253,6 +255,14 @@ describe("redaction outside docs/ (#1540)", () => {
     expect(step, "the step is gone from repository-policy.yml").not.toBeNull();
     expect(step[1]).toContain("run: python3 -I scripts/docs/check_redaction.py");
     expect(step[1]).not.toContain("if:");
+  });
+
+  it("applies the local-path rule to a changelog entry waiting in changelog.d/", () => {
+    const result = check({
+      files: { "changelog.d/a-change.fixed.md": "- **A fix.** See /home/someone/notes.md\n" },
+    });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("changelog.d/a-change.fixed.md:1: contributor-local filesystem path");
   });
 
   it("still applies the local-path rule to documentation", () => {

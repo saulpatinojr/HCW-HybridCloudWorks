@@ -15,6 +15,7 @@ import {
   MUSE_READER_ROTATION_DAYS,
   CLAUDE_CODE_OAUTH_TOKEN_DAYS,
   CLOUDFLARE_ADMIN_TOKEN_DAYS,
+  CLOUDFLARE_AUDIT_LOG_TOKEN_DAYS,
   CREDENTIAL_REGISTER,
   CREDENTIAL_STORES,
   KEY_VAULT_METADATA_NAMES,
@@ -205,6 +206,9 @@ describe('the issue’s list', () => {
         'kv-bee-api-token',
         'gh-manifest-app-private-key',
         'gh-claude-code-oauth-token',
+        // The DNS audit's read-only Cloudflare token: an end date at most a
+        // year out, so a year is its deadline.
+        'gh-cloudflare-audit-log-token',
         'gh-copilot-review-app-private-key',
         // NetworkEyes' Docker Hub token for its tag clean-up, kept by the
         // owner on 2026-12-20. Its expiry is not recorded: the 180-day rule.
@@ -294,6 +298,30 @@ describe('the issue’s list', () => {
     ]) {
       expect(row.consumer).toContain(workflow);
     }
+    expect(isRecordable(row)).toBe(true);
+  });
+
+  it('lists the Cloudflare audit-log token as a GitHub secret only the DNS audit reads, on its one-year end date', () => {
+    const row = findCredential('gh-cloudflare-audit-log-token');
+    expect(row.name).toBe('CLOUDFLARE_AUDIT_LOG_TOKEN');
+    // GitHub holds it and the site does not: no Key Vault row, no live date source.
+    expect(row.store).toBe('github-actions');
+    expect(row.source).toBeNull();
+    expect(findCredential('kv-cloudflare-audit-log-token')).toBeUndefined();
+    expect(row.renewal).toBe('hand');
+    // "An end date at most a year out" (docs/standards/required-inputs.md, §4.3).
+    expect(row.lifetimeDays).toBe(CLOUDFLARE_AUDIT_LOG_TOKEN_DAYS);
+    expect(CLOUDFLARE_AUDIT_LOG_TOKEN_DAYS).toBe(365);
+    expect(row.consumer).toContain('checks-daily.yml');
+    expect(row.consumer).toContain('automation environment');
+    expect(row.issuer).toMatch(/^Cloudflare/);
+    expect(row.issuer).toContain('Account Settings Read');
+    // The one line that replaces it asks for the value, so it is never typed on a command line.
+    expect(row.rotate).toContain(
+      'gh secret set CLOUDFLARE_AUDIT_LOG_TOKEN --env automation --repo saulpatinojr/HCW-HybridCloudWorks'
+    );
+    expect(row.rotate).not.toMatch(/--body|[<>]/);
+    expect(row.rotate).toContain('delete the old token');
     expect(isRecordable(row)).toBe(true);
   });
 
