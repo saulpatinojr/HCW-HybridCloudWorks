@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures/entra.js';
+import { openTab } from './fixtures/tabs.js';
 
 /**
  * The admin portal is drawn at 90%, and the public site is not (owner
@@ -122,12 +123,12 @@ test('under a finger, buttons stay 44px and a field’s text 16px', async ({
   expect(text).toBeGreaterThanOrEqual(16);
 });
 
-for (const { route, query = '', shows } of [
+for (const { route, tab, shows } of [
   { route: '/admin/calendar', shows: 'Calendar' },
-  { route: '/admin/forge-studio', query: '?tab=voice', shows: 'example.md' },
+  { route: '/admin/forge-studio', tab: 'Voice & profile', shows: 'example.md' },
   { route: '/admin/bee', shows: 'Bee' },
 ]) {
-  test(`${route}${query} is what a browser at 90% would draw`, async ({
+  test(`${route}${tab ? `, ${tab},` : ''} is what a browser at 90% would draw`, async ({
     page,
     identity,
     isMobile,
@@ -137,7 +138,7 @@ for (const { route, query = '', shows } of [
     // around it shrinks.
     for (const [name, body] of Object.entries(ANSWERS)) identity.answerApi(name, body);
     await identity.signIn(route);
-    if (query) await page.goto(route + query);
+    if (tab) await openTab(page, tab);
     await expect(page.getByRole('heading', { name: shows, exact: true }).first()).toBeVisible();
     await page.waitForTimeout(500);
     const portal = await boxSizes(page);
