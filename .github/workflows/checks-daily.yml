@@ -45,8 +45,9 @@
 # writes the job summary, hands the exit code and the report (base64, one
 # line) to the next job, and fails on a non-zero exit. `swa-certificates-issue`
 # runs only when the run is of `refs/heads/main` (the schedule always is; a
-# manual run of another branch skips it), holds `issues: write`, and opens,
-# comments on or closes the one issue. A run of another branch therefore
+# manual run of another branch skips it), holds `issues: write`, checks out
+# nothing and runs no code from the repository (only `gh` and `jq`), and
+# opens, comments on or closes the one issue. A run of another branch therefore
 # reports in its summary and goes red the same way, and never touches the
 # issue. The issue names the runbook step to take ("Going back": set
 # `site_proxied_hosts` to `none`, wait for Azure to renew, set it back).
@@ -116,10 +117,11 @@
 # is never written to an output or a file. Whoever triages picks the issue
 # up; the daily scheduled session picks up a red run.
 #
-# THE ISSUES. Both checks find their issue through scripts/sync-issue.mjs,
-# which reads the repository's own list of open issues (the REST route), not
-# search: search is fuzzy, and its index can lag behind an issue made a
-# minute ago (#1681). What differs between them is passed as arguments:
+# THE ISSUES. Both checks find their issue in the repository's own list of
+# open issues (the REST route), not through search: search is fuzzy, and its
+# index can lag behind an issue made a minute ago (#1681). The DNS audit asks
+# scripts/sync-issue.mjs for it. The certificate issue job reads the same
+# route with `gh` and `jq`, because it runs no code from the repository.
 #
 #                      swa-certificates             dns-audit
 #   found by           label, the exact title,      label, the title prefix
@@ -198,7 +200,7 @@ on:
         default: true
 
 # No workflow-level permissions: each job declares its own, and no more than
-# its workflow had (the one addition is named on the certificate issue job).
+# its workflow had.
 permissions: {}
 
 # No workflow-level concurrency: each job has a group of its own, so two runs
@@ -285,25 +287,8 @@ jobs:
       group: check-swa-certificates-issue
       cancel-in-progress: false
     permissions:
-      # The checkout is new with the move into this file: the job now runs
-      # scripts/sync-issue.mjs where it used to run `gh` and `jq` alone. The
-      # `if:` above admits only `main`, so the code it checks out and runs
-      # with the write token is `main`'s, never another branch's.
-      contents: read # checkout only, for scripts/sync-issue.mjs
       issues: write # open, comment on or close the one certificate issue
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      # No npm ci: scripts/sync-issue.mjs imports node: built-ins only.
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: '26'
-          package-manager-cache: false
-
       # An empty or undecodable report (the check job stopped before writing
       # one) becomes a short one saying so; it never stops the issue step.
       - name: Write the report to a file
@@ -316,18 +301,23 @@ jobs:
             printf '## Static Web App certificates\n\nThe check job (%s) passed on no report; see its log.\n' "${CHECK_RESULT}" > "${RUNNER_TEMP}/swa-certs.md"
           fi
 
-      # One issue, kept current by scripts/sync-issue.mjs, in the shape of
-      # the checks-weekly.yml drill job: labelled `Platform` and found again
-      # by that label, its exact title and its author, read from the
-      # repository's list of open issues (the REST route) and not from
-      # search (fuzzy, and its index lags behind a just-created issue). Only
-      # an issue this workflow opened counts (`--author`: the REST route
-      # names the workflow's token `github-actions[bot]`), and nothing else
-      # is closed or commented on, so a person's issue with the same title
-      # and label is left alone and the job opens its own. An issue with a
-      # similar title is never touched either. (If someone removes the label,
-      # the next failing day opens a second issue; that is the safe way to be
-      # wrong.)
+      # One issue, kept current, in the shape of the checks-weekly.yml drill
+      # job: labelled `Platform` and found again by that label, its exact
+      # title and its author, read from the repository's list of open issues
+      # (the REST route `repos/{owner}/{repo}/issues`, newest first, pull
+      # requests left out) rather than from search (fuzzy, and its index lags
+      # behind a just-created issue). Only an issue this workflow opened
+      # counts: that route names the workflow's token `github-actions[bot]`,
+      # and nothing else is closed or commented on, so a person's issue with
+      # the same title and label is left alone and the job opens its own. An
+      # issue with a similar title is never touched either. (If someone
+      # removes the label, the next failing day opens a second issue; that is
+      # the safe way to be wrong.) The route gives one page, the newest 100
+      # open issues with the label.
+      #
+      # THIS STEP IS SHELL ON PURPOSE, where the other checks call
+      # scripts/sync-issue.mjs: the job holds `issues: write`, so it checks
+      # out nothing and runs no code from the repository, only `gh` and `jq`.
       #
       # Exit 0 closes the open issue. Any other exit, a missing output
       # included, reports and never closes.
@@ -337,13 +327,12 @@ jobs:
       # stage, its fixed reason codes and its end date: `stateLine` in
       # scripts/lib/swa-cert-report.mjs). A comment is posted only when that
       # line differs from the last one the workflow itself posted on the
-      # issue (`--skip-repeat`), so a new stage (30 days to 14), a new
-      # reason, a renewal or a new problem is posted, and the same news is
-      # not repeated. Only text the workflow posted counts: the repository is
-      # public, and a copied line from someone else must not silence a
-      # report. If the earlier reports cannot be read, or the report has no
-      # state line (a crash summary), the script comments anyway. The red run
-      # itself is the daily signal.
+      # issue, so a new stage (30 days to 14), a new reason, a renewal or a
+      # new problem is posted, and the same news is not repeated. Only text
+      # the workflow posted counts (`github-actions[bot]`, read through REST):
+      # the repository is public, and a copied line from someone else must not
+      # silence a report. If the earlier reports cannot be read, the step
+      # comments anyway. The red run itself is the daily signal.
       - name: Open, update or close the certificate issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -354,9 +343,14 @@ jobs:
           set -euo pipefail
           title="Static Web App certificate needs attention: hybridcloudworks.com or www"
           label="Platform"
-          author="github-actions[bot]"
+          existing=$(gh api "repos/${REPO}/issues?labels=${label}&state=open&per_page=100" | jq -r --arg title "$title" '[.[] | select(.pull_request | not) | select(.title == $title and .user.login == "github-actions[bot]")][0].number // empty')
           if [ "${CERTS_EXIT}" = "0" ]; then
-            node scripts/sync-issue.mjs --repo "$REPO" --state closed --label "$label" --title "$title" --author "$author" --close-comment "Both certificates are good for more than 30 days again: run ${RUN_URL}."
+            if [ -n "$existing" ]; then
+              gh issue close "$existing" --repo "$REPO" --reason completed --comment "Both certificates are good for more than 30 days again: run ${RUN_URL}."
+              echo "Closed #${existing}."
+            else
+              echo "Both certificates are good and no certificate issue is open."
+            fi
             exit 0
           fi
           {
@@ -366,7 +360,27 @@ jobs:
             echo
             echo "This issue is closed by the check itself once both certificates are good for more than 30 days again."
           } > "${RUNNER_TEMP}/issue.md"
-          node scripts/sync-issue.mjs --repo "$REPO" --state open --label "$label" --add-label owner-gated --title "$title" --author "$author" --update comment --skip-repeat "<!-- swa-cert-check state:" --body-file "${RUNNER_TEMP}/issue.md"
+          if [ -z "$existing" ]; then
+            gh issue create --repo "$REPO" --title "$title" --label "$label" --label owner-gated --body-file "${RUNNER_TEMP}/issue.md"
+            exit 0
+          fi
+          # The state line this report ends with. sed prints nothing when
+          # there is none (a crash summary), which always counts as new.
+          state=$(sed -n '/^<!-- swa-cert-check state: .* -->$/{p;q;}' "${RUNNER_TEMP}/swa-certs.md")
+          if ! reported=$( { gh api "repos/${REPO}/issues/${existing}" --jq 'select(.user.login == "github-actions[bot]") | .body // empty' && gh api "repos/${REPO}/issues/${existing}/comments?per_page=100" --paginate --jq '.[] | select(.user.login == "github-actions[bot]") | .body // empty'; } ); then
+            echo "::warning::The earlier reports on #${existing} could not be read, so this one is posted."
+            reported=""
+          fi
+          # Only whole state lines are compared, the last one posted winning;
+          # `|| true` because sed and tail succeed on empty input anyway, and
+          # an empty `last` simply reads as a change.
+          last=$(printf '%s\n' "$reported" | sed -n '/^<!-- swa-cert-check state: .* -->$/p' | tail -n 1 || true)
+          if [ -n "$state" ] && [ "$state" = "$last" ]; then
+            echo "Same state as the last report on #${existing}; no new comment."
+          else
+            gh issue comment "$existing" --repo "$REPO" --body-file "${RUNNER_TEMP}/issue.md"
+            echo "Commented on #${existing}."
+          fi
 
   dns-audit:
     name: DNS-record changes on the production zone against the allowlist

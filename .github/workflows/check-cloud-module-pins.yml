@@ -21,15 +21,12 @@
 # update-avm-versions.yml, which also opens the pull request that moves them.
 # This one only checks; it never changes a file.
 #
-# TWO JOBS, SO THE ONE THAT CAN WRITE RUNS NO CODE BUT `main`'S. `check`
-# reads the repository and the two public sites and holds only
-# `contents: read`. `report` holds `issues: write` for one issue and runs only
-# for `refs/heads/main`, on the schedule or a manual run (never on a pull
-# request, never for another branch). Until 2026-12-30 it checked nothing out
-# and ran only `gh` and `jq`; it now checks out `main` and runs
-# scripts/sync-issue.mjs, the script the other scheduled checks keep their
-# issue with. Values from `check` reach the shell through `env:`, never
-# pasted into the script text.
+# TWO JOBS, SO THE ONE THAT CAN WRITE RUNS NO CODE FROM THE REPOSITORY.
+# `check` reads the repository and the two public sites and holds only
+# `contents: read`. `report` holds `issues: write` for one issue, runs only on
+# the schedule or a manual run (never on a pull request), checks nothing out
+# and runs only `gh` and `jq`. Values from `check` reach the shell through
+# `env:`, never pasted into the script text.
 #
 # No npm install: the script and the pin files use only what comes with Node.
 name: Check cloud module pins
@@ -124,12 +121,15 @@ jobs:
           fi
           exit 1
 
-  # One issue, kept current by scripts/sync-issue.mjs, in the shape of the
-  # drill job in checks-weekly.yml: found again by its label and exact title
-  # (read from the repository's list of open issues, not from search),
-  # commented on each failing week, and closed by the next green run of
-  # `main`. A run of another branch (a manual run) never closes it, because
-  # it reads that branch's pins.
+  # One issue, kept current, in the shape of the drill job in checks-weekly.yml: found
+  # again by its label and exact title, commented on each failing week, and
+  # closed by the next green run of `main`. A run of another branch (a manual
+  # run) never closes it, because it reads that branch's pins. The issue is
+  # looked for in the repository's list of open issues (the REST route
+  # `repos/{owner}/{repo}/issues`, newest first, its newest 100, pull requests
+  # left out), not through search, whose index can lag behind a just-created
+  # issue. It is shell, where other checks call scripts/sync-issue.mjs,
+  # because this job runs no code from the repository.
   report:
     name: Open, update or close the pin issue
     needs: check
@@ -141,21 +141,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
-      contents: read # checkout only, for scripts/sync-issue.mjs; the `if:` above admits only main
       issues: write # open, comment on or close the one pin issue
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      # No npm ci: scripts/sync-issue.mjs imports node: built-ins only.
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: '26'
-          package-manager-cache: false
-
       - name: Open, update or close the pin issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -167,8 +154,16 @@ jobs:
           set -euo pipefail
           title="Landing Zone Builder: an AWS or Google Cloud module pin needs attention"
           label="terraform"
+          existing=$(gh api "repos/${REPO}/issues?labels=${label}&state=open&per_page=100" | jq -r --arg title "$title" '[.[] | select(.pull_request | not) | select(.title == $title)][0].number // empty')
           if [ "${PINS_EXIT:-}" = "0" ]; then
-            node scripts/sync-issue.mjs --repo "$REPO" --state closed --label "$label" --title "$title" --close-only-on-ref refs/heads/main --close-comment "Every AWS and Google Cloud module pin is a published release again: run ${RUN_URL}."
+            if [ -n "$existing" ] && [ "${GITHUB_REF:-}" != "refs/heads/main" ]; then
+              echo "Every pin is published, but this run is of ${GITHUB_REF:-an unknown ref}, not main, so #${existing} is left open."
+            elif [ -n "$existing" ]; then
+              gh issue close "$existing" --repo "$REPO" --reason completed --comment "Every AWS and Google Cloud module pin is a published release again: run ${RUN_URL}."
+              echo "Closed #${existing}."
+            else
+              echo "Every pin is published and no pin issue is open."
+            fi
             exit 0
           fi
           {
@@ -186,4 +181,9 @@ jobs:
               echo "**What to do:** the check could not finish, which says nothing about the pins. Run the workflow again from the Actions tab; if it keeps failing, follow \"When it cannot finish\" in docs/runbooks/landing-zone-module-pins.md."
             fi
           } > "${RUNNER_TEMP}/issue.md"
-          node scripts/sync-issue.mjs --repo "$REPO" --state open --label "$label" --title "$title" --update comment --body-file "${RUNNER_TEMP}/issue.md"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$REPO" --body-file "${RUNNER_TEMP}/issue.md"
+            echo "Commented on #${existing}."
+          else
+            gh issue create --repo "$REPO" --title "$title" --label "$label" --body-file "${RUNNER_TEMP}/issue.md"
+          fi

@@ -7,9 +7,11 @@
  * second issue for the same problem, and a run that finds the problem gone
  * must close the issue. Each workflow wrote that as its own block of shell;
  * the weekly checks (.github/workflows/checks-weekly.yml) were the first two
- * to share this script, and the daily checks (checks-daily.yml), the module
- * pin check, the lab supply-chain check and the workflow health check
- * followed.
+ * to share this script, and the daily DNS audit (checks-daily.yml), the lab
+ * supply-chain check and the workflow health check followed. Two jobs keep
+ * their issue in shell on purpose (the daily certificate issue job and the
+ * module pin check's report job): they hold `issues: write` and run no code
+ * from the repository, this script included.
  *
  * The caller says which state the check is in:
  *
@@ -49,14 +51,6 @@
  *                    ` (YYYY-MM-DD)`, which the open issue must have. For an
  *                    issue titled with the day it was opened.
  *
- * `--author <login>` counts only an issue that login opened, as the REST
- * route names it (`github-actions[bot]` for a workflow's own token). A
- * person's issue with the same title and label is then left alone, and the
- * check opens its own.
- *
- * `--add-label <label>` gives a second label to an issue this script opens.
- * The issue is still found by `--label` alone.
- *
  * `--skip-repeat <marker>` is for a check that runs more often than its
  * findings change. Its report carries one hidden line that starts with the
  * marker (for example `<!-- workflow-health findings:`) and names what was
@@ -82,8 +76,7 @@
  * GitHub.
  *
  * Usage: node scripts/sync-issue.mjs --state open|closed|find --label <label> --title <title>
- *          [--match title|label|dated-title] [--author <login>] [--add-label <label>]
- *          [--update comment|body] [--skip-repeat <marker>] [--body-file <file>]
+ *          [--match title|label|dated-title] [--update comment|body] [--skip-repeat <marker>] [--body-file <file>]
  *          [--close-comment <text>] [--close-only-on-ref <ref>] [--repo <owner/name>]
  */
 import './lib/require-new-node.mjs';
@@ -112,8 +105,6 @@ const FLAGS = Object.freeze({
   '--title': 'title',
   '--match': 'match',
   '--update': 'update',
-  '--author': 'author',
-  '--add-label': 'addLabel',
   '--skip-repeat': 'skipRepeat',
   '--body-file': 'bodyFile',
   '--close-comment': 'closeComment',
@@ -122,7 +113,7 @@ const FLAGS = Object.freeze({
 });
 
 export const USAGE =
-  'Usage: node scripts/sync-issue.mjs --state open|closed|find --label <label> --title <title> [--match title|label|dated-title] [--author <login>] [--add-label <label>] [--update comment|body] [--skip-repeat <marker>] [--body-file <file>] [--close-comment <text>] [--close-only-on-ref <ref>] [--repo <owner/name>]';
+  'Usage: node scripts/sync-issue.mjs --state open|closed|find --label <label> --title <title> [--match title|label|dated-title] [--update comment|body] [--skip-repeat <marker>] [--body-file <file>] [--close-comment <text>] [--close-only-on-ref <ref>] [--repo <owner/name>]';
 
 /** The login a workflow's own token posts under, as the REST API names it. */
 export const ACTIONS_BOT = 'github-actions[bot]';
@@ -160,8 +151,24 @@ function runGh(args) {
   return { status: done.status ?? 1, stdout: done.stdout ?? '', stderr: done.stderr ?? '' };
 }
 
-/** A `gh` call as the failure message names it: `gh issue close`, or for the list read, `gh api` and what it reads. */
-const named = (args) => (args[0] === 'api' ? '`gh api` (the list of open issues)' : `\`gh ${args.slice(0, 2).join(' ')}\``);
+/** What each `gh api` read is for, by the shape of its route; the first that matches names the call. */
+const READS = Object.freeze([
+  [/\/issues\/(\d+)\/comments/, (number) => `the comments on #${number}`],
+  [/\/issues\/(\d+)$/, (number) => `the text of #${number}`],
+  [/\/issues\?/, () => 'the list of open issues'],
+]);
+
+/** What a `gh api` call reads, in words; the route itself when it is none of the reads above. */
+function readOf(route) {
+  for (const [shape, words] of READS) {
+    const found = shape.exec(route);
+    if (found) return words(found[1]);
+  }
+  return route;
+}
+
+/** A `gh` call as the failure message names it: `gh issue close`, or for a read, `gh api` and what it reads. */
+const named = (args) => (args[0] === 'api' ? `\`gh api\` (${readOf(String(args[1] ?? ''))})` : `\`gh ${args.slice(0, 2).join(' ')}\``);
 
 /** One `gh` call. A failed one stops the script, naming the call: nothing after it can be trusted. */
 function call(gh, args) {
@@ -185,10 +192,9 @@ const MATCHERS = Object.freeze({
 });
 
 /** The number of the open issue this check keeps, or null when none is open. */
-export function findIssue(gh, { repo, label, title, match, author }) {
+export function findIssue(gh, { repo, label, title, match }) {
   const wanted = MATCHERS[match];
-  const mine = (issue) => (!author || issue?.user?.login === author) && wanted(issue, title);
-  const found = openIssues(call(gh, ['api', listRoute(repo, label)])).find(mine);
+  const found = openIssues(call(gh, ['api', listRoute(repo, label)])).find((issue) => wanted(issue, title));
   return Number.isInteger(found?.number) ? found.number : null;
 }
 
@@ -226,8 +232,8 @@ function isRepeat(gh, options, number, read) {
   if (!mine) return false;
   try {
     return lastMarked(ownReports(gh, options.repo, number), options.skipRepeat) === mine;
-  } catch {
-    console.log(`::warning::The earlier reports on #${number} could not be read, so this one is posted.`);
+  } catch (error) {
+    console.log(`::warning::The earlier reports on #${number} could not be read, so this one is posted. ${error.message}`);
     return false;
   }
 }
@@ -254,10 +260,9 @@ function report(gh, options, number, { read }) {
   return `Commented on #${number}.`;
 }
 
-/** Opens the issue, with its label and, when the caller gave one, a second. */
+/** Opens the issue, with its title, its label and the text. */
 function open(gh, options) {
-  const labels = [options.label, options.addLabel].filter(Boolean).flatMap((label) => ['--label', label]);
-  const url = call(gh, ['issue', 'create', '--repo', options.repo, '--title', options.title, ...labels, '--body-file', options.bodyFile]).trim();
+  const url = call(gh, ['issue', 'create', '--repo', options.repo, '--title', options.title, '--label', options.label, '--body-file', options.bodyFile]).trim();
   return `Opened ${url || 'the issue'}.`;
 }
 

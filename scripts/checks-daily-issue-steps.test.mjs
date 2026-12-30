@@ -5,24 +5,27 @@
  * Until the two daily workflows became one, each step did all of its work in
  * shell, and two test files (check-swa-certificates-steps.test.mjs and
  * cloudflare-dns-audit-steps.test.mjs) ran that shell against a stand-in
- * `gh`. Finding the issue now belongs to scripts/sync-issue.mjs, for both,
- * and so does everything else the certificate step did. That script's own
- * cases are in sync-issue.test.mjs: the author rule, the title that ends in
- * a date, and the rule for not posting the same report twice. What is held
- * here is the half that stayed in the workflow:
+ * `gh`. Both steps used to find their issue with `gh issue list --label`,
+ * which asks GitHub's search; both now read the repository's list of open
+ * issues (the REST route). They get there in two ways, on purpose:
  *
- * - the certificate step: which state each exit code turns into, the
- *   arguments it passes, and the text it writes for the issue;
- * - the DNS audit step: the same, and its own rule for when to comment (an
- *   entry that is in no earlier report), which is still shell and is run
- *   here against a stand-in `gh`, with the real script's `renderReport`
- *   writing the report, so the findings line is the one the script writes.
- *   It never closes its issue, and the tests hold that line too.
+ * - the certificate step is still all shell, `gh` and `jq` only, because its
+ *   job holds the token that can write and runs no code from the repository.
+ *   Its tests are the ones it had, run against a stand-in `gh` that answers
+ *   the list route in the shape REST gives;
+ * - the DNS audit step asks scripts/sync-issue.mjs for the issue's number
+ *   (that script's cases, the title that ends in a date among them, are in
+ *   sync-issue.test.mjs). Its own rule for when to comment (an entry that is
+ *   in no earlier report) is still shell and is run here against a stand-in
+ *   `gh`, with the real script's `renderReport` writing the report, so the
+ *   findings line is the one the script writes. It never closes its issue,
+ *   and the tests hold that line too.
  *
  * Each step's shell is taken out of the workflow and run with `bash -e`, as
- * a runner does. A stand-in `node` first on the path records the arguments
- * it was started with and, asked to find the issue, answers with the number
- * the test set. So no test here starts the real script or the real `gh`.
+ * a runner does. For the DNS audit a stand-in `node` first on the path
+ * records the arguments it was started with and, asked to find the issue,
+ * answers with the number the test set. So no test here starts the real
+ * script or the real `gh`.
  *
  * Needs bash, and jq for the DNS audit's rule. Where either is missing the
  * run tests are skipped and say so in their name; on GitHub Actions a test
@@ -63,9 +66,14 @@ const SCRIPT = 'scripts/sync-issue.mjs';
 const writeGrants = (job) => job.lines.filter((l) => /^\s+[\w-]+:\s*write\b/.test(l)).map((l) => l.trim());
 
 describe('checks-daily.yml certificate issue (#1929): its shape', () => {
-  it('has the step, last, after the checkout, Node and the report are in place', () => {
+  it('has two steps: the report is written to a file, then the issue is kept', () => {
     expect(cert?.run, `no step named "${CERT_STEP}"`).toBeDefined();
-    expect(CERT_JOB.steps.map((s) => s.name)).toEqual(['Checkout', 'Set up Node.js', DECODE_STEP, CERT_STEP]);
+    expect(CERT_JOB.steps.map((s) => s.name)).toEqual([DECODE_STEP, CERT_STEP]);
+  });
+
+  it('checks out nothing and runs no action or script, so no code from the repository runs with the token', () => {
+    expect(CERT_JOB.steps.every((s) => s.uses === undefined)).toBe(true);
+    expect(CERT_JOB.lines.filter((l) => !l.trim().startsWith('#')).join('\n')).not.toMatch(/\bnode /);
   });
 
   it('runs on every exit, so a clean run can close the issue', () => {
@@ -75,9 +83,12 @@ describe('checks-daily.yml certificate issue (#1929): its shape', () => {
   it('keys the issue on one fixed title, the Platform label and the workflow as its author, never on search', () => {
     expect(cert.run).toContain(`title="${CERT_TITLE}"`);
     expect(cert.run).toContain('label="Platform"');
-    expect(cert.run).toContain(`author="${BOT}"`);
+    expect(cert.run).toContain('gh api "repos/${REPO}/issues?labels=${label}&state=open&per_page=100"');
+    expect(cert.run).toContain(`select(.pull_request | not) | select(.title == $title and .user.login == "${BOT}")`);
+    // One lookup feeds both the close and the comment, so the author rule covers both.
+    expect(cert.run.split('/issues?labels=').length - 1).toBe(1);
     expect(cert.run).not.toContain('--search');
-    expect(cert.run, 'the lookup is the script’s, from the REST list route').not.toContain('gh issue');
+    expect(cert.run, '`gh issue list --label` asks search').not.toContain('gh issue list');
   });
 
   it('grants issues: write to its one job, and no other write', () => {
@@ -122,8 +133,9 @@ describe('checks-daily.yml: only the two jobs that keep an issue may write one',
   it('no other job holds issues: write, or calls the issue script', () => {
     const holders = JOBS.filter((job) => writeGrants(job).some((grant) => grant.startsWith('issues:'))).map((job) => job.key);
     expect(holders).toEqual(['swa-certificates-issue', 'dns-audit']);
+    // The certificate issue job runs no repository code, so only the DNS audit calls the script.
     const callers = JOBS.filter((job) => job.steps.some((s) => String(s.run ?? '').includes(SCRIPT))).map((job) => job.key);
-    expect(callers).toEqual(['swa-certificates-issue', 'dns-audit']);
+    expect(callers).toEqual(['dns-audit']);
   });
 });
 
@@ -225,58 +237,209 @@ describe.skipIf(!TOOLS.ready)(`checks-daily.yml certificate report hand-off: run
   });
 });
 
-describe.skipIf(!TOOLS.ready)(`checks-daily.yml certificate issue (#1929): run with bash -e${SKIPPED}`, () => {
-  const STATE = '<!-- swa-cert-check state: hybridcloudworks.com=warn/expiring:2027-02-23 www.hybridcloudworks.com=ok/none:2027-05-01 -->';
-  const SUMMARY = `## Static Web App certificates\n\n| x | y |\n\n${STATE}\n`;
-  const SAME = [SCRIPT, '--repo', REPO_NAME];
-  let bench;
+describe.skipIf(!DNS_READY)(`checks-daily.yml certificate issue (#1929): run with bash -e${DNS_SKIPPED}`, () => {
+  // How the REST list route names who opened an issue: the workflow's own token, and a person.
+  const BOT_AUTHOR = { login: BOT };
+  const HUMAN = { login: 'someone' };
+  const TITLE = CERT_TITLE;
+  const step = cert;
+  const LIST_ROUTE = `repos/${REPO_NAME}/issues?labels=Platform&state=open&per_page=100`;
+  const OPEN = JSON.stringify([{ number: 12, title: TITLE, user: BOT_AUTHOR }]);
+  const STATE_WARN = '<!-- swa-cert-check state: hybridcloudworks.com=warn/expiring:2027-02-23 www.hybridcloudworks.com=ok/none:2027-05-01 -->';
+  const STATE_ACT = '<!-- swa-cert-check state: hybridcloudworks.com=act/expiring:2027-02-23 www.hybridcloudworks.com=ok/none:2027-05-01 -->';
+  const STATE_MISMATCH = '<!-- swa-cert-check state: hybridcloudworks.com=act/name-mismatch www.hybridcloudworks.com=ok/none:2027-05-01 -->';
+  const STATE_UNTRUSTED = '<!-- swa-cert-check state: hybridcloudworks.com=act/untrusted www.hybridcloudworks.com=ok/none:2027-05-01 -->';
+  const report = (state) => `## Static Web App certificates\n\n| x | y |\n\n${state}\n`;
+  const bot = (body) => ({ user: { login: BOT }, body });
+  let work;
+  let bin;
+  let runs = 0;
+
   beforeAll(() => {
-    bench = makeBench('daily-cert-issue-');
+    work = forward(mkdtempSync(join(tmpdir(), 'swa-cert-check-issue-')));
+    bin = `${work}/bin`;
+    mkdirSync(bin);
+    // A stand-in for gh: it records each call, one line of arguments joined by
+    // `|`, and answers the list of open issues, the issue read and the comments
+    // read with what the test set. With --jq it applies that expression with
+    // the real jq; the list and the comments are JSON arrays, as REST returns.
+    writeFileSync(
+      `${bin}/gh`,
+      [
+        '#!/usr/bin/env bash',
+        '(IFS="|"; printf "%s\\n" "$*") >> "$GH_LOG"',
+        'expr=""',
+        'args=("$@")',
+        'for i in "${!args[@]}"; do [ "${args[$i]}" = "--jq" ] && expr="${args[$((i + 1))]}"; done',
+        'case "$1 $2" in',
+        '  api\\ *issues\\?*) [ -n "$FAKE_LIST_FAILS" ] && exit 1; answer="$FAKE_LIST" ;;',
+        '  api\\ *comments*) [ -n "$FAKE_API_FAILS" ] && exit 1; answer="$FAKE_COMMENTS" ;;',
+        '  api\\ *) [ -n "$FAKE_API_FAILS" ] && exit 1; answer="$FAKE_ISSUE" ;;',
+        '  *) exit 0 ;;',
+        'esac',
+        'if [ -n "$expr" ]; then jq -r "$expr" <<< "$answer"; else printf "%s\\n" "$answer"; fi',
+        '',
+      ].join('\n'),
+      { mode: 0o755 }
+    );
   });
-  afterAll(() => bench.remove());
+  afterAll(() => rmSync(work, { recursive: true, force: true }));
 
-  const runCert = (exit, nodeExit = 0) => bench.run(cert, { 'swa-certs.md': SUMMARY }, { CERTS_EXIT: String(exit), FAKE_NODE_EXIT: String(nodeExit) });
+  function runIssue(exit, { list = '[]', listFails = false, apiFails = false, summary = report(STATE_WARN), issue = bot('old'), comments = [] } = {}) {
+    const dir = `${work}/run-${++runs}`;
+    mkdirSync(dir);
+    writeFileSync(`${dir}/swa-certs.md`, summary);
+    writeFileSync(`${dir}/gh.log`, '');
+    const result = spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', step.run], {
+      cwd: REPO,
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        RUNNER_TEMP: dir,
+        GH_LOG: `${dir}/gh.log`,
+        FAKE_LIST: list,
+        FAKE_LIST_FAILS: listFails ? '1' : '',
+        FAKE_API_FAILS: apiFails ? '1' : '',
+        FAKE_ISSUE: JSON.stringify(issue),
+        FAKE_COMMENTS: JSON.stringify(comments),
+        GH_TOKEN: 'not-a-real-token',
+        REPO: REPO_NAME,
+        RUN_URL,
+        CERTS_EXIT: String(exit),
+      },
+      encoding: 'utf8',
+    });
+    const calls = readFileSync(`${dir}/gh.log`, 'utf8').split('\n').filter(Boolean);
+    const writes = calls.filter((c) => /^issue\|(create|comment|close)\|/.test(c));
+    const body = existsSync(`${dir}/issue.md`) ? readFileSync(`${dir}/issue.md`, 'utf8') : '';
+    return { status: result.status, stdout: result.stdout, stderr: result.stderr, calls, writes, body, dir };
+  }
 
-  it('needs action (exit 1): one call that reports, by label, exact title and author, with a second label for a new issue and no repeat of the same state', () => {
-    const got = runCert(1);
+  it('looks the issue up by its label in the repository’s list of open issues (the REST route), not through search', () => {
+    const got = runIssue(1);
     expect(got.status, got.stderr).toBe(0);
-    expect(got.node).toEqual([
-      [...SAME, '--state', 'open', '--label', 'Platform', '--add-label', 'owner-gated', '--title', CERT_TITLE, '--author', BOT, '--update', 'comment', '--skip-repeat', '<!-- swa-cert-check state:', '--body-file', `${got.dir}/issue.md`],
+    expect(got.calls[0]).toBe(`api|${LIST_ROUTE}`);
+    expect(got.calls.join('\n')).not.toContain('--search');
+    expect(got.calls.some((c) => c.startsWith('issue|list'))).toBe(false);
+  });
+
+  it('leaves out a pull request, which that route lists beside issues', () => {
+    const list = JSON.stringify([{ number: 40, title: TITLE, user: BOT_AUTHOR, pull_request: { url: 'https://example.invalid/pulls/40' } }]);
+    expect(runIssue(0, { list }).writes).toEqual([]);
+    expect(runIssue(1, { list }).writes[0]).toMatch(/^issue\|create\|/);
+  });
+
+  it('needs action with none open: creates it, labelled Platform and owner-gated, with the report and the run', () => {
+    const got = runIssue(1);
+    expect(got.status, got.stderr).toBe(0);
+    expect(got.writes).toEqual([
+      `issue|create|--repo|${REPO_NAME}|--title|${TITLE}|--label|Platform|--label|owner-gated|--body-file|${got.dir}/issue.md`,
     ]);
-    expect(got.gh, 'the step itself never calls gh').toEqual([]);
+    expect(got.body).toContain(RUN_URL);
+    expect(got.body).toContain(STATE_WARN);
   });
 
-  it('the text it writes carries the run, the report with its state line, and how the issue closes', () => {
-    const got = runCert(1);
-    expect(got.body).toContain(`Daily check, run ${RUN_URL}, `);
-    expect(got.body).toContain(STATE);
-    expect(got.body).toContain('This issue is closed by the check itself once both certificates are good for more than 30 days again.');
-    // The marker the script is told to compare is the start of the line the report carries.
-    expect(STATE.startsWith('<!-- swa-cert-check state:')).toBe(true);
+  it('an unreadable certificate (exit 2) opens the issue too', () => {
+    const got = runIssue(2);
+    expect(got.writes[0]).toMatch(/^issue\|create\|/);
   });
 
-  it.each([
-    ['an unreadable certificate (exit 2)', 2],
-    ['a missing exit output', ''],
-  ])('%s is reported, never taken as good', (_why, exit) => {
-    const got = runCert(exit);
+  it('with the issue open and the same state already posted by the workflow: no new comment', () => {
+    const got = runIssue(1, { list: OPEN, comments: [bot(`Daily check\n\n${report(STATE_WARN)}`)] });
     expect(got.status, got.stderr).toBe(0);
-    expect(got.node).toHaveLength(1);
-    expect(got.node[0].slice(3, 5)).toEqual(['--state', 'open']);
+    expect(got.writes).toEqual([]);
+    expect(got.stdout).toContain('Same state as the last report on #12; no new comment.');
   });
 
-  it('good again (exit 0): one call that closes, by the same label, title and author, with a comment naming the run, and no text file is written', () => {
-    const got = runCert(0);
+  it('the same state in the issue body the workflow opened with also counts', () => {
+    const got = runIssue(1, { list: OPEN, issue: bot(report(STATE_WARN)) });
+    expect(got.writes).toEqual([]);
+  });
+
+  it('a new stage (30 days to 14) is posted, judged against the LAST state posted', () => {
+    const got = runIssue(1, { list: OPEN, summary: report(STATE_ACT), comments: [bot(report(STATE_ACT)), bot(report(STATE_WARN))] });
+    expect(got.writes).toEqual([`issue|comment|12|--repo|${REPO_NAME}|--body-file|${got.dir}/issue.md`]);
+  });
+
+  it('a state line copied into someone else\'s comment does not silence the report', () => {
+    const got = runIssue(1, { list: OPEN, issue: { user: { login: 'someone' }, body: report(STATE_WARN) }, comments: [{ user: { login: 'someone' }, body: report(STATE_WARN) }] });
+    expect(got.writes).toHaveLength(1);
+    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
+  });
+
+  it('a report with no state line (a crash summary) is always posted', () => {
+    const got = runIssue(2, { list: OPEN, summary: '## Static Web App certificates\n\nThe check ended with exit 9 and wrote no summary.\n', comments: [bot(report(STATE_WARN))] });
+    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
+  });
+
+  it('posts anyway when the earlier reports cannot be read', () => {
+    const got = runIssue(1, { list: OPEN, apiFails: true });
     expect(got.status, got.stderr).toBe(0);
-    expect(got.node).toEqual([
-      [...SAME, '--state', 'closed', '--label', 'Platform', '--title', CERT_TITLE, '--author', BOT, '--close-comment', `Both certificates are good for more than 30 days again: run ${RUN_URL}.`],
+    expect(got.writes[0]).toMatch(/^issue\|comment\|12\|/);
+    expect(got.stdout).toContain('could not be read, so this one is posted');
+  });
+
+  it('a missing exit output is reported, never taken as good', () => {
+    const got = runIssue('', { list: OPEN });
+    expect(got.writes.some((w) => w.startsWith('issue|close|'))).toBe(false);
+  });
+
+  it('good again closes the open issue on main, with a comment naming the run', () => {
+    const got = runIssue(0, { list: OPEN });
+    expect(got.status, got.stderr).toBe(0);
+    expect(got.writes).toEqual([
+      `issue|close|12|--repo|${REPO_NAME}|--reason|completed|--comment|Both certificates are good for more than 30 days again: run ${RUN_URL}.`,
     ]);
-    expect(got.body).toBe('');
   });
 
-  it('the step fails when the issue script does, on either path', () => {
-    expect(runCert(0, 1).status).not.toBe(0);
-    expect(runCert(1, 1).status).not.toBe(0);
+  it('good with none open writes nothing', () => {
+    const got = runIssue(0);
+    expect(got.writes).toEqual([]);
+    expect(got.stdout).toContain('no certificate issue is open');
+  });
+
+  it('a new reason at the same stage, with no end date to differ, is posted', () => {
+    const got = runIssue(1, { list: OPEN, summary: report(STATE_UNTRUSTED), comments: [bot(report(STATE_MISMATCH))] });
+    expect(got.writes).toEqual([`issue|comment|12|--repo|${REPO_NAME}|--body-file|${got.dir}/issue.md`]);
+  });
+
+  it('never touches an issue with a similar title', () => {
+    const similar = JSON.stringify([{ number: 7, title: `${TITLE} (old)`, user: BOT_AUTHOR }]);
+    expect(runIssue(0, { list: similar }).writes).toEqual([]);
+    expect(runIssue(1, { list: similar }).writes[0]).toMatch(/^issue\|create\|/);
+  });
+
+  it('an open issue with the same title and label but a person as author is ignored: never closed or commented on, and the job opens its own', () => {
+    const human = JSON.stringify([{ number: 9, title: TITLE, user: HUMAN }]);
+    expect(runIssue(0, { list: human }).writes).toEqual([]);
+    const got = runIssue(1, { list: human });
+    expect(got.status, got.stderr).toBe(0);
+    expect(got.writes).toEqual([
+      `issue|create|--repo|${REPO_NAME}|--title|${TITLE}|--label|Platform|--label|owner-gated|--body-file|${got.dir}/issue.md`,
+    ]);
+  });
+
+  it.each(['other-app[bot]', 'app/github-actions', 'github-actions'])('an issue opened by %s, which is not the workflow’s own token, does not count either', (login) => {
+    const list = JSON.stringify([{ number: 9, title: TITLE, user: { login } }]);
+    expect(runIssue(0, { list }).writes).toEqual([]);
+    expect(runIssue(2, { list }).writes[0]).toMatch(/^issue\|create\|/);
+  });
+
+  it('with a person\'s look-alike and the workflow\'s own issue both open, only the workflow\'s is used', () => {
+    const both = JSON.stringify([
+      { number: 9, title: TITLE, user: HUMAN },
+      { number: 12, title: TITLE, user: BOT_AUTHOR },
+    ]);
+    const got = runIssue(0, { list: both });
+    expect(got.writes).toEqual([
+      `issue|close|12|--repo|${REPO_NAME}|--reason|completed|--comment|Both certificates are good for more than 30 days again: run ${RUN_URL}.`,
+    ]);
+  });
+
+  it('fails the step, writing nothing, when the issue list cannot be read', () => {
+    const got = runIssue(1, { list: OPEN, listFails: true });
+    expect(got.status).not.toBe(0);
+    expect(got.writes).toEqual([]);
   });
 });
 

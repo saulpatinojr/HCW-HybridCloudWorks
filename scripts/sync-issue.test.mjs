@@ -8,12 +8,11 @@
  * close on `main` only) and the catalogue's (#818: found by its own label,
  * its text replaced, a comment and a close once nothing is due).
  *
- * The checks that joined later brought four more needs, each an argument
- * with its cases below: the daily certificate check's (#1929: only an issue
- * the workflow itself opened, a second label), the daily DNS audit's (#1681:
- * a title that ends in a date, and only the issue's number, because its rule
- * for commenting is its own), and the rule three checks share for not
- * repeating a report (#1688: `--skip-repeat`).
+ * The checks that joined later brought three more needs, each with its cases
+ * below: the daily DNS audit's (#1681: a title that ends in a date, and only
+ * the issue's number, because its rule for commenting is its own), and the
+ * rule the lab supply-chain check and the workflow health check share for
+ * not repeating a report (#1688: `--skip-repeat`).
  *
  * `gh` is never started, and no file is read. Each test hands the script a
  * stand-in that records the arguments of every call and answers the list
@@ -103,37 +102,6 @@ describe('sync-issue: finding the issue', () => {
   it('stops when the list is not a list of issues', () => {
     expect(() => findIssue(() => ({ status: 0, stdout: 'not json' }), options(OPEN))).toThrow(/did not come back as a list/);
     expect(() => findIssue(() => ({ status: 0, stdout: '{}' }), options(OPEN))).toThrow(/did not come back as a list/);
-  });
-});
-
-describe('sync-issue --author: only an issue that login opened counts (#1929)', () => {
-  const BY_BOT = ['--author', ACTIONS_BOT];
-  const person = { number: 9, title: TITLE, user: { login: 'someone' } };
-  const own = { number: 12, title: TITLE, user: { login: ACTIONS_BOT } };
-
-  it('names the workflow token as the REST API does', () => {
-    expect(ACTIONS_BOT).toBe('github-actions[bot]');
-  });
-
-  it("a person's issue with the same title and label is never closed or commented on, and the check opens its own", () => {
-    const closing = fakeGh([person]);
-    syncIssue(options([...CLOSED, ...BY_BOT]), { gh: closing.gh });
-    expect(closing.writes()).toEqual([]);
-
-    const reporting = fakeGh([person]);
-    syncIssue(options([...OPEN, ...BY_BOT]), { gh: reporting.gh });
-    expect(reporting.writes().map((args) => args[1])).toEqual(['create']);
-  });
-
-  it("with a person's look-alike listed first, the workflow's own issue is the one used", () => {
-    const fake = fakeGh([person, own]);
-    syncIssue(options([...CLOSED, ...BY_BOT]), { gh: fake.gh });
-    expect(fake.writes()).toEqual([['issue', 'close', '12', '--repo', REPO, '--reason', 'completed', '--comment', 'All clear again: run 1.']]);
-  });
-
-  it('an issue with no author in the answer does not count, and without --author every issue does', () => {
-    expect(findIssue(fakeGh([{ number: 9, title: TITLE }]).gh, options([...OPEN, ...BY_BOT]))).toBeNull();
-    expect(findIssue(fakeGh([person]).gh, options(OPEN))).toBe(9);
   });
 });
 
@@ -260,7 +228,15 @@ describe('sync-issue --skip-repeat: a report already on the issue is not posted 
   it('posts anyway, and says so, when the earlier reports cannot be read', () => {
     const got = run(withReports(post(KEY), [], { readFails: true }));
     expect(got.verbs).toEqual(['comment']);
-    expect(got.warned).toBe('::warning::The earlier reports on #12 could not be read, so this one is posted.');
+    expect(got.warned).toBe('::warning::The earlier reports on #12 could not be read, so this one is posted. `gh api` (the text of #12) failed: HTTP 502');
+  });
+
+  it('names the read that failed when it is the comments, not the issue', () => {
+    const fake = withReports(post(KEY));
+    const gh = (args) => (String(args[1]).includes('/comments') ? { status: 1, stdout: '', stderr: 'HTTP 500' } : fake.gh(args));
+    const got = run({ ...fake, gh });
+    expect(got.verbs).toEqual(['comment']);
+    expect(got.warned).toContain('`gh api` (the comments on #12) failed: HTTP 500');
   });
 
   it('reads the earlier reports through REST, the comments on every page, keeping only the workflow’s own posts', () => {
@@ -292,13 +268,6 @@ describe('sync-issue --state open: the check found something', () => {
     const said = syncIssue(options(OPEN), { gh: fake.gh });
     expect(fake.writes()).toEqual([['issue', 'create', '--repo', REPO, '--title', TITLE, '--label', 'Platform', '--body-file', BODY]]);
     expect(said).toBe('Opened https://github.com/example-owner/example-repo/issues/99.');
-  });
-
-  it('none open, --add-label: the new issue carries both labels, and is still found by the first alone', () => {
-    const fake = fakeGh();
-    syncIssue(options([...OPEN, '--add-label', 'owner-gated']), { gh: fake.gh });
-    expect(fake.calls[0]).toEqual(LIST);
-    expect(fake.writes()).toEqual([['issue', 'create', '--repo', REPO, '--title', TITLE, '--label', 'Platform', '--label', 'owner-gated', '--body-file', BODY]]);
   });
 
   it('one open: adds the text as a comment (the default)', () => {

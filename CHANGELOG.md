@@ -829,14 +829,16 @@ This project has not cut a tagged release; entries are grouped under
   `gh workflow run checks-daily.yml -f check=dns-audit` (or `check=swa-certificates`); the old
   `gh workflow run cloudflare-dns-audit.yml` no longer works. The DNS audit still starts its window where its last successful
   scheduled run left off, and now asks about its own job and not the whole run, so a red certificate check does not make it
-  read the same days again. The certificate issue job now checks out `main` to run the shared issue script; it still runs only
-  for `main`. The "open, update or close the issue" shell of five checks (these two, the module pin check, the lab
-  supply-chain check and the workflow health check) now goes through `scripts/sync-issue.mjs`, which reads GitHub's list of
-  open issues and not search; it gained four small options for them (`--author`, `--add-label`, `--match dated-title`,
-  `--skip-repeat`) and a `find` state. What each issue says, and when it is opened, commented on or closed, is unchanged. The
-  workflow health check judges the daily file as it does the weekly one: its finding names the jobs that failed, and a run
-  started by hand clears two failed days only when it ran both checks. The Scheduled tasks tab lists one row in place of two;
-  the Credentials tab names the old file for `TFC_TOKEN` until the next server deploy.
+  read the same days again. Every scheduled check that keeps an issue now finds it in GitHub's list of open issues and not
+  through search. Three do it through `scripts/sync-issue.mjs` (the DNS audit, the lab supply-chain check and the workflow
+  health check), which gained a `find` state and two options for them (`--match dated-title`, `--skip-repeat`). Two stay in
+  shell on purpose, because their job holds the permission to write issues and runs no code from the repository: the
+  certificate issue job and the module pin check's report job. What each issue says, and when it is opened, commented on or
+  closed, is unchanged, with one exception: the weekly drill and catalogue issues are now touched only by a run of `main`,
+  where a run started by hand on another branch could open or comment on them; such a run still checks and says so in its
+  summary. The workflow health check judges the daily file as it does the weekly one: its finding names the jobs that
+  failed, and a run started by hand clears two failed days only when it ran both checks. The Scheduled tasks tab lists one
+  row in place of two; the Credentials tab names the old file for `TFC_TOKEN` until the next server deploy.
 - **CI: the four Monday checks run from one workflow.** Four checks each had a workflow file of its own, all on Monday
   morning: the crawl of every published page, the age of the last database restore drill, the Azure alert rules against what
   Terraform declares, and the warning three weeks before a catalogue row goes out of date. They are now four jobs of one

@@ -192,11 +192,16 @@ describe('checks-daily.yml: the certificate check is two jobs, so only main hold
     expect(issue.if).toBe("${{ !cancelled() && needs.swa-certificates.result != 'skipped' && github.ref == 'refs/heads/main' }}");
   });
 
-  it('keeps its name and time limit, and holds issues: write plus the checkout its script needs', () => {
+  it('keeps its name and time limit, and holds issues: write and nothing else', () => {
     expect(issue.name).toBe('Open, update or close the certificate issue');
     expect(issue['timeout-minutes']).toBe(5);
-    expect(issue.permissions).toEqual({ contents: 'read', issues: 'write' });
+    expect(issue.permissions).toEqual({ issues: 'write' });
     expect(issue.environment).toBeUndefined();
+  });
+
+  it('checks out nothing and uses no action, so no code from the repository runs beside that token', () => {
+    expect(issue.steps.filter((s) => s.uses)).toEqual([]);
+    expect(issue.steps.map((s) => s.name)).toEqual(['Write the report to a file', 'Open, update or close the certificate issue']);
   });
 
   it('reads the report and the exit code from the job it needs', () => {
