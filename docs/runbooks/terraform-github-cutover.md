@@ -7,6 +7,17 @@ weighed, is in
 [ADR 0048](../decisions/0048-terraform-from-github.md); the work is tracked on
 [#2171](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2171).
 
+**Not in use today.** HCP Terraform came back, and on 2026-12-15 the owner
+decided to stay on it for now
+([#2171](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2171),
+closed as not planned). Nothing below has been run: the workflows are merged
+and switched off (the repository variable `TF_GITHUB_ENABLED` is not `true`),
+no storage was made and no state was copied. The steps are kept as the way
+out if HCP Terraform is lost again or the owner decides to move; reopening
+#2171 starts that. Until then Terraform runs in HCP Terraform, and the
+"before" and "the day HCP Terraform is back" wording below reads as it was
+written on 2026-12-11.
+
 It happens in two halves:
 
 - **Before HCP Terraform is back (sections 1 and 2).** Make the GitHub

@@ -1,6 +1,6 @@
 # ADR 0048: Terraform runs from GitHub Actions, with its state in Azure Storage
 
-**Status:** Accepted (building; switched on at the cutover in [#2171](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2171))
+**Status:** Accepted, not switched on. HCP Terraform came back, and on 2026-12-15 the owner decided to stay on it for now ([#2171](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2171), closed as not planned). What this record describes stays merged and switched off, as the way out if HCP Terraform is lost again; reopening #2171 starts the move
 **Decision date:** 2026-12-11
 **Owners:** Site owner (workload and architecture)
 
