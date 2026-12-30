@@ -412,10 +412,12 @@ describe('a note started from the Cert tracker (#2436)', () => {
       brainNoteRef: saved.id,
     });
     // A reload or Back opens the saved note, not its starting text again.
-    expect(JSON.parse(screen.getByTestId('address').textContent)).toEqual({
-      search: `?item=${saved.id}`,
-      state: null,
-    });
+    await waitFor(() =>
+      expect(JSON.parse(screen.getByTestId('address').textContent)).toEqual({
+        search: `?item=${saved.id}`,
+        state: null,
+      })
+    );
     expect(brainApi.get).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Markdown')).toHaveValue('Example first line\n\n');
   });
