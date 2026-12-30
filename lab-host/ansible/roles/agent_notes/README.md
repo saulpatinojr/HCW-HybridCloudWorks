@@ -71,6 +71,20 @@ admin portal on hybridcloudworks.com. **While it is not set, the site has no
 way in:** `/control` answers 404 and nothing else changes. Make it like the
 other three (48 letters and digits, different from all of them).
 
+The site and this host must hold the same value, so replace both in one go,
+**this host first**: the site may test a key as it is saved, and one the host
+does not have yet is refused.
+
+1. Make the key in the password manager and keep it there. Copying anything else
+   replaces the key on the clipboard, so copy it again for step 3.
+2. Set it here with the line above and run `bootstrap.sh --tags agent_notes`.
+3. Paste it on
+   [Integrations → Keys](https://hybridcloudworks.com/admin/integrations?tab=keys)
+   (**Agent Vault: site key**) and save.
+4. After a few minutes, press **Test** on the
+   [Agent Vault card](https://hybridcloudworks.com/admin/integrations?tab=services&group=labs&service=agent-notes).
+   It says whether the two match.
+
 With it set, the site can:
 
 - read the notes;
