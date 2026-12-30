@@ -16,6 +16,9 @@
  * (an empty list is sent and stored as empty); accepting, dismissing or
  * clearing a chip shows the saving state and disables the chips meanwhile;
  * the scoreboard shows today's count and formats the totals.
+ *
+ * The owner's three writing guidelines (ADR 0060) are the first card. They
+ * have routes and a save of their own (WritingGuidelinesCard.jsx).
  */
 import React, { useState } from 'react';
 import { Loader2, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
@@ -29,6 +32,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { getJSON, postJSON } from '@/lib/api';
 import { runJob } from '@/lib/jobs';
+import WritingGuidelinesCard from './WritingGuidelinesCard';
 
 const lines = (value) =>
   String(value || '')
@@ -673,6 +677,7 @@ export default function VoiceProfileTab({ config, onConfig }) {
         </div>
       )}
 
+      <WritingGuidelinesCard />
       <CalibrationCard
         suggestions={suggestions}
         calibrating={calibrating}

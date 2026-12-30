@@ -10,6 +10,7 @@ import { ARTICLE_CLOSE, ARTICLE_OPEN } from '../../ai/prompt-fence.js';
 import { HOSTILE_FENCE_TEXT } from '../../ai/prompt-fence.test-helper.js';
 import { writingGuide } from '../../agent-content/writing-guide.js';
 import { NO_INVENTED_STORY, NOT_LIKE_AI, OWNER_VOICE } from '../owner-voice.js';
+import { guidelinesFor } from '../../writing-guidelines/prompt.js';
 import { buildVoiceAndFormatBlock } from '../voice.js';
 import { buildFixPrompt, buildWriterPrompt } from './prompt.js';
 
@@ -86,9 +87,14 @@ it.each(HOSTILE_FENCE_TEXT)('no source, answer or note can close the fence: %s',
   expect([count(fix, ARTICLE_OPEN), count(fix, ARTICLE_CLOSE)]).toEqual([3, 3]);
 });
 
-it('the writing guide, New Content and Forge Studio share one voice', () => {
-  for (const text of [writingGuide(), buildVoiceAndFormatBlock('Azure', null)]) {
-    for (const rules of [OWNER_VOICE, NO_INVENTED_STORY, NOT_LIKE_AI]) expect(text).toContain(rules);
+it('the writing guide, New Content, Forge Studio and the draft writer share one voice, said once', () => {
+  const nothingSaved = { voice: null, tone: null, content: null };
+  const block = buildVoiceAndFormatBlock('Azure', null);
+  // The router puts the voice in front (ai/router.js), so the block does not say it a second time.
+  for (const rules of [OWNER_VOICE, NOT_LIKE_AI, NO_INVENTED_STORY]) {
+    expect(writingGuide()).toContain(rules);
+    for (const task of ['forgeDrafting', 'draftWriter', 'inspector', 'forgeAssist', 'deepReview']) expect(guidelinesFor(task, nothingSaved)).toContain(rules);
+    expect(block).not.toContain(rules);
   }
 });
 

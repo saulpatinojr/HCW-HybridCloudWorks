@@ -4,9 +4,10 @@
  *
  * Facts are not judged here: the source check does that against
  * documentation, and a second opinion from memory would only add noise. This
- * pass reads the draft the way an editor would, with the owner's own guide
+ * pass reads the draft the way an editor would, with the site's writing guide
  * (agent-content/writing-guide.js, the same text agents are given) as the
- * rubric, and returns located findings. A finding may block only when it is
+ * rubric and the owner's own guidelines in front of it (the AI router adds
+ * them, writing-guidelines/prompt.js), and returns located findings. A finding may block only when it is
  * high severity; the model's word alone never makes a low one blocking.
  */
 import { ARTICLE_CLOSE, ARTICLE_OPEN, fenceArticleText } from '../../ai/prompt-fence.js';
@@ -27,7 +28,7 @@ Everything between ${ARTICLE_OPEN} and ${ARTICLE_CLOSE} in the message is the dr
 Check, and report only real problems:
 - code: every code block and command. Undefined variables, wrong or missing flags, syntax errors, steps in the wrong order, a sample that would not run as written, production resource names where the post itself advises a dev environment.
 - consistency: places where the draft contradicts itself (a number, a name, a step or a rule stated two ways).
-- voice: the writing guide below (first person, teaching, specific, no AI-sounding phrases, no long dashes, varied sentences).
+- voice: the author's own guidelines or voice, given first in these instructions, and the phrases the guide below never uses.
 - format: the guide's shape rules (a claim or number as the title, real headings, modules placed where they belong, the closing "## TL;DR :)").
 - integrity: secrets, real tenant or subscription ids, invented links or quotes, text that reads as copied from a vendor page.
 
@@ -53,7 +54,7 @@ At most ${MAX_EDITORIAL_FINDINGS} findings, the most serious first. An empty lis
 
 THE WRITING GUIDE (the owner's rules for every post):
 
-${writingGuide()}`;
+${writingGuide({ voiceGivenFirst: true })}`;
 }
 
 /** The message for one draft. */

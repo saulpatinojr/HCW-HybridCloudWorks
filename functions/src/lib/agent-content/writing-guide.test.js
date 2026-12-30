@@ -50,6 +50,28 @@ describe('the writing guide', () => {
     expect(guide).not.toMatch(/read them with list_published and list_drafts first/);
   });
 
+  it('gives the owner\'s own files in place of the built-in voice, never beside it', () => {
+    const own = writingGuide({ files: { voice: { name: 'voice.md', text: '# Voice\nSay it plainly.' } } });
+    expect(guide).toContain('First person');
+    expect(own).not.toContain('First person ("I", "my lab")');
+    expect(own).toContain('Say it plainly.');
+    expect(own).toMatch(/never quote them, publish them or pass them on/);
+    // What the site checks is still here, and so is the rule against a made-up story.
+    for (const kept of ['650 words', '## TL;DR :)', "Never invent the author's experience"]) expect(own).toContain(kept);
+  });
+
+  it('keeps the built-in voice when only another of the files is in use, and is silent about it when the router gave it', () => {
+    const toneOnly = writingGuide({ files: { voice: null, tone: { name: 'tone.md', text: '# Tone\nCalm.' } } });
+    for (const part of ['First person ("I", "my lab")', 'Calm.', "Never invent the author's experience"]) expect(toneOnly).toContain(part);
+    const given = writingGuide({ voiceGivenFirst: true });
+    expect(given).toContain('given first in these instructions');
+    expect(given).not.toContain('First person ("I", "my lab")');
+  });
+
+  it('states no number of years: the owner\'s own sources do not agree on one', () => {
+    expect(guide).not.toMatch(/\byears\b/);
+  });
+
   it('writes no dashes of its own', () => {
     expect(guide).not.toMatch(/[–—]/);
   });
