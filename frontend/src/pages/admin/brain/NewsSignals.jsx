@@ -21,7 +21,7 @@ function Areas({ signals }) {
   return (
     <div className="space-y-2 text-sm">
       <p>These new areas would have become a tag. None was made:</p>
-      <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+      <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
         {areas.map(({ topic, rule, metAt }) => (
           <li key={`${rule} ${topic}`} className="break-words">
             {areaWords(topic, rule, rules)} Met on {beeTime(metAt)}.
