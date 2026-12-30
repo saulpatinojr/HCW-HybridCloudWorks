@@ -1,94 +1,44 @@
-import React, { useId, useState, lazy, Suspense } from 'react';
+import React, { useId, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Eye, Code, BookOpen, Layers, ExternalLink, Activity } from 'lucide-react';
+import { Code, BookOpen, Layers, ExternalLink } from 'lucide-react';
 import ReviewBoardShell, {
   MetadataSelect,
   TextareaCard,
-  initialFormFrom,
 } from '@/components/admin/ReviewBoardShell';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
 import CardHeading from '@/components/admin/shared/CardHeading';
-import { useThemeColour } from '@/hooks/useThemeColour';
 import {
   hasPublishedAddress,
   PUBLISHED_ADDRESS_HINT,
 } from '@/components/admin/blog-review/blogReviewModel';
-const FrameworkRadar = lazy(() => import('@/components/widgets/FrameworkRadar'));
+import FrameworkPartsEditor from '@/components/admin/framework-board/FrameworkPartsEditor';
+import FrameworkScoresEditor from '@/components/admin/framework-board/FrameworkScoresEditor';
+import {
+  frameworkSavePayload,
+  initialFrameworkForm,
+} from '@/components/admin/framework-board/frameworkBoardModel';
 
-/**
- * The framework's form from its record: each field, the record keys it may
- * be stored under (legacy spellings included) and its default. Built per
- * call so no two forms share a fallback object.
- */
-export function initialFrameworkForm(blog) {
-  return initialFormFrom(blog, {
-    title: [['title', 'Title'], ''],
-    summary: [['summary', 'Summary'], ''],
-    cloudProvider: [['cloudProvider', 'Cloud Provider'], 'AWS'],
-    // The first word of the page address, `<topic>-<id>` (#1628). No fallback:
-    // a form that never touches it sends no `topic`, so a save cannot clear a
-    // topic the forge stored while the board was open. '' = pick automatically.
-    topic: [['topic'], undefined],
-    category: [['category'], 'Architecture'],
-    complexity: [['complexity'], 'Foundation'],
-    tags: [['tags', 'Tags'], []],
-    featured: [['featured'], false],
-    docLink: [['docLink'], ''],
-    overviewHtml: [['overviewHtml', 'overview'], ''],
-    commandExample: [['commandExample'], ''],
-    keyPillars: [['keyPillars'], []],
-    frameworkConcepts: [['frameworkConcepts', 'frameworkConceptSeeds', 'keyPillars'], []],
-    patterns: [['patterns'], []],
-    architectureRecommendation: [['architectureRecommendation', 'recommendation'], ''],
-    frameworkSourceUrls: [['frameworkSourceUrls', 'officialSources'], []],
-    frameworkKnowledgePrompt: [['frameworkKnowledgePrompt'], ''],
-    frameworkDiagramPrompt: [['frameworkDiagramPrompt'], ''],
-    frameworkImagePrompt: [['frameworkImagePrompt'], ''],
-    terraformCode: [['terraformCode'], '# IaC example'],
-    // Maturity Scoring
-    maturityScores: [
-      ['maturityScores'],
-      { Security: 3, Reliability: 3, Cost: 3, Operations: 3, Performance: 3, Sustainability: 3 },
-    ],
-  });
-}
+// The form's fields and what a save sends are in frameworkBoardModel.js;
+// re-exported because the shell's test reads the form from here.
+export { initialFrameworkForm };
 
-/** The Pillars tab: three lists typed one item per line. */
-const PILLAR_LISTS = [
-  {
-    field: 'keyPillars',
-    title: 'Key pillars',
-    ariaLabel: 'Key pillars, one per line',
-    className: 'min-h-37.5 font-mono text-sm',
-    placeholder:
-      'Security\nReliability\nCost Optimization\nOperational Excellence\nPerformance Efficiency',
-    help: 'One pillar per line',
-  },
-  {
-    field: 'patterns',
-    title: 'Architecture patterns',
-    ariaLabel: 'Architecture patterns, one per line',
-    className: 'min-h-25 font-mono text-sm',
-    placeholder: 'Event-Driven\nMicroservices\nMulti-Region',
-    help: 'One pattern per line',
-  },
-  {
-    field: 'frameworkConcepts',
-    title: 'Framework concepts (interactive nodes)',
-    ariaLabel: 'Framework concepts, one per line',
-    className: 'min-h-32.5 font-mono text-sm',
-    placeholder: 'Security posture\nReliability guardrails\nCost governance',
-    help: 'One concept node per line',
-  },
-];
+/** The Pillars tab's list typed one item per line. The parts have their own editor. */
+const PATTERNS_LIST = {
+  title: 'Architecture patterns',
+  ariaLabel: 'Architecture patterns, one per line',
+  className: 'min-h-25 font-mono text-sm',
+  placeholder: 'Event-Driven\nMicroservices\nMulti-Region',
+  help: 'One pattern per line',
+};
 
 /**
  * Framework Review Board
- * Specialized admin editor for "Framework" content type.
- * Includes "Next Level Interaction": Radar Chart scoring for pillars.
+ * Specialized admin editor for "Framework" content type. Its parts are
+ * edited a row at a time and its scores start empty; both are saved in the
+ * shape lib/frameworkShape.js describes, which the publish check accepts.
  *
  * The two-column chrome (title, summary, Delete / Save / Publish, tabs) is
  * ReviewBoardShell, shared with the Architecture board (ADR 0033 §2); this
@@ -101,92 +51,24 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
 
   const handleChange = (field, value) => setFormData((prev) => ({ ...prev, [field]: value }));
 
-  const handleScoreChange = (pillar, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      maturityScores: {
-        ...prev.maturityScores,
-        [pillar]: value,
-      },
-    }));
-  };
+  // A change to the parts marks them as touched: from then on the rows are
+  // the owner's word, and a save may clear the older key-pillars list.
+  const handlePartsChange = (rows) =>
+    setFormData((prev) => ({ ...prev, frameworkConcepts: rows, partsTouched: true }));
 
-  // The radar is drawn on a canvas, which cannot read a class, so the ink
-  // colour is read from the theme and handed to it. It is read again when
-  // the theme changes, so the shape is dark on light and light on dark.
-  const ink = useThemeColour('--foreground');
-
-  // Prepare data for Radar Chart preview
-  const radarData = {
-    labels: Object.keys(formData.maturityScores),
-    datasets: [
-      {
-        label: 'Maturity level',
-        data: Object.values(formData.maturityScores),
-        backgroundColor: ink(0.15),
-        borderColor: ink(1),
-        pointBackgroundColor: ink(1),
-        borderWidth: 2,
-      },
-    ],
-  };
+  // A change to the scores marks them as touched, so a save sends them.
+  // Untouched scores are not sent, so a save cannot clear ones stored meanwhile.
+  const handleScoresChange = (rows) =>
+    setFormData((prev) => ({ ...prev, maturityScores: rows, scoresTouched: true }));
 
   const aside = (
     <>
-      {/* Live Preview Card */}
-      <Card className="bg-card/50">
-        <CardHeading
-          icon={Eye}
-          title="Framework preview"
-          titleClassName="text-sm font-semibold"
-          iconClassName="h-4 w-4"
-        />
-        <CardContent>
-          <div className="h-62.5">
-            <Suspense
-              fallback={
-                <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
-                  Loading chart…
-                </div>
-              }
-            >
-              {/* A preview of the public chart, so its card keeps the public
-                  site's size, not the admin's (#2054). */}
-              <FrameworkRadar data={radarData} title="Maturity model preview" />
-            </Suspense>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Maturity Scoring Editor */}
-      <Card className="bg-card/50">
-        <CardHeading
-          icon={Activity}
-          title="Maturity scoring"
-          titleClassName="text-sm font-semibold"
-          iconClassName="h-4 w-4"
-        />
-        <CardContent className="space-y-4">
-          {Object.entries(formData.maturityScores).map(([pillar, score]) => (
-            <div key={pillar}>
-              <div className="flex justify-between text-sm mb-1">
-                <label htmlFor={`fw-score-${pillar}`}>{pillar}</label>
-                <span className="font-mono">{score}/5</span>
-              </div>
-              <input
-                id={`fw-score-${pillar}`}
-                type="range"
-                min="1"
-                max="5"
-                step="1"
-                value={score}
-                onChange={(e) => handleScoreChange(pillar, parseInt(e.target.value))}
-                className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer"
-              />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+      <FrameworkScoresEditor
+        provider={formData.cloudProvider}
+        rows={formData.maturityScores}
+        legacyCount={formData.legacyScoreCount}
+        onChange={handleScoresChange}
+      />
 
       {/* Metadata Card */}
       <Card className="bg-card/50">
@@ -288,14 +170,12 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
       icon: Layers,
       content: (
         <>
-          {PILLAR_LISTS.map(({ field, ...card }) => (
-            <TextareaCard
-              key={field}
-              {...card}
-              value={lines(field)}
-              onChange={(value) => handleChange(field, value.split('\n').filter(Boolean))}
-            />
-          ))}
+          <FrameworkPartsEditor rows={formData.frameworkConcepts} onChange={handlePartsChange} />
+          <TextareaCard
+            {...PATTERNS_LIST}
+            value={lines('patterns')}
+            onChange={(value) => handleChange('patterns', value.split('\n').filter(Boolean))}
+          />
         </>
       ),
     },
@@ -412,8 +292,8 @@ https://docs.aws.amazon.com/..."
       summaryPlaceholder="Short description / executive summary..."
       saving={saving}
       error={error}
-      onSave={() => onSave(formData)}
-      onPublish={() => onPublish(formData)}
+      onSave={() => onSave(frameworkSavePayload(formData))}
+      onPublish={() => onPublish(frameworkSavePayload(formData))}
       onDelete={onDelete ? () => onDelete() : undefined}
       aside={aside}
       tabs={tabs}

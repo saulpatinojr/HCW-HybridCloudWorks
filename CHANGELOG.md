@@ -30,6 +30,14 @@ This project has not cut a tagged release; entries are grouped under
   has and no Azure sign-in, and it checks the `hcw-azure` workspace only. The deployment runbook's Drift row now
   describes it, and ADR 0048 and the cutover runbook now say that the owner stayed on HCP Terraform on 2026-12-15
   (#2171).
+- **Content create and save: a list of the fields a request may write, in report-only mode.** The two oldest content routes
+  refused a list of protected names and stored any other field. They now also have a list of allowed fields, one file with the
+  reason for each group. Nothing is refused yet: a create or a save that names a field outside the list goes ahead exactly as
+  before, for a person and for an agent key alike, and once it has succeeded the fact is recorded (a log line with counts, and a
+  row in the private audit container with the field names and who made the request; no record ids and no values). Recording
+  cannot fail or hold up a write. One app setting, `CONTENT_FIELD_LIST_MODE`, switches the list to
+  refusing; nothing sets it. The protected names are refused as before. It works once the server is deployed
+  ([Content fields a request may write](docs/standards/content-writable-fields.md)).
 - **Labs: a test that checks each available lab can be followed.** A lab's steps are written in the website and its files and
   programs are in the lab image, and nothing compared the two. Each available lab now has a short list of what it needs (the
   programs its steps run, the Terraform plug-ins its samples use and the files its steps name), and two tests hold that list
@@ -383,6 +391,16 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Frameworks: one written on the admin board can now be published, and no score is made up.** The board's Pillars tab was
+  two boxes of plain lines, and the publish check asks for a summary on every pillar, so a framework filled in there was
+  always refused with nothing on the board to fix it. The tab is now a row for each part, with its name, a summary and optional
+  detail, and it says what publishing still needs. The board, the public pages and the publish check read one definition of
+  that shape (`functions/src/lib/cms/framework-shape.js`, with the website's copy held to it by a test), and older records are
+  still read. The board also filled in six scores of 3 out of 5 on every framework, and the public page drew a chart of them
+  even when the record had none. Nothing is filled in now. A score can be given only against a pillar the vendor defines, and
+  the site shows it only with a source link and the date that source was checked; a framework with no such score shows no
+  score and no chart. Older scores with no source stay stored and are not shown. The website part works with the server as it
+  is today.
 - **AI: a backup provider's cut-off answer is no longer used as if it were whole.** When an AI answer stops at its length
   limit, is withheld by a filter or comes back empty, the site is meant to throw it away and ask the next provider. That was
   checked for Claude and Gemini only. Microsoft Foundry, OpenAI and NVIDIA share one piece of code, and it used whatever came
