@@ -21,6 +21,8 @@
  * The base path is `agent-content/v1`, not the proposal's `agent/v1`:
  * `/api/agent/*` is the Labs VPS agent's namespace (lab-agent-http.js).
  */
+import { randomUUID } from 'node:crypto';
+import { output } from '@azure/functions';
 import { httpRouteByMethod } from '../lib/auth/http-route.js';
 import { getDefaultGuard } from '../lib/auth/default-guard.js';
 import {
@@ -46,6 +48,23 @@ import { API_BASE_PATH } from '../lib/agent-content/keys.js';
 import { MCP_PATH, createAgentContentMcp } from '../lib/agent-content/mcp.js';
 import { createGuidelinesLoader } from '../lib/writing-guidelines/library.js';
 import { writeDenialAudit } from '../lib/auth/denial-audit.js';
+import { JOBS_QUEUE } from '../lib/jobs.js';
+import { createRoutingQueuer } from '../lib/brain-capture/route-job.js';
+
+// The platform jobs queue, as an output of the two routes that can store a
+// capture (the v1 route and the MCP route), so a stored capture's routing
+// job starts at once (#2476). Elsewhere the job sweeper starts it.
+const queueOutput = output.storageQueue({ queueName: JOBS_QUEUE, connection: 'AzureWebJobsStorage' });
+const ROUTES_WITH_QUEUE = new Set(['agentContentBrainCandidates']);
+const routingQueuer = (context, withQueue) =>
+  createRoutingQueuer(
+    { upsertDoc },
+    {
+      now: () => new Date(),
+      uuid: randomUUID,
+      send: withQueue ? (message) => context.extraOutputs.set(queueOutput, message) : null,
+    },
+  );
 
 // The publish pipeline the publish route builds (publish-http.js), for the
 // `posts.publish` switch (ADR 0050). Only processPublishContent is used, so
@@ -66,7 +85,7 @@ const publishPipeline = (context, reads = {}) =>
 // route (ADR 0049) builds the same set over the identity it has already
 // verified, so a tool call reaches exactly the code the v1 route reaches.
 const loadGuidelines = createGuidelinesLoader({ store: { readDoc } });
-const agentOver = (guard, context) =>
+const agentOver = (guard, context, { withQueue = false } = {}) =>
   createAgentContentHandlers({
     guard,
     store: { queryDocs, readDoc, createDoc, patchDoc, deleteDocIfMatch, upsertDoc },
@@ -75,6 +94,7 @@ const agentOver = (guard, context) =>
     // hour's counter. brain-capture/candidate-store.js narrows this to
     // candidates only.
     captureStore: { readDoc, createDoc, incrementIf, replaceDocIfMatch },
+    queueRouting: routingQueuer(context, withQueue),
     processPublish: (contentId, params, reads) => publishPipeline(context, reads)(contentId, params),
     onContentDeleted: withArticleAudioCleanup({ getContainerClient, deleteBlob }, (contentId) =>
       createDashboardStatsMaintainer({
@@ -85,12 +105,12 @@ const agentOver = (guard, context) =>
     loadGuidelines,
   });
 
-const agent = (context) => agentOver(getAgentContentGuard(), context);
+const agent = (context, options) => agentOver(getAgentContentGuard(), context, options);
 
 const mcp = () =>
   createAgentContentMcp({
     guard: getAgentContentGuard(),
-    handlersFor: agentOver,
+    handlersFor: (guard, context) => agentOver(guard, context, { withQueue: true }),
     auditDenial: writeDenialAudit,
   });
 
@@ -122,13 +142,15 @@ export const AGENT_CONTENT_ROUTES = Object.freeze([
 ]);
 
 for (const [name, path, methods] of AGENT_CONTENT_ROUTES) {
+  const withQueue = ROUTES_WITH_QUEUE.has(name);
   httpRouteByMethod(name, {
     authLevel: 'anonymous',
     route: `${API_BASE_PATH}/${path}`,
+    ...(withQueue && { extraOutputs: [queueOutput] }),
     handlers: Object.fromEntries(
       Object.entries(methods).map(([method, action]) => [
         method,
-        (request, context) => agent(context)[action](request, context),
+        (request, context) => agent(context, { withQueue })[action](request, context),
       ]),
     ),
   });
@@ -139,6 +161,7 @@ for (const [name, path, methods] of AGENT_CONTENT_ROUTES) {
 httpRouteByMethod('agentContentMcp', {
   authLevel: 'anonymous',
   route: MCP_PATH,
+  extraOutputs: [queueOutput],
   handlers: {
     POST: (request, context) => mcp().post(request, context),
     GET: (request, context) => mcp().get(request, context),

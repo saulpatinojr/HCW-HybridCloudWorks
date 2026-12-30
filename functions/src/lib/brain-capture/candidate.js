@@ -60,6 +60,7 @@ export const DECISION_REASONS = Object.freeze([
   'middle-confidence',
   'not-useful',
   'rescued',
+  'held-for-owner',
 ]);
 
 /** Why a candidate was not stored at all: the owner said it is not for the brain. */
@@ -128,7 +129,10 @@ function webAddress(value) {
   }
   if (!['http:', 'https:'].includes(parsed.protocol)) refuse('url must be an http or https address of at most 2000 characters.');
   if (parsed.username || parsed.password) refuse('url must not carry a user name or password.');
-  return parsed.toString();
+  // Checked again once written out: percent-encoding can make an address longer than the one sent.
+  const written = parsed.toString();
+  if (written.length > 2000) refuse('url must be an http or https address of at most 2000 characters.');
+  return written;
 }
 
 /** The capture time: given, or now; never more than a day ahead of now. */

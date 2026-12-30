@@ -21,8 +21,8 @@
  * Nothing here reads a note, writes a note, sets a tag or publishes: the
  * only storage these routes reach is candidate-store.js, which can create
  * and read candidates and nothing else. The router that decides each
- * candidate's outcome is a later step of the same issue; until it is merged
- * and deployed, every receipt reads `received`.
+ * candidate's outcome runs as a platform job (route-job.js, router.js); the
+ * route only writes that job and sends its message.
  *
  * Log lines carry no text, id, source or address (functions/** rule in
  * .claude/CLAUDE.md): only the fixed sentence errorResponse writes.
@@ -82,8 +82,8 @@ export function brainOwnerOf(env) {
  * @param {{ readDoc: Function, createDoc: Function, incrementIf: Function, replaceDocIfMatch: Function }} deps.store
  * @param {Record<string, string | undefined>} [deps.env]
  * @param {() => Date} [deps.now]
- * @param {(candidate: object) => Promise<unknown> | unknown} [deps.queueRouting]
- *   hands a stored candidate to the router; nothing until the router is built
+ * @param {(candidate: object, context?: object) => Promise<unknown> | unknown} [deps.queueRouting]
+ *   hands a stored candidate to the router (route-job.js createRoutingQueuer)
  */
 export function createCaptureHandlers({ store, env = process.env, now = () => new Date(), queueRouting = null }) {
   const candidatesFor = () => {
@@ -118,7 +118,7 @@ export function createCaptureHandlers({ store, env = process.env, now = () => ne
   async function handToRouter(doc, context) {
     if (!queueRouting) return;
     try {
-      await queueRouting(doc);
+      await queueRouting(doc, context);
     } catch {
       context?.warn?.('brain-capture: a stored capture could not be queued for routing; it stays received.');
     }
