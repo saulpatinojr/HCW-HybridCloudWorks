@@ -180,6 +180,9 @@ const PATTERN_TIMEOUT_MS = [
   // base64 an upload sends), over a slow uplink. Not retried: an upload sent
   // twice would attach the file twice.
   [/^cms\/doc-vault\/[^/]+\/attachments(\/[^/]+)?$/, 120000],
+  // A session's sheet PDF: up to 10 MB each way (about 13.3 MB as the base64
+  // an upload sends), over a slow uplink. Not retried.
+  [/^cms\/session-catalog\/[^/]+\/sheet$/, 120000],
   // Reading one stored document to suggest values for a form: the server
   // fetches the file, reads it and asks a model, all inside 50 s
   // (SCAN_HTTP_BUDGET_MS in the server's doc-vault/scan.js), so the browser

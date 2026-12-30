@@ -480,11 +480,13 @@ Second Brain**, on each key's tab on the
 [Agents page](https://hybridcloudworks.com/admin/agents). It starts **off**
 for every key, Koda's included.
 
-**Leave it off for now.** A capture that becomes a note shows in your Second
-Brain Inbox like any other note. One that is held or dropped cannot be seen or
-deleted anywhere in the portal yet, and every capture is included in the site's
-backups. Turn the switch on only when the captures window (a later step on the
-same issue, which will list captures and let you act on them) exists.
+**Before you turn it on,** open [Second Brain](https://hybridcloudworks.com/admin/second-brain)
+and press **Captures**. When the view says the server for it is not deployed
+yet, leave the switch off until the next server deploy: without that view you
+cannot see what is held or dropped. A capture that becomes a note shows in your
+Second Brain Inbox like any other note. A held or dropped one shows only in the
+captures window. Nothing in the portal deletes a capture yet, and every capture
+is included in the site's backups.
 
 What the switch opens, and what it does not:
 
@@ -528,7 +530,7 @@ later, never inside the key's own request. The router:
    Brain's store, `capture-router`, with `paused: true`. While it is paused
    every new capture is stored and stays `received`. Switching it back on does
    not route those by itself: see *A capture that stays `received`* below.
-   (The admin window, step 4, will give the pause a button.)
+   The pause button is in the captures window, described below.
 2. **Reads the words against the controlled tags.** These are the vault's 14
    topic tags (`TOPIC_TAGS`, listed on the
    [vault convention](../standards/vault-convention.md#tags)); the router never
@@ -577,11 +579,42 @@ the job sweeper.
 
 **A capture that stays `received`.** This happens when the router was paused,
 when all three tries failed, or when a job was lost. The text is safe, but
-nothing routes it on its own. Have the key send the same capture again (same
+nothing routes it on its own. Press **Route again** beside it in the captures
+window. The key can also do it by sending the same capture again (same
 `sourceId` and text): half an hour or more after it was first stored, that
 starts its routing again and counts as one of the key's captures for the hour.
-Nothing yet sets the pause record or presses rescue: the admin window (step 4
-of #2476) adds those buttons.
+
+**The captures window** (step 4 of #2476). Open
+[Second Brain](https://hybridcloudworks.com/admin/second-brain) and press
+**Captures**. Only you can open it: it uses the same check as the rest of the
+Second Brain, and no agent key can call it, whatever its switches say. It is
+for looking, not for filing. From top to bottom it shows:
+
+- **Router:** whether it is running or paused, with a **Pause** or **Resume**
+  button. Under it is one line on the last 30 days: how many captures were
+  decided and what share became notes (the *admission rate*), beside the same
+  share for the 30 days before. When the two move apart, the router is letting
+  in more or less than it used to. The days are counted from when a capture
+  came in, and one that nothing decided yet is left out of the share.
+- **Waiting:** captures nothing has decided, shown only when there are any.
+  **Route again** gives the router one more job for that capture. Pressing it
+  twice within two minutes makes one job. It is refused while the router is
+  paused, because the job would do nothing, so resume first.
+- **Recently admitted:** captures that became notes, each with a button that
+  opens its note.
+- **Proposed areas:** captures that are held. There is no button that makes one
+  a note, on purpose: what turns a held capture into a note or a new tag is
+  still to be built.
+- **Dropped:** captures with too little in them. **Rescue** moves one to
+  *Proposed areas*. It is never made a note from there.
+
+Each list shows the newest ten. Each capture says when it came, which key sent
+it, whose words it is, the reason in plain words, and its tags with the words
+that led to them. A long text is cut in the list; the whole of it is stored.
+Every press that changes something writes a row to the audit log. The row names
+the switch or the capture's receipt id and never holds the capture's text. The
+code is `functions/src/lib/brain-capture/window.js` and
+`frontend/src/pages/admin/brain/CapturesPanel.jsx`.
 
 None of this is live until the server is deployed after the merge.
 

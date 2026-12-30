@@ -4,39 +4,12 @@
  * fields are marked "Internal" and kept in their own box at the end, so they
  * are not copied into a form by mistake.
  */
-import React, { useState } from 'react';
-import { Copy, Pencil, Trash2 } from 'lucide-react';
+import React from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { describeChange, SHORT_750_MAX } from './catalogModel';
-import { copyToClipboard } from './copy';
-
-function CopyButton({ label, text }) {
-  const [state, setState] = useState('');
-  const run = async () =>
-    setState((await copyToClipboard(text)) ? 'Copied' : 'Select and copy by hand');
-  return (
-    <Button size="sm" variant="ghost" className="gap-1" onClick={run} aria-label={`Copy ${label}`}>
-      <Copy className="h-4 w-4" aria-hidden="true" />
-      <span aria-live="polite">{state || 'Copy'}</span>
-    </Button>
-  );
-}
-
-function Field({ label, text, note }) {
-  if (!text) return null;
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="type-card-title text-foreground">
-          {label}
-          {note && <span className="ml-2 text-sm font-normal text-muted-foreground">{note}</span>}
-        </h3>
-        <CopyButton label={label} text={text} />
-      </div>
-      <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{text}</p>
-    </div>
-  );
-}
+import CopyField from './CopyField';
+import { sheetWarnings } from './profileModel';
 
 const joinLines = (list) => (list || []).join('\n');
 const bullets = (list) => (list || []).map((l) => `• ${l}`).join('\n');
@@ -46,6 +19,7 @@ const person = (p) => [p?.name, p?.titleCompany, p?.displayEmail].filter(Boolean
 
 export default function EntryView({ item, onEdit, onDelete, busy }) {
   const speaker = item.speaker || {};
+  const warnings = sheetWarnings(item);
   return (
     <article
       className="space-y-4 rounded-xl border border-border bg-card p-4 md:p-6"
@@ -69,8 +43,8 @@ export default function EntryView({ item, onEdit, onDelete, busy }) {
         </div>
       </header>
 
-      <Field label="Title" text={item.title} />
-      <Field
+      <CopyField label="Title" text={item.title} />
+      <CopyField
         label="Format and length"
         text={[
           item.sessionFormat,
@@ -80,43 +54,55 @@ export default function EntryView({ item, onEdit, onDelete, busy }) {
           .filter(Boolean)
           .join(', ')}
       />
-      <Field
+      <CopyField
         label="Tracks"
         text={(item.tracks || []).join(', ')}
         note={item.suggestedTrack ? `suggested: ${item.suggestedTrack}` : ''}
       />
-      <Field label="Solution areas" text={(item.solutionAreas || []).join(', ')} />
-      <Field label="Audience: company types" text={(item.audienceCompanyTypes || []).join(', ')} />
-      <Field label="Audience: roles" text={(item.audienceRoles || []).join(', ')} />
-      <Field label="Prerequisites" text={item.prerequisites} />
-      <Field label="Language" text={item.language} />
-      <Field
+      <CopyField label="Solution areas" text={(item.solutionAreas || []).join(', ')} />
+      <CopyField
+        label="Audience: company types"
+        text={(item.audienceCompanyTypes || []).join(', ')}
+      />
+      <CopyField label="Audience: roles" text={(item.audienceRoles || []).join(', ')} />
+      <CopyField label="Prerequisites" text={item.prerequisites} />
+      <CopyField label="Language" text={item.language} />
+      <CopyField
         label="Short description"
         text={item.shortDescription}
         note={`${item.shortDescriptionChars ?? 0} characters`}
+        warning={warnings['short-abstract-length']}
       />
-      <Field
+      <CopyField
         label="Short description (750)"
         text={item.shortDescription750}
         note={`${item.shortDescription750Chars ?? 0} of ${SHORT_750_MAX} characters`}
       />
-      <Field label="Full description" text={item.abstract} />
-      <Field label="Learning objectives" text={bullets(item.learningObjectives)} />
-      <Field label="Demo" text={item.demoDescription} />
-      <Field label="Attendee takeaway" text={item.attendeeTakeaway} />
-      <Field label="Takeaway materials" text={item.takeawayMaterials} />
-      <Field label="Note for the program committee" text={item.committeeNote} />
-      <Field label="Technical references" text={refs(item.technicalReferences)} />
-      <Field label="Lab repository" text={item.labRepoUrl} />
-      <Field label="Gists" text={joinLines(item.gistUrls)} />
-      <Field label="Slides" text={item.slidesUrl} />
-      <Field label="Demo link" text={item.demoUrl} />
-      <Field label="Note to organizers" text={item.organizerNote} />
-      <Field label="Speaker" text={person(speaker)} />
-      <Field label="Speaker bio" text={speaker.bio} />
-      <Field label="Headshot" text={speaker.headshotRef} />
-      <Field label="Co-speakers" text={(item.coSpeakers || []).map(person).join('\n')} />
-      <Field
+      <CopyField
+        label="Full description"
+        text={item.abstract}
+        warning={warnings['full-description-length']}
+      />
+      <CopyField
+        label="Learning objectives"
+        text={bullets(item.learningObjectives)}
+        warning={warnings['three-objectives']}
+      />
+      <CopyField label="Demo" text={item.demoDescription} />
+      <CopyField label="Attendee takeaway" text={item.attendeeTakeaway} />
+      <CopyField label="Takeaway materials" text={item.takeawayMaterials} />
+      <CopyField label="Note for the program committee" text={item.committeeNote} />
+      <CopyField label="Technical references" text={refs(item.technicalReferences)} />
+      <CopyField label="Lab repository" text={item.labRepoUrl} />
+      <CopyField label="Gists" text={joinLines(item.gistUrls)} />
+      <CopyField label="Slides" text={item.slidesUrl} />
+      <CopyField label="Demo link" text={item.demoUrl} />
+      <CopyField label="Note to organizers" text={item.organizerNote} />
+      <CopyField label="Speaker" text={person(speaker)} />
+      <CopyField label="Speaker bio" text={speaker.bio} />
+      <CopyField label="Headshot" text={speaker.headshotRef} />
+      <CopyField label="Co-speakers" text={(item.coSpeakers || []).map(person).join('\n')} />
+      <CopyField
         label="Best program fit"
         text={item.bestProgramFit}
         note={(item.programFitTags || []).join(', ')}
@@ -129,8 +115,8 @@ export default function EntryView({ item, onEdit, onDelete, busy }) {
         <h3 className="type-card-title text-foreground">
           Internal (never for a form or a committee)
         </h3>
-        <Field label="Title rationale" text={item.titleRationale} />
-        <Field
+        <CopyField label="Title rationale" text={item.titleRationale} />
+        <CopyField
           label="Acceptance score"
           text={
             item.acceptanceScore === null || item.acceptanceScore === undefined
@@ -138,7 +124,7 @@ export default function EntryView({ item, onEdit, onDelete, busy }) {
               : String(item.acceptanceScore)
           }
         />
-        <Field label="Reviewer notes" text={item.reviewerNotes} />
+        <CopyField label="Reviewer notes" text={item.reviewerNotes} />
       </section>
 
       {item.changeLog?.length > 0 && (
