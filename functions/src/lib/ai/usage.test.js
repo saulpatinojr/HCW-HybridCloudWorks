@@ -244,3 +244,71 @@ it('marks unlisted models unpriced even when a media caller provides only getCos
   expect(row).toMatchObject({ estimatedCostUsd: 0, unpriced: true });
   expect(d.ai.getCostEstimate).not.toHaveBeenCalled();
 });
+
+describe('what a row says about the attempt behind it', () => {
+  // Added 2026-12-30: time taken, place in the chain, whether a backup made
+  // the row, and why a step failed. All optional, so an older row still reads.
+  const ATTEMPT_FIELDS = ['elapsedMs', 'chainPosition', 'fallback', 'fallbackReason', 'failure'];
+
+  it('a row with none of them is exactly the row written before they existed', async () => {
+    const row = await recordAiUsage(deps(), { ...CALL, source: USAGE_SOURCES.listenAndLearnAudio });
+    expect(Object.keys(row)).toEqual([
+      'id',
+      'provider',
+      'model',
+      'promptTokens',
+      'completionTokens',
+      'totalTokens',
+      'estimatedCostUsd',
+      'source',
+      'timestamp',
+    ]);
+  });
+
+  it('writes the time, the place in the chain and the backup mark of an answer from a backup', async () => {
+    const row = await recordAiUsage(deps(), {
+      ...CALL,
+      elapsedMs: 1840,
+      chainPosition: 2,
+      fallback: true,
+      fallbackReason: 'cut-off',
+    });
+    expect(row).toMatchObject({ elapsedMs: 1840, chainPosition: 2, fallback: true, fallbackReason: 'cut-off' });
+    expect(row).not.toHaveProperty('failure');
+  });
+
+  it('marks the row of an attempt that failed and was billed', async () => {
+    const row = await recordAiUsage(deps(), { ...CALL, elapsedMs: 0, chainPosition: 1, failure: 'timeout' });
+    expect(row).toMatchObject({ elapsedMs: 0, chainPosition: 1, failure: 'timeout' });
+    expect(row).not.toHaveProperty('fallback');
+  });
+
+  it('keeps a reason only when it is one of the four words, so no text reaches a row', async () => {
+    const row = await recordAiUsage(deps(), {
+      ...CALL,
+      fallbackReason: '503 the provider said something long',
+      failure: 'Claude ran out of room',
+      fallback: 'yes',
+      elapsedMs: 'soon',
+      chainPosition: 0,
+    });
+    for (const field of ATTEMPT_FIELDS) expect(row, field).not.toHaveProperty(field);
+    for (const word of ['timeout', 'refused', 'cut-off', 'error']) {
+      const kept = await recordAiUsage(deps(), { ...CALL, fallbackReason: word, failure: word });
+      expect(kept).toMatchObject({ fallbackReason: word, failure: word });
+    }
+  });
+
+  it('a field nobody registered is not written at all', async () => {
+    const row = await recordAiUsage(deps(), { ...CALL, prompt: 'the words of a request', answer: 'the words of an answer' });
+    expect(row).not.toHaveProperty('prompt');
+    expect(row).not.toHaveProperty('answer');
+  });
+
+  it('readers that add rows up take old and new rows together', () => {
+    const before = { id: 'old', provider: 'anthropic', totalTokens: 15, estimatedCostUsd: 0.5, source: 'ai:inspector' };
+    const after = { ...before, id: 'new', elapsedMs: 900, chainPosition: 2, fallback: true, fallbackReason: 'error' };
+    expect(totalCostUsd([before, after])).toBe(1);
+    expect(totalCostUsd([before])).toBe(0.5);
+  });
+});
