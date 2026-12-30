@@ -30,6 +30,13 @@ This project has not cut a tagged release; entries are grouped under
   has and no Azure sign-in, and it checks the `hcw-azure` workspace only. The deployment runbook's Drift row now
   describes it, and ADR 0048 and the cutover runbook now say that the owner stayed on HCP Terraform on 2026-12-15
   (#2171).
+- **Labs: a test that checks each available lab can be followed.** A lab's steps are written in the website and its files and
+  programs are in the lab image, and nothing compared the two. Each available lab now has a short list of what it needs (the
+  programs its steps run, the Terraform plug-ins its samples use and the files its steps name), and two tests hold that list
+  to the steps on one side and to the lab image and the lab's folder on the other. A step that names a missing file or program
+  now fails the checks with a sentence that names the lab and the thing. The three available labs pass. The test reads files
+  and starts no workspace, so a lab still goes back to available only after its steps are run in a real one. How to write a
+  lab's list is in `docs/architecture/labs-host.md`, "Saying what a lab needs".
 - **Cert tracker: your exam dates and voucher deadlines on the Calendar and in Telegram.** A date you put on the Cert tracker
   now shows on the Calendar, and Telegram tells you about it twice: ahead of time (an exam a week before, the day to book by
   three weeks, a voucher running out thirty days) and on the day. A portal to check is said on its day and then weekly until you
