@@ -180,6 +180,9 @@ const PATTERN_TIMEOUT_MS = [
   // base64 an upload sends), over a slow uplink. Not retried: an upload sent
   // twice would attach the file twice.
   [/^cms\/doc-vault\/[^/]+\/attachments(\/[^/]+)?$/, 120000],
+  // A session's sheet PDF: up to 10 MB each way (about 13.3 MB as the base64
+  // an upload sends), over a slow uplink. Not retried.
+  [/^cms\/session-catalog\/[^/]+\/sheet$/, 120000],
   // Reading one stored document to suggest values for a form: the server
   // fetches the file, reads it and asks a model, all inside 50 s
   // (SCAN_HTTP_BUDGET_MS in the server's doc-vault/scan.js), so the browser
@@ -293,6 +296,8 @@ function attachRefusalHints(error, errData) {
   // Which piece a create found already there ("Duplicate content detected"),
   // so the page can offer to open it and not make a second one.
   if (typeof errData?.existingId === 'string') error.existingId = errData.existingId;
+  // The entries a pass could belong to (CHOOSE_CERTIFICATION, the Cert tracker), so the dialog can ask which.
+  if (Array.isArray(errData?.certifications)) error.certifications = errData.certifications;
   // Why a chosen newsletter template cannot be used (TEMPLATE_UNUSABLE): the
   // refusal's sentence points at this field instead of repeating it (#2049).
   if (typeof errData?.templateProblem?.message === 'string') {

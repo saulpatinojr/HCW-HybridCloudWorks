@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AdminField from '@/components/admin/shared/AdminField';
 import { FORMATS, LEVELS, SHORT_750_MAX, STATUSES, TRACKS, slugFromTitle } from './catalogModel';
 
-const selectClass =
+export const selectClass =
   'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 /**

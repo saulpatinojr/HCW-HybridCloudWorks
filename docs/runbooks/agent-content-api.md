@@ -480,11 +480,13 @@ Second Brain**, on each key's tab on the
 [Agents page](https://hybridcloudworks.com/admin/agents). It starts **off**
 for every key, Koda's included.
 
-**Leave it off for now.** A capture that becomes a note shows in your Second
-Brain Inbox like any other note. One that is held or dropped cannot be seen or
-deleted anywhere in the portal yet, and every capture is included in the site's
-backups. Turn the switch on only when the captures window (a later step on the
-same issue, which will list captures and let you act on them) exists.
+**Before you turn it on,** open [Second Brain](https://hybridcloudworks.com/admin/second-brain)
+and press **Captures**. When the view says the server for it is not deployed
+yet, leave the switch off until the next server deploy: without that view you
+cannot see what is held or dropped. A capture that becomes a note shows in your
+Second Brain Inbox like any other note. A held or dropped one shows only in the
+captures window. Nothing in the portal deletes a capture yet, and every capture
+is included in the site's backups.
 
 What the switch opens, and what it does not:
 
@@ -528,7 +530,7 @@ later, never inside the key's own request. The router:
    Brain's store, `capture-router`, with `paused: true`. While it is paused
    every new capture is stored and stays `received`. Switching it back on does
    not route those by itself: see *A capture that stays `received`* below.
-   (The admin window, step 4, will give the pause a button.)
+   The pause button is in the captures window, described below.
 2. **Reads the words against the controlled tags.** These are the vault's 14
    topic tags (`TOPIC_TAGS`, listed on the
    [vault convention](../standards/vault-convention.md#tags)); the router never
@@ -577,11 +579,76 @@ the job sweeper.
 
 **A capture that stays `received`.** This happens when the router was paused,
 when all three tries failed, or when a job was lost. The text is safe, but
-nothing routes it on its own. Have the key send the same capture again (same
+nothing routes it on its own. Press **Route again** beside it in the captures
+window. The key can also do it by sending the same capture again (same
 `sourceId` and text): half an hour or more after it was first stored, that
 starts its routing again and counts as one of the key's captures for the hour.
-Nothing yet sets the pause record or presses rescue: the admin window (step 4
-of #2476) adds those buttons.
+
+**The captures window** (step 4 of #2476). Open
+[Second Brain](https://hybridcloudworks.com/admin/second-brain) and press
+**Captures**. Only you can open it: it uses the same check as the rest of the
+Second Brain, and no agent key can call it, whatever its switches say. It is
+for looking, not for filing. From top to bottom it shows:
+
+- **Router:** whether it is running or paused, with a **Pause** or **Resume**
+  button. Under it is one line on the last 30 days: how many captures were
+  decided and what share became notes (the *admission rate*), beside the same
+  share for the 30 days before. When the two move apart, the router is letting
+  in more or less than it used to. The days are counted from when a capture
+  came in, and one that nothing decided yet is left out of the share.
+- **Waiting:** captures nothing has decided, shown only when there are any.
+  **Route again** gives the router one more job for that capture. Pressing it
+  twice within two minutes makes one job. It is refused while the router is
+  paused, because the job would do nothing, so resume first.
+- **Recently admitted:** captures that became notes, each with a button that
+  opens its note.
+- **Proposed areas:** captures that are held. There is no button that makes one
+  a note, on purpose: what turns a held capture into a note or a new tag is
+  still to be built.
+- **Dropped:** captures with too little in them. **Rescue** moves one to
+  *Proposed areas*. It is never made a note from there.
+
+Each list shows the newest ten. Each capture says when it came, which key sent
+it, whose words it is, the reason in plain words, and its tags with the words
+that led to them. A long text is cut in the list; the whole of it is stored.
+Every press that changes something writes a row to the audit log. The row names
+the switch or the capture's receipt id and never holds the capture's text. The
+code is `functions/src/lib/brain-capture/window.js` and
+`frontend/src/pages/admin/brain/CapturesPanel.jsx`.
+
+**In the news** (step 5 of #2476) is the last part of the captures window. It
+counts and does nothing else: no note, tag or draft is made from it, no AI is
+called and no message is sent.
+
+- **What is counted.** The site reads its RSS feeds (the lists of new articles
+  that other sites publish) every two hours. When a run is done, each item it
+  saw for the first time is matched against the same 14 tags and the same table
+  of words the router uses, whole words only, in its title and the start of its
+  summary. One word is enough here. An item is counted once, on the day it was
+  published. Pages read by the blog scraper instead of a feed are not counted.
+- **What is stored.** One small record per matched item, in the Second Brain's
+  private store: the site's name, the day, the tags, and two fingerprints (codes
+  made from the address and the title that cannot be turned back into them). No
+  title, text or address. If the count fails, the run writes one line to the log
+  and the feeds are not affected.
+- **What you see.** For each tag, the stories and sites of the last 14 days, the
+  busiest first, and the links you saved. The same title on two sites is one
+  story. The same story under two different titles is two. A site is the name in
+  the address, so `blog.example.com` and `www.example.com` are two sites.
+- **New areas that would have become a tag.** Your two rules, worked out from
+  the captures no tag fits: 4 different saved links from at least 2 sites within
+  21 days, or your own ideas on 3 different days within 14 days. A rule is met
+  the moment the last item it needs comes in. An area is one of the frequent
+  words the router kept for the capture, so read it as a hint. Text an AI wrote
+  is never counted as your idea. The last 90 days are looked at.
+- **Still your decision (#2476).** How much news alone should make a tag: the
+  window shows counts and gives no verdict. And how long the records are kept:
+  90 days is the recommendation (`SIGNAL_DAYS_KEPT` in
+  `functions/src/lib/brain-capture/news-signals.js`). Nothing deletes an old
+  record yet, because the database's own expiry is off for this store, and
+  turning it on is a Terraform change. The window does not read old records.
+
+No agent key can read any of this, and it is on no public page.
 
 None of this is live until the server is deployed after the merge.
 

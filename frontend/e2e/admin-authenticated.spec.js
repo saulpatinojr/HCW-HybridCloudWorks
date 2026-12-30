@@ -174,20 +174,64 @@ test.describe('the menu on a desktop', () => {
     await expect(bar.getByText('Admin', { exact: true })).toBeVisible();
     await expect(bar.getByRole('button', { name: 'Menu' })).toBeHidden();
 
-    const pipeline = bar.getByRole('link', { name: /^Pipeline/ });
-    await expect(pipeline.getByText('Pipeline', { exact: true })).toBeVisible();
-    await pipeline.click();
+    // Creative holds every way to start a piece, and opens on New content
+    // (the menu was regrouped by task on 2026-12-30).
+    const creative = bar.getByRole('link', { name: /^Creative/ });
+    await expect(creative.getByText('Creative', { exact: true })).toBeVisible();
+    await creative.click();
     await expect(page).toHaveURL(/\/admin\/new-content$/);
-    await expect(pipeline).toHaveAttribute('aria-current', 'page');
+    await expect(creative).toHaveAttribute('aria-current', 'page');
 
-    const pages = page.getByRole('navigation', { name: 'Pipeline pages' });
-    await pages.getByRole('link', { name: /^Review queue/ }).click();
+    // The second press: another Page of the Blade, from the row at the top.
+    const row = page.getByRole('navigation', { name: 'Creative pages' });
+    await row.getByRole('link', { name: 'Drafts' }).click();
+    await expect(page).toHaveURL(/\/admin\/drafts$/);
+    await expect(row.getByRole('link', { name: 'Drafts' })).toHaveAttribute('aria-current', 'page');
+    await expect(creative).toHaveAttribute('aria-current', 'true');
+
+    // Pipeline opens on the Review queue, the first of the four Pages a piece is decided on.
+    const pipeline = bar.getByRole('link', { name: /^Pipeline/ });
+    await pipeline.click();
     await expect(page).toHaveURL(/\/admin\/review-queue$/);
+    await expect(pipeline).toHaveAttribute('aria-current', 'page');
+    const pages = page.getByRole('navigation', { name: 'Pipeline pages' });
     await expect(pages.getByRole('link', { name: /^Review queue/ })).toHaveAttribute(
       'aria-current',
       'page'
     );
-    await expect(pipeline).toHaveAttribute('aria-current', 'true');
+    await expect(pages.getByRole('link')).toHaveCount(4);
+  });
+
+  test('finds a Tab and a setting by name in the search, and opens the Page on that Tab', async ({
+    page,
+    identity,
+  }) => {
+    // Fails if: the search goes back to Pages and content only, a result
+    // stops saying the Page and Tab it is on, or Enter stops opening the Tab.
+    await identity.signIn('/admin');
+    // The shell listens for Ctrl+K once it is drawn, so wait for its Search button.
+    const bar = page.getByRole('navigation', { name: 'Admin' });
+    await expect(bar.getByRole('button', { name: 'Search' })).toBeVisible();
+    await page.keyboard.press('Control+k');
+    const box = page.getByRole('combobox', { name: 'Search pages, tabs, settings and content' });
+    await expect(box).toBeFocused();
+    const list = page.getByRole('listbox', { name: 'Pages, tabs, settings and content' });
+
+    await box.fill('podcast voices');
+    await expect(list.getByRole('option')).toHaveText([
+      /Podcast voices.*Platform settings → Audio/,
+    ]);
+    await page.keyboard.press('Escape');
+    await expect(box).toBeHidden();
+
+    await page.keyboard.press('Control+k');
+    await box.fill('checks');
+    const tab = list.getByRole('option', { name: /Health → Checks/ });
+    await expect(tab).toBeVisible();
+    await page.keyboard.press('ArrowUp');
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/admin\/health\?tab=checks$/);
   });
 
   test('fits every place in a short laptop window, and goes back to the site', async ({

@@ -266,9 +266,11 @@ nav:
           - Cold rebuild: runbooks/cold-rebuild.md
           - Origin secret rotation: runbooks/origin-secret-rotation.md
           - "Doc Vault: what goes here, what does not": runbooks/doc-vault.md
+          - "Session profiles: the official record of each talk": runbooks/session-profiles.md
           - "Calendar: talks, exams, vouchers and what goes live": runbooks/calendar.md
           - "Your other calendars: Outlook, and work through a feed": runbooks/outlook-calendar.md
           - "Bookings: Microsoft Bookings on your site and Calendar": runbooks/work-bookings.md
+          - "Cert tracker: vouchers, exams and what a pass does": runbooks/cert-tracker.md
           - "Retiring certifications: where the dates come from": runbooks/retiring-certifications.md
           - Calendar Alerts: runbooks/calendar-alerts.md
           - AI Engine models and costs: runbooks/ai-engine-model-review.md
@@ -305,12 +307,12 @@ nav:
           - Published pages audit 2026-09-06: architecture/published-pages-audit-2026-09-06.md
           - Labs host: architecture/labs-host.md
           - Interviews from the admin, the four slices: architecture/interviews-slices.md
-          - Session Profiles (proposal): architecture/session-profiles.md
+          - Session Profiles: architecture/session-profiles.md
           - Azure Architecture MCP Appliance (proposal): architecture/azure-architecture-mcp-appliance.md
           - Second Brain: architecture/second-brain.md
           - Second Brain validation: architecture/second-brain-validation.md
           - Agentic AI job contract (proposal): architecture/agentic-ai-job-contract.md
-          - Certification Tracker (proposal): architecture/cert-tracker.md
+          - Certification Tracker: architecture/cert-tracker.md
           - App-to-AddOn program:
               - architecture/app-to-addon/README.md
               - Migration: architecture/app-to-addon/migration.md

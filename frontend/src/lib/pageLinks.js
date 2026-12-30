@@ -33,6 +33,8 @@ export const ORIGIN_RECORD_PATHS = Object.freeze({
   // A stored recording is listed under Stored recordings on the Recordings tab.
   'recording-hub': (ref) =>
     `/admin/recording-hub?tab=recordings&${LINK_PARAMS.recording}=${enc(ref.id)}`,
+  // The record opens over whichever tab lists it, so none is named.
+  'cert-tracker': (ref) => `/admin/cert-tracker?${LINK_PARAMS.tracker}=${enc(ref.id)}`,
 });
 
 /** The nav ids of the Pages above, for the mirror test. */

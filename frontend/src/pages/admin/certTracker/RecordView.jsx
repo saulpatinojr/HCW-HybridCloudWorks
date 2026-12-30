@@ -1,16 +1,19 @@
 /**
  * One Cert tracker record, read-only (#2436, T3b), with a Copy button
  * beside the fields a vendor's form asks for. The exam attempts are shown
- * here and never edited (Mark as passed and Record a fail add them, T4). The
+ * here and never edited: **Mark as passed** and **Record a fail** add them, and
+ * are offered once the record is scheduled (PassDialog.jsx, FailDialog.jsx). The
  * linked Certifications record is read live by the server on every open and
  * shown in its own box; nothing of it is kept on the tracker record.
  */
-import React from 'react';
-import { ExternalLink, Pencil, Trash2 } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { Award, ExternalLink, Pencil, Trash2 } from 'lucide-react';
+import RecordPipeline from '@/components/admin/shared/pipeline/RecordPipeline';
 import { Button } from '@/components/ui/button';
 import CopyButton from './CopyButton';
 import StudySparks from './StudySparks';
 import { CertificationLink } from './TrackerLists';
+import { CERT_TRACKER_PAGE, canRecordResult, draftFor } from './resultModel';
 import {
   CONTENT_HOOKS,
   HOOK_LABELS,
@@ -49,10 +52,21 @@ function ExternalAnchor({ href, children }) {
   );
 }
 
-function VoucherBox({ voucher, index }) {
+/** One voucher. `focused` is the one a row of the Vouchers tab was pressed for: it is scrolled to. */
+function VoucherBox({ voucher, index, focused }) {
   const s = voucher.source || {};
+  const box = useRef(null);
+  useEffect(() => {
+    if (!focused) return;
+    box.current?.focus({ preventScroll: true });
+    box.current?.scrollIntoView?.({ block: 'center' });
+  }, [focused]);
   return (
-    <li className="space-y-1 rounded-lg border border-border p-3">
+    <li
+      ref={box}
+      tabIndex={-1}
+      className={`space-y-1 rounded-lg border p-3 ${focused ? 'border-primary' : 'border-border'}`}
+    >
       <p className="text-sm font-medium text-foreground">
         Voucher {index + 1}
         {voucher.label ? `: ${voucher.label}` : ''} · {VOUCHER_STATUS_LABELS[voucher.status]} ·{' '}
@@ -152,7 +166,35 @@ function StudyPlan({ item }) {
   );
 }
 
-export default function RecordView({ item, onEdit, onDelete, onAddSpark, onRemoveSpark, busy }) {
+/** How the exam went, asked only of a booked one. Each button opens its dialog. */
+function ResultButtons({ item, onResult, busy }) {
+  if (!canRecordResult(item)) return null;
+  return (
+    <section
+      className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3"
+      aria-label="Exam result"
+    >
+      <p className="m-0 mr-auto text-sm text-foreground">Sat the exam?</p>
+      <Button size="sm" onClick={() => onResult('pass')} disabled={busy} className="gap-1">
+        <Award className="h-4 w-4" aria-hidden="true" /> Mark as passed
+      </Button>
+      <Button size="sm" variant="outline" onClick={() => onResult('fail')} disabled={busy}>
+        Record a fail
+      </Button>
+    </section>
+  );
+}
+
+export default function RecordView({
+  item,
+  voucherId = null,
+  onEdit,
+  onDelete,
+  onResult,
+  onAddSpark,
+  onRemoveSpark,
+  busy,
+}) {
   const hooks = item.contentHooks || {};
   return (
     <article
@@ -179,6 +221,8 @@ export default function RecordView({ item, onEdit, onDelete, onAddSpark, onRemov
         </div>
       </header>
 
+      <ResultButtons item={item} onResult={onResult} busy={busy} />
+
       <div className="space-y-1">
         <Line label="Name" text={item.name} copy />
         <Line label="Vendor" text={item.vendor} copy />
@@ -200,7 +244,7 @@ export default function RecordView({ item, onEdit, onDelete, onAddSpark, onRemov
         ) : (
           <ul className="space-y-2">
             {item.vouchers.map((v, i) => (
-              <VoucherBox key={v.id} voucher={v} index={i} />
+              <VoucherBox key={v.id} voucher={v} index={i} focused={v.id === voucherId} />
             ))}
           </ul>
         )}
@@ -211,10 +255,25 @@ export default function RecordView({ item, onEdit, onDelete, onAddSpark, onRemov
       <StudyPlan item={item} />
 
       <StudySparks
+        record={item}
         sparks={item.study?.sparks}
         onAdd={onAddSpark}
         onRemove={onRemoveSpark}
         busy={busy}
+      />
+
+      <RecordPipeline
+        // Afresh once passed: the draft then opens with the outline and its title.
+        key={item.status}
+        originRef={{ page: CERT_TRACKER_PAGE, id: item.id }}
+        recordLabel={item.name}
+        intro={
+          item.status === 'passed'
+            ? 'Pieces started for this certification. Draft a piece opens a “How I passed” outline, with none of your spark text in it.'
+            : 'Pieces started for this certification, such as study notes. Each is written, reviewed, scheduled and published in the Pipeline.'
+        }
+        emptyText="Nothing started for this certification yet."
+        draft={draftFor(item)}
       />
 
       <section className="space-y-1" aria-label="Content">

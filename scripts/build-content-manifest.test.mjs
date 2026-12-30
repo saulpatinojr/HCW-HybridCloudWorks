@@ -23,6 +23,7 @@ import {
   describeFetchFailure,
   describeSectionCounts,
   sectionCounts,
+  withArticleCounts,
   INTERVIEW_FIELDS,
   INTERVIEW_LIST_FIELDS,
   INTERVIEWS_ROUTE,
@@ -287,13 +288,31 @@ describe('sections the manifest route computed (issue #373)', () => {
 
   it('is preferred over the local count, which can only speak for frameworks', () => {
     // The local count sees the `content` corpus this script was handed and
-    // nothing else — not the legacy `blogs` container the listing hooks fall
+    // nothing else — not the legacy `blogs` container some listing hooks fall
     // back to, not `podcasts`, not Listen & Learn. Its zero for those sections
     // would be a zero about the wrong set of documents.
-    const manifest = buildManifest([doc('azure', 'framework')], fromRoute);
-    expect(manifest.sections).toBe(fromRoute);
-    expect(manifest.sections.aws.blog).toBe(1);
+    const sent = { ...fromRoute, gcp: counts({ audio: 3 }) };
+    const manifest = buildManifest([doc('azure', 'framework')], sent);
+    expect(manifest.sections.gcp.audio).toBe(3);
     expect(manifest.sections.azure.frameworks).toBe(0);
+  });
+
+  it('counts articles as the pages built here, not as the route sent them', () => {
+    // The route also counts old copies in the `blogs` container, which the
+    // site no longer lists. With every article taken down it still sent 21.
+    const none = buildManifest([], fromRoute);
+    expect(none.sections.azure.blog).toBe(0);
+    expect(none.sections.aws.blog).toBe(0);
+    expect(fromRoute.azure.blog).toBe(21);
+
+    const one = buildManifest([doc('azure', 'blog')], fromRoute);
+    expect(one.routes).toEqual(['/azure/blog/azure-blog']);
+    expect(one.sections.azure.blog).toBe(1);
+    expect(one.sections._unattributed.blog).toBe(0);
+
+    // A map with no article count stays without one.
+    expect(withArticleCounts({ azure: { frameworks: 2 } }, one.routes)).toEqual({ azure: { frameworks: 2 } });
+    expect(withArticleCounts(null, one.routes)).toBeNull();
   });
 
   it('falls back to the local frameworks count when the route sent none', () => {
@@ -599,18 +618,19 @@ describe('article slugs: only a safe address becomes a page', () => {
     const slugs = Object.keys(committed.data)
       .filter((key) => key.startsWith('article:'))
       .map((key) => key.slice('article:'.length));
-    expect(slugs.length).toBeGreaterThan(0);
+    // There may be none: the owner took every article down on 2026-12-30.
+    expect(slugs).toHaveLength(committed.routes.filter((route) => /\/blog\//.test(route)).length);
     expect(slugs.filter((slug) => !ARTICLE_SLUG.test(slug))).toEqual([]);
   });
 });
 
 describe('article addresses after the move to <topic>-<id> (#1628)', () => {
-  it('gives each live article a distinct new address that passes STRICT_SLUG', () => {
-    const committed = JSON.parse(readFileSync(join(REPO, 'frontend', 'data', 'content-manifest.json'), 'utf8'));
-    const articles = Object.entries(committed.data)
-      .filter(([key]) => key.startsWith('article:'))
-      .map(([, doc]) => doc);
-    expect(articles.length).toBeGreaterThan(0);
+  it('gives articles that share a title distinct new addresses that pass STRICT_SLUG', () => {
+    const articles = ['aB3dE5fG7h', 'zY9xW7vU5t'].map((id) => ({
+      id,
+      Title: 'Example: Azure Policy for Hybrid Servers',
+      cloudProvider: 'azure',
+    }));
     const slugs = articles.map((doc) =>
       articleSlugFor({ contentData: doc, contentId: doc.id, provider: doc.cloudProvider })
     );

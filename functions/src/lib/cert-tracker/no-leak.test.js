@@ -160,7 +160,7 @@ describe('lock 1: nothing outside the Cert Tracker names its container or its co
     '.azure/api-surface.json',
     // The exam-date and voucher stopgap on the Certifications page points at
     // the design note in comments only (docs/architecture/cert-tracker.md);
-    // T4b removes it.
+    // it goes once its records have moved, which waits for the owner.
     'functions/src/lib/cert-plans/fields.js',
     'functions/src/lib/cert-plans/store.js',
     'frontend/src/components/admin/cert-plans/PlanDialog.jsx',
@@ -174,6 +174,9 @@ describe('lock 1: nothing outside the Cert Tracker names its container or its co
     'frontend/src/components/admin/cert-tracker/tabs.js',
     'frontend/src/lib/itemLinks.js',
     'frontend/src/pages/admin/CertTrackerPage.jsx',
+    // T4c: starts a Second Brain note from a record and hands its id back. Admin
+    // only; it carries a name, topic tags and one spark, never a voucher.
+    'frontend/src/lib/brainCapture.js',
     // T3c: the Dashboard box, drawn for the owner only. It reads the deadlines
     // route, which answers names, labels and days, never where a voucher is.
     'frontend/src/pages/admin/DashboardPage.jsx',
@@ -187,6 +190,15 @@ describe('lock 1: nothing outside the Cert Tracker names its container or its co
     'functions/src/lib/reminders/providers.js',
     'functions/src/lib/reminders/settings.js',
     'frontend/src/components/admin/platform-settings/RemindersTab.jsx',
+    // T4b: the Dashboard's "waiting on you" list. The source is the owner's
+    // alone (ownerOnly), and carries a name, a label and a day.
+    'functions/src/lib/decision-center/sources.js',
+    'frontend/src/components/admin/dashboard/decisionCenterModel.js',
+    // T4c: the Pipeline hand-off. A draft started from a record names it by
+    // its certification's name; no agent key may send or see the reference.
+    'functions/src/lib/page-links/origin-pages.js',
+    'frontend/src/lib/pageLinks.js',
+    'frontend/src/lib/nextSteps.js',
   ]);
   const NEEDLES = [/cert_tracker/, /cert-tracker/, /certTracker/, /CertTracker/];
 

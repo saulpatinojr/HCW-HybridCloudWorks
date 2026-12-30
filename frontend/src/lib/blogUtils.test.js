@@ -108,7 +108,7 @@ describe('normalizePublicImageUrl', () => {
   });
 
   it('reads a picture of the old Google storage from its copy in Azure', () => {
-    // A real one, from frontend/data/content-manifest.json.
+    // A real one, from an article that was on the site until 2026-12-30.
     expect(normalizePublicImageUrl(RECOVERABLE)).toBe(
       '/api/public/media/covers/1775288380237-hero.png'
     );

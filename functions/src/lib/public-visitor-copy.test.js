@@ -150,6 +150,7 @@ const PUBLIC_ROUTE_MODULES = Object.freeze({
   ],
   "functions/article-audio-http.js": ["lib/article-audio/public.js"],
   "functions/certifications-public-http.js": ["lib/certifications/public-evidence.js"],
+  "functions/home-public-http.js": ["lib/home/featured.js"],
   "functions/labs-public-http.js": [
     "lib/labs/estate.js",
     "lib/labs/host-referral.js",

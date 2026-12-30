@@ -60,6 +60,8 @@ const FEATURES_NOT_ADMIN = {};
 const ALLOWED = {
   'pages/admin/events/eventsModel.js':
     "The colour the owner picks for an event so its Calendar entries can be told apart (owner request 2026-12-17, #2228): drawn only as a dot or an edge beside the event's name, which is always printed, never as a state.",
+  'pages/admin/sessionCatalog/yearColors.js':
+    "The coloured box for the year a session was created, as on the owner's own sheet (owner decision 2026-12-28, #2451): 2025 red, 2026 green, 2027 yellow. The year is always written in the box, so the colour is never the only sign and never a state.",
 };
 
 /**

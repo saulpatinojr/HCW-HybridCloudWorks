@@ -15,8 +15,10 @@ import {
   squashProvider,
 } from '@/lib/providers';
 
-// Canonical governance source is `content`.
-// `blogs` is retained as a legacy read fallback for older migrated content.
+// Articles are read from `content` and nowhere else. Until 2026-12-30 an
+// empty answer was followed by a read of the older `blogs` container, which
+// still held copies of five articles: when the owner took every article down,
+// those five came back on the lists.
 
 // An interview has its own page at /azure/interviews (ADR 0040, D6); it is
 // never a blog post, and the blog list never shows one.
@@ -191,55 +193,22 @@ export function useBlogData(provider) {
   // through the alias table would be a no-op at best.
   const providerKey = squashProvider(provider);
 
-  // Canonical source — content collection (pipeline + admin published)
-  const {
-    data: contentData,
-    loading: contentLoading,
-    error: contentError,
-  } = usePublicData(() => fetchPublicContentList({ limit: PUBLIC_CORPUS_LIMIT }), 'blog:content');
-  const contentPosts = useMemo(
+  const { data, loading, error } = usePublicData(
+    () => fetchPublicContentList({ limit: PUBLIC_CORPUS_LIMIT }),
+    'blog:content'
+  );
+  const posts = useMemo(
     () =>
       mapToPublicPosts(
-        (contentData || []).map((d) => ({ ...d, __source: 'content' })),
+        (data || []).map((d) => ({ ...d, __source: 'content' })),
         providerKey
       ),
-    [contentData, providerKey]
-  );
-  const shouldLoadLegacy = !contentLoading && contentPosts.length === 0;
-
-  // Legacy source — blogs collection (older migrated content + republished docs)
-  const {
-    data: blogsData,
-    loading: blogsLoading,
-    error: blogsError,
-  } = usePublicData(
-    () => fetchPublicContentList({ limit: PUBLIC_CORPUS_LIMIT, source: 'blogs' }),
-    shouldLoadLegacy ? 'blog:legacy' : ''
+    [data, providerKey]
   );
 
-  const blogsPosts = useMemo(
-    () =>
-      mapToPublicPosts(
-        (blogsData || []).map((d) => ({ ...d, __source: 'blogs' })),
-        providerKey
-      ),
-    [blogsData, providerKey]
-  );
-
-  const loading = contentLoading || (shouldLoadLegacy && blogsLoading);
-
-  const posts = useMemo(() => {
-    if (contentPosts.length > 0) {
-      return contentPosts;
-    }
-
-    return blogsPosts;
-  }, [blogsPosts, contentPosts]);
-
-  // Was hardcoded `error: null`, so a failed fetch reached no UI anywhere on
-  // the blog path and one network blip rendered as an empty list (T-717).
-  // Either source failing is reportable; the first one is enough to show.
-  return { posts, loading, error: contentError || blogsError || null };
+  // The error is handed on: hardcoded to null, one network blip rendered as an
+  // empty list and no page could say the read had failed (T-717).
+  return { posts, loading, error: error || null };
 }
 
 export default useBlogData;

@@ -31,14 +31,15 @@ export const draftPath = (id) => `/admin/drafts?draft=${encodeURIComponent(id)}`
  * Start a draft for a record on a Page. Resolves to the new draft's id, or
  * throws with the server's own sentence (a missing program, a title too long).
  *
- * @param {{ originRef: { page: string, id: string, part?: string|null }, title: string, tags?: string[] }} input
+ * @param {{ originRef: { page: string, id: string, part?: string|null }, title: string, tags?: string[], body?: string }} input
+ *   `body` is an outline the draft opens with; left out, the draft is blank
  * @returns {Promise<string>}
  */
-export async function startDraftFor({ originRef, title, tags = [] }) {
+export async function startDraftFor({ originRef, title, tags = [], body = '' }) {
   const trimmed = String(title || '').trim();
   if (!trimmed) throw new Error('Give the piece a working title first.');
   const created = await postJSON('cms/drafts', {
-    fields: { title: trimmed, tags },
+    fields: { title: trimmed, tags, ...(body ? { body } : {}) },
     originRef: {
       page: originRef.page,
       id: originRef.id,

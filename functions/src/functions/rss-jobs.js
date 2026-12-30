@@ -7,11 +7,19 @@
  * `fetch-rss-feeds` and polls (frontend/src/lib/jobs.js); the same function
  * runs on the timer every two hours once FEATURE_FLAG_SYNC_RSS_FEEDS is on.
  */
-import { queryDocs, upsertDoc, readDoc } from '../lib/cosmos-client.js';
+import { createDoc, queryDocs, upsertDoc, readDoc } from '../lib/cosmos-client.js';
 import { findDuplicateContent, buildDedupFields } from '../lib/cms/content-dedup.js';
 import { createRssIngest, createRssParser } from '../lib/rss/ingest.js';
 import { loadBlogSources, groupRssSources } from '../lib/rss/source-config.js';
 import { registerJobType } from '../lib/jobs.js';
+import { brainOwnerOf } from '../lib/brain-capture/handlers.js';
+import { createNewsCounter } from '../lib/brain-capture/news-signals.js';
+
+/** The Second Brain's news count (#2476), or nothing while the Second Brain is not switched on for the site. */
+function newsCount() {
+  const ownerId = brainOwnerOf(process.env);
+  return ownerId ? createNewsCounter({ createDoc, ownerId }) : undefined;
+}
 
 /** One ingest run against production dependencies. Used by the job and the timer. */
 export async function runRssIngest(context, { signal } = {}) {
@@ -22,6 +30,7 @@ export async function runRssIngest(context, { signal } = {}) {
     store: { queryDocs, upsertDoc, readDoc },
     parser,
     dedup: { findDuplicateContent, buildDedupFields },
+    countNews: newsCount(),
     log: context,
     signal,
   });
@@ -63,6 +72,7 @@ registerJobType('sync-blog-source', {
       store: { queryDocs, upsertDoc },
       parser: await createRssParser(),
       dedup: { findDuplicateContent, buildDedupFields },
+      countNews: newsCount(),
       log: context,
       signal,
     });

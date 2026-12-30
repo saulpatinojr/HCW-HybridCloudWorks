@@ -26,6 +26,8 @@ const enc = encodeURIComponent;
 export const recordRoute = (id) => `${TRACKER_ROUTE}/${enc(id)}`;
 export const sparksRoute = (id) => `${recordRoute(id)}/sparks`;
 export const sparkRoute = (id, sparkId) => `${sparksRoute(id)}/${enc(sparkId)}`;
+/** `result` is 'pass' (Mark as passed) or 'fail' (Record a fail). */
+export const resultRoute = (id, result) => `${recordRoute(id)}/${result}`;
 export const portalCheckedRoute = (id, voucherId) =>
   `${recordRoute(id)}/vouchers/${enc(voucherId)}/checked`;
 
@@ -177,6 +179,15 @@ export function localToday(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/**
+ * Today for a form on a page left open past midnight: the later of the day
+ * the server gave with the list and the day on this computer.
+ */
+export function latestToday(serverDay, now = new Date()) {
+  const here = localToday(now);
+  return isDayText(serverDay) && serverDay > here ? serverDay : here;
+}
+
 /** The day `days` after `day`. */
 export function addDays(day, days) {
   const [y, m, d] = day.split('-').map(Number);
@@ -268,6 +279,13 @@ export const passedRows = (items) =>
   list(items)
     .filter((row) => row.status === 'passed')
     .sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')));
+
+/**
+ * The record that renews a passed one, or null. Found by the record it says it
+ * came from, so a renewal record deleted since is not offered.
+ */
+export const renewalOf = (row, items) =>
+  list(items).find((other) => other.previousId === row.id) ?? null;
 
 /** The Closed tab: records that expired unused, kept for the record. */
 export const closedRows = (items) =>

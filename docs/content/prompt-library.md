@@ -1,6 +1,6 @@
 # Prompt library
 
-**Admin > Creative > Prompt Library** shows every prompt the site works with, on
+**Admin > AI > Prompt Library** shows every prompt the site works with, on
 one page, by what it makes. It is for finding a prompt, copying it, and getting
 to the place where it is changed. An editor can open it.
 

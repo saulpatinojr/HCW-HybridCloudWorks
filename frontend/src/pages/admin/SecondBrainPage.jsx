@@ -1,11 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import React, { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import ConfirmModal from '@/components/admin/ConfirmModal';
+import AdminLink from '@/components/admin/shared/AdminLink';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
+import { trackerHref } from '@/lib/itemLinks';
 import AskPanel from './brain/AskPanel';
 import BeePanel from './brain/BeePanel';
+import CapturesPanel from './brain/CapturesPanel';
 import WorkspaceHome from './brain/WorkspaceHome';
+import { useCapture } from './brain/useCapture';
+import { useFollowLinks } from './brain/useFollowLinks';
 import { useLeaveGuard } from './brain/useLeaveGuard';
 import {
   blank,
@@ -27,7 +32,7 @@ import {
   WorkspaceUnavailable,
 } from './brain/WorkspaceViews';
 
-const VIEWS = ['Home', 'Inbox', 'Bee', 'Library', 'Topics & Projects', 'Map', 'Ask'];
+const VIEWS = ['Home', 'Inbox', 'Bee', 'Captures', 'Library', 'Topics & Projects', 'Map', 'Ask'];
 
 const workspaceClass = (selection, view) =>
   selection && view !== 'Map'
@@ -37,28 +42,26 @@ const workspaceClass = (selection, view) =>
 const newestFirst = (a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt));
 const inInbox = (n) => n.inbox || n.type === 'conflict';
 
-// Follow `?item=` and `?capture=` on every navigation, not only on mount
-// (#1408); `handledLink` is the router key acted on.
-function useFollowLinks(enabled, { open, openCapture }) {
-  const [params] = useSearchParams();
-  const location = useLocation();
-  const handledLink = useRef('');
-  useEffect(() => {
-    if (!enabled || handledLink.current === location.key) return;
-    handledLink.current = location.key;
-    const item = params.get('item');
-    const capture = params.get('capture');
-    if (item) Promise.resolve().then(() => open(item));
-    else if (capture) openCapture(capture);
-  }, [enabled, location.key, params, open, openCapture]);
+/** What became of a note started from the Cert tracker, once it is saved, and the way back. */
+function CaptureNotice({ notice }) {
+  if (!notice) return null;
+  return (
+    <p role="status" className="text-sm text-foreground">
+      {notice.problem
+        ? `Your note is saved, but its link could not be kept on the Cert tracker: ${notice.problem} `
+        : 'Your note is saved. '}
+      <AdminLink to={trackerHref(notice.recordId)}>Back to the Cert tracker</AdminLink>
+    </p>
+  );
 }
 
-/** The views that list notes waiting to be filed or grouped: 'Bee', 'Inbox' and 'Topics & Projects'. */
+/** The views that list what came in or waits to be grouped: 'Bee', 'Captures', 'Inbox' and 'Topics & Projects'. */
 function NotesView({ view, page }) {
   const { notes, collections, open, newItem, busy } = page;
   if (view === 'Bee') {
     return <BeePanel onOpen={open} onSaved={() => notes.loadNotes().catch(page.reportError)} />;
   }
+  if (view === 'Captures') return <CapturesPanel onOpen={open} />;
   return (
     <CollectionsView
       view={view}
@@ -142,7 +145,12 @@ export default function SecondBrainPage() {
   const library = useLibrary(whileBusy);
   const graph = useGraph(whileBusy);
   const picked = useSelection(guard, { setBusy, setError });
-  useFollowLinks(access.enabled, picked);
+  const capture = useCapture(picked.openFilled);
+  const settle = useFollowLinks(access.enabled, {
+    open: picked.open,
+    openCapture: picked.openCapture,
+    openNew: capture.openNew,
+  });
   const reportError = (err) => setError(err.message);
   const chooseView = (next) => {
     setView(next);
@@ -158,6 +166,7 @@ export default function SecondBrainPage() {
   };
   const saved = (item) => {
     picked.saved(item);
+    capture.saved(item, settle);
     notes.loadNotes().catch(reportError);
   };
   // A note deleted for good: nothing is left to save, so nothing is asked.
@@ -216,6 +225,7 @@ export default function SecondBrainPage() {
         ))}
       </nav>
       <WorkspaceNotices error={error} busy={busy} />
+      <CaptureNotice notice={capture.notice} />
       <div className={workspaceClass(selection, view)}>
         <section aria-label="Workspace view" className="min-w-0 space-y-4">
           <ActiveView view={view} page={page} />

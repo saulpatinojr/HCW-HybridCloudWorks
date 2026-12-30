@@ -94,74 +94,54 @@ locals {
   # objectives and steps since ADR 0033) keys on these ids. The site's pane
   # for a lab (/<provider>/education/labs/<id>, or /education/labs/<id> from
   # the index) loads the lab launcher with ?lab=<id>, which creates the
-  # workspace from this template with param.lab=<id>. Adding a lab is one
-  # row in the catalogue, one entry here (map, option and regex) and one in
-  # the launcher's LAB_WORKSPACES; the catalogue's test holds all three to
-  # the same ids. `source` is the path in this repository the startup script
-  # checks out sparsely into the lab folder; empty means the folder starts
-  # empty with a README that says what to put in it.
+  # workspace from this template with param.lab=<id>. The map below, the
+  # option list and the id pattern further down are written from the
+  # catalogue by `node scripts/generate-lab-list.mjs`, between their BEGIN
+  # GENERATED and END GENERATED lines: a lab is added in the catalogue, never
+  # here, and scripts/lab-list.test.mjs fails when the two differ. `title` is
+  # the row's workspaceTitle. `source` is its workspaceSource: the path in
+  # this repository the lab's setup script in the image checks out into the
+  # lab folder; empty means the folder starts empty and the setup script
+  # writes a README that says what to put in it.
   labs = {
+    # BEGIN GENERATED lab-map: written by scripts/generate-lab-list.mjs from the lab catalogue; do not edit by hand
     "landing-zone-builder-output" = {
       title  = "Landing Zone Builder output"
       source = ""
-      readme = <<-EOT
-        # Landing Zone Builder output
-
-        This folder is yours. Download the Terraform the Landing Zone Builder
-        produced for you on hybridcloudworks.com, upload the zip here with
-        File > Upload in the file explorer (or drag it in), unzip it in the
-        terminal, and run:
-
-            az login --use-device-code
-            terraform init
-            terraform validate
-
-        `terraform init` needs the network, which this workspace has. The
-        provider mirror at /opt/terraform/mirror is what the offline job
-        runner uses; here TF_CLI_CONFIG_FILE is unset so `init` reaches the
-        registry for anything the mirror does not hold.
-      EOT
     }
     "terraform-validate-walkthrough" = {
       title  = "Terraform validate walkthrough"
       source = "lab-image/smoke/providers-only"
-      readme = ""
     }
     "ansible-syntax-check-walkthrough" = {
       title  = "Ansible syntax-check walkthrough"
       source = "lab-host/ansible"
-      readme = ""
     }
     "wsl-containers-walkthrough" = {
       title  = "WSL Containers walkthrough"
       source = ""
-      readme = ""
     }
     "defender-wsl-plugin-walkthrough" = {
       title  = "Defender for Endpoint WSL2 plug-in walkthrough"
       source = ""
-      readme = ""
     }
     "aws-transit-gateway-walkthrough" = {
       title  = "AWS Transit Gateway walkthrough"
       source = "lab-image/smoke/providers-only"
-      readme = ""
     }
     "gcp-shared-vpc-walkthrough" = {
       title  = "Google Cloud Shared VPC walkthrough"
       source = "lab-image/smoke/providers-only"
-      readme = ""
     }
     "vmware-hcx-migration-walkthrough" = {
       title  = "VMware HCX migration walkthrough"
       source = "lab-image/smoke/providers-only"
-      readme = ""
     }
     "docker-sandbox-agent-walkthrough" = {
       title  = "Docker sandbox agent walkthrough"
       source = "lab-image/smoke/providers-only"
-      readme = ""
     }
+    # END GENERATED lab-map
   }
 
   lab        = local.labs[data.coder_parameter.lab.value]
@@ -275,6 +255,7 @@ data "coder_parameter" "lab" {
   default      = "terraform-validate-walkthrough"
   order        = 1
 
+  # BEGIN GENERATED lab-options: written by scripts/generate-lab-list.mjs from the lab catalogue; do not edit by hand
   option {
     name  = "Landing Zone Builder output"
     value = "landing-zone-builder-output"
@@ -311,10 +292,13 @@ data "coder_parameter" "lab" {
     name  = "Docker sandbox agent walkthrough"
     value = "docker-sandbox-agent-walkthrough"
   }
+  # END GENERATED lab-options
 
   validation {
+    # BEGIN GENERATED lab-validation: written by scripts/generate-lab-list.mjs from the lab catalogue; do not edit by hand
     regex = "^(landing-zone-builder-output|terraform-validate-walkthrough|ansible-syntax-check-walkthrough|wsl-containers-walkthrough|defender-wsl-plugin-walkthrough|aws-transit-gateway-walkthrough|gcp-shared-vpc-walkthrough|vmware-hcx-migration-walkthrough|docker-sandbox-agent-walkthrough)$"
     error = "lab must be one of the catalogue ids: landing-zone-builder-output, terraform-validate-walkthrough, ansible-syntax-check-walkthrough, wsl-containers-walkthrough, defender-wsl-plugin-walkthrough, aws-transit-gateway-walkthrough, gcp-shared-vpc-walkthrough, vmware-hcx-migration-walkthrough, docker-sandbox-agent-walkthrough."
+    # END GENERATED lab-validation
   }
 }
 
