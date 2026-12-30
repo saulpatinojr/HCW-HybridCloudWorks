@@ -22,6 +22,12 @@ vi.mock('@/lib/publicApi', () => ({
   fetchAddonStatus: (id) => fetchAddonStatus(id),
 }));
 
+// The article pages the site builds, named here so the test does not depend
+// on which articles happen to be published the day it runs.
+vi.mock('@/data/publishedRoutes', () => ({
+  PUBLISHED_ROUTES: new Set(['/azure/blog/example-published']),
+}));
+
 import AddOnPanePage, {
   ADDON_MESSAGE_TYPE,
   ADDON_NAVIGATION_TARGETS,
@@ -631,12 +637,12 @@ describe('AddOnPanePage, where to read on', () => {
 
   it('lists a published article the row names, and leaves out one the site has no page for', async () => {
     fetchAddonStatus.mockResolvedValue(REACHABLE);
-    const published = '/azure/blog/migration-9r8sqzqf';
+    const published = '/azure/blog/example-published';
     const row = {
       ...MIGRATION,
       resources: [],
       articleSlugs: [
-        { provider: 'azure', slug: 'migration-9r8sqzqf', title: 'An example article' },
+        { provider: 'azure', slug: 'example-published', title: 'An example article' },
         { provider: 'azure', slug: 'not-written-yet', title: 'A second example article' },
       ],
     };

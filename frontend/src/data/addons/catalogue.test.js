@@ -9,7 +9,7 @@
  * (functions/src/lib/addons/registry.js) names the same ids and health
  * paths, the way the labs catalogue is held to the lab launcher's map.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { VALID_PROVIDERS } from '@/context/ProviderContext';
@@ -46,7 +46,25 @@ const BEHIND_THE_SITE =
 
 /** The documentation site, which is built from the repository's `docs/` folder (mkdocs.yml, `site_url`). */
 const DOCS_SITE = 'https://docs.hybridcloudworks.com/';
-const REPOSITORY = join(process.cwd(), '..');
+
+/** Every Markdown file under one folder of `docs/`, as `<folder>/<path>` to its text. */
+function pagesUnder(folder, dir) {
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((name) => name.endsWith('.md'))
+    .map((name) => [
+      `${folder}/${name.replace(/\\/g, '/')}`,
+      readFileSync(join(dir, name), 'utf8'),
+    ]);
+}
+
+/**
+ * The source of the two parts of the documentation site a tool page links
+ * to: the tools' own pages (`docs/addons`) and their Apps' (`docs/apps`).
+ */
+const DOCS_PAGES = new Map([
+  ...pagesUnder('addons', join(process.cwd(), '..', 'docs', 'addons')),
+  ...pagesUnder('apps', join(process.cwd(), '..', 'docs', 'apps')),
+]);
 
 /**
  * The source file of a page on the documentation site, as a path under
@@ -55,14 +73,16 @@ const REPOSITORY = join(process.cwd(), '..');
  */
 function docsSourceOf(url) {
   const page = url.slice(DOCS_SITE.length).replace(/\/$/, '');
-  const candidates = [`${page}.md`, `${page}/index.md`];
-  return candidates.find((file) => existsSync(join(REPOSITORY, 'docs', file))) ?? null;
+  return [`${page}.md`, `${page}/index.md`].find((file) => DOCS_PAGES.has(file)) ?? null;
 }
 
 /** The first `# ` heading of a documentation page: the name the page gives itself. */
 function docsHeadingOf(file) {
-  const text = readFileSync(join(REPOSITORY, 'docs', file), 'utf8');
-  return text.match(/^# (.+)$/m)?.[1].trim() ?? null;
+  return (
+    DOCS_PAGES.get(file)
+      .match(/^# (.+)$/m)?.[1]
+      .trim() ?? null
+  );
 }
 
 /** `migration` to `migration`, `network-assessment` to `networkAssessment`. */
@@ -367,7 +387,7 @@ describe('parity with the Function App’s registry', () => {
 });
 
 describe('where a tool page links onward', () => {
-  const navigation = readFileSync(join(REPOSITORY, 'mkdocs.yml'), 'utf8');
+  const navigation = readFileSync(join(process.cwd(), '..', 'mkdocs.yml'), 'utf8');
   const rows = addons.map((addon) => [addon.id, addon]);
 
   it.each(rows)('%s lists links in the labs catalogue’s shape, each once', (id, addon) => {
