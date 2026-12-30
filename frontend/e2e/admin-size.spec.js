@@ -31,6 +31,28 @@ const GUIDELINE = {
   versions: [{ version: 1, label: '1.0', savedAt: '2026-12-30T12:00:00.000Z' }],
 };
 
+/** What the three Pages ask for before they draw. */
+const ANSWERS = {
+  'cms/brain/status': { enabled: true },
+  'cms/brain/bee': { connected: false, holdWords: [], pending: 0 },
+  'cms/writing-guidelines': {
+    success: true,
+    files: [GUIDELINE],
+    readers: [{ id: 'example', label: 'Example tool', reads: true, why: '' }],
+    maxChars: 1000,
+  },
+  getForgeConfig: {
+    profile: { wordSoup: '', interestAreas: [], certifications: [], speakingTopics: [] },
+    prompts: {
+      masterPrompt: 'Example.',
+      extraBannedPhrases: [],
+      styleRules: { noEmDash: true, noHyphenTells: true, custom: [] },
+      publishThreshold: 80,
+      autoForge: { enabled: false, dailyLimit: 5 },
+    },
+  },
+};
+
 /** The page's own text size in pixels, which every size in rem is a share of. */
 const rootSize = (page) =>
   page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
@@ -113,13 +135,7 @@ for (const { route, query = '', shows } of [
     test.skip(isMobile, 'a phone keeps its buttons and fields at full size');
     // Fails if: a size is written in pixels, so it stays big while what is
     // around it shrinks.
-    identity.answerApi('cms/writing-guidelines', {
-      success: true,
-      files: [GUIDELINE],
-      readers: [{ id: 'example', label: 'Example tool', reads: true, why: '' }],
-      maxChars: 1000,
-    });
-    identity.answerApi('cms/brain/status', { enabled: true });
+    for (const [name, body] of Object.entries(ANSWERS)) identity.answerApi(name, body);
     await identity.signIn(route);
     if (query) await page.goto(route + query);
     await expect(page.getByRole('heading', { name: shows, exact: true }).first()).toBeVisible();
