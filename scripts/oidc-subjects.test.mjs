@@ -143,7 +143,7 @@ const IDENTITY_BY_CLIENT_ID_SECRET = {
   // token, nothing else.
   FRONTEND_DEPLOY_CLIENT_ID: 'github_frontend_deploy',
   READER_CLIENT_ID: 'github_reader',
-  // verify-alert-state.yml: alert rules and action groups, nothing else (#1053).
+  // checks-weekly.yml (the alert check): alert rules and action groups, nothing else (#1053).
   ALERT_READER_CLIENT_ID: 'github_alert_reader',
   // publish-content-manifest.yml: its origin window, nothing else (#1098).
   MANIFEST_WINDOW_CLIENT_ID: 'github_manifest_window',

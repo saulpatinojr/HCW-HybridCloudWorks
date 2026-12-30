@@ -821,6 +821,20 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **CI: the four Monday checks run from one workflow.** Four checks each had a workflow file of its own, all on Monday
+  morning: the crawl of every published page, the age of the last database restore drill, the Azure alert rules against what
+  Terraform declares, and the warning three weeks before a catalogue row goes out of date. They are now four jobs of one
+  file, `checks-weekly.yml` ("Weekly checks"), started once, on Mondays at 07:20 UTC. Each job keeps its name, its
+  permissions, its secrets, its time limit and its own pass or fail result, and none waits for another, so one failing does
+  not stop the rest; the run is red when any one is. **Run workflow** has a box to run all four or one alone. The two checks
+  that keep an issue (the drill and the catalogue) now do it through one script, `scripts/sync-issue.mjs`, with tests, and
+  no longer through a block of shell each; the issues, their titles, labels and comments are as before, except that the
+  catalogue issue's last line names the new file. The alert check signs in to Azure exactly as it did: the sign-in is tied
+  to the repository and the `main` branch, not to the file's name. The workflow health check judges the file by a rule of
+  its own: its report names the jobs that failed, the health issue gets a new comment when that list changes, and a run
+  started by hand clears a failed Monday only when it ran all four checks, which the run's title says. The Scheduled tasks
+  tab lists the one workflow, and the runbooks link it. The four old files are deleted, so their pages under Actions stop
+  getting new runs.
 - **CI: a merge runs the checks for what it changed, and a nightly run runs them all.** Every merge used to run every build,
   lint and test job again, whatever it changed, minutes after its pull request had run the jobs for the same change. A merge
   is now judged the way its pull request was: a job whose files the merge did not change is skipped, and `gate` still fails

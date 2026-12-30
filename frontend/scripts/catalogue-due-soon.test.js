@@ -124,7 +124,7 @@ describe('renderReport', () => {
   });
 });
 
-// warn-catalogue-due.yml runs this script with plain Node, which needs every
+// checks-weekly.yml runs this script with plain Node, which needs every
 // relative import written with its `.js` ending; the test runner does not.
 // One import lost its ending in a refactor and the Monday run would have
 // failed to start, with nothing here to say so.

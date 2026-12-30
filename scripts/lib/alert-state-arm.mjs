@@ -129,7 +129,7 @@ export function azAccessToken(exec = execSync) {
 
 /**
  * Subscription ids the workflow names outright, as `display-name=guid` pairs
- * separated by commas (ALERT_SUBSCRIPTION_IDS in verify-alert-state.yml).
+ * separated by commas (ALERT_SUBSCRIPTION_IDS in checks-weekly.yml).
  *
  * WHY (CodeRabbit on #1053): the ids otherwise come only from
  * `GET /subscriptions`, which lists the subscriptions the caller can see.

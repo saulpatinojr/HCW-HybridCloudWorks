@@ -1,5 +1,5 @@
 /** Reading workflows and their runs from the GitHub API, and saying why a read was refused (check-workflow-health.mjs). */
-import { DEFAULT_SAMPLE, DEFAULT_STALE_DAYS, hasScheduleTrigger, MAX_PER_PAGE, ruleFor } from './workflow-health-assess.mjs';
+import { DEFAULT_SAMPLE, DEFAULT_STALE_DAYS, failedJobNames, hasScheduleTrigger, MAX_PER_PAGE, ruleFor } from './workflow-health-assess.mjs';
 
 async function api(path, token) {
   const res = await fetch(`https://api.github.com${path}`, {
@@ -321,7 +321,9 @@ export async function readWorkflowRuns(w, { repo, token, sample }) {
  *      the finding would never clear (Copilot review of #1668). For a
  *      workflow only a full run clears (`fullRunEvents` in WORKFLOW_RULES)
  *      it is the newest success of each of those events instead, because
- *      the newest success of any kind is nearly always a partial run.
+ *      the newest success of any kind is nearly always a partial run. When
+ *      the rule also names a `fullRunTitle`, a page of them is read and not
+ *      one, because the newest run started by hand may be of one part only.
  *   2. Whether its file on the default branch still has a schedule.
  * Both fail closed like every read before them.
  */
@@ -329,10 +331,12 @@ export async function readFailingDetails(workflow, path, { repo, token, defaultB
   try {
     workflow.defaultBranchSuccesses = [];
     // One read for "any event" (null), or one for each event that clears this workflow.
-    for (const event of ruleFor(path).fullRunEvents ?? [null]) {
+    const rule = ruleFor(path);
+    const perPage = rule.fullRunTitle === null ? 1 : MAX_PER_PAGE;
+    for (const event of rule.fullRunEvents ?? [null]) {
       const only = event === null ? '' : `&event=${encodeURIComponent(event)}`;
       const passed = await api(
-        `/repos/${repo}/actions/workflows/${workflow.id}/runs?branch=${encodeURIComponent(defaultBranch)}${only}&status=success&per_page=1`,
+        `/repos/${repo}/actions/workflows/${workflow.id}/runs?branch=${encodeURIComponent(defaultBranch)}${only}&status=success&per_page=${perPage}`,
         token
       );
       const passedWrong = runsRefusal(passed, workflow, event === null ? {} : { event });
@@ -347,5 +351,27 @@ export async function readFailingDetails(workflow, path, { repo, token, defaultB
     workflow.hasSchedule = hasScheduleTrigger(Buffer.from(file.content, 'base64').toString('utf8'));
   } catch (err) {
     stop(`Could not read ${path} on ${defaultBranch}: ${err.message}`, 'Nothing was asserted either way.');
+  }
+}
+
+/**
+ * The names of the jobs that failed in one run, for a finding whose rule
+ * names them (`namesFailedJobs` in WORKFLOW_RULES), or null when they could
+ * not be read.
+ *
+ * FAILS SOFT, unlike every read above. Those reads decide WHETHER there is a
+ * finding, so a failed one stops the check. This one only adds detail to a
+ * finding that already stands: stopping here would turn "a workflow is
+ * failing" into "the check could not look", and the finding would be lost.
+ * The report says the jobs could not be read. One page of 100 jobs is read;
+ * a run with more would name only the failed jobs among the first 100.
+ */
+export async function readFailedJobs(runId, { repo, token, read = api }) {
+  if (typeof runId !== 'number') return null;
+  try {
+    return failedJobNames(await read(`/repos/${repo}/actions/runs/${runId}/jobs?per_page=${MAX_PER_PAGE}`, token));
+  } catch (err) {
+    console.error(`Could not read the jobs of run ${runId}: ${err.message}. The finding is reported without them.`);
+    return null;
   }
 }

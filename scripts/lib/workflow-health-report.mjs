@@ -113,6 +113,12 @@ function unprovenLines(unproven, staleDays) {
   return lines;
 }
 
+/** The failed jobs of a finding as one word with no space in it, or '' when the finding names none. */
+function jobsKey(failedJobs) {
+  if (!Array.isArray(failedJobs) || failedJobs.length === 0) return '';
+  return `[${failedJobs.map((name) => name.replace(/[^A-Za-z0-9]+/g, '-')).join('+')}]`;
+}
+
 /**
  * One hidden line that names the findings and nothing that changes between
  * checks, or '' when there are none.
@@ -121,7 +127,11 @@ function unprovenLines(unproven, staleDays) {
  * stands. It compares this line with the newest text in the issue that
  * carries one, and comments only when it differs: a comment means the SET of
  * findings changed (a workflow was added, or moved from one verdict to the
- * other). Each finding is keyed `path:verdict` and nothing more. Not the
+ * other). Each finding is keyed `path:verdict` and nothing more, with one
+ * exception: a workflow that is several checks in one file (`namesFailedJobs`
+ * in WORKFLOW_RULES) adds the jobs that failed, as `path:verdict[job+job]`,
+ * so a second check that starts failing while the first is still red changes
+ * the line and gets a comment. Not the
  * `broken` line's age, which grows every day, and not the newest failed run:
  * an hourly monitor (`monitor-functions-registered.yml`) fails again every
  * hour while it is red, which would have meant a comment at every check. It
@@ -130,7 +140,7 @@ function unprovenLines(unproven, staleDays) {
 export function findingsKey(results) {
   const keys = results
     .filter((r) => FINDING_VERDICTS.has(r.verdict))
-    .map((r) => `${r.path}:${r.verdict}`)
+    .map((r) => `${r.path}:${r.verdict}${jobsKey(r.failedJobs)}`)
     .sort();
   return keys.length ? `<!-- workflow-health findings: ${keys.join(' ')} -->` : '';
 }
