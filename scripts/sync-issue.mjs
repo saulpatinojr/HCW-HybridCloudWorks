@@ -20,17 +20,25 @@
  *                    `--close-comment` as its last comment; with none open
  *                    nothing is written.
  *
- * HOW THE ISSUE IS FOUND. Always from the list of open issues carrying
- * `--label`, never from search: search is fuzzy, and its index can lag
- * behind an issue made a minute ago (#1681).
+ * HOW THE ISSUE IS FOUND. From the repository's own list of open issues
+ * carrying `--label`, read with `gh api` from the REST route
+ * `repos/{owner}/{repo}/issues`, newest first. Not with `gh issue list
+ * --label`, which asks GitHub's search, and not with `--search`: search is
+ * fuzzy, and its index can lag behind an issue made a minute ago (#1681).
+ * That route also lists pull requests, which are left out. It reads the
+ * newest 100; an issue older than 100 newer open ones with the same label
+ * would not be found, and a second one would be opened.
  *
  *   --match title    (the default) the issue whose title is exactly
  *                    `--title`. An issue with a similar title is never
  *                    commented on or closed. For a label other issues share.
+ *                    With two or more open under that exact title, the
+ *                    newest is the one kept in step; the others are left as
+ *                    they are, for a person to close.
  *   --match label    the newest open issue with the label, whatever its
  *                    title. For a label that exists only for this one issue,
  *                    so the issue is still found after someone edits its
- *                    title.
+ *                    title. With two or more open, again the newest.
  *
  * `--close-only-on-ref refs/heads/main` leaves the issue open when the run
  * is of any other branch (read from GITHUB_REF): a check started by hand on
@@ -55,8 +63,11 @@ import { spawnSync } from 'node:child_process';
 /** Wrong arguments: exit 2, before anything is asked of GitHub. */
 export class UsageError extends Error {}
 
-/** How many open issues with the label are read. A label shared by more open issues than this would hide the one looked for. */
-export const LIST_LIMIT = 200;
+/** How many open issues with the label are read: one page of the REST route, its largest. */
+export const LIST_LIMIT = 100;
+
+/** The REST route that lists a repository's open issues with one label, newest first. No search is involved. */
+export const listRoute = (repo, label) => `repos/${repo}/issues?labels=${encodeURIComponent(label)}&state=open&per_page=${LIST_LIMIT}`;
 
 const CHOICES = Object.freeze({
   state: ['open', 'closed'],
@@ -107,28 +118,36 @@ function runGh(args) {
   return { status: done.status ?? 1, stdout: done.stdout ?? '', stderr: done.stderr ?? '' };
 }
 
+/** A `gh` call as the failure message names it: `gh issue close`, or for the list read, `gh api` and what it reads. */
+const named = (args) => (args[0] === 'api' ? '`gh api` (the list of open issues)' : `\`gh ${args.slice(0, 2).join(' ')}\``);
+
 /** One `gh` call. A failed one stops the script, naming the call: nothing after it can be trusted. */
 function call(gh, args) {
   const done = gh(args);
   if (done.status !== 0) {
     const reason = String(done.stderr ?? '').trim().split('\n')[0] || `exit ${done.status}`;
-    throw new Error(`\`gh ${args.slice(0, 2).join(' ')}\` failed: ${reason}`);
+    throw new Error(`${named(args)} failed: ${reason}`);
   }
   return String(done.stdout ?? '');
 }
 
 /** The number of the open issue this check keeps, or null when none is open. */
 export function findIssue(gh, { repo, label, title, match }) {
-  const listed = call(gh, ['issue', 'list', '--repo', repo, '--state', 'open', '--label', label, '--limit', String(LIST_LIMIT), '--json', 'number,title']);
-  let issues;
-  try {
-    issues = JSON.parse(listed);
-  } catch {
-    throw new Error('`gh issue list` did not answer with a list of issues.');
-  }
-  if (!Array.isArray(issues)) throw new Error('`gh issue list` did not answer with a list of issues.');
+  const issues = openIssues(call(gh, ['api', listRoute(repo, label)]));
   const found = match === 'label' ? issues[0] : issues.find((issue) => issue?.title === title);
   return Number.isInteger(found?.number) ? found.number : null;
+}
+
+/** The issues in the list route's answer, in its order. The route lists pull requests too; they carry `pull_request` and are dropped. */
+function openIssues(listed) {
+  let rows = null;
+  try {
+    rows = JSON.parse(listed);
+  } catch {
+    // Not JSON: refused below, with the same words as any other wrong answer.
+  }
+  if (!Array.isArray(rows)) throw new Error('The list of open issues did not come back as a list.');
+  return rows.filter((row) => !row?.pull_request);
 }
 
 /** The check found nothing: close the open issue, if this run is allowed to. Returns the line to print. */

@@ -9,30 +9,31 @@
  * its text replaced, a comment and a close once nothing is due).
  *
  * `gh` is never started, and no file is read. Each test hands the script a
- * stand-in that records the arguments of every call and answers `issue list`
- * with what the test set, so the test reads exactly what would have been
+ * stand-in that records the arguments of every call and answers the list
+ * read (`gh api`) with what the test set, so the test reads exactly what would have been
  * asked of GitHub.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { LIST_LIMIT, UsageError, findIssue, main, parseArgs, syncIssue } from './sync-issue.mjs';
+import { LIST_LIMIT, UsageError, findIssue, listRoute, main, parseArgs, syncIssue } from './sync-issue.mjs';
 
 const REPO = 'example-owner/example-repo';
 const TITLE = 'Example check: something needs doing';
-const LIST = ['issue', 'list', '--repo', REPO, '--state', 'open', '--label', 'Platform', '--limit', '200', '--json', 'number,title'];
+// The REST route that lists a repository's issues. `gh issue list --label` is not used: it asks GitHub's search.
+const LIST = ['api', 'repos/example-owner/example-repo/issues?labels=Platform&state=open&per_page=100'];
 // The script hands this path to gh and never opens it, so it need not exist.
 const BODY = 'report/body.md';
 
-/** A stand-in for `gh`: records every call; `issue list` answers `issues`, `issue create` answers a link. */
+/** A stand-in for `gh`: records every call; the list read (`gh api`) answers `issues`, `issue create` answers a link. `failOn` is 'api' or an `issue` verb. */
 function fakeGh(issues = [], { failOn = null } = {}) {
   const calls = [];
   const gh = (args) => {
     calls.push(args);
-    if (failOn && args[1] === failOn) return { status: 1, stdout: '', stderr: 'HTTP 502: Bad Gateway\nmore detail' };
-    if (args[1] === 'list') return { status: 0, stdout: JSON.stringify(issues) };
+    if (failOn && (args[0] === failOn || args[1] === failOn)) return { status: 1, stdout: '', stderr: 'HTTP 502: Bad Gateway\nmore detail' };
+    if (args[0] === 'api') return { status: 0, stdout: JSON.stringify(issues) };
     if (args[1] === 'create') return { status: 0, stdout: 'https://github.com/example-owner/example-repo/issues/99\n' };
     return { status: 0, stdout: '' };
   };
-  return { gh, calls, writes: () => calls.filter((args) => args[1] !== 'list') };
+  return { gh, calls, writes: () => calls.filter((args) => args[0] !== 'api') };
 }
 
 const options = (extra) => parseArgs(['--repo', REPO, '--label', 'Platform', '--title', TITLE, ...extra], {});
@@ -40,12 +41,37 @@ const OPEN = ['--state', 'open', '--body-file', BODY];
 const CLOSED = ['--state', 'closed', '--close-comment', 'All clear again: run 1.'];
 
 describe('sync-issue: finding the issue', () => {
-  it('reads the open issues with the label from the list, never through search', () => {
+  it('reads the open issues with the label from the REST route, which does not go through search', () => {
     const fake = fakeGh();
     syncIssue(options(OPEN), { gh: fake.gh });
     expect(fake.calls[0]).toEqual(LIST);
+    expect(listRoute(REPO, 'Platform')).toBe(LIST[1]);
+    expect(LIST_LIMIT).toBe(100);
+    // Neither of the two ways that ask GitHub's search: `gh issue list` and `--search`.
+    expect(fake.calls.some((args) => args[1] === 'list')).toBe(false);
     expect(fake.calls.flat()).not.toContain('--search');
-    expect(LIST_LIMIT).toBe(200);
+  });
+
+  it('writes a label with a space or a sign in it so the route still means that label', () => {
+    expect(listRoute(REPO, 'needs triage & care')).toBe('repos/example-owner/example-repo/issues?labels=needs%20triage%20%26%20care&state=open&per_page=100');
+  });
+
+  it('leaves out pull requests, which that route lists beside issues', () => {
+    const fake = fakeGh([
+      { number: 40, title: TITLE, pull_request: { url: 'https://example.invalid/pulls/40' } },
+      { number: 12, title: TITLE },
+    ]);
+    expect(findIssue(fake.gh, options(OPEN))).toBe(12);
+    expect(findIssue(fake.gh, options([...OPEN, '--match', 'label']))).toBe(12);
+  });
+
+  it('two or more open under the exact title: the newest, which the route lists first, is the one kept in step', () => {
+    const fake = fakeGh([
+      { number: 31, title: TITLE },
+      { number: 12, title: TITLE },
+    ]);
+    syncIssue(options(OPEN), { gh: fake.gh });
+    expect(fake.writes()).toEqual([['issue', 'comment', '31', '--repo', REPO, '--body-file', BODY]]);
   });
 
   it('by title (the default): only the exact title counts', () => {
@@ -67,8 +93,8 @@ describe('sync-issue: finding the issue', () => {
   });
 
   it('stops when the list is not a list of issues', () => {
-    expect(() => findIssue(() => ({ status: 0, stdout: 'not json' }), options(OPEN))).toThrow(/did not answer with a list/);
-    expect(() => findIssue(() => ({ status: 0, stdout: '{}' }), options(OPEN))).toThrow(/did not answer with a list/);
+    expect(() => findIssue(() => ({ status: 0, stdout: 'not json' }), options(OPEN))).toThrow(/did not come back as a list/);
+    expect(() => findIssue(() => ({ status: 0, stdout: '{}' }), options(OPEN))).toThrow(/did not come back as a list/);
   });
 });
 
@@ -206,10 +232,10 @@ describe('sync-issue: exit codes', () => {
   });
 
   it('1 when the list cannot be read, naming the call, and nothing is written', () => {
-    const fake = fakeGh([{ number: 12, title: TITLE }], { failOn: 'list' });
+    const fake = fakeGh([{ number: 12, title: TITLE }], { failOn: 'api' });
     const got = quiet(() => main([...argv, ...CLOSED], { gh: fake.gh }));
     expect(got.code).toBe(1);
-    expect(got.errors).toBe('`gh issue list` failed: HTTP 502: Bad Gateway');
+    expect(got.errors).toBe('`gh api` (the list of open issues) failed: HTTP 502: Bad Gateway');
     expect(fake.writes()).toEqual([]);
   });
 

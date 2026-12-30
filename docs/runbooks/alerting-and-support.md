@@ -359,6 +359,14 @@ differently, and because `autoMitigate`, the one attribute that decides whether
 a firing rule mails once or every five minutes, is invisible from the
 repository, from CI and from the run list.
 
+A run of the alert check alone answers that question and nothing more. The
+workflow health check (the four-hourly job that reports a workflow whose
+scheduled runs keep failing) does not take it as proof that the other three
+weekly checks pass: if it has reported **Weekly checks** as failing, only a
+green run with **all** chosen, or the next green Monday run, clears that
+report. Its report names the jobs that failed, so it says whether the alert
+check is one of them.
+
 The list of rules is not written in the workflow. `scripts/verify-alert-state.mjs`
 derives it from `infra/` at the commit it runs, through
 `scripts/lib/alert-declarations.mjs`: every alert resource in the module, its

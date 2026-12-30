@@ -572,7 +572,9 @@ problem means production is already degraded rather than merely unchanged.
      with **alert-state** chosen in the "Which check to run" box (the alert
      check alone), and expect every declared rule `OK`, or `GATED OFF` where its gate is
      off. It derives the rule list from `infra/`, so a rule the run added is
-     in it.
+     in it. (A run of this one check does not clear a "Weekly checks is
+     failing" report from the workflow health check; a green run with **all**
+     chosen does.)
    - If the run changed the action group itself, re-send the CLI test
      notifications on that page and watch for both the mail and the text.
    - A **new** rule has not been seen to fire until it has: make it fire once

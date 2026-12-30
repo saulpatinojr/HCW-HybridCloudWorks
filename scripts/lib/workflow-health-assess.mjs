@@ -50,14 +50,74 @@ export const FAILING_SCHEDULED_RUNS = 2;
  * finds what the merges' runs skip, it comes once a day, and waiting for a
  * second failure would leave `main` unchecked for two days. A night lost to
  * somebody else's outage is cleared by pressing Run workflow on `main`.
+ *
+ * `fullRunTitle`: for a workflow whose run started by hand can be told to
+ * run only a part. A run of one of the `fullRunEvents` then counts as a full
+ * run only when its title (`display_title`, which the workflow sets with
+ * `run-name:`) is exactly this text. The title is read because the runs API
+ * does not say what a run was started with.
+ * `namesFailedJobs`: the workflow is several checks, each a job, so a
+ * finding names the jobs that failed in the newest failed scheduled run, and
+ * a change in that list is reported as a change.
+ *
+ * `checks-weekly.yml` (2026-12-30): four weekly checks, one job each, that
+ * were four workflows until then. Run workflow can start one check alone,
+ * and the runbooks say to do that after an apply. A green run of one check
+ * says nothing about the other three, so only a scheduled run, or a run
+ * started by hand with every check ("Weekly checks: all"), clears a failed
+ * scheduled run. And one of its checks stays red for weeks on purpose (the
+ * restore drill, while it is overdue), so the finding says which jobs
+ * failed: a second check that starts failing is then seen as news and not
+ * hidden behind the first.
  */
 export const WORKFLOW_RULES = Object.freeze({
   '.github/workflows/ci.yml': Object.freeze({ fullRunEvents: Object.freeze(['schedule', 'workflow_dispatch']), failingRuns: 1 }),
+  '.github/workflows/checks-weekly.yml': Object.freeze({
+    fullRunEvents: Object.freeze(['schedule', 'workflow_dispatch']),
+    fullRunTitle: 'Weekly checks: all',
+    namesFailedJobs: true,
+  }),
 });
 
 /** The rule a workflow is judged by: its own entry in `WORKFLOW_RULES`, or the general one. */
 export function ruleFor(path) {
-  return { fullRunEvents: null, failingRuns: FAILING_SCHEDULED_RUNS, ...WORKFLOW_RULES[path] };
+  return { fullRunEvents: null, fullRunTitle: null, namesFailedJobs: false, failingRuns: FAILING_SCHEDULED_RUNS, ...WORKFLOW_RULES[path] };
+}
+
+/**
+ * Whether a run tested everything the workflow tests, under its rule: any run
+ * for a workflow with no `fullRunEvents`; otherwise one started by one of
+ * those events and, when the rule names a `fullRunTitle`, carrying it.
+ */
+export function isFullRun(rule, run) {
+  if (rule.fullRunEvents === null) return true;
+  if (!rule.fullRunEvents.includes(run?.event)) return false;
+  return rule.fullRunTitle === null || run?.display_title === rule.fullRunTitle;
+}
+
+/**
+ * The names of the jobs that failed in one run, sorted, from the answer of
+ * `GET /actions/runs/{id}/jobs`; null when the answer is not a list of jobs.
+ */
+export function failedJobNames(payload) {
+  if (!Array.isArray(payload?.jobs)) return null;
+  return payload.jobs
+    .filter((job) => FAILING_CONCLUSIONS.has(job?.conclusion) && typeof job?.name === 'string')
+    .map((job) => job.name)
+    .sort();
+}
+
+/**
+ * What a `failing` finding says about the jobs of its newest failed run, for
+ * a workflow whose rule names them. `failedJobs` is set by `main`: a list
+ * once the run's jobs were read, null when that read failed, and undefined
+ * before it was tried. A failed read never drops the finding; it says so.
+ */
+function failedJobsNote(workflow) {
+  if (!ruleFor(workflow.path).namesFailedJobs || workflow.failedJobs === undefined) return {};
+  if (!Array.isArray(workflow.failedJobs)) return { why: '; its failed jobs could not be read, so open the run to see which check failed' };
+  if (workflow.failedJobs.length === 0) return { failedJobs: [], why: '; the run lists no failed job' };
+  return { failedJobs: workflow.failedJobs, why: `; failed jobs: ${workflow.failedJobs.join(', ')}` };
 }
 
 /** The verdicts that are findings: either one makes the script exit 1. */
@@ -126,7 +186,10 @@ export function selfWorkflowPath(env = {}) {
  * success on another branch, a pull request's for example, says nothing about
  * what is on the default branch and does not clear it. A workflow with
  * `fullRunEvents` in `WORKFLOW_RULES` is stricter: only a success started by
- * one of those events clears it, because its other runs test only a part.
+ * one of those events clears it, because its other runs test only a part
+ * (`isFullRun`). For a workflow whose rule sets `namesFailedJobs`, the
+ * finding also carries `newestFailedRunId`, which `main` uses to read that
+ * run's jobs, and then `failedJobs`.
  *
  * `hasSchedule` is set by `main` for a workflow that would be `failing`:
  * false when its file on the default branch no longer has a `schedule:`
@@ -149,7 +212,11 @@ export function assessWorkflow(workflow, { now, staleDays, selfPath = null, defa
   // Set aside, on a note line, when no later run can ever clear it.
   const reason = setAsideReason(workflow, { selfPath, defaultBranch });
   if (reason) return { ...base, setAside: { why, reason } };
-  return { path: workflow.path, verdict: 'failing', why, newestFailedRun: newestFailure.html_url };
+  const jobs = failedJobsNote(workflow);
+  const found = { path: workflow.path, verdict: 'failing', why: why + (jobs.why ?? ''), newestFailedRun: newestFailure.html_url };
+  if (ruleFor(workflow.path).namesFailedJobs) found.newestFailedRunId = newestFailure.id;
+  if (jobs.failedJobs) found.failedJobs = jobs.failedJobs;
+  return found;
 }
 
 /**
@@ -171,13 +238,13 @@ function scheduledFailing(workflow, defaultBranch) {
   const extra = Array.isArray(workflow.defaultBranchSuccesses) ? workflow.defaultBranchSuccesses : [];
   const successes = [...runs, ...scheduled, ...extra].filter((r) => PASSING_CONCLUSIONS.has(r?.conclusion));
   // A workflow whose other runs test only a part is cleared by a full run alone (WORKFLOW_RULES).
-  const clears = (r) => r.head_branch === defaultBranch && (rule.fullRunEvents === null || rule.fullRunEvents.includes(r.event));
+  const clears = (r) => r.head_branch === defaultBranch && isFullRun(rule, r);
   if (successes.some((r) => clears(r) && r.created_at > newestFailure.created_at)) return null;
 
   // The success named in the sentence is one that could have cleared the
   // finding: for a workflow only a full run clears, a full run's, and it is
   // called that, so the report never points at a merge's run as if it counted.
-  const counted = rule.fullRunEvents === null ? successes : successes.filter((r) => rule.fullRunEvents.includes(r.event));
+  const counted = successes.filter((r) => isFullRun(rule, r));
   const kind = rule.fullRunEvents === null ? 'success' : 'full-run success';
   const lastSuccess = counted.length
     ? counted.reduce((a, b) => (a.created_at > b.created_at ? a : b)).created_at.slice(0, 10)

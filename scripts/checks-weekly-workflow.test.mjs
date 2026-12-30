@@ -18,6 +18,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { ruleFor } from './lib/workflow-health-assess.mjs';
 
 const WORKFLOWS = join(dirname(fileURLToPath(import.meta.url)), '..', '.github', 'workflows');
 const TEXT = readFileSync(join(WORKFLOWS, 'checks-weekly.yml'), 'utf8').replace(/\r\n/g, '\n');
@@ -60,6 +61,16 @@ describe('checks-weekly.yml: one file, one schedule', () => {
     expect(input.type).toBe('choice');
     expect(input.default).toBe('all');
     expect(input.options).toEqual(['all', ...CHECKS.map((c) => c.check)]);
+  });
+
+  it('titles each run with the check it ran, which is how the workflow health check tells a run of everything from a run of one', () => {
+    expect(DOC.name).toBe('Weekly checks');
+    // A scheduled run has no inputs, so its title ends in "all", as a hand-started run of every check does.
+    expect(DOC['run-name']).toBe("Weekly checks: ${{ inputs.check || 'all' }}");
+    const rule = ruleFor('.github/workflows/checks-weekly.yml');
+    expect(rule.fullRunTitle).toBe(`${DOC.name}: ${DOC.on.workflow_dispatch.inputs.check.default}`);
+    expect(rule.fullRunEvents).toEqual(Object.keys(DOC.on).sort());
+    expect(rule.namesFailedJobs).toBe(true);
   });
 
   it('keeps the page crawl’s own two inputs', () => {

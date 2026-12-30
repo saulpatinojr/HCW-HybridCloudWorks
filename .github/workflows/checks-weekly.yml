@@ -75,12 +75,25 @@
 # skips the others. A scheduled run always runs all four.
 #
 # THE WORKFLOW HEALTH CHECK (scripts/check-workflow-health.mjs) judges this
-# file as one workflow: two Monday runs in a row that end red are a finding,
-# whichever job was red, and a later green run on `main` clears it. A green
-# run of one check alone clears it too, even when a different check was the
-# red one; the next Monday run brings the finding back if that check still
-# fails.
+# file as one workflow, by a rule of its own (`WORKFLOW_RULES` in
+# scripts/lib/workflow-health-assess.mjs). Two Monday runs in a row that end
+# red are a finding, whichever job was red. The finding names the jobs that
+# failed in the newest of them, and when that list changes (a second check
+# starts failing while the first is still red) the health issue gets a new
+# comment. A later green run on `main` clears the finding only when it ran
+# every check: the next Monday run, or a run started by hand with `all`. A
+# green run of one check alone does not clear it, because it says nothing
+# about the other three.
 name: Weekly checks
+
+# The title of each run: "Weekly checks: all" for a scheduled run and for a
+# run started by hand with every check, "Weekly checks: drill-age" (and so
+# on) for one check alone. The workflow health check reads this title to tell
+# a run of everything from a run of one check, because GitHub's list of runs
+# does not say what a run was started with. `fullRunTitle` in
+# scripts/lib/workflow-health-assess.mjs is this text for `all`, and
+# scripts/checks-weekly-workflow.test.mjs holds the two together.
+run-name: "Weekly checks: ${{ inputs.check || 'all' }}"
 
 on:
   schedule:
@@ -237,8 +250,9 @@ jobs:
 
       # One issue, kept current by scripts/sync-issue.mjs (#1681). It is
       # labelled `Platform` and found again by that label plus its exact
-      # title, read from the issue list itself and not from search, which is
-      # fuzzy and whose index can lag behind a just-created issue. So the
+      # title, read from the repository's list of open issues (the REST
+      # route, through `gh api`) and not from search, which is fuzzy and
+      # whose index can lag behind a just-created issue. So the
       # title does not change, and an issue with a similar title is never
       # commented on or closed. (If someone removes the label, the next
       # overdue week opens a second issue; that is the safe way to be wrong.)

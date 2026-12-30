@@ -280,7 +280,8 @@ jobs:
       # The check runs every four hours and a workflow can stay failing for a
       # week, so commenting on every run would post dozens of identical
       # comments. The report ends with a hidden line naming the findings
-      # (`findingsKey` in the script, one `path:verdict` each); a comment is
+      # (`findingsKey` in the script, one `path:verdict` each, with the failed
+      # jobs added for a workflow that is several checks in one file); a comment is
       # posted only when the newest report the workflow itself posted
       # (`github-actions[bot]`) does not carry this exact one. Nobody else's
       # text counts as the issue's last report (#1688).
