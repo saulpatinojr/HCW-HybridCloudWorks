@@ -291,47 +291,19 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "as_of=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
-      # An empty key or id fails the run, and the error names which one and
-      # where it is set. Until 2026-12-26 this step warned and ended green,
-      # which was right only before the App existed: since then a deleted or
-      # renamed secret would have stopped these pull requests with no red
-      # run. It runs only when there is a pull request to open, so a run with
-      # nothing to do never fails here. `secrets` is not available to a
-      # job-level `if`, so the test happens in a step.
-      - name: Is the App configured?
+      # Fails, naming what is empty and where it is set, when the App's key or
+      # id is missing; otherwise mints the token, masked. The two steps are
+      # .github/actions/app-token, shared by every job that opens a pull
+      # request. `secrets` is not available to a job-level `if` or to an
+      # action, so the key is read here and passed in.
+      - name: Get the App's token
         id: app
         if: steps.changed.outputs.changed == 'true'
-        env:
-          MANIFEST_APP_PRIVATE_KEY: ${{ secrets.MANIFEST_APP_PRIVATE_KEY }}
-          MANIFEST_APP_ID: ${{ vars.MANIFEST_APP_ID }}
-        run: |
-          set -euo pipefail
-          missing=""
-          if [ -z "${MANIFEST_APP_PRIVATE_KEY}" ]; then missing="the secret MANIFEST_APP_PRIVATE_KEY"; fi
-          if [ -z "${MANIFEST_APP_ID}" ]; then missing="${missing:+${missing} and }the variable MANIFEST_APP_ID"; fi
-          if [ -z "${missing}" ]; then
-            echo "armed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "armed=false" >> "$GITHUB_OUTPUT"
-            echo "**No pull request was opened.** A floor moved, but the App that opens the pull request is not configured. Empty here: ${missing}." >> "$GITHUB_STEP_SUMMARY"
-            echo "::error title=The App is not configured::A floor moved, but no pull request was opened. Empty here: ${missing}. The secret is set as a repository secret at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions), or as a secret of the \`automation\` environment at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/environments. The variable is set at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/variables/actions, or as a variable of the same environment. This job reads either place. What each holds is in docs/standards/required-inputs.md, sections 4.2 and 4.3."
-            exit 1
-          fi
-
-      # No `npm ci`: the minter imports only node:crypto and node:url.
-      - name: Mint an App installation token
-        id: token
-        if: steps.app.outputs.armed == 'true'
-        env:
-          GITHUB_APP_ID: ${{ vars.MANIFEST_APP_ID }}
-          GITHUB_APP_PRIVATE_KEY: ${{ secrets.MANIFEST_APP_PRIVATE_KEY }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          token=$(node scripts/github-app-token.mjs)
-          # Masked BEFORE it is written anywhere, including to GITHUB_OUTPUT.
-          echo "::add-mask::${token}"
-          echo "token=${token}" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/app-token
+        with:
+          app-id: ${{ vars.MANIFEST_APP_ID }}
+          private-key: ${{ secrets.MANIFEST_APP_PRIVATE_KEY }}
+          what: A floor moved
 
       # `git add -- <paths>`, the list the guard above wrote, and never `-A`
       # or `.`: the branch this pushes is the one thing the App's write
@@ -339,7 +311,7 @@ jobs:
       - name: Push the branch
         if: steps.app.outputs.armed == 'true'
         env:
-          TOKEN: ${{ steps.token.outputs.token }}
+          TOKEN: ${{ steps.app.outputs.token }}
           AS_OF: ${{ steps.changed.outputs.as_of }}
         run: |
           set -euo pipefail
@@ -361,7 +333,7 @@ jobs:
       - name: Open the pull request
         if: steps.app.outputs.armed == 'true'
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           AS_OF: ${{ steps.changed.outputs.as_of }}
         run: |
           set -euo pipefail
@@ -375,7 +347,7 @@ jobs:
       # The token lives an hour; the work above takes seconds. `always()`, so
       # a failed push or `gh pr create` still cleans up.
       - name: Revoke the installation token
-        if: always() && steps.token.outputs.token != ''
+        if: always() && steps.app.outputs.token != ''
         env:
-          GITHUB_APP_TOKEN: ${{ steps.token.outputs.token }}
+          GITHUB_APP_TOKEN: ${{ steps.app.outputs.token }}
         run: node scripts/github-app-token.mjs --revoke

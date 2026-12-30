@@ -69,7 +69,7 @@ const APP_GATES = [
   { file: 'publish-lab-image.yml', job: 'pin-pull-request', what: 'New digests were published', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
   { file: 'update-avm-versions.yml', job: 'commit', what: 'A pin moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
   { file: 'update-learn-catalogue.yml', job: 'commit', what: 'The catalogue changed', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
-  { file: 'update-version-floors.yml', job: 'commit', what: 'A floor moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation' },
+  { file: 'update-version-floors.yml', job: 'commit', what: 'A floor moved', step: 'Is the App configured?', secret: 'MANIFEST_APP_PRIVATE_KEY', variable: 'MANIFEST_APP_ID', environment: 'automation', shared: true },
 ];
 
 const jobOf = ({ file, job }) => {

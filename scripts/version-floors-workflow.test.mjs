@@ -93,7 +93,9 @@ describe('the version floors workflow', () => {
     const guardAt = commitJob.indexOf(`- name: ${GUARD}`);
     const applyAt = commitJob.indexOf('git apply "${RUNNER_TEMP}/version-floors/floors.patch"');
     const compareAt = commitJob.indexOf('The patch changes more than engines.node in');
-    const mintAt = commitJob.indexOf('node scripts/github-app-token.mjs');
+    // The token is minted by the shared action, which this job calls only after the patch has been judged and compared.
+    const mintAt = commitJob.indexOf('uses: ./.github/actions/app-token');
+    expect(mintAt).toBeGreaterThan(-1);
     expect(guardAt).toBeGreaterThan(-1);
     expect(guardAt).toBeLessThan(applyAt);
     expect(applyAt).toBeLessThan(compareAt);
@@ -101,11 +103,11 @@ describe('the version floors workflow', () => {
     expect(stepScript(source, APPLY)).toContain('git apply');
   });
 
-  it('masks the App token before writing it anywhere', () => {
-    const maskAt = source.indexOf('::add-mask::');
-    const writeAt = source.indexOf('token=${token}');
-    expect(maskAt).toBeGreaterThan(-1);
-    expect(maskAt).toBeLessThan(writeAt);
+  it('leaves minting and masking the App token to the shared action, and never writes the token itself', () => {
+    // app-token-action.test.mjs holds the action to masking the token before it writes it.
+    expect(commitJob).toContain('uses: ./.github/actions/app-token');
+    expect(source).not.toContain('token=${token}');
+    expect(lines.filter((l) => /github-app-token\.mjs/.test(l) && !l.includes('--revoke'))).toEqual([]);
   });
 
   it('makes the branch name unique per attempt, not just per run', () => {
@@ -143,7 +145,8 @@ describe('the version floors workflow', () => {
   });
 
   it('pins every action by full commit SHA with a version comment', () => {
-    const uses = lines.filter((l) => /^\s*uses:\s/.test(l));
+    // The repository's own action is named by its path and read from the same commit as this file: there is no SHA to pin.
+    const uses = lines.filter((l) => /^\s*uses:\s/.test(l) && l.trim() !== 'uses: ./.github/actions/app-token');
     expect(uses.length).toBeGreaterThan(3);
     for (const line of uses) expect(line, `not pinned by SHA: ${line.trim()}`).toMatch(/@[0-9a-f]{40}\s+#\s*v\d/);
   });
