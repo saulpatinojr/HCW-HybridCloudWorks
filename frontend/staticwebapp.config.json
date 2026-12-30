@@ -154,6 +154,16 @@
       "statusCode": 301
     },
     {
+      "route": "/finops/tools",
+      "redirect": "/tools#planned",
+      "statusCode": 301
+    },
+    {
+      "route": "/github/tools",
+      "redirect": "/tools#planned",
+      "statusCode": 301
+    },
+    {
       "route": "/azure/blog/enterprise-hub-and-spoke-zero-trust-edge",
       "redirect": "/azure/architecture-designs/enterprise-hub-spoke-landing-zone",
       "statusCode": 301

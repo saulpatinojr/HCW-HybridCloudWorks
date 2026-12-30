@@ -2,12 +2,16 @@
  * What the site is for, in three columns, each ending in its ways in. The
  * links used to sit in a pane that only a mouse could open; they are simply
  * on the page now, so a finger and a keyboard reach them too.
+ *
+ * A link to a section with nothing published is left out
+ * (data/sectionContent.js), and a column with no link left is left out whole.
  */
 import React from 'react';
 import { Link } from 'react-router';
 import { routes } from '@/lib/routeFactory';
+import { withContent } from '@/data/sectionContent';
 
-const CAPABILITIES = [
+const ALL_CAPABILITIES = [
   {
     title: 'Build and Test',
     text: 'Read architecture designs that come with a diagram, the Terraform to build them and a scored assessment.',
@@ -44,6 +48,12 @@ const CAPABILITIES = [
     ],
   },
 ];
+
+/** The columns as the page shows them: each with the links that lead somewhere. */
+export const CAPABILITIES = ALL_CAPABILITIES.map((capability) => ({
+  ...capability,
+  links: withContent(capability.links, 'to'),
+})).filter((capability) => capability.links.length > 0);
 
 export default function CapabilityLinks() {
   return (

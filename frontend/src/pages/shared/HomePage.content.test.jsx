@@ -335,10 +335,11 @@ describe('Capabilities Matrix (Audit P1-4 & P3-3)', () => {
 
   it('standardizes on Google Cloud (GCP) across all capability pillars', () => {
     renderHome();
-    expect(screen.getByRole('link', { name: /Google Cloud \(GCP\) Frameworks/i })).toHaveAttribute(
-      'href',
-      '/gcp/frameworks'
-    );
+    expect(
+      screen.getByRole('link', { name: /Google Cloud \(GCP\) Architectures/i })
+    ).toHaveAttribute('href', '/gcp/architecture-designs');
+    // No link to a Frameworks page while none has anything published.
+    expect(screen.queryByRole('link', { name: /Frameworks$/i })).toBeNull();
   });
 });
 

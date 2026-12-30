@@ -94,7 +94,6 @@ const STANDALONE_ROUTES = [
   // The certification list (it was the last section of `/about` until
   // 2026-12-26). Built in its loading state; the list is read in the browser.
   '/certifications',
-  '/finops/tools',
   '/finops/focus',
   '/terraform/modules',
   '/terraform/tools',
@@ -103,7 +102,6 @@ const STANDALONE_ROUTES = [
   '/docker/desktop',
   '/docker/tools',
   '/github/workflows',
-  '/github/tools',
   '/ansible/tools',
   '/tools',
   '/tools/comparison',

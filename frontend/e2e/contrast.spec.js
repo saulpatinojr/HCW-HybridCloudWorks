@@ -64,7 +64,6 @@ const ROUTES = [
   '/aws/audio',
   '/github/news',
   '/github/code',
-  '/finops/tools',
   '/tools',
   '/tools/migration',
   '/tools/comparison',

@@ -12,6 +12,7 @@ import { availableLabs, labPanePath, labsPath, providersWithLabs } from './labs/
 import { addonPanePath, availableAddons } from './addons/catalogue';
 import { certifications as azureCertifications } from './azure/certifications';
 import { deriveStatus } from '../lib/certStatus';
+import { withContent } from './sectionContent';
 
 export const SEARCH_CATEGORIES = Object.freeze({
   PROVIDERS: 'Providers',
@@ -141,31 +142,35 @@ const PROVIDER_SECTION_ITEMS = ALL_TIER_PROVIDERS.flatMap((provider) => {
   }
 
   if (['github', 'terraform', 'docker', 'ansible'].includes(id)) {
-    items.push(
-      {
-        id: `section-${id}-code`,
-        title: `${name} Code & Templates`,
-        subtitle: `Production-ready code repositories, configurations, and patterns for ${name}`,
-        category: SEARCH_CATEGORIES.SECTIONS,
-        path: `/${id}/code`,
-        icon: 'code',
-        badge: name,
-        keywords: [...baseKeywords, 'code', 'templates', 'repositories', 'examples'],
-      },
-      {
-        id: `section-${id}-tools`,
-        title: `${name} Tools & Utilities`,
-        subtitle: `CLI utilities, linters, scanners, and developer tooling for ${name}`,
-        category: SEARCH_CATEGORIES.TOOLS,
-        path: `/${id}/tools`,
-        icon: 'build',
-        badge: `${name} Tools`,
-        keywords: [...baseKeywords, 'tools', 'utilities', 'cli', 'linter'],
-      }
-    );
+    items.push({
+      id: `section-${id}-code`,
+      title: `${name} Code & Templates`,
+      subtitle: `Production-ready code repositories, configurations, and patterns for ${name}`,
+      category: SEARCH_CATEGORIES.SECTIONS,
+      path: `/${id}/code`,
+      icon: 'code',
+      badge: name,
+      keywords: [...baseKeywords, 'code', 'templates', 'repositories', 'examples'],
+    });
   }
 
-  return items;
+  // GitHub's tools are planned, not built: they are on the Tools page
+  // (`/tools`) under "Planned", and GitHub has no tools page of its own.
+  if (['terraform', 'ansible'].includes(id)) {
+    items.push({
+      id: `section-${id}-tools`,
+      title: `${name} Tools & Utilities`,
+      subtitle: `CLI utilities, linters, scanners, and developer tooling for ${name}`,
+      category: SEARCH_CATEGORIES.TOOLS,
+      path: `/${id}/tools`,
+      icon: 'build',
+      badge: `${name} Tools`,
+      keywords: [...baseKeywords, 'tools', 'utilities', 'cli', 'linter'],
+    });
+  }
+
+  // A section with nothing published is not offered: data/sectionContent.js.
+  return withContent(items);
 });
 
 export const STATIC_SEARCH_ITEMS = Object.freeze([
@@ -331,31 +336,14 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
   },
   {
     id: 'tool-finops-focus-validator',
-    title: 'FinOps Schema Validator & Spec',
+    title: 'FinOps FOCUS 1.4',
     subtitle:
-      'FinOps Open Cost & Usage Specification (FOCUS 1.4) billing normalization and schema validator',
-    category: SEARCH_CATEGORIES.TOOLS,
+      'The FinOps Open Cost & Usage Specification (FOCUS 1.4), a common schema for cloud billing data',
+    category: SEARCH_CATEGORIES.SECTIONS,
     path: '/finops/focus',
     icon: 'center_focus_strong',
     badge: 'FOCUS 1.4',
-    keywords: [
-      'focus 1.4',
-      'finops schema',
-      'validator',
-      'billing data',
-      'cost export',
-      'open cost',
-    ],
-  },
-  {
-    id: 'tool-finops-tools',
-    title: 'FinOps Tools & Calculators',
-    subtitle: 'Cost allocation, anomaly detection, and cloud financial management tools',
-    category: SEARCH_CATEGORIES.TOOLS,
-    path: '/finops/tools',
-    icon: 'calculate',
-    badge: 'FinOps Tools',
-    keywords: ['finops', 'tools', 'cost', 'budget', 'allocation'],
+    keywords: ['focus 1.4', 'finops schema', 'billing data', 'cost export', 'open cost'],
   },
   ...availableAddons.map((addon) => ({
     id: `addon-${addon.id}`,

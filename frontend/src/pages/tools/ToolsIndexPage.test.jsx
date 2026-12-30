@@ -12,6 +12,7 @@ import {
   addonToolRows,
   toolsIndex,
 } from '@/data/tools/toolsIndex';
+import { PLANNED_NOTE, PLANNED_TOOLS } from '@/data/tools/plannedTools';
 import ToolsIndexPage from './ToolsIndexPage';
 
 function renderPage(props = {}) {
@@ -25,13 +26,14 @@ function renderPage(props = {}) {
 }
 
 describe('the Tools page', () => {
-  it('has the heading Tools, the opening line and the two group headings in order', () => {
+  it('has the heading Tools, the opening line and the three group headings in order', () => {
     renderPage();
     expect(screen.getByRole('heading', { level: 1, name: 'Tools' })).toBeInTheDocument();
     expect(screen.getByText('Tools you can use in the browser.')).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Design',
       'Assess',
+      'Planned',
     ]);
   });
 
@@ -103,10 +105,41 @@ describe('the Tools page', () => {
   });
 
   it('leaves a group out, heading and all, when it has no tool', () => {
-    renderPage({ tools: BUILT_IN_TOOLS });
+    renderPage({ tools: BUILT_IN_TOOLS, plannedTools: [] });
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Design',
     ]);
+  });
+
+  it('lists the planned tools last, each labelled Planned, at /tools#planned', () => {
+    renderPage();
+    const planned = screen.getByRole('region', { name: 'Planned' });
+    expect(planned).toHaveAttribute('id', 'planned');
+    expect(within(planned).getByText(PLANNED_NOTE)).toBeInTheDocument();
+    expect(PLANNED_NOTE).toBe(
+      'These tools are not built yet. Each one says what it is meant to do.'
+    );
+    expect(
+      within(planned)
+        .getAllByRole('heading', { level: 3 })
+        .map((h) => h.textContent)
+    ).toEqual(PLANNED_TOOLS.map((tool) => tool.title));
+    for (const tool of PLANNED_TOOLS) {
+      const card = within(screen.getByTestId(`planned-tool-${tool.id}`));
+      expect(card.getByText('Planned')).toBeInTheDocument();
+      expect(card.getByText(tool.summary)).toBeInTheDocument();
+      expect(card.getByText(tool.area)).toBeInTheDocument();
+    }
+  });
+
+  it('gives a planned tool nothing to press and no figure: no link, no button, no list of values', () => {
+    renderPage();
+    const planned = screen.getByRole('region', { name: 'Planned' });
+    expect(within(planned).queryAllByRole('link')).toEqual([]);
+    expect(within(planned).queryAllByRole('button')).toEqual([]);
+    expect(planned.querySelectorAll('dl, dt, dd, table, svg, pre')).toHaveLength(0);
+    // The page has no button at all: every tool that works is a link.
+    expect(screen.queryAllByRole('button')).toEqual([]);
   });
 
   it('sets its title, description and its own address in the page head', async () => {

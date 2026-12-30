@@ -7,6 +7,7 @@
  */
 import React from 'react';
 import { Link } from 'react-router';
+import { linkHasContent } from '@/data/sectionContent';
 import { routes } from '@/lib/routeFactory';
 import EpisodeCover from '@/components/podcast/EpisodeCover';
 import useAudioEpisodes from '@/hooks/useAudioEpisodes';
@@ -14,7 +15,9 @@ import { cn } from '@/lib/utils';
 
 /** A card is a link when it opens something, and plain otherwise. */
 function HubCard({ to, className, children }) {
-  if (!to) return <div className={cn('hub-card', className)}>{children}</div>;
+  // Plain too when `to` is a section with nothing published yet.
+  if (!to || !linkHasContent(to))
+    return <div className={cn('hub-card', className)}>{children}</div>;
   return (
     <Link to={to} className={cn('hub-card', className)}>
       {children}

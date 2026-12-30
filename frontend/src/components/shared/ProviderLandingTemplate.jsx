@@ -6,6 +6,7 @@ import { useProviderConfig } from '@/context/ProviderContext';
 import ProviderLatestContentPanel from '@/components/landing/ProviderLatestContentPanel';
 import MoreLink from '@/components/shared/MoreLink';
 import PageSection from '@/components/shared/PageSection';
+import { linkHasContent } from '@/data/sectionContent';
 
 /**
  * ProviderLandingTemplate: the page every provider hub is built on.
@@ -16,6 +17,9 @@ import PageSection from '@/components/shared/PageSection';
  * (index.css), and its picture and its way of showing designs from
  * styles/hubs.css and components/landing/art/. This component names no
  * color.
+ *
+ * A section's "more" link that leads to a section with nothing published
+ * (data/sectionContent.js) is left out, so it never opens an empty page.
  *
  * @param {object} props
  * @param {string} props.provider - Provider key ('aws' | 'azure' | 'gcp' | ...).
@@ -30,6 +34,9 @@ import PageSection from '@/components/shared/PageSection';
  * @param {Array<{title: React.ReactNode, action?: {label: string, to: string}, content: React.ReactNode}>} [props.sections]
  * @param {boolean} [props.latestContent=true] - End with the latest published content.
  */
+/** The link, or null when it leads to a section with nothing published. */
+const offered = (link) => (link && linkHasContent(link.to) ? link : null);
+
 function LandingHero({ hero, displayName, cta }) {
   return (
     <section className="hub-hero">
@@ -98,7 +105,7 @@ export default function ProviderLandingTemplate({
             key={section.title}
             title={section.title}
             actions={
-              section.action ? (
+              offered(section.action) ? (
                 <MoreLink to={section.action.to}>{section.action.label}</MoreLink>
               ) : null
             }

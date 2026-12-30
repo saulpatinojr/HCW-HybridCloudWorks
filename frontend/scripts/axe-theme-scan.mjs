@@ -73,14 +73,12 @@ const ROUTES = [
   '/ansible/education',
   // Provider-specific extras
   '/azure/frameworks-pillars',
-  '/finops/tools',
   '/finops/focus',
   '/terraform/code',
   '/terraform/modules',
   '/terraform/tools',
   '/github/workflows',
   '/github/code',
-  '/github/tools',
   // Tools
   '/tools',
   '/tools/migration',

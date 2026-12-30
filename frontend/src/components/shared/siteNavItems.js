@@ -5,6 +5,7 @@
  */
 import { routes, staticRoutes } from '@/lib/routeFactory';
 import { providersWithLabs } from '@/data/labs/catalogue';
+import { withContent } from '@/data/sectionContent';
 
 /** `pathname` is `prefix`, or an address under it. */
 function under(pathname, prefix) {
@@ -95,12 +96,14 @@ function cloudHubLinks(provider) {
   ];
 }
 
-// A tool hub's Code link, its own middle link, then Tools.
-function toolHubLinks(provider, middle) {
+// A tool hub's Code link, its own middle link, then Tools. GitHub has no
+// Tools link: its tools are planned, not built, and are listed on the Tools
+// page (`/tools`) under "Planned".
+function toolHubLinks(provider, middle, { tools = true } = {}) {
   return [
     { label: 'Code', path: routes.code(provider), section: 'code' },
     middle,
-    { label: 'Tools', path: routes.tools(provider), section: 'tools' },
+    ...(tools ? [{ label: 'Tools', path: routes.tools(provider), section: 'tools' }] : []),
   ];
 }
 
@@ -120,11 +123,11 @@ const HUB_MIDDLE_LINKS = {
     { label: 'Frameworks', path: routes.frameworks('finops'), section: 'frameworks' },
   ],
   github: () =>
-    toolHubLinks('github', {
-      label: 'Workflows',
-      path: routes.workflows('github'),
-      section: 'workflows',
-    }),
+    toolHubLinks(
+      'github',
+      { label: 'Workflows', path: routes.workflows('github'), section: 'workflows' },
+      { tools: false }
+    ),
   terraform: () =>
     toolHubLinks('terraform', {
       label: 'Modules',
@@ -145,7 +148,11 @@ const HUB_MIDDLE_LINKS = {
     }),
 };
 
-/** A provider hub's own menu: its landing page first, then its pages. */
+/**
+ * A provider hub's own menu: its landing page first, then its pages. A
+ * section with nothing published (Blogs, Architecture, Podcast, Frameworks,
+ * Code) is left out until it has something: data/sectionContent.js.
+ */
 export function getHubNavItems(provider) {
   // Labs only for a provider that has a lab. The labs list of a provider with
   // none (FinOps and GitHub today) is not a page the site builds, so since
@@ -153,14 +160,14 @@ export function getHubNavItems(provider) {
   const labs = providersWithLabs().includes(provider)
     ? [{ label: 'Labs', path: routes.labs(provider), section: 'labs' }]
     : [];
-  return [
+  return withContent([
     { label: 'Overview', path: routes.landing(provider), exact: true },
     { label: 'News', path: routes.rss(provider), section: 'news' },
     { label: 'Blogs', path: routes.blog(provider), section: 'blog' },
     ...(Object.hasOwn(HUB_MIDDLE_LINKS, provider) ? HUB_MIDDLE_LINKS[provider](provider) : []),
     { label: 'Learn', path: routes.education(provider), section: 'learn' },
     ...labs,
-  ];
+  ]);
 }
 
 function isProviderLabsRoute(pathname, provider) {

@@ -50,6 +50,14 @@ const NEVER_PRERENDER = [
     prefix: '/finops/architectures',
     why: 'a second address of /finops/architecture-designs: the host and App.jsx both send it there',
   },
+  {
+    prefix: '/finops/tools',
+    why: 'no page of its own since 2026-12-30: its tools are planned, and the host and App.jsx both send it to /tools#planned',
+  },
+  {
+    prefix: '/github/tools',
+    why: 'no page of its own since 2026-12-30: its tools are planned, and the host and App.jsx both send it to /tools#planned',
+  },
   { prefix: '/admin', why: 'private UI behind Entra sign-in' },
   { prefix: '/preview', why: 'signed staging view of an UNPUBLISHED draft (T-606)' },
   {

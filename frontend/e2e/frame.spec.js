@@ -45,8 +45,6 @@ const PAGES = [
   '/azure/architecture-designs/secure-2-tier-azure/',
   '/azure/audio/',
   '/azure/frameworks/',
-  '/github/tools/',
-  '/finops/tools/',
   '/docker/desktop/',
   '/docker/sandboxes/',
   '/speaking/',

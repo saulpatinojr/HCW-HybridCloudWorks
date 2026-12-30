@@ -80,7 +80,8 @@ export default function AnsibleToolsPage() {
     <ContentListingTemplate
       title="Ansible Tools & Utilities"
       description="Essential tools for authoring, linting, testing, and orchestrating Ansible automation."
-      items={tools}
+      // Only a card with an address opens something; the rest describe a tool.
+      items={tools.map((tool) => ({ ...tool, opens: Boolean(tool.path) }))}
       itemType="guide"
       categories={categories}
       onItemClick={(item) => {

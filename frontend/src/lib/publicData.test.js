@@ -109,10 +109,11 @@ describe('no other file asks for a build-time copy by its address', () => {
   it('finds no line that builds a `/data/….json` address outside publicData.js', () => {
     // A line that names /data/ and .json, or joins something onto /data/.
     // Comment lines and imports (a module path, read at build time) are not
-    // requests. This reads text, so an address put together from parts on
+    // requests; an import written over several lines ends `} from '…'`.
+    // This reads text, so an address put together from parts on
     // different lines would get past it; it is a tripwire, not a proof.
     const address = /\/data\/.*\.json|\/data\/['"`]?\s*\+|\/data\/\$\{/;
-    const isCode = (line) => !/^\s*(\*|\/\/|\/\*|import\b)/.test(line);
+    const isCode = (line) => !/^\s*(\*|\/\/|\/\*|import\b|\}\s*from\b)/.test(line);
     const found = sourceFiles(SRC)
       .filter((file) =>
         readFileSync(file, 'utf8')

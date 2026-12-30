@@ -8,16 +8,31 @@
  *   `Labs` is left out for a provider with no lab (#1613).
  * - About, Speaking and Certifications are one group, and so are Learn and
  *   the labs, each with a row of links at the top.
+ * - A hub's menu leaves out a section with nothing published. The published
+ *   counts are fixed below, so these lists do not change when the daily
+ *   content job rewrites the real ones; data/sectionContent.test.js holds the
+ *   real counts to the menu.
  */
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Header from './Header';
 import { placeFor } from './siteNavItems';
 import { providersWithLabs } from '@/data/labs/catalogue';
 import { VALID_PROVIDERS } from '@/context/ProviderContext';
 import { ThemeProvider } from '@/context/ThemeContext';
+
+// Articles for AWS and Azure and podcast episodes for every provider, and
+// nothing else published: frameworks and code have none anywhere.
+const PUBLISHED = vi.hoisted(() => ({ blog: { aws: 2, azure: 26 }, audio: 3 }));
+vi.mock('@/data/publishedRoutes', async (original) => ({
+  ...(await original()),
+  publishedCount: (provider, section) => {
+    const count = PUBLISHED[section];
+    return typeof count === 'number' ? count : (count?.[provider] ?? 0);
+  },
+}));
 
 function renderAt(pathname) {
   return render(
@@ -149,93 +164,66 @@ describe('a hub’s own menu', () => {
   it.each([
     [
       '/azure',
-      ['Overview', 'News', 'Blogs', 'Architecture', 'Podcast', 'Frameworks', 'Learn', 'Labs'],
+      ['Overview', 'News', 'Blogs', 'Architecture', 'Podcast', 'Learn', 'Labs'],
       [
         '/azure',
         '/azure/news',
         '/azure/blog',
         '/azure/architecture-designs',
         '/azure/audio',
-        '/azure/frameworks',
         '/azure/education',
         '/azure/education/labs',
       ],
     ],
     [
       '/aws',
-      ['Overview', 'News', 'Blogs', 'Architecture', 'Podcast', 'Frameworks', 'Learn'],
+      ['Overview', 'News', 'Blogs', 'Architecture', 'Podcast', 'Learn'],
       [
         '/aws',
         '/aws/news',
         '/aws/blog',
         '/aws/architecture-designs',
         '/aws/audio',
-        '/aws/frameworks',
         '/aws/education',
       ],
     ],
     [
       '/gcp',
-      ['Overview', 'News', 'Blogs', 'Architecture', 'Podcast', 'Frameworks', 'Learn'],
-      [
-        '/gcp',
-        '/gcp/news',
-        '/gcp/blog',
-        '/gcp/architecture-designs',
-        '/gcp/audio',
-        '/gcp/frameworks',
-        '/gcp/education',
-      ],
+      // No articles yet, so no Blogs.
+      ['Overview', 'News', 'Architecture', 'Podcast', 'Learn'],
+      ['/gcp', '/gcp/news', '/gcp/architecture-designs', '/gcp/audio', '/gcp/education'],
     ],
     [
       '/vmware',
-      ['Overview', 'News', 'Blogs', 'Architecture', 'Podcast', 'Frameworks', 'Learn'],
-      [
-        '/vmware',
-        '/vmware/news',
-        '/vmware/blog',
-        '/vmware/architecture-designs',
-        '/vmware/audio',
-        '/vmware/frameworks',
-        '/vmware/education',
-      ],
+      // No articles and no designs yet, so neither Blogs nor Architecture.
+      ['Overview', 'News', 'Podcast', 'Learn'],
+      ['/vmware', '/vmware/news', '/vmware/audio', '/vmware/education'],
     ],
     // FinOps and GitHub have no lab, so no Labs link (#1613). Nor do AWS,
     // Google Cloud, VMware and Docker while their one lab is held back.
     [
       '/finops',
-      ['Overview', 'News', 'Blogs', 'Architecture', 'FOCUS', 'Frameworks', 'Learn'],
+      ['Overview', 'News', 'Architecture', 'FOCUS', 'Learn'],
       [
         '/finops',
         '/finops/news',
-        '/finops/blog',
         '/finops/architecture-designs',
         '/finops/focus',
-        '/finops/frameworks',
         '/finops/education',
       ],
     ],
     [
       '/github',
-      ['Overview', 'News', 'Blogs', 'Code', 'Workflows', 'Tools', 'Learn'],
-      [
-        '/github',
-        '/github/news',
-        '/github/blog',
-        '/github/code',
-        '/github/workflows',
-        '/github/tools',
-        '/github/education',
-      ],
+      // GitHub's tools are planned, not built, so it has no Tools link.
+      ['Overview', 'News', 'Workflows', 'Learn'],
+      ['/github', '/github/news', '/github/workflows', '/github/education'],
     ],
     [
       '/terraform',
-      ['Overview', 'News', 'Blogs', 'Code', 'Modules', 'Tools', 'Learn', 'Labs'],
+      ['Overview', 'News', 'Modules', 'Tools', 'Learn', 'Labs'],
       [
         '/terraform',
         '/terraform/news',
-        '/terraform/blog',
-        '/terraform/code',
         '/terraform/modules',
         '/terraform/tools',
         '/terraform/education',
@@ -244,25 +232,15 @@ describe('a hub’s own menu', () => {
     ],
     [
       '/docker',
-      ['Overview', 'News', 'Blogs', 'Code', 'Sandboxes', 'Tools', 'Learn'],
-      [
-        '/docker',
-        '/docker/news',
-        '/docker/blog',
-        '/docker/code',
-        '/docker/sandboxes',
-        '/docker/tools',
-        '/docker/education',
-      ],
+      ['Overview', 'News', 'Sandboxes', 'Tools', 'Learn'],
+      ['/docker', '/docker/news', '/docker/sandboxes', '/docker/tools', '/docker/education'],
     ],
     [
       '/ansible',
-      ['Overview', 'News', 'Blogs', 'Code', 'Podcast', 'Tools', 'Learn', 'Labs'],
+      ['Overview', 'News', 'Podcast', 'Tools', 'Learn', 'Labs'],
       [
         '/ansible',
         '/ansible/news',
-        '/ansible/blog',
-        '/ansible/code',
         '/ansible/audio',
         '/ansible/tools',
         '/ansible/education',

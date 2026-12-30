@@ -355,6 +355,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Site: planned tools are labelled, and no link opens an empty section.** The FinOps and GitHub tools pages showed eight
+  tools that are not built, with usage figures nobody measured and buttons that did nothing. Both pages are gone; the eight are
+  listed, with what each is meant to do, under **Planned** on the [Tools page](https://hybridcloudworks.com/tools#planned), and
+  the two old addresses lead there. A hub's menu, the home page, the search and a hub's own cards now link to a section (Blogs,
+  Frameworks, Architecture, Podcast, Code) only when something is published in it, by the same counts the sitemap uses. On the
+  Terraform and Ansible tools pages, a card that opens nothing is no longer a button.
 - **Labs: six labs are held back, and the pages say only what is true.** Six browser labs told the learner to open files, folders
   or commands their workspace does not have, so they could not be finished. They are marked as coming since 2026-12-30: they are
   off the lab lists, the menus and search, and a lab's own address now shows its name and one line saying it is being rebuilt, with

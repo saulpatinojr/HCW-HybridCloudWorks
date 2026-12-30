@@ -13,11 +13,12 @@
  * stops matching what their own pages say.
  *
  * WHAT IS LISTED. The tools under `/tools` that work today (a provider's own
- * tools page, such as `/finops/tools`, is reached from that provider): the two
- * built-in ones, and every
+ * tools page, such as `/terraform/tools`, is reached from that provider): the
+ * two built-in ones, and every
  * AddOn whose catalogue row is `available`. An AddOn marked `coming` is left
  * out, and so are the two placeholder pages (`/tools/resources` and
- * `/tools/decisions`), which only say "Coming Soon".
+ * `/tools/decisions`), which only say "Coming Soon". Tools that are planned
+ * and not built are a separate list, plannedTools.js.
  *
  * EVERY STRING HERE IS VISITOR COPY and names nothing behind the site;
  * public-copy.test.js scans this directory.
