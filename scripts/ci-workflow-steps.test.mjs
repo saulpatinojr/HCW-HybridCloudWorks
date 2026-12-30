@@ -1371,7 +1371,7 @@ const LEFT_OUT = new Map([
   // The "is the secret set?" jobs (#1618): a job's `if:` cannot read
   // `secrets`, so each of these reads one client-id secret into env, answers
   // true for the Azure job that needs it, and fails when the secret is empty.
-  ...['monitor-functions-registered.yml', 'monitor-unresolved-secrets.yml', 'publish-content-manifest.yml', 'remove-ci-access-windows.yml', 'verify-alert-state.yml'].map((file) => [
+  ...['monitor-functions-registered.yml', 'monitor-unresolved-secrets.yml', 'publish-content-manifest.yml', 'remove-ci-access-windows.yml', 'checks-weekly.yml'].map((file) => [
     `${file} / armed`,
     'Never checks out: its one shell step only tests whether a client-id secret is set, and holds no permission. It has its own limit anyway (2 minutes).',
   ]),

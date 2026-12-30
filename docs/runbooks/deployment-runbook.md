@@ -568,8 +568,9 @@ problem means production is already degraded rather than merely unchanged.
    reached the action group across the boundary on 2026-08-25
    ([Alerting and support](alerting-and-support.md#delivery-is-proven-on-both-channels)).
    What an apply can still break is a rule's own state, so:
-   - Run [Verify Alert Rule State](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/verify-alert-state.yml)
-     and expect every declared rule `OK`, or `GATED OFF` where its gate is
+   - Run [Weekly checks](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/checks-weekly.yml)
+     with **alert-state** chosen in the "Which check to run" box (the alert
+     check alone), and expect every declared rule `OK`, or `GATED OFF` where its gate is
      off. It derives the rule list from `infra/`, so a rule the run added is
      in it.
    - If the run changed the action group itself, re-send the CLI test

@@ -514,7 +514,7 @@ inside `run:`. Only people with write access can dispatch a workflow.
 
 | Rule | File:line | Verdict | Evidence | Resolution |
 | --- | --- | --- | --- | --- |
-| CKV_GHA_7 | `.github/workflows/audit-published-pages.yml:16` | Accepted | Read-only page audit. `only` is a path prefix and `strict` a boolean, both via env. | Inline skip, this PR |
+| CKV_GHA_7 | `.github/workflows/checks-weekly.yml:95` | Accepted | The four weekly checks (until 2026-12-30 this row was `audit-published-pages.yml:16`). `check` is a fixed list that only picks which jobs run. `only` is a path prefix and `strict` a boolean, both for the read-only page audit and both via env. | Inline skip |
 | CKV_GHA_7 | `.github/workflows/deploy-azure-frontend.yml:56` | Accepted | Break-glass `entra_client_id_override` is refused unless it matches the GUID pattern, before it is printed or built in. Runbook: [Admin sign-in rollback](../runbooks/admin-signin-rollback.md). | Inline skip, this PR |
 | CKV_GHA_7 | `.github/workflows/heal-computed-properties.yml:39` | Accepted | `mode` is a `choice` of `apply` or `inspect`, passed via env as one flag. | Inline skip, this PR |
 | CKV_GHA_7 | `.github/workflows/monitor-deploy-drift.yml:83` | Accepted | Read-only monitor. `scripts/check-deploy-drift.mjs` refuses a threshold that is not a positive number. | Inline skip, this PR |
