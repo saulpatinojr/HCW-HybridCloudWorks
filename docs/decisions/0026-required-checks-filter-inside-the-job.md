@@ -281,7 +281,9 @@ reasoning does not.
   fifteen job names stay declared until the ruleset is updated, so a pull
   request is mergeable under either list.
 - **Coverage and the complexity delta are jobs of CI**, so one run shows one
-  result. The coverage upload to Qlty runs after a merge only; a pull request
+  result. The coverage upload to Qlty runs after a merge only (since
+  2026-12-30 on `main` only when both reports were made; see the last
+  addendum); a pull request
   runs only the rows its files touch, and a report with one package missing
   would read as a drop.
 
@@ -333,7 +335,10 @@ for the same change. The workflow audit of 2026-12-30 measured 28.0 job
 minutes for a run on a merge against 15.6 for a run on a pull request
 (samples of 30 and 45 runs), with `lab-host role tests` (8.2 minutes) running
 in 29 of 30 merges: about 5,600 job minutes a month spent on jobs the merge
-did not touch, and 11 to 14 minutes before a merge had a result.
+did not touch, and 11 to 14 minutes before a merge had a result. That
+figure assumed every merge gets the short run; with the rule below about the
+run before it, about a third of merges still run everything, and the nightly
+run has a cost of its own. The runbook counts it again: nearer 2,900.
 
 **Now.**
 
@@ -341,9 +346,18 @@ did not touch, and 11 to 14 minutes before a merge had a result.
   (`github.event.before`, handed to `scripts/ci-what-changed.sh` as
   `BEFORE_SHA`), with the same filters and the same script as a pull
   request. A push that carries several commits is compared as a whole.
+- **Only while the run before it was green.** Before comparing, the
+  `changes` job reads the `CI` run that a push started on that earlier
+  commit (`scripts/ci-previous-run-green.sh`, one request, on a push only).
+  Unless it is finished and successful, every filter answers yes. This is
+  what keeps a green run honest: without it, a job an earlier merge broke
+  would be skipped by a later merge that touched none of its files, and that
+  later run would be green on broken code. With it, a green run on a commit
+  means every job is green back to the last run that ran everything.
 - **It fails toward more work.** A push with no earlier commit (empty, all
   zeros, or not a full commit id) answers yes to every filter, and so does a
-  comparison git cannot make.
+  comparison git cannot make, an earlier run that is still going or cannot
+  be found, and a request to GitHub that fails or takes more than 20 seconds.
 - **A nightly full run.** `ci.yml` has a `schedule` (03:47 UTC, every day)
   and a **Run workflow** button. On both, every filter answers yes, so the
   whole workflow runs on the newest commit of `main`.
@@ -374,15 +388,22 @@ Qlty as a drop. So `coverage (qlty)` runs only when both reports were made:
 on the nightly run, and on a merge that changed both.
 
 **The server deploy's check.** `scripts/ci-green-for-commit.mjs` reads the
-push run of the commit being deployed. A green filtered run counts: it says
-every job that merge needed passed. What it no longer says is that an
-earlier merge's run was green too: when every merge ran everything, a job
-an earlier merge had broken failed again on the next merge and held the
-deploy back; now the next merge skips that job if it changed none of its
-files. The red run on the earlier merge is still there to see, the merging
-session still fixes a red `main` at once, and the nightly run goes red on
-it. This is accepted with the decision, and written down so it is not a
-surprise.
+push run of the commit being deployed. A green short run counts, and it
+means what a green run meant before: every job is green back to the last run
+that ran everything, because a short run is allowed only when the run before
+it was green. The first version of this change did not have that rule, and
+its review found the gap: a later merge's green run could hide a job an
+earlier merge had broken. The rule was added before the change merged.
+
+**A failed nightly run.** The workflow health check reports `ci.yml` after
+one failed nightly run (other scheduled workflows after two), and only a
+later green nightly run, or a green full run started by hand on `main`,
+clears it. For other workflows any later success on `main` clears a failed
+scheduled run; for `ci.yml` that would be a green run on a merge, which
+comes within the hour and says nothing about a job it skipped. Both rules
+are one row of a table in `scripts/lib/workflow-health-assess.mjs`. The
+nightly run also has a concurrency group of its own, so a run started by
+hand cannot cancel it.
 
 The numbers above are estimates from sampled runs. The repository is public,
 so the saving is waiting time and runner use, not a bill. The

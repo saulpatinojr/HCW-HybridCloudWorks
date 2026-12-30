@@ -1,5 +1,5 @@
 /** The Markdown report check-workflow-health.mjs prints, and the key its findings are filed under. */
-import { FAILING_SCHEDULED_RUNS, FINDING_VERDICTS } from './workflow-health-assess.mjs';
+import { FAILING_SCHEDULED_RUNS, FINDING_VERDICTS, ruleFor } from './workflow-health-assess.mjs';
 
 /**
  * Markdown for the job summary. Kept pure so the tests can read it.
@@ -65,8 +65,13 @@ function findingLines(results) {
   }
   if (failing.length > 0) {
     if (broken.length > 0) lines.push('');
+    // A workflow with a rule of its own (WORKFLOW_RULES) may be reported after
+    // fewer failed runs, so the heading only names the number when all share it.
+    const sameCount = failing.every((r) => ruleFor(r.path).failingRuns === FAILING_SCHEDULED_RUNS);
     lines.push(
-      `**${failing.length} scheduled workflow(s) failed their last ${FAILING_SCHEDULED_RUNS} scheduled runs in a row.**`,
+      sameCount
+        ? `**${failing.length} scheduled workflow(s) failed their last ${FAILING_SCHEDULED_RUNS} scheduled runs in a row.**`
+        : `**${failing.length} scheduled workflow(s) are failing on their own schedule.** Each line says how many runs.`,
       '',
       'A scheduled job that keeps failing at its own pace is one nobody is fixing. Open the newest failed run, fix the cause, and the next green scheduled run clears it.',
       ''

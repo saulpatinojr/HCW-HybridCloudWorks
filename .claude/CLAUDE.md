@@ -1309,9 +1309,11 @@ so it is recorded here, where every session reads it.
     `gh api "repos/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1" --jq '.workflow_runs[0] | "\(.head_sha[0:8]) \(.status) \(.conclusion)"'`
     Start the deploy only when it prints the head's commit followed by
     `completed success`. (Since 2026-12-30 a merge's run covers the jobs
-    for what the merge changed, and that green is the one the deploy
-    needs; the nightly full run is started by a schedule, not a push, so
-    neither this line nor the deploy's own check reads it.)
+    for what the merge changed, and only when the run before it was green,
+    so a green run still means every job is green back to the last run that
+    ran everything. The nightly full run is started by a schedule, not a
+    push, so neither this line nor the deploy's own check reads it; do not
+    start a deploy while the workflow-health issue names `ci.yml`.)
     `in_progress` or `queued` means wait. `cancelled`
     is unusual since 2026-12-30: a newer push no longer cancels the run on
     an older commit of `main` (each commit has its own run), so it means
@@ -1553,12 +1555,17 @@ so it is recorded here, where every session reads it.
   session checks that the `CI` run on the push to `main` finishes green; a
   red one is the merging session's to fix at once, in a follow-up pull
   request. Since the owner's decision of 2026-12-30 that run covers the jobs
-  for what the merge changed, as the pull request's run did, and a nightly
-  full run (`ci.yml` on its schedule, 03:47 UTC) runs every job on the
-  newest commit of `main`. A red nightly run is fixed the same way, by the
-  first session that sees it; the
+  for what the merge changed, as the pull request's run did, but only when
+  the run on the merge before it finished green; otherwise it runs
+  everything, so a red `main` stays red on every merge until it is fixed.
+  A nightly full run (`ci.yml` on its schedule, 03:47 UTC) runs every job
+  on the newest commit of `main`. One red nightly run is reported by the
+  workflow health check (an issue, and a Telegram message), and only a
+  green full run clears it: the next night's, or **Run workflow** on `main`.
+  It is fixed the same way as a red merge, by the first session that sees
+  it; the
   [required checks runbook](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/runbooks/required-checks.md)
-  says how it is noticed.
+  has the steps.
 
   So no approval is needed, but **a review that asks for changes still blocks
   the merge** until a newer review from the same reviewer replaces it, even

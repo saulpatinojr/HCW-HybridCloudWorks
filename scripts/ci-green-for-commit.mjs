@@ -18,14 +18,16 @@
  * A pull request's run of the same commit does not count: it tested the
  * branch, not what `main` became.
  *
- * Since 2026-12-30 a push run covers the jobs for what that merge changed,
- * not every job (the owner's decision; `ci.yml` and
+ * Since 2026-12-30 a push run may cover only the jobs for what that merge
+ * changed, not every job (the owner's decision; `ci.yml` and
  * docs/runbooks/required-checks.md). A green run of that kind counts as
- * green here, on purpose: its `gate` job passed, which means every job the
- * merge needed ran and passed, and the jobs it skipped read no file the
- * merge changed. What this check does not see is an earlier merge whose own
- * run is red; that is the merging session's to fix, and the nightly full
- * run goes red on it.
+ * green here, and it means what green meant before: every job is green
+ * back to the last run that ran everything. That holds because `ci.yml`
+ * gives a merge the short run only when the push run on the commit before
+ * it finished green (scripts/ci-previous-run-green.sh); after a run that
+ * failed, was cancelled or was still going, the next merge runs every job.
+ * So a job an earlier merge broke cannot be hidden by a later merge that
+ * skipped it, and reading this one commit's run is still enough.
  *
  * The nightly full run of `ci.yml`, and one started by hand, are not push
  * runs, so they are not read: the request asks for `event=push`, and the

@@ -69,16 +69,28 @@
 # 28 job minutes a merge against 15.6 for a pull request, in sampled runs.
 # Now a merge is judged as its pull request was, and a push whose changes
 # cannot be worked out still runs everything. `gate` reports on it as on a
-# pull request: a skipped job passes. A green run on a merge therefore means
-# "every job this merge needed passed", and that is what the server deploy's
-# check (scripts/ci-green-for-commit.mjs) reads.
+# pull request: a skipped job passes.
+#
+# ONLY WHILE THE RUN BEFORE IT WAS GREEN. The `changes` job first asks GitHub
+# for the CI run on the commit `main` was on before the push
+# (scripts/ci-previous-run-green.sh). Unless that run is finished and
+# successful, the merge runs everything: so does a merge that lands while the
+# run before it is still going. Without this, a job an earlier merge broke
+# would be skipped by every later merge that did not touch its files, and
+# their runs would be green on broken code. With it, a green run on a commit
+# means every job is green back to the last run that ran everything, and that
+# is what the server deploy's check (scripts/ci-green-for-commit.mjs) reads.
 #
 # THE NIGHTLY FULL RUN. Once a day (`schedule` below) the whole workflow runs
 # on the newest commit of `main` with every filter answering yes, so anything
 # a filtered merge could miss (a file a test reads that no filter names) is
 # found within a day. **Run workflow** (`workflow_dispatch`) starts the same
-# full run by hand. A failed nightly run is picked up the way every scheduled
-# workflow's is: docs/runbooks/required-checks.md says how.
+# full run by hand. One failed nightly run is a finding of the workflow
+# health check (scripts/check-workflow-health.mjs, every four hours): it
+# opens or updates an issue and its own run goes red. Only a later green
+# nightly run, or a green full run started by hand on `main`, clears it; a
+# green run on a merge does not. docs/runbooks/required-checks.md has the
+# steps.
 #
 # The Qlty coverage upload runs on `main` only, and only when both the
 # frontend and the functions report were made in the run: always on the
@@ -122,10 +134,14 @@ permissions:
 # deploy refuse them. The commit is in the group's name, and not only
 # `cancel-in-progress: false`, because GitHub also drops a run that is still
 # waiting in a group when a newer one joins it.
+# The nightly run (`schedule`) is exempt too: its group is named after the
+# run, so a full run started by hand on `main`, which would otherwise share
+# the group `…-refs/heads/main` with it, cannot cancel it. A cancelled
+# nightly run says nothing either way, and the health check steps over it.
 # scripts/ci-workflow-steps.test.mjs holds this block.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.event_name == 'schedule' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' && github.event_name != 'schedule' }}
 
 jobs:
   # What changed, for the jobs below that have an `if:` of their own. One
@@ -139,8 +155,11 @@ jobs:
   # that a filter grep cannot read fails the step instead of switching the
   # job off (#1428). A merge queue entry is diffed like a pull request, and so
   # is a push to `main`, against the commit `main` was on before it
-  # (BEFORE_SHA, set once for the job below). On the nightly run, on a run
-  # started by hand, or when the diff cannot be computed, every answer is yes.
+  # (BEFORE_SHA, set once for the job below), and only when the CI run on that
+  # commit finished green (the job's first step after the checkout works that
+  # out once, and every detect step reads it as PREVIOUS_RUN_GREEN). On the
+  # nightly run, on a run started by hand, or when the diff cannot be
+  # computed, every answer is yes.
   # The script's own comments say why grep's answer is kept and not tested in
   # an `if`.
   #
@@ -153,7 +172,13 @@ jobs:
   changes:
     name: changes
     runs-on: ubuntu-26.04
-    timeout-minutes: 5 # a checkout, eleven git diffs and the matrix
+    timeout-minutes: 5 # a checkout, one read of GitHub (20 s at most), eleven git diffs and the matrix
+    # `actions: read` is for the "Was the CI run before this push green" step,
+    # which reads this workflow's own runs. The repository is public, so it
+    # reads nothing that is not already on the Actions page.
+    permissions:
+      contents: read
+      actions: read
     # The commit `main` was on before a push, which the script compares a
     # push with; it reads this for a push and for no other event. Set here,
     # once, so the eleven steps stay alike.
@@ -182,6 +207,27 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      # On a push to `main` (a merge) only. A merge runs the jobs for what it
+      # changed, and that is safe only while the run before it was green: a
+      # job an earlier merge broke would otherwise be skipped by every merge
+      # that did not touch its files, and those runs would end green on
+      # broken code. So this asks GitHub, once, for the CI run on the commit
+      # `main` was on before this push, and writes `green=true` only when
+      # that run is finished and successful. Anything else (failed,
+      # cancelled, still running, not found, the request itself failing)
+      # writes `green=false`, and every detect step below then answers yes.
+      # The eleven steps read the one answer as PREVIOUS_RUN_GREEN, so they
+      # cannot disagree with each other.
+      # The token is handed to this step alone, and the step has an `if:`, so
+      # on a pull request (where the scripts are the pull request's own
+      # copies) no step of this job holds a token.
+      - name: Was the CI run before this push green
+        id: previous
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci-previous-run-green.sh
+
       # The browser suites (frontend/e2e is inside frontend/, so one prefix
       # covers the pages and the specs).
       - name: Detect frontend changes for the browser suites
@@ -191,6 +237,7 @@ jobs:
           FILTER: '^frontend/'
           # The browser suites read nothing in this file; 19 minutes of runner for a workflow edit.
           WORKFLOW_SELF_TRIGGER: 'false'
+          PREVIOUS_RUN_GREEN: ${{ steps.previous.outputs.green }}
         run: bash scripts/ci-what-changed.sh "frontend files changed — running the browser suites" "no relevant change — the browser suites are skipped"
 
       # The lint, the playbook syntax check and the argument-spec check read
@@ -203,6 +250,7 @@ jobs:
           FILTER: '^lab-host/'
           # About a minute; a workflow edit that broke the lint's install lines should show here.
           WORKFLOW_SELF_TRIGGER: 'true'
+          PREVIOUS_RUN_GREEN: ${{ steps.previous.outputs.green }}
         run: bash scripts/ci-what-changed.sh "lab-host files changed — running the Ansible lint" "no relevant change — the Ansible lint is skipped"
 
       # The role tests (the `role-tests` job): the roles, with their tasks,
@@ -231,6 +279,7 @@ jobs:
           # did, hcw-portainer-check.test.py, hands that check to
           # scripts/ci-workflow-steps.test.mjs since 2026-11-04).
           WORKFLOW_SELF_TRIGGER: 'false'
+          PREVIOUS_RUN_GREEN: ${{ steps.previous.outputs.green }}
         run: bash scripts/ci-what-changed.sh "lab-host role files changed — running the role tests" "no relevant change — the role tests are skipped"
 
       - name: Detect lab-host/coder changes
@@ -240,6 +289,7 @@ jobs:
           FILTER: '^lab-host/coder/'
           # Two minutes of Terraform init and validate that read nothing here.
           WORKFLOW_SELF_TRIGGER: 'false'
+          PREVIOUS_RUN_GREEN: ${{ steps.previous.outputs.green }}
         run: bash scripts/ci-what-changed.sh "lab-host/coder files changed — running the Coder template checks" "no relevant change — the Coder template checks are skipped"
 
       - name: Detect harness changes
@@ -249,6 +299,7 @@ jobs:
           FILTER: '^(hooks/|tooling/)'
           # Under a minute, and its steps are written in this file.
           WORKFLOW_SELF_TRIGGER: 'true'
+          PREVIOUS_RUN_GREEN: ${{ steps.previous.outputs.green }}
         run: bash scripts/ci-what-changed.sh "harness files changed — running the harness checks" "no relevant change — the harness checks are skipped"
 
       # The rows of the verify job, one detect step each (#1545, the third
@@ -347,6 +398,7 @@ jobs:
           FILTER: '^(frontend/|\.azure/api-surface\.json|scripts/build-content-manifest\.mjs$|scripts/lib/content-manifest-(items|fetch|designs|sections|speaking|certifications)\.mjs$|scripts/lib/(require-new-node|entrypoint-form)\.mjs$|lab-image/(versions\.env|Dockerfile|smoke\.sh)$|vps-agent/lib/(docker-runner|tar-payload)\.js$|\.github/workflows/(deploy-azure-frontend|publish-lab-image)\.yml$|functions/src/lib/((ai|cms|labs|interviews)/|(article-audio/(spoken-(text|lines)|written-blocks)|intro-music/clip|listen-and-learn/(article-)?script|cost/ai-services|credentials/register|labs|html(-tree|-select|-found)?|agentic/engine|content/((deep-review|draft-writer)/model|owner-voice)|writing-guidelines/(files|library|prompt)|brain/model|rss/feeds|addons/registry|admin-crud/certification-rules|admin-identity/speaker-event-dates|admin-secrets|blob-paths|gallery/(legacy-storage|storage-ref|talk-pictures)|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|key-verdict|lab-agent|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|decision-center/(links|items)|health/(status-model|probe-catalogue|pulse-checks)|integrations/(linkie-allowlist|rest-proxy|connection-probe|upstream-error|tailscale-probe)|security-findings/aikido-api|admin-integrations/future-events-settings|community-days/(api|events|html-text|note-fields)|bee/api|cloud-tools/(history|pricing/(baseline|regions))|http/(error-response|fetch-with-timeout|guarded-fetch|read-setting)|timers/agent-health|triggers/fetch-image|ambassador/(readiness|readiness-period|model|import-readers|csv|joining-rule|points-reader|upkeep|validate|fields|rule-helpers|scoring-rule|program-technologies|checklist-rule)|doc-vault/(attachment-file|file-kinds|limits|zip-entries)|vault-ref|reminders/(settings|calendar|fields)|page-links/origin-pages|record-sources/sources|agent-content/agent-keys|cloudflare/(protected|prerequisites|dns-routes)|admin-crud/cert-(values|vendors|evidence-files|prerequisites)|health/(pulse-agent-checks|pulse-registry-checks|pulse-words)|http/(admin-handler|fetch-hops|guarded-fetch-stream|url-guard)|integrations/probe-answer|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules|speech-plan)|secret-state|secret-value-rules|timers/agent-health-plan|server-deploy/attention|wall-time|outlook-calendar/blocks|work-bookings/return-address|auth/cors|cert-retirements/(dates|microsoft|pages|public|record))\.js$)|lab-host/(coder/launcher/launcher-config\.js|coder/templates/hcw-lab/main\.tf|ansible/roles/coder/templates/10-coder\.caddy\.j2)$)'
           # The row's install and run lines are in this file, so an edit to it runs the row.
           WORKFLOW_SELF_TRIGGER: 'true'
+          PREVIOUS_RUN_GREEN: ${{ steps.previous.outputs.green }}
         run: bash scripts/ci-what-changed.sh "frontend files changed — the row runs" "no relevant change — the frontend row is left out of the matrix"
 
       # docs/content/ is here because tests read it: content-modules.test.js
@@ -402,6 +454,7 @@ jobs:
           FILTER: '^(functions/|\.azure/(api-surface|agent-protocol)\.json|infra/|infra-lab/|docs/content/|docs/runbooks/(dns-token-stolen|edge-dns-verification|cold-rebuild)\.md$|docs/standards/(required-inputs|variables-and-secrets|vault-convention)\.md$|obsidian-plugin/src/vault-convention(-[a-z]+)?\.js$|scripts/ideas/idea-notes\.mjs$|scripts/|frontend/(src|scripts|public)/|lab-host/ansible/(group_vars/all|roles/arc/tasks/onboard)\.yml$|frontend/src/(pages/tools/landingZone/labValidateRules\.js$|pages/tools/explain/ExplainControl\.jsx$|lib/(turnstile|api|providers|sourceUrl)\.js$|components/admin/(platform-settings/settingShared\.jsx$|dashboard/decisionCenterModel\.js$)|pages/admin/ImagePromptsPage\.jsx$|config/admin\.js$|pages/submissions/[A-Za-z]+SubmissionPage\.jsx$))'
           # As for the frontend row.
           WORKFLOW_SELF_TRIGGER: 'true'
+          PREVIOUS_RUN_GREEN: ${{ steps.previous.outputs.green }}
         run: bash scripts/ci-what-changed.sh "functions (azure) files changed — the row runs" "no relevant change — the functions row is left out of the matrix"
 
       # The out-of-tree entries after infra/ are what
@@ -503,6 +556,7 @@ jobs:
           FILTER: '^(scripts/|obsidian-plugin/src/vault-convention(-[a-z]+)?\.js$|docs/standards/vault-samples/|docs/apps/migrate-orchestrator/|\.github/workflows/|\.github/actions/|\.github/codeql/|\.github/(actionlint\.yaml|pull_request_template\.md|lab-image-scan-waivers\.yaml)$|\.claude/settings\.json$|infra/|infra-lab/|lab-host/|lab-image/|(TODO|CHANGELOG)\.md$|\.qlty/qlty\.toml$|docs/security/scanner-triage\.md$|docs/runbooks/(labs-host|alerting-and-support|admin-signin-rollback|cosmos-restore|data-subject-requests|deployment-runbook|proxy-site-hosts)\.md$|([^/]+/)*package(-lock)?\.json$|([^/]+/)*\.(nvmrc|node-version|python-version)$|([^/]+/)*Dockerfile|frontend/src/lib/landingZone/(avmVersions|labImage|tfConstraints|terraformVersion)\.js$|frontend/src/data/designDetails/[^/]+/[^/]+/main\.tf$|frontend/data/content-manifest\.json$|frontend/src/(pages/shared/LabPanePage\.jsx|pages/tools/AddOnPanePage\.jsx|pages/docker/BuildingImagesPage\.jsx|data/labs/catalogue\.js|App\.jsx|context/ProviderContext\.jsx|components/admin/labs/labsView\.js|components/admin/platform-settings/scheduledTasks\.js)$|vps-agent/(index\.js|\.env\.example|bin/report-host-check\.js|lib/(capabilities|docker-runner|tar-payload|shutdown|maintenance-hold)\.js)$|functions/(function-inventory\.json$|src/lib/(cms|labs|http|cloud-tools|interviews)/|src/(lib/(labs|html(-tree|-select|-found)?|content/deep-review/model|public-section-counts|rss/feeds|addons/registry|credentials/(cloudflare-roll|cloudflare-roll-stores|google-roll|aws-roll|register)|agent-content/agent-keys|admin-secrets|blob-paths|gallery/(legacy-storage|storage-ref)|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|lab-agent|cert-retirements/(pages|public|record)|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|timers/agent-health|triggers/fetch-image|credentials/google-rotate|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules|speech-plan)|secret-state|secret-value-rules|timers/agent-health-plan)\.js|functions/(schedulers|jobs-sweeper|cosmos-export|cloud-tools-jobs|labs-jobs|ambassador-audience|visitor-session-sweep|brain-http|bee-http)\.js)$))'
           # The scripts tests read the workflow files anyway.
           WORKFLOW_SELF_TRIGGER: 'true'
+          PREVIOUS_RUN_GREEN: ${{ steps.previous.outputs.green }}
         run: bash scripts/ci-what-changed.sh "scripts (operations) files changed — the row runs" "no relevant change — the scripts row runs only the guards it runs on every pull request"
 
       # vps-agent shells out to `docker run` with a payload that reached
@@ -521,6 +575,7 @@ jobs:
           FILTER: '^(vps-agent/|\.azure/agent-protocol\.json$|lab-host/ansible/(group_vars/all\.yml|roles/labs_agent/templates/hcw-labs-agent\.service\.j2)$)'
           # As for the frontend row.
           WORKFLOW_SELF_TRIGGER: 'true'
+          PREVIOUS_RUN_GREEN: ${{ steps.previous.outputs.green }}
         run: bash scripts/ci-what-changed.sh "vps-agent files changed — the row runs" "no relevant change — the vps-agent row is left out of the matrix"
 
       - name: Detect changes for the edge (availability probe) row
@@ -530,6 +585,7 @@ jobs:
           FILTER: '^edge/'
           # As for the frontend row.
           WORKFLOW_SELF_TRIGGER: 'true'
+          PREVIOUS_RUN_GREEN: ${{ steps.previous.outputs.green }}
         run: bash scripts/ci-what-changed.sh "edge (availability probe) files changed — the row runs" "no relevant change — the edge row is left out of the matrix"
 
       # The Agentic AI worker (ADR 0052), the program that runs on the computer
@@ -545,6 +601,7 @@ jobs:
           FILTER: '^(agentic-worker/|functions/src/lib/agentic/(jobs|tokens|worker-common|worker-result)\.js$)'
           # As for the frontend row.
           WORKFLOW_SELF_TRIGGER: 'true'
+          PREVIOUS_RUN_GREEN: ${{ steps.previous.outputs.green }}
         run: bash scripts/ci-what-changed.sh "agentic-worker files changed — the row runs" "no relevant change — the agentic-worker row is left out of the matrix"
 
       # The verify job's matrix, built from the six answers above. ROWS is the
@@ -1916,8 +1973,9 @@ jobs:
   # over every `run:` script, so an image update that adds a shellcheck rule
   # can turn this job red on an unrelated pull request. Fix the script it
   # names; the image release notes say what changed.
-  # The last step runs the same shellcheck over scripts/ci-what-changed.sh:
-  # that shell was a `run:` script until 2026-12-30, so actionlint checked
+  # The last step runs the same shellcheck over the two scripts the `changes`
+  # job runs, scripts/ci-what-changed.sh and scripts/ci-previous-run-green.sh:
+  # the first was a `run:` script until 2026-12-30, so actionlint checked
   # it, and as a file of its own nothing did. Nothing is downloaded for it;
   # shellcheck is one of the image's own packages (the "Installed apt
   # packages" table of
@@ -1997,18 +2055,17 @@ jobs:
           printf 'linting %s\n' "${files[@]}"
           hadolint --failure-threshold warning --format tty "${files[@]}"
 
-      # The script every detect step of the `changes` job runs. No install
-      # step is needed, so it does not wait for the one above. It runs from
-      # the scripts folder so that its `run:` does not hold the script's whole
-      # path: the tests take a step whose `run:` holds that path for a detect
-      # step.
-      - name: shellcheck (the change-detection script)
+      # The two scripts the `changes` job runs. No install step is needed, so
+      # it does not wait for the one above. It runs from the scripts folder
+      # so that its `run:` does not hold a script's whole path: the tests
+      # take a step whose `run:` holds that path for a detect step.
+      - name: shellcheck (the change-detection scripts)
         if: ${{ !cancelled() }}
         working-directory: scripts
         run: |
           set -euo pipefail
           shellcheck --version
-          shellcheck --shell=bash ci-what-changed.sh
+          shellcheck --shell=bash ci-what-changed.sh ci-previous-run-green.sh
 
   # Qlty's security scanners on the lines a pull request changes (2026-11-24).
   # Qlty Cloud grades the repository's Security from the same scanners, but

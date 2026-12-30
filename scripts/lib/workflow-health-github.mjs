@@ -1,5 +1,5 @@
 /** Reading workflows and their runs from the GitHub API, and saying why a read was refused (check-workflow-health.mjs). */
-import { DEFAULT_SAMPLE, DEFAULT_STALE_DAYS, hasScheduleTrigger, MAX_PER_PAGE } from './workflow-health-assess.mjs';
+import { DEFAULT_SAMPLE, DEFAULT_STALE_DAYS, hasScheduleTrigger, MAX_PER_PAGE, ruleFor } from './workflow-health-assess.mjs';
 
 async function api(path, token) {
   const res = await fetch(`https://api.github.com${path}`, {
@@ -318,19 +318,27 @@ export async function readWorkflowRuns(w, { repo, token, sample }) {
  *   1. Its newest success on the default branch, wherever it sits in time.
  *      The mixed sample holds only the newest few runs, so a run started by
  *      hand that fixed the workflow can fall out of it behind later runs and
- *      the finding would never clear (Copilot review of #1668).
+ *      the finding would never clear (Copilot review of #1668). For a
+ *      workflow only a full run clears (`fullRunEvents` in WORKFLOW_RULES)
+ *      it is the newest success of each of those events instead, because
+ *      the newest success of any kind is nearly always a partial run.
  *   2. Whether its file on the default branch still has a schedule.
  * Both fail closed like every read before them.
  */
 export async function readFailingDetails(workflow, path, { repo, token, defaultBranch }) {
   try {
-    const passed = await api(
-      `/repos/${repo}/actions/workflows/${workflow.id}/runs?branch=${encodeURIComponent(defaultBranch)}&status=success&per_page=1`,
-      token
-    );
-    const passedWrong = runsRefusal(passed, workflow);
-    if (passedWrong) throw new Error(passedWrong);
-    workflow.defaultBranchSuccesses = passed.workflow_runs;
+    workflow.defaultBranchSuccesses = [];
+    // One read for "any event" (null), or one for each event that clears this workflow.
+    for (const event of ruleFor(path).fullRunEvents ?? [null]) {
+      const only = event === null ? '' : `&event=${encodeURIComponent(event)}`;
+      const passed = await api(
+        `/repos/${repo}/actions/workflows/${workflow.id}/runs?branch=${encodeURIComponent(defaultBranch)}${only}&status=success&per_page=1`,
+        token
+      );
+      const passedWrong = runsRefusal(passed, workflow, event === null ? {} : { event });
+      if (passedWrong) throw new Error(passedWrong);
+      workflow.defaultBranchSuccesses.push(...passed.workflow_runs);
+    }
     const file = await api(
       `/repos/${repo}/contents/${path}?ref=${encodeURIComponent(defaultBranch)}`,
       token

@@ -571,8 +571,8 @@ What the block says now:
 
 ```yaml
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.event_name == 'schedule' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' && github.event_name != 'schedule' }}
 ```
 
 - **A pull request, or a merge queue entry:** unchanged. The group is named
@@ -581,6 +581,12 @@ concurrency:
 - **A push to `main`:** the group is named after the commit, so each merged
   commit is alone in its group and nothing can replace its run. Runs on
   several commits go at the same time; none waits for another.
+- **The nightly run** (added the same day, with the section "A merge runs the
+  jobs for what it changed" below): the group is named after the run itself,
+  so nothing can replace it either. Without that, a full run started by hand
+  on `main` would share the group named after `refs/heads/main` with it and
+  cancel it. A run started by hand keeps the ref's group: a second one
+  started on the same branch replaces the first.
 
 Why the commit is in the name, and `cancel-in-progress: false` alone was not
 enough: GitHub's page
@@ -697,35 +703,86 @@ in `ci.yml` answer yes, so every merge ran every job again, minutes after its
 pull request had run the jobs for the same change. The workflow audit of
 2026-12-30 measured 28.0 job minutes for a run on a merge against 15.6 for a
 run on a pull request (samples of 30 and 45 runs). `lab-host role tests`
-alone (8.2 minutes) ran in 29 of 30 sampled merges. That came to about 5,600
-job minutes a month on jobs the merge had not touched, and 11 to 14 minutes
-before a merge had a result. These are estimates from samples; the
-repository is public, so it is waiting time and runner use, not a bill.
+alone (8.2 minutes) ran in 29 of 30 sampled merges.
 
 ### What a merge runs now
 
-The same jobs its pull request ran. The `changes` job compares the pushed
-commit with the commit `main` was on before the push (GitHub calls it
-`github.event.before`), with the same filters and the same script,
-[`scripts/ci-what-changed.sh`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-what-changed.sh).
-A job whose files the merge did not change is skipped, and `gate` passes a
-skipped job as it does on a pull request. `gate` still fails when any job
-that ran failed or was cancelled.
+The same jobs its pull request ran, **as long as the run on the merge before
+it finished green**. The `changes` job does two things on a push:
 
-- A push that carries several commits is compared as a whole, from where
-  `main` was before the first of them.
-- A push whose earlier commit is missing, all zeros or not a full commit id
-  runs everything. So does a push whose changes git cannot work out. It
-  fails toward more work, never less.
-- The jobs with no filter run on every merge as before: `changes` itself,
-  the scripts row's guards, `actionlint, zizmor, hadolint`, and `gate`.
+1. It asks GitHub for the `CI` run on the commit `main` was on before the
+   push (GitHub calls that commit `github.event.before`). The step is "Was
+   the CI run before this push green", and the script is
+   [`scripts/ci-previous-run-green.sh`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-previous-run-green.sh).
+2. If that run is finished and successful, it compares the pushed commit
+   with that earlier commit, with the same filters and the same script as a
+   pull request
+   ([`scripts/ci-what-changed.sh`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-what-changed.sh)).
+   A job whose files the merge did not change is skipped, and `gate` passes
+   a skipped job as it does on a pull request.
+
+In every other case the merge runs everything, and the step's log says why
+in one line:
+
+- the earlier run failed, was cancelled or timed out;
+- the earlier run is still going or waiting (two merges close together);
+- no run is listed for the earlier commit;
+- GitHub could not be read in 20 seconds, or answered something unreadable;
+- the push names no earlier commit, or git cannot work out what changed.
+
+`gate` still fails when any job that ran failed or was cancelled. A push
+that carries several commits is compared as a whole. The jobs with no filter
+run on every merge as before: `changes` itself, the scripts row's guards,
+`actionlint, zizmor, hadolint`, and `gate`.
+
+**Why the earlier run has to be green.** Suppose merge A breaks a job and
+merge B, which touches none of that job's files, comes after it. If B were
+judged only by its own files, B's run would skip the broken job and end
+green, and the server deploy's check, which reads only the run on the commit
+it deploys, would let B's commit through with A's broken code in it. With
+the rule above, B runs everything because A's run was not green, B's run
+goes red too, and so does every merge after it until `main` is fixed. So
+**a green run on a commit means every job is green back to the last run
+that ran everything.**
 
 **Why a merge's run still catches two pull requests that fail together.**
 For a job to fail on two changes together when each passed alone, both must
 have changed a file that job reads. So whichever of the two merged second
 changed a file the job reads, and its run on `main` runs that job on the
-merged code. What a filtered run cannot catch is a file a test reads that no
+merged code. What a short run cannot catch is a file a test reads that no
 filter names. That is what the nightly run is for.
+
+The token the lookup needs is the workflow's own, with `actions: read` (it
+may read workflow runs; the repository is public, so that is nothing that
+is not already on the Actions page). It is handed to that one step, and the
+step runs on a push only. On a pull request no step of the job holds it.
+
+### What it saves, counted honestly
+
+The audit's first figure was about 5,600 job minutes a month, and a merge's
+result in about 5 minutes where it took 11 to 14. That assumed every merge
+gets the short run. It will not:
+
+- **About a third of merges land while the run before them is still going**,
+  and so run everything. The review of this change counted 99 of the last
+  300 runs on `main` as cancelled under the old rule, which is how often a
+  merge arrived before the earlier run had finished. Taking two thirds of
+  the audit's figure gives about 3,700 minutes a month.
+- **The nightly run costs about 850 minutes a month** (30 runs of about 28
+  minutes), which leaves about 2,900.
+- **After a red run on `main`, every merge runs everything** until it is
+  green again.
+
+The saving grows when merges are spaced out, and a short run finishes
+sooner, so fewer merges will find the earlier run still going than did
+under the old rule. All of these are estimates from sampled runs, not
+measurements of the new rule. The repository is public, so it is waiting
+time and runner use, not a bill. Measure it after a few weeks: this lists
+the last 100 runs on merges with how long each took (bash):
+
+```bash
+gh run list --repo saulpatinojr/HCW-HybridCloudWorks --workflow ci.yml --event push --branch main --limit 100 --json conclusion,createdAt,updatedAt,displayTitle
+```
 
 ### The nightly full run
 
@@ -737,6 +794,8 @@ starts the same full run by hand (choose `main`). The minute was picked
 because no other workflow in this repository starts on it, and because the
 run is over hours before the daily session that finishes what scheduled jobs
 leave (09:13 UTC). GitHub may start a scheduled run late when it is busy.
+Nothing can cancel a nightly run: it has a concurrency group of its own (see
+"A merge no longer cancels the `CI` run before it" above).
 
 To see the nightly runs (bash):
 
@@ -751,28 +810,50 @@ nightly run has not happened yet.
 
 ### How a failed nightly run is noticed
 
-Nothing new was built for this; it uses what every scheduled workflow here
-already has.
+Through the workflow health check that already watches every scheduled
+workflow
+([`check-workflow-health.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/check-workflow-health.mjs),
+run every four hours by `monitor-deploy-drift.yml`). It has two rules for
+`ci.yml` that other workflows do not have, written as one row of a table
+(`WORKFLOW_RULES` in
+[`scripts/lib/workflow-health-assess.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/lib/workflow-health-assess.mjs)):
 
-1. The daily session ("Daily: finish what the scheduled jobs left", 09:13
-   UTC) works through failed scheduled runs. The nightly run is a scheduled
-   run of a workflow in this repository, so it is in that list; the
-   session's instructions are kept in the owner's Claude account, not in
-   this repository, so check there that it reads failed runs of `CI`.
-2. The workflow health check
-   ([`check-workflow-health.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/check-workflow-health.mjs),
-   run every four hours by `monitor-deploy-drift.yml`) reads every workflow
-   that has a schedule, with no list to add `ci.yml` to. When the last two
-   scheduled runs of a workflow both failed it reports the workflow as
-   "failing": it opens or updates the workflow-health issue, its own run
-   goes red, and the Function App sends that red run to Telegram. For a
-   nightly job that is the second failed night.
-3. The Scheduled tasks tab of the admin portal lists the run
-   ([Platform Settings → Scheduled tasks](https://hybridcloudworks.com/admin/platform-settings?tab=schedules)),
-   so it is on the same list as every other job that runs on a clock.
+- **One failed night is reported.** Other scheduled workflows are reported
+  after two failed runs in a row, because one bad week of a weekly job is
+  often somebody else's outage and clears itself. The nightly run is the
+  only run that finds what the merges' runs skip, so waiting for a second
+  failure would leave `main` unchecked for two days.
+- **Only a full run clears it.** For other workflows any later success on
+  `main` clears a failed scheduled run. For `ci.yml` that would be a green
+  run on a merge, which arrives within the hour and proves nothing about a
+  job it skipped. So only a later green nightly run, or a green full run
+  started by hand on `main` (**Run workflow**), clears it.
 
-So one failed night reaches the daily session the same morning, and two in a
-row also raise the issue and the Telegram message.
+What happens, within four hours of the failed nightly run:
+
+1. The health check reports `.github/workflows/ci.yml` as "failing". It
+   opens the workflow-health issue, or comments on the open one, and its
+   own run goes red.
+2. The Function App sends that red run to Telegram (it watches
+   `monitor-deploy-drift.yml`).
+3. The daily session ("Daily: finish what the scheduled jobs left", 09:13
+   UTC) works the issue. Its instructions are kept in the owner's Claude
+   account, not in this repository.
+
+To clear it: fix the cause in a pull request, merge it, then press **Run
+workflow** on `main` on the
+[`CI` workflow's page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/ci.yml)
+and wait for it to finish green, or wait for the next night. If the failure
+was not the code's (a registry that was down, say), **Run workflow** alone
+clears it once it is green.
+
+A cancelled nightly run is not a failure and is not reported: the health
+check steps over runs that reached no verdict. Since nothing in the
+workflow can cancel a nightly run, a cancelled one means someone pressed
+**Cancel workflow**, or GitHub stopped it.
+
+The run is also on the Scheduled tasks tab of the admin portal
+([Platform Settings → Scheduled tasks](https://hybridcloudworks.com/admin/platform-settings?tab=schedules)).
 
 ### What a green run on a merge means for the server deploy
 
@@ -784,18 +865,17 @@ a pull request's run, and not the nightly run or one started by hand, which
 are different kinds of run and are left out twice (in the request and again
 in the script).
 
-A green run on a merge counts as green, as before. It now means "every job
-this merge needed ran and passed". One thing is different, and it is
-accepted with the decision: when every merge ran everything, a job that an
-earlier merge had broken failed again on the next merge and held the deploy
-back. Now the next merge skips that job if it changed none of its files, so
-its own run can be green while the earlier merge's run is red. The earlier
-red run is still there, the merging session still fixes a red `main` at
-once, and the nightly run goes red on it. Before starting a deploy after a
-run of merges, look down the
-[`CI` workflow's runs](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/ci.yml)
-(set the page's Branch filter to `main`) for a red one that has not been
-fixed.
+A green run on a merge counts as green, as before, and it still means what
+the deploy needs: **every job is green back to the last run that ran
+everything.** A short run is only allowed when the run before it was green,
+so a job an earlier merge broke cannot be hidden by a later merge that
+skipped it ("Why the earlier run has to be green", above). The one-line
+check in the working agreements reads the same run and means the same.
+
+What neither reads is the nightly run. If the nightly run is red while the
+merges' runs are green, a filter is missing a file (a test reads something
+no filter names): the deploy check passes, and the health check's issue is
+what says so. Do not start a deploy while that issue names `ci.yml`.
 
 ### The coverage upload
 
@@ -804,38 +884,62 @@ functions code's. A pull request uploads nothing, because a run that made
 only one of them would read at Qlty as a drop in coverage. A merge that
 changed only one of the two is now in the same position. So the job runs on
 `main` only when both reports were made in the run: always on the nightly
-run, and on a merge that changed both (a change under `frontend/src/` is
-one, because the functions row reads that folder). On any other merge the
-job shows as skipped and the last complete upload stands.
+run and on a merge that ran everything, and on a merge that changed both (a
+change under `frontend/src/` is one, because the functions row reads that
+folder). On any other merge the job shows as skipped and the last complete
+upload stands.
+
+**Not yet known, and to check after the first night.** Two things about the
+coverage service were not tested: whether it accepts an upload from a
+scheduled run, and whether it accepts a second upload for a commit that a
+merge's run already uploaded for (the nightly run is on the newest commit
+of `main`, which may be one). The upload step has `skip-errors: false`, so
+if the service refuses either, `coverage (qlty)` fails, `gate` fails, and
+the nightly run is red every night for a reason that is not the code's. If
+that is what the first nightly run shows, change one line in `ci.yml` in a
+pull request: either add `&& github.event_name != 'schedule'` to the
+`coverage` job's `if:` (no upload at night; merges that ran both still
+upload), or set `skip-errors: ${{ github.event_name != 'schedule' }}` on the
+upload step (a refused nightly upload is logged and the step passes).
 
 ### What to check after this change merges
 
 1. On the pull request that makes this change: `gate` is green, and the job
    `actionlint, zizmor, hadolint` shows the new step "shellcheck (the
-   change-detection script)" green.
-2. On the first merge after it that changes no lab-host file: open its `CI`
-   run on `main`. The `changes` job's log shows one line for each detect
-   step: "no relevant change", or the name of what changed. `lab-host role
-   tests` shows as skipped, and `gate` is green.
+   change-detection scripts)" green.
+2. On the first merge after it: open its `CI` run on `main` and the
+   `changes` job. The step "Was the CI run before this push green" prints
+   one line: either "finished green — this push runs the checks for what it
+   changed", or the reason every check runs. In the first case the detect
+   steps below it print "no relevant change" for what the merge did not
+   touch, and `lab-host role tests` shows as skipped unless the merge
+   changed lab-host files. In both cases `gate` is green.
 3. After the first night: the command above lists a `schedule` run. Open it:
    every job ran (none skipped except `complexity delta` and `Qlty security
    scan and code smells`, which are for pull requests only), and
-   `coverage (qlty)` is green.
+   `coverage (qlty)` is green. If `coverage (qlty)` is the only red job,
+   see "Not yet known" above.
+4. The next run of the health check after that (its
+   [runs](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/monitor-deploy-drift.yml))
+   does not name `ci.yml` when the nightly run was green.
 
 ### To undo it
 
-One pull request, three edits in
-[`ci.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/workflows/ci.yml)
-and the script:
+One pull request:
 
-- In `scripts/ci-what-changed.sh`, take the `push)` branch out of the `case`
+- **To make every merge run everything again:** in
+  `scripts/ci-what-changed.sh`, take the `push)` branch out of the `case`
   block. A push then falls to the last branch and answers yes to every
-  filter, as before. Nothing else has to change for merges to run
-  everything again.
-- To stop the nightly run as well, take the `schedule:` block out of `on:`
-  and the `ci.yml` row out of
+  filter. The lookup step can stay (its answer is then unused) or go, with
+  the `PREVIOUS_RUN_GREEN` line of each detect step and the job's
+  `actions: read`.
+- **To stop the nightly run as well:** take the `schedule:` block out of
+  `on:` in
+  [`ci.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/workflows/ci.yml),
+  the `ci.yml` row out of
   `frontend/src/components/admin/platform-settings/scheduledTasks.js`
-  (`scripts/scheduled-tasks-list.test.mjs` holds the two together).
+  (`scripts/scheduled-tasks-list.test.mjs` holds the two together), and the
+  `ci.yml` row out of `WORKFLOW_RULES`.
 - The coverage job's condition can stay: with every merge running
   everything, both reports are always made.
 

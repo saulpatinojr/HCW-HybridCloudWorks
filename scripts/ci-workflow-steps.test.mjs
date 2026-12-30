@@ -84,6 +84,7 @@ const CI = readFileSync(join(REPO, '.github', 'workflows', 'ci.yml'), 'utf8').re
 
 const GUARD_STEP = 'CI path filters list every file the tests read';
 const BUILD_STEP = 'Build the verify matrix';
+const PREVIOUS_STEP = 'Was the CI run before this push green';
 const SCRIPTS_ROW = 'scripts (operations)';
 
 const JOBS = parseJobs(CI);
@@ -97,6 +98,9 @@ const scriptsRow = ROWS.find((row) => row.name === SCRIPTS_ROW);
 /** The one script every change-detection step runs, and its text. */
 const DETECT_SCRIPT = 'scripts/ci-what-changed.sh';
 const DETECT_SHELL = readFileSync(join(REPO, DETECT_SCRIPT), 'utf8').replace(/\r\n/g, '\n');
+/** The script that asks, once on a push, whether the CI run on the commit before it was green, and its text. */
+const PREVIOUS_SCRIPT = 'scripts/ci-previous-run-green.sh';
+const PREVIOUS_SHELL = readFileSync(join(REPO, PREVIOUS_SCRIPT), 'utf8').replace(/\r\n/g, '\n');
 /** A detect step's whole `run:`: the script, then what to print on a match and on no match. */
 const DETECT_CALL = /^bash scripts\/ci-what-changed\.sh "([^"$`\\]+)" "([^"$`\\]+)"$/;
 const isDetect = (step) => step.run?.includes(DETECT_SCRIPT) === true;
@@ -314,8 +318,9 @@ describe('ci.yml change-detection steps: what they are made of (#1428)', () => {
     const changes = JOBS.find((job) => job.key === 'changes');
     const found = Object.fromEntries(DETECT_STEPS.map(({ step }) => [step.id, step.env.WORKFLOW_SELF_TRIGGER]));
     expect(found).toEqual(SELF_TRIGGER);
-    // The build step is the only other step with an id, and it decides nothing itself.
-    expect(changes.steps.filter((step) => step.id && !isDetect(step)).map((step) => step.name)).toEqual([BUILD_STEP]);
+    // The only other steps with an id: the one look at the run before a push, whose answer every
+    // detect step reads, and the build step, which decides nothing itself.
+    expect(changes.steps.filter((step) => step.id && !isDetect(step)).map((step) => step.name)).toEqual([PREVIOUS_STEP, BUILD_STEP]);
     // The switch is read with a default of true, so an unset value fails toward running.
     expect(DETECT_SHELL).toContain('if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then');
     const lint = changes.steps.find((step) => step.id === 'ansible');
@@ -390,17 +395,49 @@ describe('ci.yml change-detection steps: what they are made of (#1428)', () => {
   // One script, so a reader meets the deciding lines once. A step's `run:` is
   // the call and nothing else: no second command that could write another
   // answer, and the same three settings handed over in `env:`.
-  it('every step runs the one script and nothing else, and hands it the same three settings', () => {
+  it('every step runs the one script and nothing else, and hands it the same four settings', () => {
     for (const { step } of DETECT_STEPS) {
       expect(step.run, `${step.name}: run: must be the script with its two messages`).toMatch(DETECT_CALL);
-      expect(Object.keys(step.env), step.name).toEqual(['BASE_SHA', 'FILTER', 'WORKFLOW_SELF_TRIGGER']);
+      expect(Object.keys(step.env), step.name).toEqual(['BASE_SHA', 'FILTER', 'WORKFLOW_SELF_TRIGGER', 'PREVIOUS_RUN_GREEN']);
       expect(step.env.BASE_SHA, step.name).toBe('${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}');
+      // The one answer of the step before them all, so the eleven cannot disagree.
+      expect(step.env.PREVIOUS_RUN_GREEN, step.name).toBe('${{ steps.previous.outputs.green }}');
     }
     const decisive = DETECT_SHELL.split('\n').filter((line) => !/^\s*#/.test(line) && /\bstatus\b|grep -qE|::error /.test(line));
     expect(decisive.length, 'no deciding lines found in the script').toBeGreaterThanOrEqual(5);
     // The script is in the repository the `changes` job checks out before the first detect step.
     expect(CHANGES.steps[0].name).toBe('Checkout');
-    expect(CHANGES.steps.slice(1).filter((step) => !isDetect(step)).map((step) => step.name)).toEqual([BUILD_STEP]);
+    expect(CHANGES.steps.slice(1).filter((step) => !isDetect(step)).map((step) => step.name)).toEqual([PREVIOUS_STEP, BUILD_STEP]);
+    // The look at the run before this push comes before every detect step, which read its answer.
+    expect(CHANGES.steps[1].name).toBe(PREVIOUS_STEP);
+  });
+
+  // A merge runs the jobs for what it changed only while the run before it
+  // was green. That is worked out once, by one step, on a push only; and the
+  // token it needs is handed to that step and to nothing else. On a pull
+  // request the scripts are the pull request's own copies, so no step of the
+  // job may hold a token there.
+  it('one step looks up the run before a push, on a push only, and it alone holds the token', () => {
+    const previous = CHANGES.steps.find((step) => step.name === PREVIOUS_STEP);
+    expect(previous.id).toBe('previous');
+    expect(previous.if).toBe("github.event_name == 'push'");
+    expect(previous.run).toBe(`bash ${PREVIOUS_SCRIPT}`);
+    expect(previous.env).toEqual({ GH_TOKEN: '${{ github.token }}' });
+    // No token anywhere else in the job: not in its own env, not in another step.
+    const tokenLines = CHANGES.lines.filter((line) => /github\.token|secrets\.|GH_TOKEN|GITHUB_TOKEN/.test(line) && !/^\s*#/.test(line));
+    expect(tokenLines).toEqual(['          GH_TOKEN: ${{ github.token }}']);
+    for (const step of CHANGES.steps.filter((candidate) => candidate !== previous)) {
+      expect(Object.keys(step.env ?? {}).filter((key) => /TOKEN/.test(key)), step.name).toEqual([]);
+    }
+    // What the token may do: read the repository and read workflow runs, nothing else.
+    const at = CHANGES.lines.indexOf('    permissions:');
+    expect(CHANGES.lines.slice(at, at + 3)).toEqual(['    permissions:', '      contents: read', '      actions: read']);
+    expect(CHANGES.lines.filter((line) => /^ {6}[a-z-]+: (read|write|none)$/.test(line))).toHaveLength(2);
+    // The script does the same request as the deploy check, and never fails the step.
+    expect(PREVIOUS_SHELL).toContain('actions/workflows/ci.yml/runs?head_sha=${sha}&event=push&branch=main&per_page=20');
+    expect(PREVIOUS_SHELL).toContain('timeout "${LOOKUP_SECONDS:-20}" gh api');
+    expect(PREVIOUS_SHELL.split('\n').filter((line) => /^set -/.test(line))).toEqual(['set -uo pipefail']);
+    expect(DETECT_SHELL).toContain('if [ "${PREVIOUS_RUN_GREEN:-}" != "true" ]; then');
   });
 
   // The commit a push is compared with is handed over once, for the whole
@@ -436,12 +473,15 @@ describe('ci.yml change-detection steps: what they are made of (#1428)', () => {
 // 1 (continued). The same steps, run with bash.
 // ---------------------------------------------------------------------------
 const TOOLS = findBashTools();
+/** jq and timeout, which the lookup of the run before a push needs beside bash; both are on the runner image. */
+const LOOKUP_TOOLS = TOOLS.ready && spawnSync('bash', ['-c', 'command -v jq >/dev/null && command -v timeout >/dev/null'], { encoding: 'utf8' }).status === 0;
 const SKIPPED = TOOLS.ready ? '' : ` (SKIPPED here: ${TOOLS.why}; they run on GitHub Actions)`;
 const forward = (path) => path.replace(/\\/g, '/');
 
 describe('ci.yml change-detection steps: bash is there', () => {
   it.skipIf(process.env.GITHUB_ACTIONS !== 'true')('on GitHub Actions bash, git and grep are present, so the shell tests below run', () => {
     expect(TOOLS.ready, TOOLS.why).toBe(true);
+    expect(LOOKUP_TOOLS, 'jq or timeout is not on the path of bash').toBe(true);
   });
 });
 
@@ -456,7 +496,7 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
   function cleanEnv(extra) {
     const env = { ...process.env };
     for (const name of Object.keys(env)) {
-      if (name.startsWith('GIT_') || name === 'FILTER' || name === 'BASE_SHA' || name === 'BEFORE_SHA' || name === 'WORKFLOW_SELF_TRIGGER') delete env[name];
+      if (name.startsWith('GIT_') || name === 'FILTER' || name === 'BASE_SHA' || name === 'BEFORE_SHA' || name === 'PREVIOUS_RUN_GREEN' || name === 'GH_TOKEN' || name === 'GITHUB_TOKEN' || name === 'WORKFLOW_SELF_TRIGGER') delete env[name];
     }
     return { ...env, ...extra };
   }
@@ -522,13 +562,14 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
   /**
    * Run the step's shell the way a runner does (`bash -e`), on the commit `tag`, as a pull request whose base is `base`.
    * `before` is what the `changes` job hands over as BEFORE_SHA (the commit main was on before a push); left out, it is not set.
+   * `previous` is PREVIOUS_RUN_GREEN, the answer of the step that looked up the CI run on that commit; left out, it is not set.
    */
-  function run(entry, { tag, filter = entry.filter, base = baseSha, event = 'pull_request', shell = entry.step.run, self = entry.step.env.WORKFLOW_SELF_TRIGGER, before }) {
+  function run(entry, { tag, filter = entry.filter, base = baseSha, event = 'pull_request', shell = entry.step.run, self = entry.step.env.WORKFLOW_SELF_TRIGGER, before, previous }) {
     git('checkout', '-q', '--detach', tag);
     const output = `${outputs}/out-${(counter += 1)}.txt`;
     // The step's own WORKFLOW_SELF_TRIGGER, when it has one (without it the shell defaults to true).
     const selfTrigger = self === undefined ? {} : { WORKFLOW_SELF_TRIGGER: self };
-    const pushedBefore = before === undefined ? {} : { BEFORE_SHA: before };
+    const pushedBefore = { ...(before === undefined ? {} : { BEFORE_SHA: before }), ...(previous === undefined ? {} : { PREVIOUS_RUN_GREEN: previous }) };
     const result = spawnSync('bash', ['-e', '-c', shell], {
       cwd: repo,
       encoding: 'utf8',
@@ -617,8 +658,10 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
   // these are new answers, written out here and not compared with the old
   // shell. On a push the pull request's base is empty, as on the runner:
   // only BEFORE_SHA, the commit main was on before the push, can be the base.
+  // In this group the CI run on that commit was green (PREVIOUS_RUN_GREEN is
+  // 'true'); the group after it is what happens when it was not.
   describe('a push to main runs the jobs for what it changed (owner decision 2026-12-30)', () => {
-    const push = (entry, options) => run(entry, { event: 'push', base: '', before: baseSha, ...options });
+    const push = (entry, options) => run(entry, { event: 'push', base: '', before: baseSha, previous: 'true', ...options });
     const answerFor = (entry, path) => `relevant=${new RegExp(entry.filter).test(path)}\n`;
 
     it('a push that changed only a docs page runs the jobs whose filter names that page, and no other', () => {
@@ -674,7 +717,7 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
 
     it('the pull request base is not used for a push: a base that would say "nothing changed" does not switch a job off', () => {
       for (const entry of ENTRIES) {
-        const result = run(entry, { tag: probeTag(entry), event: 'push', base: git('rev-parse', probeTag(entry)), before: baseSha });
+        const result = run(entry, { tag: probeTag(entry), event: 'push', base: git('rev-parse', probeTag(entry)), before: baseSha, previous: 'true' });
         expect(result.written, entry.label).toBe('relevant=true\n');
       }
     }, LOOP_TIMEOUT);
@@ -700,13 +743,156 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
     }, LOOP_TIMEOUT);
   });
 
+  // A merge gets the short run only while the CI run on the commit before it
+  // finished green. If an earlier merge broke a job and this merge changed
+  // none of that job's files, a short run would skip the job and end green
+  // on broken code, and the server deploy's check reads only this run. So
+  // anything but a plain 'true' from the lookup step runs everything.
+  describe('a push to main runs everything unless the run before it finished green', () => {
+    it.each([
+      ['said no (the run failed, was cancelled, is still going, was not found, or could not be read)', 'false'],
+      ['wrote nothing (the step was skipped or did not finish)', ''],
+      ['is not set at all', undefined],
+      ['is a word this does not know', 'yes'],
+      ['is true in another spelling', 'TRUE'],
+    ])('the lookup %s: every step answers yes, on a push that changed nothing it reads', (_what, previous) => {
+      for (const entry of ENTRIES) {
+        const result = run(entry, { tag: 'unrelated', event: 'push', base: '', before: baseSha, previous });
+        expect(result.status, result.log).toBe(0);
+        expect(result.written, entry.label).toBe('relevant=true\n');
+        expect(result.log).toContain('the CI run on the commit before this push is not known to be green');
+      }
+    }, LOOP_TIMEOUT);
+
+    it('the same push with the run before it green is judged by what it changed', () => {
+      for (const entry of ENTRIES) {
+        const result = run(entry, { tag: 'unrelated', event: 'push', base: '', before: baseSha, previous: 'true' });
+        expect(result.written, entry.label).toBe('relevant=false\n');
+      }
+    }, LOOP_TIMEOUT);
+
+    it('a pull request and a merge queue entry never read the lookup: a "no" there changes nothing', () => {
+      for (const entry of ENTRIES) {
+        for (const event of ['pull_request', 'merge_group']) {
+          const result = run(entry, { tag: 'unrelated', event, previous: 'false' });
+          expect(result.written, `${entry.label} ${event}`).toBe('relevant=false\n');
+        }
+      }
+    }, LOOP_TIMEOUT);
+  });
+
+  // The lookup itself (scripts/ci-previous-run-green.sh), run with bash and a
+  // stand-in `gh` on the path, so no request leaves this computer. The
+  // stand-in prints the file `answer.json`, fails when a file `fail` exists,
+  // sleeps when a file `sleep` holds a number, and writes each call down.
+  describe.skipIf(!LOOKUP_TOOLS)('the lookup of the run before a push, run with bash and a stand-in gh', () => {
+    const BEFORE = 'c'.repeat(40);
+    const pushRun = (status, conclusion, more = {}) => ({ head_sha: BEFORE, event: 'push', head_branch: 'main', status, conclusion, run_number: 1, created_at: '2026-12-30T10:00:00Z', ...more });
+    let dir;
+    let bin;
+
+    beforeAll(() => {
+      dir = `${work}/lookup`;
+      bin = `${dir}/bin`;
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(
+        `${bin}/gh`,
+        ['#!/usr/bin/env bash', 'echo "$*" >> "$GH_FAKE/calls"', 'if [ -f "$GH_FAKE/sleep" ]; then sleep "$(cat "$GH_FAKE/sleep")"; fi', 'if [ -f "$GH_FAKE/fail" ]; then echo "HTTP 500" >&2; exit 1; fi', 'cat "$GH_FAKE/answer.json"', ''].join('\n'),
+        { mode: 0o755 }
+      );
+    });
+
+    /** Runs the lookup. `answer` is what GitHub would say (an object, or text as it is); `fail` and `sleep` are the stand-in's switches; a `before` or `token` of null is not set at all. */
+    function lookup({ answer = { workflow_runs: [] }, before = BEFORE, token = 'stand-in-token', fail = false, sleep, seconds }) {
+      for (const name of ['calls', 'fail', 'sleep', 'answer.json']) rmSync(`${dir}/${name}`, { force: true });
+      writeFileSync(`${dir}/answer.json`, typeof answer === 'string' ? answer : JSON.stringify(answer));
+      if (fail) writeFileSync(`${dir}/fail`, '1');
+      if (sleep !== undefined) writeFileSync(`${dir}/sleep`, String(sleep));
+      const output = `${outputs}/lookup-${(counter += 1)}.txt`;
+      const extra = { ...(before === null ? {} : { BEFORE_SHA: before }), ...(token === null ? {} : { GH_TOKEN: token }), ...(seconds === undefined ? {} : { LOOKUP_SECONDS: String(seconds) }) };
+      const result = spawnSync('bash', ['-e', '-c', `bash ${forward(join(REPO, PREVIOUS_SCRIPT))}`], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: cleanEnv({ PATH: `${bin}:${process.env.PATH}`, GH_FAKE: dir, GITHUB_OUTPUT: output, GITHUB_REPOSITORY: 'example/repo', ...extra }),
+      });
+      return {
+        status: result.status,
+        log: `${result.stdout}${result.stderr}`,
+        written: existsSync(output) ? readFileSync(output, 'utf8') : '',
+        calls: existsSync(`${dir}/calls`) ? readFileSync(`${dir}/calls`, 'utf8').trim().split('\n') : [],
+      };
+    }
+
+    it('a finished, successful run on the commit before the push answers yes, with one request to the deploy check\'s own route', () => {
+      const result = lookup({ answer: { workflow_runs: [pushRun('completed', 'success')] } });
+      expect(result.status, result.log).toBe(0);
+      expect(result.written).toBe('green=true\n');
+      expect(result.log).toContain('finished green');
+      expect(result.calls).toHaveLength(1);
+      expect(result.calls[0]).toContain(`repos/example/repo/actions/workflows/ci.yml/runs?head_sha=${BEFORE}&event=push&branch=main&per_page=20`);
+    });
+
+    it.each([
+      ['failed', { workflow_runs: [pushRun('completed', 'failure')] }, 'completed failure'],
+      ['was cancelled', { workflow_runs: [pushRun('completed', 'cancelled')] }, 'completed cancelled'],
+      ['timed out', { workflow_runs: [pushRun('completed', 'timed_out')] }, 'completed timed_out'],
+      ['is still going', { workflow_runs: [pushRun('in_progress', null)] }, 'in_progress none'],
+      ['is waiting for a runner', { workflow_runs: [pushRun('queued', null)] }, 'queued none'],
+      ['was not found', { workflow_runs: [] }, 'no CI run is listed'],
+      ['is listed only for another commit, a pull request or another branch', { workflow_runs: [pushRun('completed', 'success', { head_sha: 'd'.repeat(40) }), pushRun('completed', 'success', { event: 'pull_request' }), pushRun('completed', 'success', { head_branch: 'feature' }), pushRun('completed', 'success', { event: 'schedule' })] }, 'no CI run is listed'],
+      ['was green once and its newer run failed', { workflow_runs: [pushRun('completed', 'success'), pushRun('completed', 'failure', { run_number: 2, created_at: '2026-12-30T11:00:00Z' })] }, 'completed failure'],
+      ['came back as something that is not JSON', '<html>busy</html>', 'could not be read'],
+      ['came back without a list of runs', { message: 'Not Found' }, 'could not be read'],
+    ])('a run that %s answers no, and the step still passes', (_what, answer, words) => {
+      const result = lookup({ answer });
+      expect(result.status, result.log).toBe(0);
+      expect(result.written).toBe('green=false\n');
+      expect(result.log).toContain(words);
+      expect(result.log).toContain('every check runs');
+    });
+
+    it('a newer green run of the same commit, after a failed one, answers yes (the run was run again or pushed again)', () => {
+      const answer = { workflow_runs: [pushRun('completed', 'failure'), pushRun('completed', 'success', { run_number: 2, created_at: '2026-12-30T11:00:00Z' })] };
+      expect(lookup({ answer }).written).toBe('green=true\n');
+    });
+
+    it('a request that fails answers no', () => {
+      const result = lookup({ answer: { workflow_runs: [pushRun('completed', 'success')] }, fail: true });
+      expect(result.status, result.log).toBe(0);
+      expect(result.written).toBe('green=false\n');
+      expect(result.log).toContain('could not be read from GitHub');
+    });
+
+    it('a request that hangs is ended and answers no, and does not hold the job', () => {
+      const started = Date.now();
+      const result = lookup({ answer: { workflow_runs: [pushRun('completed', 'success')] }, sleep: 20, seconds: 1 });
+      expect(result.status, result.log).toBe(0);
+      expect(result.written).toBe('green=false\n');
+      expect(Date.now() - started).toBeLessThan(15_000);
+    }, 30_000);
+
+    it.each([
+      ['no token', { token: null }, 'no token'],
+      ['an empty token', { token: '' }, 'no token'],
+      ['no earlier commit named', { before: null }, 'names no earlier commit'],
+      ['an earlier commit of all zeros', { before: '0'.repeat(40) }, 'names no earlier commit'],
+      ['an earlier commit that is not a commit id', { before: 'main&event=pull_request' }, 'names no earlier commit'],
+    ])('with %s it answers no without asking GitHub at all', (_what, options, words) => {
+      const result = lookup({ answer: { workflow_runs: [pushRun('completed', 'success')] }, ...options });
+      expect(result.status, result.log).toBe(0);
+      expect(result.written).toBe('green=false\n');
+      expect(result.log).toContain(words);
+      expect(result.calls).toEqual([]);
+    });
+  });
+
   // The nightly full run (`schedule`) and a run started by hand
   // (`workflow_dispatch`) answer yes to every filter, whatever changed and
   // whatever BEFORE_SHA holds: they are what finds a file no filter names.
   describe('the nightly run and a run started by hand run everything', () => {
     it.each(['schedule', 'workflow_dispatch'])('%s: every step answers yes and never reads the filter', (event) => {
       for (const entry of ENTRIES) {
-        for (const options of [{}, { before: baseSha }, { filter: '^(unclosed' }]) {
+        for (const options of [{}, { before: baseSha, previous: 'true' }, { filter: '^(unclosed' }]) {
           const result = run(entry, { tag: 'unrelated', event, base: '', ...options });
           expect(result.status, result.log).toBe(0);
           expect(result.written, entry.label).toBe('relevant=true\n');
@@ -748,6 +934,7 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
       { name: 'the nightly run', tag: 'unrelated', event: 'schedule' },
       { name: 'the nightly run, a broken filter', tag: 'unrelated', event: 'schedule', filter: '^(unclosed' },
       { name: 'a pull request that also carries a commit-before value, which only a push reads', tag: 'unrelated', before: '0'.repeat(40) },
+      { name: 'a pull request with a "no" from the lookup step, which only a push reads', tag: 'unrelated', previous: 'false' },
       { name: 'a merge queue entry that also carries a commit-before value', tag: probeTag(entry), event: 'merge_group', before: '0'.repeat(40) },
       { name: 'a merge queue entry, a file the filter matches', tag: probeTag(entry), event: 'merge_group' },
       { name: 'a merge queue entry, a file no filter matches', tag: 'unrelated', event: 'merge_group' },
@@ -822,10 +1009,10 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
     const rowEntries = ENTRIES.filter((entry) => entry.row);
 
     /** Runs each row's detect step on the commit `tag`, then the build step on their answers; returns what it wrote as `matrix=`. */
-    function buildMatrix(tag, event = 'pull_request', before = undefined) {
+    function buildMatrix(tag, event = 'pull_request', before = undefined, previous = undefined) {
       const steps = {};
       for (const entry of rowEntries) {
-        const detected = run(entry, { tag, event, before });
+        const detected = run(entry, { tag, event, before, previous });
         expect(detected.status, detected.log).toBe(0);
         steps[entry.step.id] = { outputs: { relevant: detected.written.trim().replace('relevant=', '') } };
       }
@@ -869,11 +1056,13 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
       expect(matrix.include.find((row) => row.name === 'functions (azure)')['node-version']).toBe('26');
     });
 
-    it.skipIf(!toolsReady)('a push to main builds the rows the push changed, as a pull request would, and every row when it names no earlier commit', () => {
-      const merge = buildMatrix('frontend-test-only', 'push', baseSha);
+    it.skipIf(!toolsReady)('a push to main builds the rows the push changed, as a pull request would, and every row when it names no earlier commit or the run before it was not green', () => {
+      const merge = buildMatrix('frontend-test-only', 'push', baseSha, 'true');
+      const afterRed = buildMatrix('frontend-test-only', 'push', baseSha, 'false');
+      expect(afterRed.matrix.include.map((row) => [row.name, row.relevant])).toEqual(ROWS.map((row) => [row.name, 'true']));
       expect(merge.matrix).toEqual(verifyMatrix(['frontend/src/x.test.jsx'], { event: 'push', rows: ROWS }));
       expect(merge.matrix).toEqual(buildMatrix('frontend-test-only').matrix);
-      const unknown = buildMatrix('unrelated', 'push', '0'.repeat(40));
+      const unknown = buildMatrix('unrelated', 'push', '0'.repeat(40), 'true');
       expect(unknown.matrix.include.map((row) => [row.name, row.relevant])).toEqual(ROWS.map((row) => [row.name, 'true']));
     });
 
@@ -1699,12 +1888,12 @@ describe.skipIf(!TOOLS.ready)(`a close step does not give up at the first error 
 describe('ci.yml: a newer run replaces an older one on a pull request, never on main', () => {
   const block = CI.slice(CI.indexOf('\nconcurrency:\n') + 1, CI.indexOf('\njobs:\n'));
 
-  it('names the group after the commit on a push and after the ref otherwise, and cancels only what is not a push', () => {
+  it('names the group after the commit on a push, after the run itself on the nightly schedule and after the ref otherwise, and cancels neither a push nor the nightly run', () => {
     expect(block).toBe(
       [
         'concurrency:',
-        "  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}",
-        "  cancel-in-progress: ${{ github.event_name != 'push' }}",
+        "  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.event_name == 'schedule' && github.run_id || github.ref }}",
+        "  cancel-in-progress: ${{ github.event_name != 'push' && github.event_name != 'schedule' }}",
         '',
       ].join('\n'),
     );

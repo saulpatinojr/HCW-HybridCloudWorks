@@ -13,6 +13,9 @@
 #                          compared with (the step's env)
 #   BEFORE_SHA             the commit `main` was on before a push (the job's
 #                          env; GitHub calls it `github.event.before`)
+#   PREVIOUS_RUN_GREEN     'true' when the CI run on that commit finished
+#                          green (the step's env; worked out once for the job
+#                          by scripts/ci-previous-run-green.sh, on a push only)
 #   WORKFLOW_SELF_TRIGGER  'true' (the default): a change to ci.yml alone is a
 #                          reason to run the job. 'false': it is not, and
 #                          ci.yml is taken out of the changed list first.
@@ -24,7 +27,9 @@
 #   runs the jobs for what it changed, as its pull request did (owner decision
 #   2026-12-30). A push that carries several commits is compared as a whole.
 #   A push whose earlier commit is missing, all zeros or not a commit id
-#   answers yes.
+#   answers yes. So does a push whose earlier commit's CI run is not known to
+#   be green (PREVIOUS_RUN_GREEN is anything but 'true'): a job an earlier
+#   merge broke must not be skipped by the merges after it.
 # - Any other event answers yes: the nightly run (`schedule`) and a run
 #   started by hand (`workflow_dispatch`) run every job, which is what catches
 #   anything the filters do not know about.
@@ -45,7 +50,8 @@ on_no_match="${2:?say what to print when no changed file matches the filter}"
 # with theirs in BASE_SHA. A push is compared with the commit `main` was on
 # before it, held to a full commit id before git sees it: GitHub sends forty
 # zeros when there is no earlier commit, and anything else that is not an id
-# is not worth guessing at.
+# is not worth guessing at. And a push is compared at all only when the CI
+# run on that earlier commit finished green; otherwise everything runs.
 case "${GITHUB_EVENT_NAME}" in
   pull_request | merge_group) ;;
   push)
@@ -53,6 +59,11 @@ case "${GITHUB_EVENT_NAME}" in
     if ! [[ "${BASE_SHA}" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || [[ "${BASE_SHA}" =~ ^0+$ ]]; then
       echo "relevant=true" >> "$GITHUB_OUTPUT"
       echo "a push with no earlier commit to compare with — running all checks"
+      exit 0
+    fi
+    if [ "${PREVIOUS_RUN_GREEN:-}" != "true" ]; then
+      echo "relevant=true" >> "$GITHUB_OUTPUT"
+      echo "the CI run on the commit before this push is not known to be green — running all checks"
       exit 0
     fi
     ;;
