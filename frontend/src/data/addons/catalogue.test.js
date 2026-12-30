@@ -9,10 +9,11 @@
  * (functions/src/lib/addons/registry.js) names the same ids and health
  * paths, the way the labs catalogue is held to the lab launcher's map.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { VALID_PROVIDERS } from '@/context/ProviderContext';
+import { PUBLISHED_ROUTES } from '@/data/publishedRoutes';
 import { staticRoutes } from '@/lib/routeFactory';
 import {
   ADDON_CAPABILITIES,
@@ -42,6 +43,47 @@ const COPY_FIELDS = ['title', 'menuLabel', 'summary', 'comingReason'];
 /** Backend words a visitor must not read from a row, in any copy field. */
 const BEHIND_THE_SITE =
   /\bcoder\b|oauth|code-server|\bvps\b|callback|caddy|hostinger|cloudflare|turnstile|docker|\bapi\b/i;
+
+/** The documentation site, which is built from the repository's `docs/` folder (mkdocs.yml, `site_url`). */
+const DOCS_SITE = 'https://docs.hybridcloudworks.com/';
+
+/** Every Markdown file under one folder of `docs/`, as `<folder>/<path>` to its text. */
+function pagesUnder(folder, dir) {
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((name) => name.endsWith('.md'))
+    .map((name) => [
+      `${folder}/${name.replace(/\\/g, '/')}`,
+      readFileSync(join(dir, name), 'utf8'),
+    ]);
+}
+
+/**
+ * The source of the two parts of the documentation site a tool page links
+ * to: the tools' own pages (`docs/addons`) and their Apps' (`docs/apps`).
+ */
+const DOCS_PAGES = new Map([
+  ...pagesUnder('addons', join(process.cwd(), '..', 'docs', 'addons')),
+  ...pagesUnder('apps', join(process.cwd(), '..', 'docs', 'apps')),
+]);
+
+/**
+ * The source file of a page on the documentation site, as a path under
+ * `docs/`, or null when there is none: `/addons/x/` is `addons/x/index.md`,
+ * and `/addons/x/user-guide/` is `addons/x/user-guide.md`.
+ */
+function docsSourceOf(url) {
+  const page = url.slice(DOCS_SITE.length).replace(/\/$/, '');
+  return [`${page}.md`, `${page}/index.md`].find((file) => DOCS_PAGES.has(file)) ?? null;
+}
+
+/** The first `# ` heading of a documentation page: the name the page gives itself. */
+function docsHeadingOf(file) {
+  return (
+    DOCS_PAGES.get(file)
+      .match(/^# (.+)$/m)?.[1]
+      .trim() ?? null
+  );
+}
 
 /** `migration` to `migration`, `network-assessment` to `networkAssessment`. */
 const camel = (id) => id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
@@ -202,7 +244,7 @@ describe('addon catalogue', () => {
     expect(Object.isFrozen(availableAddons)).toBe(true);
     for (const addon of addons) {
       expect(Object.isFrozen(addon), `${addon.id} is mutable`).toBe(true);
-      for (const key of ['providers', 'technology', 'capabilities', 'articleSlugs']) {
+      for (const key of ['providers', 'technology', 'capabilities', 'resources', 'articleSlugs']) {
         expect(Object.isFrozen(addon[key]), `${addon.id}.${key} is mutable`).toBe(true);
       }
     }
@@ -216,6 +258,7 @@ describe('addon catalogue', () => {
     for (const addon of addons) {
       const copy = [
         ...COPY_FIELDS.map((field) => addon[field]).filter(Boolean),
+        ...addon.resources.map((entry) => entry.label),
         ...addon.articleSlugs.map((entry) => entry.title),
       ];
       for (const text of copy) {
@@ -229,6 +272,19 @@ describe('addon catalogue', () => {
       expect(VALID_PROVIDERS).toContain(entry.provider);
       expect(entry.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
       expect(isNonEmptyString(entry.title)).toBe(true);
+    }
+  });
+
+  it('names only articles the site has a page for today', () => {
+    // An address with no page answers "not found" (#1613). The tool page
+    // leaves such an article out by itself; this says so before it merges.
+    for (const addon of addons) {
+      for (const entry of addon.articleSlugs) {
+        const path = `/${entry.provider}/blog/${entry.slug}`;
+        expect(PUBLISHED_ROUTES.has(path), `${addon.id} names ${path}, which is not built`).toBe(
+          true
+        );
+      }
     }
   });
 
@@ -327,5 +383,54 @@ describe('parity with the Function App’s registry', () => {
       const setting = `ADDON_${addon.id.replace(/-/g, '_').toUpperCase()}_URL`;
       expect(source).toContain(`setting: '${setting}'`);
     }
+  });
+});
+
+describe('where a tool page links onward', () => {
+  const navigation = readFileSync(join(process.cwd(), '..', 'mkdocs.yml'), 'utf8');
+  const rows = addons.map((addon) => [addon.id, addon]);
+
+  it.each(rows)('%s lists links in the labs catalogue’s shape, each once', (id, addon) => {
+    for (const entry of addon.resources) {
+      expect(Object.isFrozen(entry), `${id} has a mutable resource`).toBe(true);
+      expect(isNonEmptyString(entry.label)).toBe(true);
+      expect(entry.url).toMatch(/^(\/(?!\/)|https:\/\/)/);
+    }
+    const urls = addon.resources.map((entry) => entry.url);
+    expect(new Set(urls).size).toBe(urls.length);
+  });
+
+  it.each(rows)('%s links its own documentation page', (_id, addon) => {
+    expect(addon.resources.map((entry) => entry.url)).toContain(addon.docsUrl);
+  });
+
+  it.each(rows)(
+    '%s points only at documentation pages that exist, under each page’s own heading',
+    (id, addon) => {
+      // Every address outside the site is a page of the documentation site,
+      // so its source is in this repository and can be read here. A page
+      // that is moved, removed or renamed fails this before a visitor finds
+      // a dead link or a label the page no longer carries.
+      const external = addon.resources.filter((entry) => !entry.url.startsWith('/'));
+      for (const entry of external) {
+        expect(entry.url.startsWith(DOCS_SITE), `${id}: ${entry.url} is not a docs page`).toBe(
+          true
+        );
+        expect(entry.url.endsWith('/'), `${id}: ${entry.url} has no closing slash`).toBe(true);
+        const file = docsSourceOf(entry.url);
+        expect(file, `${id}: no page under docs/ for ${entry.url}`).not.toBeNull();
+        expect(navigation, `${id}: mkdocs.yml does not publish ${file}`).toContain(file);
+        expect(docsHeadingOf(file), `${id}: ${file} is not headed "${entry.label}"`).toBe(
+          entry.label
+        );
+      }
+    }
+  );
+
+  it.each(rows)('%s links the page of its App, in the same folder as its own', (_id, addon) => {
+    // `/addons/<folder>/` is the tool on this site; `/apps/<folder>/` is the
+    // full edition of the same tool.
+    const folder = addon.docsUrl.slice(`${DOCS_SITE}addons/`.length);
+    expect(addon.resources.map((entry) => entry.url)).toContain(`${DOCS_SITE}apps/${folder}`);
   });
 });
