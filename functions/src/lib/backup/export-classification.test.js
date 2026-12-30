@@ -31,13 +31,13 @@ function provisioned() {
 }
 
 describe('export classification against infra/cosmos-containers.json', () => {
-  it('the spec provisions 81 classified containers including Second Brain and Doc Vault', () => {
+  it('the spec provisions 82 classified containers including Second Brain and Doc Vault', () => {
     // 72 at the ADR's writing; podcast_transcripts (#435) made it 73,
     // tool_price_history (#613 Phase 3) 74 and ambassador (ADR 0033 §4) 75.
     // Doc Vault adds one authored container. Second Brain adds authored
     // brain_records and regenerable brain_search. Agentic AI (ADR 0052)
     // adds transient agentic_jobs.
-    expect(provisioned()).toHaveLength(81);
+    expect(provisioned()).toHaveLength(82);
   });
 
   it('every provisioned container is classified exactly once', () => {
@@ -60,9 +60,9 @@ describe('export classification against infra/cosmos-containers.json', () => {
     expect(phantom, 'classified but not provisioned — remove it or provision it').toEqual([]);
   });
 
-  it('classifies 49 authored, 10 configuration, 7 operational, 15 excluded', () => {
+  it('classifies 50 authored, 10 configuration, 7 operational, 15 excluded', () => {
     // 44 at the ADR's writing; ambassador, Doc Vault and brain_records add three.
-    expect(AUTHORED).toHaveLength(49);
+    expect(AUTHORED).toHaveLength(50);
     expect(CONFIGURATION).toHaveLength(10);
     expect(OPERATIONAL).toHaveLength(7);
     const excluded = ['regenerable', 'seed', 'transient'].flatMap(
@@ -86,14 +86,14 @@ describe('export classification against infra/cosmos-containers.json', () => {
 });
 
 describe('exportPlanFor', () => {
-  it('full is A + B + C (66), delta is A + B (59), both sorted and duplicate-free', () => {
+  it('full is A + B + C (67), delta is A + B (60), both sorted and duplicate-free', () => {
     const full = exportPlanFor('full');
     const delta = exportPlanFor('delta');
-    expect(full).toHaveLength(66);
-    expect(delta).toHaveLength(59);
+    expect(full).toHaveLength(67);
+    expect(delta).toHaveLength(60);
     expect(full).toEqual([...full].sort());
     expect(delta).toEqual([...delta].sort());
-    expect(new Set(full).size).toBe(66);
+    expect(new Set(full).size).toBe(67);
     // Class C is exported on full runs only (owner decision, #231).
     for (const name of OPERATIONAL) {
       expect(full).toContain(name);

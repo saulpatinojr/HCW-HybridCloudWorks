@@ -88,8 +88,8 @@ describe('archive classification against infra/cosmos-containers.json', () => {
     expect(archiveClassifiedContainers().filter((name) => !live.has(name))).toEqual([]);
   });
 
-  it('is 55 as they are, 6 kept in part, 20 left out and none waiting for the owner: 81', () => {
-    expect(ARCHIVE_AS_IS).toHaveLength(55);
+  it('is 56 as they are, 6 kept in part, 20 left out and none waiting for the owner: 82', () => {
+    expect(ARCHIVE_AS_IS).toHaveLength(56);
     expect(Object.keys(ARCHIVE_CHANGED).sort()).toEqual([
       'admin_config',
       'admin_settings',
@@ -100,9 +100,9 @@ describe('archive classification against infra/cosmos-containers.json', () => {
     ]);
     expect(Object.keys(LEFT_OUT)).toHaveLength(20);
     expect(UNCLASSIFIED).toEqual([]);
-    expect(archiveClassifiedContainers()).toHaveLength(81);
+    expect(archiveClassifiedContainers()).toHaveLength(82);
     // No container is named twice.
-    expect(new Set(archiveClassifiedContainers()).size).toBe(81);
+    expect(new Set(archiveClassifiedContainers()).size).toBe(82);
   });
 
   it('keeps, whole, the 21 containers the owner chose on 2026-11-24, the ones with tool users’ email addresses included', () => {
@@ -264,7 +264,7 @@ describe('archive classification against infra/cosmos-containers.json', () => {
   it('plans only containers the weekly full backup holds: no backup file, no archive file', () => {
     const backup = new Set(exportPlanFor('full'));
     expect(archivePlan().filter((name) => !backup.has(name))).toEqual([]);
-    expect(archivePlan()).toHaveLength(61);
+    expect(archivePlan()).toHaveLength(62);
   });
 
   it('treats a container it does not name as left out', () => {

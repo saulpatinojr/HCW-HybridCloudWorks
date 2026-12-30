@@ -1,9 +1,41 @@
 # Certification Tracker: design note
 
 **Status:** Design, with the owner's approvals of 2026-12-28 folded in.
-Nothing here is built yet. This is task T1 of
-[#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436);
-tasks T2 to T5 build it once this note is merged.
+This is task T1 of
+[#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436).
+**T2 (the server side) is built**, in `functions/src/lib/cert-tracker/`: the
+storage, the record model, the routes and the deadlines answer. It is live
+only after the owner's Terraform apply (which creates `cert_tracker`) and the
+next server deploy. T3 to T5 are still to come, and so is the move of the
+exam-date and voucher stopgap's records (see "Since this note" in point 1
+below), which is left to T4b with the stopgap's removal.
+
+**The order matters: Terraform apply first, then the server deploy.** The new
+server code adds `cert_tracker` to the nightly backup's list. If that code is
+live while the container does not exist, the backup's job for it fails. The
+other containers' files are still written, but the run never counts as
+complete: it gets no manifest (the list a restore reads), and after two days
+without a complete run the "no Cosmos export" alert mails. If a Sunday falls in
+that gap, that week has no complete full backup. The tracker's own routes only
+answer "not set up yet". So:
+
+1. Merge the pull request.
+2. Run the Terraform apply that creates the container.
+3. Check that it exists. In PowerShell this prints the name `cert_tracker`:
+
+   ```powershell
+   az cosmosdb sql container show -a cosmos-site-prod-cus -g rg-db-site-prod-cus --subscription sub-app-site-prod-cus -d hcw -n cert_tracker -o json | ConvertFrom-Json | Select-Object name
+   ```
+
+4. Run [`deploy-functions.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml).
+
+Applying first is harmless, because the older server does not know the
+container. The deploy guards most of this order itself: it refuses to start
+while a Terraform run is waiting for approval or still going
+([`tfc-workspace-busy.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/tfc-workspace-busy.mjs)).
+It cannot tell a run that was applied from one that was discarded or failed,
+or see one that has not appeared yet, which is why step 3 looks for the
+container.
 
 **What the owner's review changed** (the owner's update on #2436, 2026-12-28).
 Where the approvals differed from the first draft of this note, the approvals
@@ -217,7 +249,14 @@ save is refused when a voucher's `label`, `hint` or `folder`, or a study
 spark, contains a run of twelve or more letters and digits with no spaces
 (the usual shape of a voucher code), with the message "This looks like a
 voucher code. Codes stay in the email or portal; write where to find it
-instead." The owner can reword and save.
+instead." The owner can reword and save. *As built,* the run must also hold a
+digit, so ordinary long words pass, and the portal link's path is checked the
+same way. The record's other text and links (name, vendor, exam code, notes,
+mailbox, portal, topic tags, content-tick notes, study resources, the Notion
+link) are checked too, but a link there is refused only where a redemption
+link carries its code (`?code=`, `/redeem/…`), because a Notion page or a
+course video has a long id of its own. Ids of records on other Pages are not
+checked.
 
 The owner's update on #2436 also says that a *live* code, when one exists,
 would go in the admin secret store with the voucher holding only a reference
@@ -386,7 +425,7 @@ All on the API host, registered with `httpRouteByMethod` in a new
 | `GET cms/cert-tracker` | One page of records (`?status=`, `?kind=`, `?limit=`, `?continuationToken=`), nearest deadline first. |
 | `POST cms/cert-tracker` | Create a record `{ fields }`. |
 | `GET cms/cert-tracker/{id}` | One record, with the live Certifications fields when `certificationId` is set (see "Read live" below). |
-| `PUT cms/cert-tracker/{id}` | Save `{ fields, etag }`, vouchers included. Refused with 409 if the record changed since it was read (the Events rule). `status: passed` and `status: failed`, and any change to `attempts`, are refused here. |
+| `PUT cms/cert-tracker/{id}` | Save `{ fields, etag }`, vouchers included. It replaces every editable field: one left out is cleared, except `kind` and `status`, and a save without the `vouchers` list is refused (an empty list removes them). Refused with 409 if the record changed since it was read (the Events rule). `status: passed` and `status: failed`, and any change to `attempts`, are refused here. |
 | `DELETE cms/cert-tracker/{id}` | Remove `{ etag }`. Does not touch the Certifications record or any draft. |
 | `POST cms/cert-tracker/{id}/sparks` | Add one study spark. Read, change, write under the ETag, retried on a lost race (the Events trip-item rule), so two tabs both land. |
 | `DELETE cms/cert-tracker/{id}/sparks/{sparkId}` | Remove one spark, the same way. |

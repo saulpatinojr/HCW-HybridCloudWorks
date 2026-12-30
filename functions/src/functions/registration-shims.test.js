@@ -78,6 +78,7 @@ const EXPECTED_SHIM_FILES = [
   "calendar-alerts-http.js",
   "calendar-http.js",
   "cert-plans-http.js",
+  "cert-tracker-http.js",
   "certifications-public-http.js",
   "change-feed.js",
   "cloud-tools-http.js",

@@ -2145,10 +2145,12 @@ describe('DECLARED', () => {
     // read live that day); docs/standards/required-inputs.md §4.1 records both as SET. Since then, #1929
     // step 1's www entries, forward (site_proxied_hosts "none" -> "www") and back, stay for as long as www is
     // proxied, step 4 included: they go only when the site goes back to "none" for good. #1929 step 4's apex
-    // entries, forward ("www" -> "both") and back, stay for as long as the apex is proxied.
+    // entries, forward ("www" -> "both") and back, stay for as long as the apex is proxied. #2436 T2 adds the
+    // cert_tracker container's create, first in the list, until the owner's apply.
     const values = (entry) =>
       entry.after === KNOWN_AFTER_APPLY ? '(known after apply)' : `${entry.before} -> ${entry.after}`;
     expect(DECLARED.map((entry) => `${entry.address} ${entry.action ?? `${entry.path}: ${values(entry)}`}`)).toEqual([
+      'azurerm_cosmosdb_sql_container.hcw["cert_tracker"] create',
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_PROBE_AI_PROVIDERS: false -> true`,
       'cloudflare_dns_record.site_www proxied: false -> true',
       'cloudflare_dns_record.site_www ttl: 60 -> 1',
