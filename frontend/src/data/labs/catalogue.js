@@ -17,7 +17,12 @@
  *   2. one entry in the Coder template's lab map and parameter options
  *      (lab-host/coder/templates/hcw-lab/main.tf) and one in the launcher's
  *      LAB_WORKSPACES (lab-host/coder/launcher/launcher-config.js), both keyed by
- *      the same `id`.
+ *      the same `id`;
+ *   3. before it is `available`, one entry in `labNeeds.js` beside this file:
+ *      the programs its steps run, the Terraform plug-ins its samples need
+ *      and the files its steps name. `labNeeds.test.js` holds the steps to
+ *      that entry, and scripts/lab-dry-run.test.mjs holds the entry to the
+ *      lab image and to the lab's folder (the lab dry run).
  *
  * No new route, page or component: the provider list filters by
  * `providers`, the cross-provider index groups by it, the pane page renders
