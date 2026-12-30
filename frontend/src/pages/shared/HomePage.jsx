@@ -50,7 +50,7 @@ const PLANS = SHOWN_AS_PLANS.map((slug) => ({
  * Azure's seven, "32" for AWS's three).
  */
 export const QUICK_ACCESS_HUBS = Object.freeze(
-  PROVIDERS.map(({ id, label }) => ({ provider: id, label }))
+  PROVIDERS.map(({ id, listLabel }) => ({ provider: id, label: listLabel }))
 );
 
 /*

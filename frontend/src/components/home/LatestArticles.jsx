@@ -1,6 +1,6 @@
 import React from 'react';
 import ArticleList from '@/components/shared/ArticleList';
-import { PROVIDER_LABELS } from '@/lib/providerRegistry';
+import { PROVIDER_TILE_LABELS as PROVIDER_LABELS } from '@/lib/providerRegistry';
 
 /**
  * The home page's latest published articles (2026-09-29). This replaced ten

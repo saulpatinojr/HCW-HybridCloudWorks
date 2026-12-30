@@ -7,7 +7,8 @@
  * They disagreed: the home page called Terraform, Docker and Ansible "service
  * providers" while the search list gave that name to GitHub and FinOps, the
  * nine came in three different orders, and Google Cloud was spelled four
- * ways. Every place that lists providers now reads this file, and
+ * ways. The spellings a visitor sees are kept as they were, each as a named
+ * field of this list, so they are at least written in one place. Every place that lists providers now reads this file, and
  * providerRegistry.guard.test.js fails when a provider list is typed
  * anywhere else under `src`.
  *
@@ -30,7 +31,24 @@ export const PROVIDER_GROUPS = Object.freeze([
   Object.freeze({ id: 'service', label: 'Service Provider', title: 'Service Providers' }),
 ]);
 
-const provider = (id, label, name, group) => Object.freeze({ id, label, name, group });
+/**
+ * One provider. Three places show a provider under words of their own, and
+ * those words are kept as they were: `tile` is the home page strip's tile
+ * and the note on the home page's latest articles, `listed` is the name
+ * under "Quick Access Hubs" and in the search list, and `stripName` is the
+ * name the strip's website link is read out with. Each is the short or full
+ * name unless given here.
+ */
+const provider = (id, label, name, group, { tile, listed, stripName } = {}) =>
+  Object.freeze({
+    id,
+    label,
+    name,
+    group,
+    tileLabel: tile ?? label,
+    listLabel: listed ?? label,
+    stripName: stripName ?? name,
+  });
 
 /**
  * Every provider, in the one order the site shows them: group by group, and
@@ -42,11 +60,14 @@ const provider = (id, label, name, group) => Object.freeze({ id, label, name, gr
 export const PROVIDERS = Object.freeze([
   provider('azure', 'Azure', 'Microsoft Azure', 'cloud'),
   provider('aws', 'AWS', 'Amazon Web Services', 'cloud'),
-  provider('gcp', 'Google Cloud', 'Google Cloud', 'cloud'),
+  provider('gcp', 'Google Cloud', 'Google Cloud', 'cloud', {
+    tile: 'GCP',
+    listed: 'Google Cloud (GCP)',
+  }),
   provider('vmware', 'VMware', 'VMware by Broadcom', 'cloud'),
   provider('github', 'GitHub', 'GitHub', 'framework'),
   provider('finops', 'FinOps', 'FinOps Foundation', 'framework'),
-  provider('terraform', 'Terraform', 'HashiCorp Terraform', 'service'),
+  provider('terraform', 'Terraform', 'HashiCorp Terraform', 'service', { stripName: 'Terraform' }),
   provider('docker', 'Docker', 'Docker', 'service'),
   provider('ansible', 'Ansible', 'Red Hat Ansible', 'service'),
 ]);
@@ -57,6 +78,11 @@ export const PROVIDER_IDS = Object.freeze(PROVIDERS.map((entry) => entry.id));
 /** Each provider's short name by id: `{ azure: 'Azure', gcp: 'Google Cloud', … }`. */
 export const PROVIDER_LABELS = Object.freeze(
   Object.fromEntries(PROVIDERS.map((entry) => [entry.id, entry.label]))
+);
+
+/** The home page strip's word for each provider by id: `{ gcp: 'GCP', … }`. */
+export const PROVIDER_TILE_LABELS = Object.freeze(
+  Object.fromEntries(PROVIDERS.map((entry) => [entry.id, entry.tileLabel]))
 );
 
 /** Each group with its providers, in order. */

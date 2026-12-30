@@ -84,8 +84,8 @@ export const PROVIDER_TIERS = Object.freeze(
       title: group.title,
       subtitle: GROUP_SUBTITLES[group.id],
       providers: Object.freeze(
-        group.providers.map(({ id, label }) =>
-          Object.freeze({ id, name: label, path: `/${id}`, ...SEARCH_WORDS[id] })
+        group.providers.map(({ id, listLabel }) =>
+          Object.freeze({ id, name: listLabel, path: `/${id}`, ...SEARCH_WORDS[id] })
         )
       ),
     })

@@ -31,13 +31,13 @@ const hubLink = (label) => screen.getByRole('link', { name: `${label} hub` });
 const websiteLink = () => within(screen.getByTestId('provider-guide')).queryByRole('link');
 
 describe('the rows', () => {
-  it('shows Azure, AWS, Google Cloud, VMware, then GitHub, FinOps, Terraform, Docker, Ansible', () => {
+  it('shows Azure, AWS, GCP, VMware, then GitHub, FinOps, Terraform, Docker, Ansible', () => {
     renderStrip();
     const row = (n) =>
       within(screen.getByTestId(`provider-row-${n}`))
         .getAllByRole('link')
         .map((link) => link.getAttribute('aria-label'));
-    expect(row(1)).toEqual(['Azure hub', 'AWS hub', 'Google Cloud hub', 'VMware hub']);
+    expect(row(1)).toEqual(['Azure hub', 'AWS hub', 'GCP hub', 'VMware hub']);
     expect(row(2)).toEqual([
       'GitHub hub',
       'FinOps hub',
@@ -173,7 +173,7 @@ describe('a tap', () => {
 
   it('never holds back a mouse click', () => {
     renderStripWithRoutes();
-    const gcp = hubLink('Google Cloud');
+    const gcp = hubLink('GCP');
     fireEvent.pointerDown(gcp, { pointerType: 'mouse' });
     fireEvent.click(gcp);
     expect(screen.getByTestId('landed')).toHaveTextContent('gcp');

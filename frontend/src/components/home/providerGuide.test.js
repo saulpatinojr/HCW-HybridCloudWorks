@@ -35,7 +35,7 @@ describe('the providers on the strip', () => {
 
   it('lays them out in the two rows the owner asked for, in order', () => {
     expect(PROVIDER_GUIDE_ROWS.map((row) => row.map((entry) => entry.label))).toEqual([
-      ['Azure', 'AWS', 'Google Cloud', 'VMware'],
+      ['Azure', 'AWS', 'GCP', 'VMware'],
       ['GitHub', 'FinOps', 'Terraform', 'Docker', 'Ansible'],
     ]);
   });

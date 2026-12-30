@@ -23,7 +23,7 @@ describe('searchIndex', () => {
     expect(providers.map((p) => p.title)).toEqual([
       'Azure',
       'AWS',
-      'Google Cloud',
+      'Google Cloud (GCP)',
       'VMware',
       'GitHub',
       'FinOps',

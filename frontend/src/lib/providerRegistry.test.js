@@ -13,6 +13,7 @@ import {
   PROVIDER_GROUPS,
   PROVIDER_IDS,
   PROVIDER_LABELS,
+  PROVIDER_TILE_LABELS,
   PROVIDERS,
   PROVIDERS_BY_GROUP,
   providerLabel,
@@ -39,6 +40,16 @@ describe('the provider registry', () => {
       ['service', ['terraform', 'docker', 'ansible']],
     ]);
     expect(PROVIDER_IDS).toEqual(PROVIDERS_BY_GROUP.flatMap((g) => g.providers.map((p) => p.id)));
+  });
+
+  it('keeps the words three places show a provider under, as they were', () => {
+    const differs = PROVIDERS.filter(
+      (e) => e.tileLabel !== e.label || e.listLabel !== e.label || e.stripName !== e.name
+    ).map((e) => [e.id, e.tileLabel, e.listLabel, e.stripName]);
+    expect(differs).toEqual([
+      ['gcp', 'GCP', 'Google Cloud (GCP)', 'Google Cloud'],
+      ['terraform', 'Terraform', 'Terraform', 'Terraform'],
+    ]);
   });
 
   it('names a provider, and answers the id itself for one it does not have', () => {
@@ -72,11 +83,9 @@ describe('every place that lists providers', () => {
     expect(PROVIDER_GUIDE.map((entry) => entry.provider)).toEqual(PROVIDER_IDS);
     expect(ALL_TIER_PROVIDERS.map((entry) => entry.id)).toEqual(PROVIDER_IDS);
     expect(Object.fromEntries(PROVIDER_GUIDE.map((e) => [e.provider, e.label]))).toEqual(
-      PROVIDER_LABELS
+      PROVIDER_TILE_LABELS
     );
-    expect(Object.fromEntries(ALL_TIER_PROVIDERS.map((e) => [e.id, e.name]))).toEqual(
-      PROVIDER_LABELS
-    );
+    expect(ALL_TIER_PROVIDERS.map((e) => e.name)).toEqual(PROVIDERS.map((e) => e.listLabel));
     expect(PROVIDER_NAMES).toEqual(PROVIDER_LABELS);
   });
 

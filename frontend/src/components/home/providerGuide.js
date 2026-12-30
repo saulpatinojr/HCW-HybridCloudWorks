@@ -117,11 +117,11 @@ const ROW_OF_GROUP = Object.freeze({ cloud: 1, framework: 2, service: 2 });
  * their type come from the one provider list (lib/providerRegistry.js).
  */
 export const PROVIDER_GUIDE = Object.freeze(
-  PROVIDERS.map(({ id, label, name, group }) =>
+  PROVIDERS.map(({ id, tileLabel, stripName, group }) =>
     Object.freeze({
       provider: id,
-      label,
-      name,
+      label: tileLabel,
+      name: stripName,
       type: group,
       row: ROW_OF_GROUP[group],
       ...GUIDE_TEXT[id],
