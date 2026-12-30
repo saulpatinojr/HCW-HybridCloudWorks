@@ -121,6 +121,7 @@ function useTrackerRecord(setError, setServerMissing) {
       } catch (e) {
         if (ticket !== latestOpen.current) return;
         if (routeMissing(e)) setServerMissing(true);
+        else if (e?.code === 'NOT_FOUND') setError('That record is not in the tracker any more.');
         else setError(sentence(e, 'The record could not be opened.'));
       } finally {
         if (ticket === latestOpen.current) setOpening(false);
@@ -166,13 +167,20 @@ export function useTracker({ authReady }) {
     return answer;
   };
 
-  const update = async (fields) => {
+  /**
+   * A save of the record the form was opened on. `target` is that record's
+   * id and etag as they were when Edit was pressed, never the record on
+   * screen now: Back or Forward may have opened another record meanwhile,
+   * and a **Checked today** may have moved the etag on, which must end in
+   * the 409 and "Reload latest", not in the form's old values winning.
+   */
+  const update = async (fields, target = current) => {
     const answer = await runWrite(
-      () => sendJSON(recordRoute(current.id), 'PUT', { fields, etag: current.etag }),
+      () => sendJSON(recordRoute(target.id), 'PUT', { fields, etag: target.etag }),
       writeOptions('The record could not be saved.'),
       setters
     );
-    if (answer) setCurrent(answer.item);
+    if (answer) showIfOpen(answer.item);
     if (answer && !answer.unchanged) list.reload();
     return answer;
   };

@@ -9,7 +9,8 @@
  * link back to the record. Never the source pointer, a hint, the notes or a
  * spark. Portal checks are left out: they are reminders to go and look, not
  * deadlines. A renewal's due day is read live by the server, so it is in the
- * file only when it is that record's nearest deadline.
+ * file only when it is that record's nearest deadline. Days already past
+ * are kept, so the file is the whole list of the open records' dates.
  */
 import { buildIcs, downloadIcs } from '@/lib/calendarAlertsIcs';
 import { DEADLINE_KINDS, OPEN_STATUSES, isDayText } from './trackerModel';
