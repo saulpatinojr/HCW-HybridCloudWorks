@@ -912,7 +912,7 @@ const LEFT_OUT = new Map([
   ['check-swa-certificates.yml / issue', 'Never checks out: it holds `issues: write`, so it runs only `gh` and `jq` on the report the `check` job hands it (#1929). It has its own limit anyway (5 minutes).'],
   ['ci.yml / coverage', 'Checks out for the repository metadata the upload records, then only downloads artifacts and runs the Qlty action; no shell step runs code from this repository. It has its own limit anyway (10 minutes).'],
   ['ci.yml / gate', 'Never checks out: it only reads the results of the jobs it needs from the `needs` context. It has its own limit anyway (5 minutes).'],
-  ['claude.yml / claude', 'Checks out, then runs only the Claude Code action; no shell step of this workflow runs code from this repository. It has its own limit anyway (60 minutes).'],
+  ['claude.yml / claude', 'Checks out, sets up Node.js, then runs only the Claude Code action; no shell step of this workflow runs code from this repository. It has its own limit anyway (60 minutes).'],
   ['dependency-review.yml / dependency-review', 'Its only step after the checkout is the dependency-review action; there is no shell step that runs code from this repository.'],
   ['docs-pages.yml / deploy', 'Never checks out the repository: it hands the site the build job made to the Pages deploy action, with no shell step.'],
   // The "is the secret set?" jobs (#1618): a job's `if:` cannot read

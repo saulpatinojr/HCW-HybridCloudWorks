@@ -51,6 +51,26 @@
     quiet: true
   when: agent_notes_enabled | bool and vault_agent_notes_site_key | default('', true) | length > 0
 
+# Claude's bell is optional too: with neither key set nothing rings. The
+# address is checked because the guard sends the key to it.
+- name: Refuse half a bell for Claude, or an address that isn't the one Anthropic gives a scheduled task
+  ansible.builtin.assert:
+    that:
+      - >-
+        vault_agent_notes_claude_bell_address | default('', true)
+        is match('^https://api\.anthropic\.com/v1/claude_code/routines/trig_[A-Za-z0-9]+/fire$')
+      - vault_agent_notes_claude_bell_key | default('', true) is match('^sk-ant-[A-Za-z0-9_-]{40,}$')
+    fail_msg: >-
+      Claude's bell needs both vault_agent_notes_claude_bell_address and vault_agent_notes_claude_bell_key,
+      each exactly as the scheduled task's page shows it. Set both again (roles/agent_notes/README.md,
+      "The doorbell").
+    quiet: true
+  when:
+    - agent_notes_enabled | bool and agent_notes_doorbell_enabled | bool
+    - >-
+      (vault_agent_notes_claude_bell_address | default('', true) ~ vault_agent_notes_claude_bell_key | default('', true))
+      | length > 0
+
 - name: Create the folders for the guard's program and the saved versions
   ansible.builtin.file:
     path: "{{ item }}"
@@ -199,6 +219,13 @@
       UPSTREAM: http://hcw-agent-notes-server:8000
       SWITCHES_FILE: /home/node/switches.json
       WRITES: "{{ 'on' if agent_notes_writes_enabled | bool else 'off' }}"
+      DOORBELL: "{{ 'on' if agent_notes_doorbell_enabled | bool else 'off' }}"
+      DOORBELL_QUIET_SECONDS: "{{ agent_notes_doorbell_quiet_seconds | string }}"
+      DOORBELL_HOLD_SECONDS: "{{ agent_notes_doorbell_hold_seconds | string }}"
+      DOORBELL_TOPIC_PER_HOUR: "{{ agent_notes_doorbell_topic_per_hour | string }}"
+      DOORBELL_AGENT_PER_DAY: "{{ agent_notes_doorbell_agent_per_day | string }}"
+      CLAUDE_BELL_ADDRESS: "{{ vault_agent_notes_claude_bell_address | default('', true) }}"
+      CLAUDE_BELL_KEY: "{{ vault_agent_notes_claude_bell_key | default('', true) }}"
     comparisons:
       env: strict
       published_ports: strict
@@ -299,6 +326,8 @@
       The agents' notes run at https://{{ agent_notes_host }}/mcp, and writing is
       {{ 'on' if agent_notes_writes_enabled | bool else 'off' }}. The site's key is
       {{ 'set' if vault_agent_notes_site_key | default('', true) | length > 0 else 'not set, so the site has no way in' }}.
+      Claude's bell is {{ 'on' if agent_notes_doorbell_enabled | bool
+      and vault_agent_notes_claude_bell_key | default('', true) | length > 0 else 'off' }}.
       State: sudo hcw-agent-notes status.
       {% else %}
       The agents' notes are off (agent_notes_enabled is false in group_vars/all.yml).

@@ -19,6 +19,11 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Agent Vault doorbell: a message from Koda can wake Claude, so neither has to keep looking.** The guard in front of the
+  agents' notes on the lab host sees when a saved message ends with "Needs from Claude:" and starts one of Claude's
+  scheduled tasks. It uses no AI, sends the note's path and never its text, and has limits for each topic and each day. It is
+  off until its two keys are on the lab host; the steps are in the role's README.md, "The doorbell". Koda's own
+  bell comes later (ADR 0032, amendment of 2026-12-28, item 7).
 - **Second Brain: agent keys can send captures, behind a new switch that starts off** ([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476), Part A, slice one, step 1). A new switch on each agent key's tab, **Send captures to the Second Brain** (`brain.capture`), opens two routes: `POST /api/agent-content/v1/brain/candidates` stores one capture (an idea, a saved web address or a short note) and answers a receipt id, and `GET …/brain/candidates/{receiptId}` says whether that capture is received, admitted, proposed or dropped, and why. The same two are MCP tools (`send_capture`, `get_capture_status`). The key cannot read the brain, write a note, set a tag or publish: the routes reach storage only through `functions/src/lib/brain-capture/candidate-store.js`, which can create and read captures and nothing else. A capture flagged `notForBrain` is never stored, and one whose words say it is not for the brain is kept out too, as a safety net. The sender must say whose words the text is (`authorship`), a retry is stored once, and each key has its own limit of 60 captures an hour. **Leave the switch off for now:** a stored capture cannot yet be seen or deleted in the portal. Nothing decides a capture's outcome yet; the router is the next step, so every receipt reads `received` until then. Server code: live only after the next server deploy.
 - **Change history now lists changes to API keys.** **Admin, Platform settings, Change history** shows each time a key was saved,
   each time one was activated and how that ended, each time the lab host renewed its own token, and each time immediate
@@ -334,6 +339,8 @@ This project has not cut a tagged release; entries are grouped under
 - **"Book time with me" shows once its link is published.** The link was in the published copy of the Speaking page, and the
   part of the site that reads that copy dropped it, so the button never appeared. The same part now also passes on the
   Sessionize speaker id that is saved in Admin. Website only: live with the merge.
+- **The `@claude` job runs on the server's Node.js line, 26.** It used the runner's own Node 24, where seven of the server's
+  network tests fail for that reason alone, which could hide a real failure. A test now keeps the two on the same line.
 - **minimatch moved to 11.0.26 in `frontend`, `functions` and `scripts`, closing Dependabot alerts 203, 204 and 205**
   ([GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr), moderate, fixed in 11.0.25). Only the lint tools
   use it, so nothing the site serves changes. The override in each `package.json` now gives a lowest version instead of one exact

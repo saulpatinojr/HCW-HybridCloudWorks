@@ -23,6 +23,10 @@
  * that nothing here reads. The last two tests feed the checks the two edits
  * that the old line-break split let through, so a check that stops working
  * fails here too.
+ *
+ * The last part holds the job's Node.js to the server's: the job works on
+ * `functions/`, and on the runner's own Node 24 seven of its network tests
+ * failed for that reason alone, which can hide a real failure.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -36,6 +40,8 @@ const WORKFLOW = parseYaml(TEXT);
 const JOB_IF = WORKFLOW.jobs.claude.if;
 const gate = (subject) =>
   `contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.${subject}.author_association)`;
+const STEPS = WORKFLOW.jobs.claude.steps;
+const stepUsing = (action) => STEPS.findIndex((step) => step.uses?.startsWith(`${action}@`));
 // Which payload object holds the author for each event.
 const AUTHOR_OF = { issue_comment: 'comment', issues: 'issue' };
 
@@ -185,5 +191,33 @@ describe('claude.yml: what starts it (#1946)', () => {
   it('never uses pull_request_target', () => {
     // pull_request_target runs with a token that can write, on code from a fork.
     expect(TEXT.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')).not.toContain('pull_request_target');
+  });
+});
+
+describe('claude.yml: the Node.js it runs on', () => {
+  const setup = STEPS[stepUsing('actions/setup-node')];
+
+  it('sets Node.js up after the checkout and before Claude starts, every time', () => {
+    const order = ['actions/checkout', 'actions/setup-node', 'anthropics/claude-code-action'].map(stepUsing);
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(STEPS.filter((step) => step.uses?.startsWith('actions/setup-node@'))).toHaveLength(1);
+    expect(setup).not.toHaveProperty('if');
+    // A failed set-up that is passed over would leave the runner's own Node.js in use.
+    expect(setup).not.toHaveProperty('continue-on-error');
+  });
+
+  it('uses the Node.js line that functions/package.json asks for', () => {
+    const { engines } = JSON.parse(readFileSync(join(REPO, 'functions', 'package.json'), 'utf8'));
+    const serverLine = engines.node.match(/^\^(\d+)\./)?.[1];
+    expect(serverLine, `cannot read a line from engines.node "${engines.node}"`).toBeDefined();
+    expect(setup.with['node-version']).toBe(serverLine);
+  });
+
+  it('keeps no package cache, because a comment can start this job', () => {
+    // setup-node caches by itself when a package.json in the root names npm.
+    expect(setup.with['package-manager-cache']).toBe(false);
+    expect(setup.with).not.toHaveProperty('cache');
+    expect(STEPS.filter((step) => step.uses?.startsWith('actions/cache'))).toEqual([]);
   });
 });
