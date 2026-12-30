@@ -65,7 +65,7 @@ const context = {
 
 describe("streamyard/onair helpers", () => {
   it("masks email addresses without exposing the local part", () => {
-    expect(maskEmail("Saul.Patino@Example.com")).toBe("s***@example.com");
+    expect(maskEmail("Sam.Example@Example.com")).toBe("s***@example.com");
     expect(maskEmail("invalid")).toBe("***");
   });
 
