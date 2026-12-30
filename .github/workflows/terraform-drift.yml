@@ -1,0 +1,287 @@
+# The daily drift check (audit finding INF-02).
+#
+# WHAT DRIFT IS. A change someone made by hand (in the Azure portal, with
+# `az`, in the Cloudflare dashboard) that the Terraform code in `infra/` does
+# not know about. Until this workflow nothing looked for it on a schedule. A
+# plan was made only when a change to `infra/` merged, so a hand change sat
+# unseen until the next merge and then turned up in that merge's plan.
+#
+# WHAT THIS DOES. Once a day it asks HCP Terraform (the service that holds
+# the Terraform state and runs the plans; the owner decided on 2026-12-15,
+# #2171, that the state stays there) for a plan-only run of the workspace
+# `hcw-azure`. A plan-only run works out what an apply would change and can
+# never apply it. The run is then read by the checker the estate already has,
+# `scripts/check-tfc-plan.mjs --run`, which compares the plan with the
+# changes expected on every plan and the ones a pull request declared
+# (`EXPECTED` and `DECLARED` in scripts/assert-expected-plan.mjs). The whole
+# sequence is scripts/check-terraform-drift.mjs; its header has each step.
+#
+# WHAT IT LEAVES, by the checker's exit:
+#
+#   0  only the expected changes ...... green run; the drift issue, if one is
+#                                       open, is closed
+#   1  something else in the plan ..... RED run; ONE issue is opened, or the
+#                                       open one's text is replaced
+#   2  could not tell ................. RED run; no issue is opened, changed
+#                                       or closed
+#
+# "Could not tell" covers a missing or refused token, HCP Terraform not
+# answering, no configuration version from `main`, a plan that did not finish
+# in 20 minutes, and a plan the checker could not read. It is kept apart from
+# exit 1 on purpose: "the plan holds a surprise" and "the plan was not read"
+# are opposite findings, and an issue that says "drift" for the second would
+# be false. The daily scheduled session picks up a red run either way.
+#
+# EXIT 1 IS NOT ALWAYS A HAND CHANGE. The plan compares the code on `main`
+# with what is deployed, so it also holds any change that merged and has not
+# been applied yet. Such a change passes when its pull request declared it in
+# `DECLARED`; one that was not declared is reported here until its run is
+# confirmed in HCP Terraform. The issue's text says both causes.
+#
+# WHY NOT A SCHEDULE ON tfc-plan-check.yml. That workflow only reads a run
+# that already exists; it never asks for a plan, so on a schedule it would
+# re-read the last run, which says nothing about today. It also ends green
+# for a named run that is not waiting to be confirmed even when the checker
+# found unexpected content (its `history-unexpected` outcome), because there
+# it answers "what did that run hold?", not "is anything wrong?".
+#
+# WHICH CODE IS PLANNED. The script names the configuration version (HCP
+# Terraform's copy of the Terraform files at one commit) of the newest run
+# from `main`. Left unnamed, HCP Terraform uses the workspace's most recently
+# used one, which can be a pull request's. The script's header quotes
+# HashiCorp's page and says how a version from `main` is told apart.
+#
+# IT DOES NOT GET IN THE WAY OF A REAL RUN. HashiCorp, "Remote operations":
+# plan-only runs "can proceed at any time and do not block the progress of
+# other runs", and they "can ignore workspace locking"
+# (https://developer.hashicorp.com/terraform/cloud-docs/workspaces/run/remote-operations#ordering-and-timing).
+#
+# IDENTITY. No Azure sign-in. The one credential is TFC_TOKEN, the HCP
+# Terraform user token tfc-plan-check.yml already reads, in the `plan` job
+# alone, and that job's GitHub token can only read the repository. The
+# `issue` job holds `issues: write` and no secret. So the job that can speak
+# to HCP Terraform cannot write to GitHub, and the job that can write an
+# issue never sees the token.
+#
+# THE PLAN NEVER REACHES THE LOG, except through the checker's report. A plan
+# holds secret values. The drift script never asks for the plan and prints
+# only fixed words and identifiers; the checker masks values by the rules in
+# scripts/lib/plan-report.mjs. The issue carries a link to this run, not the
+# report.
+#
+# ONLY `hcw-azure`. The lab workspace `hcw-lab` (infra-lab/) is not checked:
+# the checker's list of expected changes is for `hcw-azure`, and what a
+# normal plan of `hcw-lab` looks like has not been recorded, so a "no
+# changes" test could be red every day for a reason that is not drift.
+#
+# RUNNING IT BY HAND. Run workflow, on `main`. A run of another branch still
+# plans `main`'s code but judges it with that branch's checker and
+# declarations, so it reports in its summary and never touches the issue.
+name: Terraform drift
+
+on:
+  schedule:
+    # Daily 08:23 UTC: off the hour, clear of the jobs that also start in
+    # that hour (remove-ci-access-windows :11, monitor-deploy-drift :17,
+    # monitor-functions-registered :41), and before the daily Claude session
+    # (09:13), which picks up a red run and the issue.
+    - cron: '23 8 * * *'
+  workflow_dispatch:
+
+# No workflow-level permissions: each job declares its own.
+permissions: {}
+
+concurrency:
+  group: terraform-drift
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan main against what is deployed
+    runs-on: ubuntu-26.04
+    # The script waits up to 20 minutes for the plan; the rest is checkout,
+    # Node and the checker's own read.
+    timeout-minutes: 30
+    # `automation`, as in tfc-plan-check.yml: it lets TFC_TOKEN be an
+    # environment secret, reachable only from a job GitHub has admitted into
+    # that environment. The job reads a repository secret of the same name
+    # just as well. No approval is set on it, so a scheduled run does not
+    # wait for a person. No `azure/login` here, so no OIDC subject changes.
+    environment: automation
+    permissions:
+      contents: read # checkout only
+    outputs:
+      code: ${{ steps.drift.outputs.code }}
+      run_id: ${{ steps.drift.outputs.run_id }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # An empty token fails the run here, in words that name the secret and
+      # where it is set (scripts/missing-secret-steps.test.mjs). The job stops
+      # there and writes no `code`, so the issue job is skipped: a check that
+      # read nothing must not close the issue.
+      - name: Is the token set?
+        id: token
+        env:
+          TFC_TOKEN: ${{ secrets.TFC_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${TFC_TOKEN}" ]; then
+            echo "armed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "armed=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## Terraform drift"
+              echo ""
+              echo "**Not checked: the TFC_TOKEN secret is empty.** HCP Terraform was not asked for a plan, so this says nothing about drift."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=TFC_TOKEN is not set::The secret TFC_TOKEN is empty, so no plan was made and nothing was checked for drift. Set it as a repository secret at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions), or as a secret of the \`automation\` environment at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/environments. This job reads either. What it holds is in docs/standards/required-inputs.md, section 4.3."
+            exit 1
+          fi
+
+      # No npm ci: the drift script and the checker import node: built-ins
+      # and each other only, and use the built-in fetch. Nothing is installed
+      # into a job that holds the HCP Terraform token.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      # `set +e` so the exit code is read and the step goes on to write its
+      # outputs (a step runs as `bash -e`, which would stop at the failing
+      # pipeline; scripts/workflow-exit-code-steps.test.mjs). Anything but 0
+      # or 1 becomes 2, "could not tell". The run id is taken only in the
+      # shape HCP Terraform gives one, from the line the script prints for it.
+      - name: Ask for a plan-only run of main and check it
+        id: drift
+        env:
+          TFC_TOKEN: ${{ secrets.TFC_TOKEN }}
+        run: |
+          set +e
+          REPORT="${RUNNER_TEMP}/terraform-drift.txt"
+          : > "${REPORT}"
+          node scripts/check-terraform-drift.mjs 2>&1 | tee "${REPORT}"
+          code=${PIPESTATUS[0]}
+          case "${code}" in 0 | 1) ;; *) code=2 ;; esac
+          run_id=$(sed -n 's/^drift-run : \(run-[A-Za-z0-9]\{8,\}\)$/\1/p' "${REPORT}" | head -1)
+          {
+            echo "code=${code}"
+            echo "run_id=${run_id}"
+          } >> "$GITHUB_OUTPUT"
+          exit 0
+
+      # One sentence for each outcome, then the report. Green only for
+      # exit 0.
+      - name: Report
+        env:
+          CODE: ${{ steps.drift.outputs.code }}
+        run: |
+          set -euo pipefail
+          REPORT="${RUNNER_TEMP}/terraform-drift.txt"
+          {
+            echo "## Terraform drift"
+            echo ""
+            echo "Checker and declarations read from \`${GITHUB_REF}\` at \`${GITHUB_SHA}\`."
+            echo ""
+            case "${CODE}" in
+              0)
+                echo "**No drift.** A fresh plan of \`main\` holds only the changes expected on every plan, plus any change declared in \`scripts/assert-expected-plan.mjs\`."
+                ;;
+              1)
+                echo "**The plan holds a change the code does not expect.** Either a resource was changed by hand, or a change merged that is not applied yet and was not declared. The lines marked UNEXPECTED below name each one."
+                ;;
+              *)
+                echo "**Could not tell.** The plan was not made or could not be read, so this says nothing about drift. No issue was opened, changed or closed. The last lines below say what stopped it."
+                ;;
+            esac
+            echo ""
+            echo '```'
+            cat "${REPORT}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "${CODE}" in
+            0) exit 0 ;;
+            1)
+              echo "::error::The daily plan of hcw-azure holds a change the code does not expect. See the summary and the issue."
+              exit 1
+              ;;
+            *)
+              echo "::error::The drift check could not tell (the plan was not made or could not be read). Nothing was judged; see the summary."
+              exit 1
+              ;;
+          esac
+
+  issue:
+    name: Open, update or close the drift issue
+    needs: plan
+    # The boundary. Only a run of main gets this job and its write token, and
+    # only when the checker gave a verdict: 0 (close) or 1 (open or update).
+    # On 2, or when `plan` stopped before writing an output, the job is
+    # skipped and the issue stays as it is. `!cancelled()` so it also runs
+    # when `plan` went red on exit 1, which is when it is needed.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.plan.outputs.code == '0' || needs.plan.outputs.code == '1') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # checkout only
+      issues: write # open, rewrite or close the one drift issue
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # No npm ci: scripts/sync-issue.mjs imports node: built-ins only.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      # One issue, kept in step by scripts/sync-issue.mjs. It is labelled
+      # `Platform` and found again by that label plus its exact title, read
+      # from the issue list and not from search, so the title does not
+      # change. The check runs daily, so an open issue's text is replaced
+      # (`--update body`) and no comment is added each day; the red run is
+      # the daily signal. The text links this run, whose summary holds the
+      # checker's masked report; the report itself is not copied into the
+      # issue. The run id is used only when it has the shape of one.
+      - name: Open, update or close the drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CODE: ${{ needs.plan.outputs.code }}
+          DRIFT_RUN: ${{ needs.plan.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          title="Terraform drift: the daily plan of hcw-azure holds a change the code does not expect"
+          label="Platform"
+          if [ "${CODE}" = "0" ]; then
+            node scripts/sync-issue.mjs --repo "$REPO" --state closed --label "$label" --title "$title" --close-comment "No drift any more: run ${RUN_URL} planned main against what is deployed and found only the expected and declared changes."
+            exit 0
+          fi
+          runs_page="https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs"
+          case "${DRIFT_RUN}" in
+            run-*[!A-Za-z0-9]* | "") plan_link="${runs_page}" ;;
+            run-*) plan_link="${runs_page}/${DRIFT_RUN}" ;;
+            *) plan_link="${runs_page}" ;;
+          esac
+          {
+            echo "The daily drift check found something in the Terraform plan that the code does not expect."
+            echo
+            echo "- Last checked: $(date -u +%Y-%m-%d), by run ${RUN_URL}. Its summary names each change on a line marked UNEXPECTED, with secret values masked."
+            echo "- The plan itself, in HCP Terraform (sign-in needed): ${plan_link}. It is a plan-only run: it cannot be confirmed or applied."
+            echo
+            echo "**What this means.** The check plans the code on \`main\` against what is really deployed. Every plan holds a few known changes (\`EXPECTED\` in \`scripts/assert-expected-plan.mjs\`); this one holds more. There are two causes:"
+            echo
+            echo "1. **A resource was changed by hand** (in the Azure portal, with \`az\`, in the Cloudflare dashboard). That is drift. Either put the change into \`infra/\` in a pull request so the code matches, or have the owner apply a run so Terraform puts the resource back."
+            echo "2. **A change merged and is not applied yet**, and its pull request did not declare it. Check ${runs_page} for a run waiting at Needs Confirmation. Once the owner confirms it, the next daily check is clean. A change that is meant to wait is declared in \`DECLARED\` in \`scripts/assert-expected-plan.mjs\`."
+            echo
+            echo "Nothing is applied or changed by this check. This text is replaced each day while the finding stands, and the issue is closed by the first daily run that finds only the expected changes."
+          } > "${RUNNER_TEMP}/issue.md"
+          node scripts/sync-issue.mjs --repo "$REPO" --state open --label "$label" --title "$title" --update body --body-file "${RUNNER_TEMP}/issue.md"

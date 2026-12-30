@@ -19,6 +19,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Terraform: a daily check for drift, which opens an issue.** Drift is a change someone made by hand in Azure or
+  Cloudflare that the Terraform code does not know about. Nothing looked for it on a schedule (audit finding INF-02).
+  A new workflow, `terraform-drift.yml`, now asks HCP Terraform each day at 08:23 UTC for a plan of the code on `main`
+  that cannot be applied, and holds it to the changes expected on every plan and the ones a pull request declared. A
+  plan with anything else turns the run red and opens one issue, which the first clean day closes; a plan that could
+  not be made or read turns the run red and touches no issue. It uses the HCP Terraform token the plan check already
+  has and no Azure sign-in, and it checks the `hcw-azure` workspace only. The deployment runbook's Drift row now
+  describes it, and ADR 0048 and the cutover runbook now say that the owner stayed on HCP Terraform on 2026-12-15
+  (#2171).
 - **Cert tracker: your exam dates and voucher deadlines on the Calendar and in Telegram.** A date you put on the Cert tracker
   now shows on the Calendar, and Telegram tells you about it twice: ahead of time (an exam a week before, the day to book by
   three weeks, a voucher running out thirty days) and on the day. A portal to check is said on its day and then weekly until you
