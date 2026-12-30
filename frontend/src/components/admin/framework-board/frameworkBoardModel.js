@@ -46,10 +46,11 @@ export function emptyPartRow() {
  */
 const OLDER_PART_KEYS = ['title', 'name', 'description', 'implementation', 'guidance'];
 
-/** One stored part as a row of the editor. An object keeps its other keys (its sources, its id). */
-function partRow(entry) {
-  if (typeof entry === 'string') return { ...emptyPartRow(), label: entry.trim() };
-  const part = entry && typeof entry === 'object' ? entry : {};
+/** A stored part that is an object, as it is; anything else as an object with no keys. */
+const asObject = (entry) => (entry && typeof entry === 'object' ? entry : {});
+
+/** A stored part that is an object, as a row. It keeps its other keys (its sources, its id). */
+function objectRow(part) {
   const row = {
     ...part,
     label: text(firstPresent(part.label, part.title, part.name)),
@@ -61,8 +62,42 @@ function partRow(entry) {
   return row;
 }
 
+/** One stored part, a line of text or an object, as a row of the editor. */
+function partRow(entry) {
+  if (typeof entry === 'string') return { ...emptyPartRow(), label: entry.trim() };
+  return objectRow(asObject(entry));
+}
+
+/** True when a row holds a name or any text. */
+const hasText = (row) => Boolean(row.label || row.summary || row.details);
+
+/** The name two rows are matched by: the label, capitals ignored. */
+const nameOf = (row) => row.label.toLowerCase();
+
 /** The boxes a key pillar can fill in on a part of the same name. */
 const FOLDED_BOXES = ['summary', 'details'];
+
+/**
+ * Fills one empty box of a row from a key pillar. True when the pillar's
+ * text for that box is now in the row (or the pillar had none).
+ */
+function fillBox(row, pillar, box) {
+  if (!row[box]) row[box] = pillar[box];
+  return !pillar[box] || row[box] === pillar[box];
+}
+
+/** Fills a row's empty boxes from a key pillar. True when all the pillar's text is in the row. */
+const fillFrom = (row, pillar) =>
+  FOLDED_BOXES.map((box) => fillBox(row, pillar, box)).every(Boolean);
+
+/** The row a key pillar shares a name with, if any. A pillar with no name matches none. */
+const matchFor = (byName, pillar) => (nameOf(pillar) ? byName.get(nameOf(pillar)) : undefined);
+
+/** A key pillar with no part of its name becomes a row of its own. */
+function addRow(rows, byName, pillar) {
+  rows.push(pillar);
+  if (nameOf(pillar)) byName.set(nameOf(pillar), pillar);
+}
 
 /**
  * The editor's rows for a record, and whether its older "key pillars" list
@@ -77,21 +112,12 @@ const FOLDED_BOXES = ['summary', 'details'];
  */
 export function foldedPartRows(record = {}) {
   const rows = storedPartsOf(record, BOARD_PART_FIELDS).map(partRow);
-  const byName = new Map(rows.map((row) => [row.label.toLowerCase(), row]));
+  const byName = new Map(rows.map((row) => [nameOf(row), row]));
   let carried = true;
-  for (const pillar of partListOf(record?.keyPillars).map(partRow)) {
-    const name = pillar.label.toLowerCase();
-    const row = name ? byName.get(name) : null;
-    if (!row) {
-      // A key pillar with no part of its name becomes a row of its own.
-      if (name) byName.set(name, pillar);
-      if (name || pillar.summary || pillar.details) rows.push(pillar);
-      continue;
-    }
-    for (const box of FOLDED_BOXES) {
-      if (!row[box]) row[box] = pillar[box];
-      if (pillar[box] && row[box] !== pillar[box]) carried = false;
-    }
+  for (const pillar of partListOf(record?.keyPillars).map(partRow).filter(hasText)) {
+    const match = matchFor(byName, pillar);
+    if (match) carried = fillFrom(match, pillar) && carried;
+    else addRow(rows, byName, pillar);
   }
   return { rows, carried };
 }
@@ -181,7 +207,7 @@ const FORM_NOTES = [
 /** A parts row as it is saved: trimmed, and dropped when it has no label and no text. */
 function savedPart({ label, summary, details, rowKey: _rowKey, ...rest }) {
   const part = { ...rest, label: text(label), summary: text(summary), details: text(details) };
-  return part.label || part.summary || part.details ? part : null;
+  return hasText(part) ? part : null;
 }
 
 /** True when a score row holds anything at all. */
