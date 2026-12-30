@@ -34,6 +34,22 @@ const MAX_VERSION_PAGES = 10;
 
 let cachedCredential = null;
 
+/** The next page is followed only within this vault: the request carries a token. */
+function nextPage(body, origin) {
+  const next = typeof body?.nextLink === 'string' && body.nextLink ? body.nextLink : null;
+  return next && new URL(next).origin === origin ? next : null;
+}
+
+/** The enabled ones among Key Vault's `items` made before `version`, newest first. */
+function olderThan(items, version) {
+  const usable = items
+    .filter((item) => item?.attributes?.enabled !== false)
+    .map((item) => ({ version: versionFromId(item?.id), created: Number(item?.attributes?.created) || 0 }))
+    .sort((a, b) => b.created - a.created);
+  const at = usable.findIndex((item) => item.version === version);
+  return at < 0 ? [] : usable.slice(at + 1).map((item) => item.version);
+}
+
 /**
  * @param {object} [deps]
  * @param {Record<string, string|undefined>} [deps.env]
@@ -78,16 +94,9 @@ export function createVaultReader({ env = process.env, fetch: fetchImpl = global
       for (let page = 0; url && page < MAX_VERSION_PAGES; page += 1) {
         const body = await get(url, name);
         found.push(...(Array.isArray(body?.value) ? body.value : []));
-        // The next page is followed only within this vault: the request carries a token.
-        const next = typeof body?.nextLink === 'string' && body.nextLink ? body.nextLink : null;
-        url = next && new URL(next).origin === origin ? next : null;
+        url = nextPage(body, origin);
       }
-      const usable = found
-        .filter((item) => item?.attributes?.enabled !== false)
-        .map((item) => ({ version: versionFromId(item?.id), created: Number(item?.attributes?.created) || 0 }))
-        .sort((a, b) => b.created - a.created);
-      const at = usable.findIndex((item) => item.version === version);
-      return at < 0 ? [] : usable.slice(at + 1).map((item) => item.version);
+      return olderThan(found, version);
     },
   };
 }

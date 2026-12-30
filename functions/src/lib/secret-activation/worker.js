@@ -38,6 +38,87 @@ export function pinnedVersion(record, nowMs) {
 }
 
 /**
+ * What one decision asks of a worker: `{ values, refused }`, or null when it
+ * no longer holds. It holds while every key it covers is still the one that
+ * was judged, in the record and in the vault. A key can be replaced straight
+ * in Key Vault, by a script, and no record says so.
+ */
+async function wantedBy(reader, activation, records, nowMs) {
+  const values = {};
+  const newest = {};
+  // Every key that was judged, the half of a pair that was not at fault included.
+  for (const [name, version] of Object.entries(activation.judged)) {
+    newest[name] = await reader.read(name);
+    if (newest[name].version !== version) return null;
+  }
+  for (const [name, version] of Object.entries(activation.together)) {
+    if (pinnedVersion(records[name], nowMs) !== version) return null;
+    values[name] = newest[name].version === version ? newest[name] : await reader.read(name, version);
+    if (!values[name].value) return null;
+  }
+  return { values, refused: activation.result === 'rejected' ? newest : null };
+}
+
+/** The decisions a worker has not dealt with yet: `[{ secret, activation }]`. */
+function undealt(records, { applied, settled }, nowMs) {
+  return SECRET_CATALOG.filter(({ secret }) => !NOT_ACTIVATABLE[secret])
+    .map(({ secret }) => ({ secret, version: pinnedVersion(records[secret], nowMs), activation: records[secret]?.activation }))
+    .filter(
+      ({ secret, version, activation }) =>
+        version && applied.get(secret)?.version !== version && settled.get(secret) !== activation.decidedAt
+    );
+}
+
+/**
+ * Put `values` (secret → `{ value, version }`) into a worker, all of them or
+ * none. When they stand in for values a service refused, only a worker that
+ * runs one of the refused ones needs them: any other key a worker has is
+ * left alone.
+ */
+function takeInto({ env, applied }, values, refused) {
+  const settingOf = (name) => findBySecretName(name).setting;
+  const needed =
+    !refused ||
+    Object.entries(values).some(
+      ([name, { version }]) => version !== refused[name]?.version && env[settingOf(name)] === refused[name]?.value
+    );
+  if (!needed) return;
+  for (const [name, { value, version }] of Object.entries(values)) {
+    env[settingOf(name)] = value;
+    applied.set(name, { version });
+  }
+}
+
+/** One look at the record: read what it asks for, then use all of it at once. */
+async function syncOnce({ store, reader, nowMs, keys }, log) {
+  if (!(await readActivationSwitch(store)).enabled) return;
+  const records = await readState(store);
+  const wanted = [];
+  for (const { secret, activation } of undealt(records, keys, nowMs())) {
+    try {
+      wanted.push({ secret, activation, found: await wantedBy(reader, activation, records, nowMs()) });
+    } catch (error) {
+      log?.warn?.(`[secret-activation] one key could not be read (${errorCode(error)})`);
+    }
+  }
+  // The switch again: it may have been turned off while the keys were read.
+  if (!wanted.length || !(await readActivationSwitch(store)).enabled) return;
+  for (const { secret, activation, found } of wanted) {
+    if (found) takeInto(keys, found.values, found.refused);
+    keys.settled.set(secret, activation.decidedAt);
+  }
+}
+
+/** `work`, or two seconds, whichever ends first. */
+function forAMoment(work) {
+  let timer;
+  const limit = new Promise((resolve) => {
+    timer = setTimeout(resolve, FIRST_SYNC_MS);
+  });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
+
+/**
  * @param {object} deps
  * @param {{ readDoc: Function }} deps.store
  * @param {Record<string, string|undefined>} deps.env the worker's own environment
@@ -45,92 +126,31 @@ export function pinnedVersion(record, nowMs) {
  * @param {() => number} [deps.nowMs]
  */
 export function createWorkerKeys({ store, env, reader, nowMs = Date.now }) {
-  /** secret name → { version } this worker was given by an activation. */
-  const applied = new Map();
-  /** secret name → the decision this worker has dealt with, whatever came of it. */
-  const settled = new Map();
+  const keys = {
+    env,
+    /** secret name → { version } this worker was given by an activation. */
+    applied: new Map(),
+    /** secret name → the decision this worker has dealt with, whatever came of it. */
+    settled: new Map(),
+  };
   let running = null;
   let firstLook = null;
   let lastAt = Number.NEGATIVE_INFINITY;
 
-  const inUse = (name) => env[findBySecretName(name).setting];
-
-  /**
-   * Put `values` (secret → `{ value, version }`) into this worker, all of
-   * them or none. When they stand in for values a service refused, only a
-   * worker that runs one of the refused ones needs them: any other key a
-   * worker has is left alone.
-   */
-  function take(values, refused = null) {
-    const needed =
-      !refused ||
-      Object.entries(values).some(
-        ([name, { version }]) => version !== refused[name]?.version && inUse(name) === refused[name]?.value
-      );
-    if (!needed) return;
-    for (const [name, { value, version }] of Object.entries(values)) {
-      env[findBySecretName(name).setting] = value;
-      applied.set(name, { version });
-    }
-  }
-
-  /**
-   * What one decision asks of this worker: `{ values, refused }`, or null
-   * when it no longer holds. It holds while every key it covers is still the
-   * one that was judged, in the record and in the vault. A key can be
-   * replaced straight in Key Vault, by a script, and no record says so.
-   */
-  async function wantedBy(activation, records) {
-    const values = {};
-    const newest = {};
-    // Every key that was judged, the half of a pair that was not at fault included.
-    for (const [name, version] of Object.entries(activation.judged)) {
-      newest[name] = await reader.read(name);
-      if (newest[name].version !== version) return null;
-    }
-    for (const [name, version] of Object.entries(activation.together)) {
-      if (pinnedVersion(records[name], nowMs()) !== version) return null;
-      values[name] = newest[name].version === version ? newest[name] : await reader.read(name, version);
-      if (!values[name].value) return null;
-    }
-    return { values, refused: activation.result === 'rejected' ? newest : null };
-  }
-
-  async function syncOnce(log) {
-    if (!(await readActivationSwitch(store)).enabled) return;
-    const records = await readState(store);
-    const wanted = [];
-    for (const { secret } of SECRET_CATALOG) {
-      const version = NOT_ACTIVATABLE[secret] ? null : pinnedVersion(records[secret], nowMs());
-      if (!version || applied.get(secret)?.version === version) continue;
-      const { activation } = records[secret];
-      if (settled.get(secret) === activation.decidedAt) continue;
-      try {
-        wanted.push({ secret, activation, found: await wantedBy(activation, records) });
-      } catch (error) {
-        log?.warn?.(`[secret-activation] one key could not be read (${errorCode(error)})`);
-      }
-    }
-    // The switch again: it may have been turned off while the keys were read.
-    if (!wanted.length || !(await readActivationSwitch(store)).enabled) return;
-    for (const { secret, activation, found } of wanted) {
-      if (found) take(found.values, found.refused);
-      settled.set(secret, activation.decidedAt);
-    }
-  }
-
   /** Bring this worker up to date now. Callers that need the answer await it; it can throw. */
   function sync(log = null) {
-    running ??= syncOnce(log).finally(() => {
+    running ??= syncOnce({ store, reader, nowMs, keys }, log).finally(() => {
       running = null;
       lastAt = nowMs();
     });
     return running;
   }
+  const look = (log) =>
+    sync(log).catch((error) => log?.warn?.(`[secret-activation] sync failed (${errorCode(error)})`));
 
   return {
-    applied,
-    take,
+    applied: keys.applied,
+    take: (values, refused = null) => takeInto(keys, values, refused),
     sync,
     /**
      * Before each piece of work. A worker that has just started waits for its
@@ -138,19 +158,9 @@ export function createWorkerKeys({ store, env, reader, nowMs = Date.now }) {
      * After that it looks again at most once per SYNC_EVERY_MS, without waiting.
      */
     async beforeWork(log = null) {
-      const look = () =>
-        sync(log).catch((error) => log?.warn?.(`[secret-activation] sync failed (${errorCode(error)})`));
-      if (firstLook) {
-        if (!running && nowMs() - lastAt >= SYNC_EVERY_MS) look();
-        // Shared by everything that arrives in the first moments, and over in two seconds for all of it.
-        await firstLook;
-        return;
-      }
-      let timer;
-      const limit = new Promise((resolve) => {
-        timer = setTimeout(resolve, FIRST_SYNC_MS);
-      });
-      firstLook = Promise.race([look(), limit]).finally(() => clearTimeout(timer));
+      if (!firstLook) firstLook = forAMoment(look(log));
+      else if (!running && nowMs() - lastAt >= SYNC_EVERY_MS) look(log);
+      // Shared by everything that arrives in the first moments, and over in two seconds for all of it.
       await firstLook;
     },
   };
