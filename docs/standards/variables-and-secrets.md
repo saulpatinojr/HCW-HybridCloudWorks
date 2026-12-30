@@ -363,12 +363,18 @@ the network rules, and the `@Microsoft.KeyVault(…)` references. A human owns t
 values.** Rotation does not require a Terraform run at all.
 
 **Since 2026-08-29 a human owns them through the admin portal.** Admin →
-Platform → API Keys lists every declared secret in sections, with a light each,
-and writes a pasted value straight to the vault. The app is inside the
+Integrations → Keys (it was Platform → API Keys then) lists every declared
+secret in sections, with a light each, and writes a pasted value straight to
+the vault. The app is inside the
 integration subnet the vault already admits, so nothing has to open a firewall.
-It holds a custom role with one data action: `setSecret`, so it can create a
-new version and cannot read, delete or purge; the page has no read path to
-render a value through even if someone added one. `az keyvault secret set` from
+It writes through a custom role with one data action, `setSecret`: a new
+version and nothing else, so the page can neither delete nor purge. The same
+identity also holds *Key Vault Secrets User* (read), because Azure uses it to
+fill in the app settings. So "a pasted key cannot be read back" is a promise
+the code keeps, not one the role enforces: no route returns a value, and the
+one file that reads a saved key (`secret-activation/vault-reader.js`, used only
+while "Immediate activation" is on, [ADR 0059](../decisions/0059-activate-a-saved-key.md))
+hands it to the check and to the running server only. `az keyvault secret set` from
 a desktop, through `scripts/cutover/06-seed-secret.ps1`, remains the break-glass
 route for when the app itself is the thing that is broken. It accepts only a
 name some app setting in the `infra/` module references, read from every `.tf`
@@ -419,12 +425,14 @@ documents as API-key authenticated: a single string, now the app setting
 is read by nothing in the ported code. `key-vault.js` had zero call sites after
 the first change, so it is gone, and with it `@azure/keyvault-secrets`,
 `google-auth-library` and `KEY_VAULT_URI`. `KEY_VAULT_URI` came back later
-for one purpose: the API Keys page writes through `secret-vault.js`, which
-sets a secret and cannot read one.
+so that the Keys tab can write through `secret-vault.js`, which only sets a
+secret, and, since [ADR 0059](../decisions/0059-activate-a-saved-key.md), so
+that "Activate now" can read the one key being activated.
 
 The rule that remains is simpler than the one it replaces: **every secret is an
 app setting holding a `@Microsoft.KeyVault(SecretUri=…)` reference, resolved by
-the host before the process starts.** No exceptions, which is what makes
+the host before the process starts.** "Activate now" changes when a running
+server learns of a new value, not where it is kept. No exceptions, which is what makes
 `app-settings-secrets.test.js`'s allowlist empty. A value too large or too
 multi-line for an app setting is a reason to reconsider the value (as it was
 here, twice) before it is a reason to reintroduce a run-time vault client.

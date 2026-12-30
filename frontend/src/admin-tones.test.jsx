@@ -384,9 +384,9 @@ describe('Integrations: each light names its state and says it in words', () => 
     }
   });
 
-  it('draws a state it does not know as "Not set", in grey', () => {
+  it('draws a state it does not know as "Disabled (not set)", in grey', () => {
     render(<StateDot state="something-else" />);
-    expect(within(document.body).getByRole('img', { name: 'Not set' })).toHaveAttribute(
+    expect(within(document.body).getByRole('img', { name: 'Disabled (not set)' })).toHaveAttribute(
       'data-tone',
       'neutral'
     );

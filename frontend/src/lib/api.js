@@ -146,6 +146,10 @@ const FUNCTION_TIMEOUT_MS = {
   'cms/agent-notes': 65000,
   'cms/agent-notes/note': 95000,
   'cms/agent-notes/switches': 35000,
+  // "Activate now" (ADR 0059): Key Vault, then the service's own check (30 s at most for a model),
+  // and the same again for the previous key when the new one is refused. Not retried: the server
+  // refuses a second run of the same key while the first is going.
+  'cms/secrets/activation': 98000,
 };
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 const SAFE_RETRY_FUNCTIONS = new Set([

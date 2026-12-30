@@ -294,11 +294,13 @@ describe('the header and tabs', () => {
 });
 
 describe('each tab loads its own data', () => {
-  it('the Keys tab reads key status and nothing else', async () => {
+  it('the Keys tab reads key status and the last test results, and nothing else', async () => {
     searchParams = 'tab=keys';
     render(<IntegrationsPage />);
-    await waitFor(() => expect(screen.getByText('Google Gemini')).toBeTruthy());
-    expect(routes()).toEqual(['cms/secrets']);
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Google Gemini' })).toBeTruthy()
+    );
+    expect(routes().sort()).toEqual(['cms/integration-status', 'cms/secrets']);
   });
 
   it('the Identity tab reads auth expectations and nothing else', async () => {
@@ -347,7 +349,9 @@ describe('each tab loads its own data', () => {
 
     searchParams = 'tab=keys';
     rerender(<IntegrationsPage />);
-    await waitFor(() => expect(screen.getByText('Google Gemini')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Google Gemini' })).toBeTruthy()
+    );
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });

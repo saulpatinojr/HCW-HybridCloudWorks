@@ -1,86 +1,82 @@
 /**
- * One credential on the Keys tab: its light, its name, and somewhere to paste
- * a new value or generate one. Moved unchanged out of IntegrationsPage (#570).
+ * One key on the Keys tab. Folded, it says what the key is, where it stands
+ * and when it was last checked, with its buttons. Opened, it has the box for
+ * a new value and everything else the site knows about the key.
  *
  * ## What this row will not show you
  *
- * A credential value. Not masked, not the last four characters. The API has no
- * read path and the app's vault role has no `getSecret` action, so there is
- * nothing here to render even if someone tried. What you get is a light.
+ * A credential value. Not masked, not the last four characters. No answer of
+ * the API carries one, so there is nothing here to render even if someone
+ * tried. What you get is a light. The dots on a key kept elsewhere are drawn,
+ * not derived: they are the same for every key.
  */
 
 import React, { useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Save, Wand2 } from 'lucide-react';
-import { STATE_PRESENTATION, StateDot, relativeTime } from './StateDot';
+import { ChevronDown, Copy, FlaskConical, Loader2, Save, Wand2, Zap } from 'lucide-react';
+import { StateDot, presentationOf, relativeTime } from './StateDot';
+import { tabHref } from './tabs';
+
+/** Long enough that a stuck save is noticed; the row says the word, not only a spinner. */
+function Working({ children }) {
+  return (
+    <span className="inline-flex items-center gap-2 font-medium text-muted-foreground">
+      <Loader2 className="h-4 w-4 animate-spin" />
+      {children}
+    </span>
+  );
+}
 
 /**
  * The state line under a credential's name.
  *
- * A WRITE IS SLOW AND THE PAGE MUST SAY SO. A spinner inside one small button
- * is easy to miss on a phone, and nothing else on the row moved, so an
- * operator had no way to tell a save in progress from a dead page. While
- * `busy`, the state label is replaced by "Saving…" and the rest of the line is
- * suppressed: the old status is about to stop being true, and showing it
- * beside a spinner invites reading it as the new one.
+ * A WRITE IS SLOW AND THE PAGE MUST SAY SO. While `busy` or `activating`, the
+ * state is replaced by what is happening: the old status is about to stop
+ * being true, and beside a spinner it reads as the new one.
  */
-function SecretStateLine({ item, busy }) {
-  const presentation = STATE_PRESENTATION[item.state] ?? STATE_PRESENTATION.never;
-  if (busy) {
-    return (
-      <span className="inline-flex items-center gap-2 font-medium text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Saving…
-      </span>
-    );
-  }
+function SecretStateLine({ item, busy, activating, validation }) {
+  if (busy) return <Working>Saving…</Working>;
+  if (activating) return <Working>Checking the key…</Working>;
+  const presentation = presentationOf(item.state);
   return (
     <>
       <span className="font-medium">{presentation.label}</span>
-      {item.lastWriteAt ? (
-        <span className="text-muted-foreground"> · updated {relativeTime(item.lastWriteAt)}</span>
-      ) : null}
       {item.state === 'failing' && item.lastFailStatus ? (
         <span className="text-muted-foreground"> · HTTP {item.lastFailStatus}</span>
       ) : null}
       {item.state === 'failing' && item.lastFailDetail ? (
-        // The provider's own words. `HTTP 401` alone sent two days into
-        // reminting a key that a sentence would have exonerated or condemned
-        // outright (#463 item 4, #358).
+        // The reason. `HTTP 401` alone sent two days into reminting a key
+        // that a sentence would have exonerated or condemned (#463, #358).
         <span className="text-muted-foreground"> — {item.lastFailDetail}</span>
       ) : null}
-      {!item.hasLivenessCheck && item.state === 'live' ? (
-        // Otherwise "Live" would imply "verified", which for these means only
-        // "the reference resolved to something". Where a service card's beaker
-        // exercises the key, say that instead — "no liveness check" beside a
-        // key the Services tab tests contradicted the card (ADR 0033 Platform).
-        <span className="text-muted-foreground">
-          {item.testedBy?.length
-            ? ` · checked by the ${item.testedBy.join(' and ')} test on the Services tab, not by a timer`
-            : ' · no liveness check for this one'}
-        </span>
-      ) : null}
+      <span className="text-muted-foreground">
+        {' '}
+        · {validationWords(validation, item.reference)}
+      </span>
     </>
   );
 }
 
-/** One credential: its light, its name, and somewhere to paste a new value. */
-export function SecretRow({ item, onSubmit, busy }) {
-  // The box for the new value names the line that says what the key is for.
-  const helpId = useId();
+/** "Checked 2 h ago: passed", or that nothing has checked it. */
+function validationWords(validation, reference) {
+  if (!validation) return reference ? 'the Agent Vault has not been tested' : 'never checked';
+  if (reference) {
+    // The test asks the vault, not this key: say what was tested, not more.
+    return `the Agent Vault ${validation.ok ? 'answered' : 'failed its test'} ${relativeTime(validation.at)}`;
+  }
+  return `checked ${relativeTime(validation.at)}: ${validation.ok ? 'passed' : 'failed'}`;
+}
+
+/** The box a new value is pasted into, with Save and, for our own keys, Generate. */
+function PasteForm({ item, busy, onSubmit, helpId, inputRef }) {
   const [value, setValue] = useState('');
-  const inputRef = useRef(null);
-  // "Used by Google Gemini" under the Google Gemini row says nothing: since
-  // ADR 0033 every AI key has a service card of the same name, so only the
-  // OTHER services a key serves are worth a line.
-  const usedBy = (item.usedBy ?? []).filter((name) => name !== item.label);
 
   const submit = async (payload) => {
     const ok = await onSubmit(item.secret, payload);
     // Clear on success only. On a rejection the operator usually wants to see
-    // what they pasted — minus the value never having been rendered back, this
-    // is their own input in their own field.
+    // what they pasted: it is their own input in their own field.
     if (ok) {
       setValue('');
       inputRef.current?.blur();
@@ -88,103 +84,310 @@ export function SecretRow({ item, onSubmit, busy }) {
   };
 
   return (
-    <div className="flex flex-col gap-2 border-b border-border/60 py-3 last:border-0 sm:flex-row sm:items-start sm:gap-4">
-      <div className="flex min-w-0 flex-1 items-start gap-3">
-        <span className="mt-2">
-          <StateDot state={item.state} />
-        </span>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-medium">{item.label}</span>
-            <code className="text-xs text-muted-foreground">{item.secret}</code>
-          </div>
-          <p id={helpId} className="mt-0.5 text-sm text-muted-foreground">
-            {item.help}
-          </p>
-          {usedBy.length > 0 ? (
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Used by <span className="font-medium">{usedBy.join(', ')}</span>
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        // The SAME guard the Save button carries: Enter reaches this handler too.
+        if (!value.trim()) return;
+        submit({ value });
+      }}
+    >
+      <Input
+        ref={inputRef}
+        type="password"
+        value={value}
+        autoComplete="off"
+        spellCheck={false}
+        disabled={busy}
+        placeholder={item.state === 'never' ? 'Paste key' : 'Paste to rotate'}
+        onChange={(event) => setValue(event.target.value)}
+        className="w-full font-mono sm:w-80"
+        aria-label={`New value for ${item.label}`}
+        aria-describedby={helpId}
+      />
+      {/* A real submit button, because Enter is not a control on a phone. */}
+      <Button
+        type="submit"
+        size="sm"
+        disabled={busy || !value.trim()}
+        aria-label={busy ? `Saving ${item.label}` : `Save ${item.label}`}
+        title={busy ? 'Saving…' : `Save this value to ${item.secret}`}
+      >
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+      </Button>
+      {item.generatable ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={() => submit({ generate: true })}
+          aria-label={`Generate a value for ${item.label}`}
+          title="Make a random value. This key is made here and comes from no service."
+        >
+          <Wand2 className="h-4 w-4" />
+        </Button>
+      ) : null}
+    </form>
+  );
+}
+
+/** Where a key kept elsewhere is replaced: the one line, ready to copy. */
+function ReplaceElsewhere({ item }) {
+  const [copied, setCopied] = useState('');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(item.replaceLine);
+      setCopied('Copied.');
+    } catch {
+      setCopied('The clipboard is not available here. Select the line and copy it.');
+    }
+  };
+  return (
+    <div className="space-y-2">
+      <p className="mb-0">
+        To replace it, copy the new value, then run this in PowerShell on your computer:
+      </p>
+      <p className="mb-0 break-all rounded-md border bg-muted/40 p-3 font-mono text-xs select-all">
+        {item.replaceLine}
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" variant="outline" size="sm" onClick={copy}>
+          <Copy className="mr-2 h-4 w-4" /> Copy the line
+        </Button>
+        <span role="status">{copied}</span>
+      </div>
+      <p className="mb-0">
+        {item.afterReplacing} Then record the date on the{' '}
+        <Link to={tabHref('credentials')} className="underline underline-offset-2">
+          Credentials tab
+        </Link>
+        .
+      </p>
+    </div>
+  );
+}
+
+/** What says whether this key works, in words, for a key with no timer watching it. */
+function watchedBy(item) {
+  if (item.reference) {
+    return 'The Agent Vault test. The lab host will not start the vault unless this key is set, so a pass shows it is there, not that the agent has the matching value.';
+  }
+  if (item.hasLivenessCheck) return 'The site, each time it uses the key.';
+  if (item.testedBy?.length) {
+    return `The ${item.testedBy.join(' and ')} test on the Services tab, not a timer.`;
+  }
+  return 'Nothing: no liveness check for this one.';
+}
+
+const when = (iso, by) => (iso ? `${relativeTime(iso)}${by ? ` by ${by}` : ''}` : null);
+
+/** The facts, as label and value. A fact the site does not know is left out. */
+function detailsOf(item, usedBy) {
+  const last = item.activation?.last;
+  return [
+    ['Value', item.reference ? '•••••••••••• (never shown, and not held by this site)' : null],
+    ['Stored in', item.reference ? item.storedIn : 'Azure Key Vault'],
+    [item.reference ? 'Name there' : 'Key Vault name', <code key="name">{item.secret}</code>],
+    ['Server setting', item.setting ? <code key="setting">{item.setting}</code> : null],
+    ['Used by', usedBy.length ? usedBy.join(', ') : null],
+    ['Endpoint', item.endpoint],
+    ['Signs in with', item.authentication],
+    ['Checked by', watchedBy(item)],
+    [
+      'Checked with',
+      item.activation?.checkedWith?.length ? item.activation.checkedWith.join(', ') : null,
+    ],
+    ['Last saved', when(item.lastWriteAt, item.lastWriteBy)],
+    ['Last accepted', when(item.lastOkAt)],
+    ['Last refused', when(item.lastFailAt)],
+    ['Last activation', last ? `${relativeTime(last.at)}: ${last.sentence}` : null],
+    [
+      'Activate now',
+      item.activation?.available === false ? item.activation.unavailableReason : null,
+    ],
+    ['What it can reach', item.reference ? null : item.reach],
+    [
+      'Provider page',
+      item.providerUrl ? (
+        <a
+          key="provider"
+          href={item.providerUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2"
+        >
+          {item.service}
+        </a>
+      ) : null,
+    ],
+  ].filter(([, value]) => value);
+}
+
+function Details({ item }) {
+  // "Used by Google Gemini" under the Google Gemini row says nothing: only the
+  // OTHER services a key serves are worth a line.
+  const usedBy = (item.usedBy ?? []).filter((name) => name !== item.label);
+  return (
+    <dl className="space-y-1">
+      {detailsOf(item, usedBy).map(([label, value]) => (
+        <div key={label} className="grid gap-x-3 sm:grid-cols-[9rem_1fr]">
+          <dt className="font-medium text-foreground">{label}</dt>
+          <dd className="mb-0 min-w-0 break-words">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** A saved key that is not in use yet, or was refused, can be activated. */
+const canActivate = (item) =>
+  item.activation?.available === true &&
+  (['pending', 'failing'].includes(item.state) || (item.state === 'never' && item.lastWriteAt));
+
+function RowActions({ item, busy, activating, testing, onActivate, onTest, onReplace }) {
+  const blocked = busy || activating;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {onActivate && canActivate(item) ? (
+        <Button
+          size="sm"
+          disabled={blocked}
+          onClick={() => onActivate(item)}
+          aria-label={`Activate ${item.label} now`}
+          title="Check this key with its service, and use it at once if it is accepted"
+        >
+          {activating ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Zap className="mr-2 h-4 w-4" />
+          )}
+          Activate now
+        </Button>
+      ) : null}
+      {onTest && item.testedByIds?.length ? (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={blocked || testing}
+          onClick={() => onTest(item)}
+          aria-label={`Test connection for ${item.label}`}
+          title={`Runs the ${item.testedBy.join(' and ')} test with the key in use now`}
+        >
+          {testing ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <FlaskConical className="mr-2 h-4 w-4" />
+          )}
+          Test connection
+        </Button>
+      ) : null}
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={onReplace}
+        aria-label={`${item.state === 'never' ? 'Add' : 'Replace'} ${item.label}`}
+      >
+        {item.state === 'never' ? 'Add key' : 'Replace key'}
+      </Button>
+    </div>
+  );
+}
+
+/** One key: folded to what matters, with a chevron for the rest. */
+export function SecretRow({
+  item,
+  onSubmit,
+  busy = false,
+  activating = false,
+  testing = false,
+  onActivate = null,
+  onTest = null,
+  validation = null,
+  defaultOpen = false,
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const detailsId = useId();
+  // The box for the new value names the line that says what the key is for.
+  const helpId = useId();
+  const inputRef = useRef(null);
+
+  const replace = () => {
+    setOpen(true);
+    // After the box is drawn. A key kept elsewhere has no box to go to.
+    requestAnimationFrame(() => inputRef.current?.focus());
+  };
+
+  return (
+    <div className="border-b border-border/60 py-3 last:border-0" data-key={item.secret}>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span className="mt-2">
+            <StateDot state={item.state} />
+          </span>
+          <div className="min-w-0">
+            <h3 className="mb-0 text-base font-medium">{item.label}</h3>
+            {item.type ? (
+              <p className="mb-0 mt-0.5 text-sm text-muted-foreground">
+                {[...new Set([item.vendor, item.service, item.type])].join(' · ')}
+              </p>
+            ) : null}
+            <p className="mb-0 mt-1 text-sm">
+              <SecretStateLine
+                item={item}
+                busy={busy}
+                activating={activating}
+                validation={validation}
+              />
             </p>
-          ) : null}
-          <p className="mt-1 text-sm">
-            <SecretStateLine item={item} busy={busy} />
-          </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center justify-between gap-2">
+          <RowActions
+            item={item}
+            busy={busy}
+            activating={activating}
+            testing={testing}
+            onActivate={onActivate}
+            onTest={onTest}
+            onReplace={replace}
+          />
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-expanded={open}
+            aria-controls={detailsId}
+            aria-label={`Details of ${item.label}`}
+            onClick={() => setOpen(!open)}
+          >
+            <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+          </Button>
         </div>
       </div>
 
-      <form
-        className="flex shrink-0 items-center gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          // The SAME guard the Save button carries. Disabling the button only
-          // closes one of two doors: Enter still reaches this handler, so
-          // without this an empty or whitespace-only write goes out from the
-          // keyboard while the button sits disabled beside it. The server
-          // refuses it either way, but a control that is inert and a control
-          // that fires a doomed request are not the same thing to whoever is
-          // pressing them.
-          if (!value.trim()) return;
-          submit({ value });
-        }}
+      <div
+        id={detailsId}
+        hidden={!open}
+        className="mt-3 space-y-3 text-sm text-muted-foreground sm:ml-6"
       >
-        <Input
-          ref={inputRef}
-          type="password"
-          value={value}
-          autoComplete="off"
-          spellCheck={false}
-          disabled={busy}
-          placeholder={item.state === 'never' ? 'Paste key' : 'Paste to rotate'}
-          onChange={(event) => setValue(event.target.value)}
-          className="w-full font-mono sm:w-64"
-          aria-label={`New value for ${item.label}`}
-          aria-describedby={helpId}
-        />
-        {/*
-          A REAL SUBMIT BUTTON, because Enter is not a control on a phone.
-          This form had none: the only way to store a pasted value was to press
-          Enter in the field, and the placeholder only said so on a row that
-          had never been set — a rotation just read "Paste to rotate". On a
-          mobile keyboard the return key is not reliably a form submit, so
-          pasting a value and finding no way to save it is the whole
-          interaction. Reported from a phone while trying to correct
-          PUBLER-WORKSPACE-ID, which is not `generatable` and so had no button
-          of any kind beside it.
-
-          Disabled until there is something to send, so it cannot fire an empty
-          write, and it carries the same spinner the rest of the page uses.
-        */}
-        {/*
-          ICON ONLY, and the icon itself becomes the spinner. The first version
-          kept the word "Save" beside it, so the only thing that changed during
-          a write was a 14px glyph — against a save that takes several seconds
-          (a Key Vault write, then an ARM call to refresh the app's references,
-          then a reload of this page) that reads as the page having frozen.
-
-          `aria-label` carries the name now that no visible text does.
-        */}
-        <Button
-          type="submit"
-          size="sm"
-          disabled={busy || !value.trim()}
-          aria-label={busy ? `Saving ${item.label}` : `Save ${item.label}`}
-          title={busy ? 'Saving…' : `Save this value to ${item.secret}`}
-        >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-        </Button>
-        {item.generatable ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => submit({ generate: true })}
-            title="Make a random value. This key is made here and comes from no service."
-          >
-            <Wand2 className="h-4 w-4" />
-          </Button>
-        ) : null}
-      </form>
+        <p id={helpId} className="mb-0">
+          {item.help}
+        </p>
+        {item.reference ? (
+          <ReplaceElsewhere item={item} />
+        ) : (
+          <PasteForm
+            item={item}
+            busy={busy || activating}
+            onSubmit={onSubmit}
+            helpId={helpId}
+            inputRef={inputRef}
+          />
+        )}
+        <Details item={item} />
+      </div>
     </div>
   );
 }

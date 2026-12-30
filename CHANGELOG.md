@@ -19,6 +19,13 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Integrations, Keys: find a key, see its details, and use a new one at once.** The list can be filtered by type, vendor,
+  service and status, and the colored lights are buttons that do the same. Each key shows its name, status and last check,
+  and an arrow opens the rest. **Test connection** runs the service's test from here. The Agent Vault's three lab-host keys
+  are listed with the line that replaces each; their values stay on the lab host. **Activate now** checks a saved key with
+  its service and uses it straight away, instead of waiting for the server to restart. It is behind a switch at the top of
+  the tab, off until you turn it on, and turning it off brings the old way back (ADR 0059). The switch and the button
+  appear after the next server deploy.
 - **Agent vault: the admin page for the agents' notes, in a new AI section of the menu.** Four tabs: Now (what Muse Koda
   and Claude Duet are working on), Activity (every note, and what was changed or refused), Direction (the owner's own notes to
   both) and Controls (pause an agent, or stop its writing). AI engine and Agents moved into the same section and keep their

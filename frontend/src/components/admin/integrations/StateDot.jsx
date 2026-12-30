@@ -3,10 +3,10 @@
  *
  * ## Four lights, not three
  *
- * Three were the ask: not set, live and rejected. The fourth, "going live",
+ * Three were the ask: not set, active and refused. The fourth, "pending",
  * exists because App Service caches Key Vault references for up to 24 hours:
  * for a little while after you paste, the vault has the new value and the
- * running worker does not. Showing "live" there would claim a rotation had
+ * running worker does not. Showing "active" there would claim a rotation had
  * taken effect when it had not; showing "not set" would say "never inserted"
  * one second after inserting it.
  */
@@ -34,31 +34,42 @@ const HALO = Object.freeze({
 export const STATE_PRESENTATION = Object.freeze({
   live: {
     tone: 'ok',
-    label: 'Live',
-    hint: 'Resolved and working.',
+    label: 'Active',
+    hint: 'In use, and nothing has refused it.',
   },
   pending: {
     tone: 'warn',
-    label: 'Saved, going live',
-    hint: 'Saved. The server uses the old key until it next restarts.',
+    label: 'Pending',
+    hint: 'Saved. The server uses the old key until it next restarts, or until you activate this one.',
   },
   failing: {
     tone: 'bad',
-    label: 'Rejected',
+    label: 'Error',
     hint: 'A key is saved, but the service refused it.',
   },
   never: {
     tone: 'neutral',
-    label: 'Not set',
+    label: 'Disabled (not set)',
     hint: 'No key is saved, or the server can’t read it from Key Vault.',
   },
 });
+
+/** Not one of the server's lights: a key this site lists and does not hold. */
+export const KEPT_ELSEWHERE = Object.freeze({
+  tone: 'neutral',
+  label: 'Kept elsewhere',
+  hint: 'This site lists the key and does not hold it, so it has no light of its own.',
+});
+
+/** How a row's state reads: one of the lights, or kept elsewhere. An unknown state is not set. */
+export const presentationOf = (state) =>
+  state === 'elsewhere' ? KEPT_ELSEWHERE : (STATE_PRESENTATION[state] ?? STATE_PRESENTATION.never);
 
 // Kept exported from here: the Integrations tabs import it from this file.
 export { relativeTime } from '@/components/admin/shared/relativeTime';
 
 export function StateDot({ state }) {
-  const presentation = STATE_PRESENTATION[state] ?? STATE_PRESENTATION.never;
+  const presentation = presentationOf(state);
   return (
     <span
       className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-4 ${toneClasses(presentation.tone).dot} ${HALO[presentation.tone]}`}
@@ -67,27 +78,5 @@ export function StateDot({ state }) {
       aria-label={presentation.label}
       title={`${presentation.label}: ${presentation.hint}`}
     />
-  );
-}
-
-/** The four counts, in words and lights, for a list of credential rows. */
-export function StateCounts({ secrets }) {
-  const counts = { live: 0, pending: 0, failing: 0, never: 0 };
-  for (const item of secrets ?? []) counts[item.state] = (counts[item.state] ?? 0) + 1;
-  return (
-    <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-muted/30 px-4 py-3 text-sm">
-      <span className="flex items-center gap-2">
-        <StateDot state="live" /> {counts.live} live
-      </span>
-      <span className="flex items-center gap-2">
-        <StateDot state="pending" /> {counts.pending} going live
-      </span>
-      <span className="flex items-center gap-2">
-        <StateDot state="failing" /> {counts.failing} rejected
-      </span>
-      <span className="flex items-center gap-2">
-        <StateDot state="never" /> {counts.never} not set
-      </span>
-    </div>
   );
 }
