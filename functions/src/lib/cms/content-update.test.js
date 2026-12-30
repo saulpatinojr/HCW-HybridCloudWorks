@@ -13,6 +13,8 @@ import {
 } from "./content-update.js";
 import { isPublicDocument } from "../public-reads.js";
 import { defaultTaxonomy } from "./taxonomy.js";
+import { SCHEDULE_AND_DELETE_FIELDS } from "./content-update-validation.js";
+import { AGENT_USER } from "../agent-content/keys.js";
 
 const context = { log: vi.fn(), error: vi.fn(), warn: vi.fn() };
 
@@ -1502,5 +1504,45 @@ describe("transitionContentStatus and the Drafts stage", () => {
       context,
     );
     expect(res.status).toBe(200);
+  });
+});
+
+describe("updateContentItem and the schedule and soft-delete fields", () => {
+  const agentGuard = {
+    requireRole: vi.fn(async () => ({ user: AGENT_USER, role: "editor", error: null })),
+  };
+
+  it.each(
+    [
+      ["an editor", guardAs("editor")],
+      ["a publisher", guardAs("publisher")],
+      ["an agent key", agentGuard],
+    ].flatMap(([who, guard]) => SCHEDULE_AND_DELETE_FIELDS.map((field) => [field, who, guard])),
+  )("400s a save carrying %s from %s and writes nothing", async (field, _who, guard) => {
+    const store = makeStore({
+      readDoc: vi.fn(async () => ({ id: "c1", Title: "Existing", contentStatus: "approved" })),
+    });
+    const h = createContentUpdateHandler({ guard, store, ...fixed });
+    const res = await h(
+      makeRequest({
+        contentId: "c1",
+        updates: { Title: "Still saved elsewhere", [field]: "2020-01-01T00:00:00.000Z" },
+      }),
+      context,
+    );
+    expect(res.status).toBe(400);
+    expect(JSON.parse(res.body).error).toMatch(new RegExp(`protected field: ${field}`));
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+  });
+
+  it("still saves the fields a save is for, from an agent key too", async () => {
+    const store = makeStore();
+    const h = createContentUpdateHandler({ guard: agentGuard, store, ...fixed });
+    const res = await h(makeRequest({ contentId: "c1", updates: { Title: "New title" } }), context);
+    expect(res.status).toBe(200);
+    const written = store.patchDoc.mock.calls[0][2];
+    expect(written).toMatchObject({ Title: "New title" });
+    for (const field of SCHEDULE_AND_DELETE_FIELDS) expect(written).not.toHaveProperty(field);
   });
 });

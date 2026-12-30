@@ -164,6 +164,20 @@ describe('lock 1: nothing outside the Cert Tracker names its container or its co
     'functions/src/lib/cert-plans/fields.js',
     'functions/src/lib/cert-plans/store.js',
     'frontend/src/components/admin/cert-plans/PlanDialog.jsx',
+    // T3: the owner-only admin Page. Its own folder (pages/admin/certTracker/)
+    // is skipped below; these join it to the admin: the lazily loaded route,
+    // the nav row (super_admin), its tabs, the `?tracker=` link builder, and
+    // the page module itself. All are behind the admin sign-in, and every
+    // route they call asks for the owner's role.
+    'frontend/src/App.jsx',
+    'frontend/src/config/adminNav.js',
+    'frontend/src/components/admin/cert-tracker/tabs.js',
+    'frontend/src/lib/itemLinks.js',
+    'frontend/src/pages/admin/CertTrackerPage.jsx',
+    // T3c: the Dashboard box, drawn for the owner only. It reads the deadlines
+    // route, which answers names, labels and days, never where a voucher is.
+    'frontend/src/pages/admin/DashboardPage.jsx',
+    'frontend/src/components/admin/dashboard/CertTrackerBox.jsx',
   ]);
   const NEEDLES = [/cert_tracker/, /cert-tracker/, /certTracker/, /CertTracker/];
 

@@ -17,9 +17,10 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Database, Lock, Plus, RefreshCw, Server, ShieldAlert } from 'lucide-react';
+import { Lock, Plus, RefreshCw, Server, ShieldAlert } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import EmptyState from '@/components/admin/shared/EmptyState';
+import NoStorageYet from '@/components/admin/shared/NoStorageYet';
 import SharedPageHeader from '@/components/admin/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { satisfiesRole } from '@/config/adminNav';
@@ -45,9 +46,6 @@ const HELP = [
   'Every save that changes something makes a new version and records which fields changed.',
   'The box marked Internal holds your own notes (title rationale, acceptance score, reviewer notes). It is never meant for a form.',
 ];
-
-/** The runs list of the workspace that holds the estate's Terraform. */
-const RUNS_URL = 'https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs';
 
 /** The workflow that deploys the server code (the Azure Functions app). */
 const SERVER_DEPLOY_URL =
@@ -185,29 +183,6 @@ function Pane({ mode, form, setForm, catalog, onSubmit, onCancel, onEdit, onDele
   );
 }
 
-/** Shown before the catalog's Cosmos DB container exists. */
-function NoStorage({ onRetry }) {
-  return (
-    <EmptyState
-      icon={Database}
-      title="The Session catalog has no storage yet"
-      onRetry={onRetry}
-      description={
-        <>
-          The catalog keeps its entries in its own Cosmos DB container, <code>session_catalog</code>
-          , which is created by a Terraform apply. In{' '}
-          <a href={RUNS_URL} target="_blank" rel="noopener noreferrer" className="underline">
-            HCP Terraform (opens in a new tab)
-          </a>
-          , open the latest run for the main branch, check that it adds the{' '}
-          <code>session_catalog</code> container and changes or destroys nothing else, then confirm
-          it. When it has applied, press Try again.
-        </>
-      }
-    />
-  );
-}
-
 function CatalogDesk() {
   const { authReady } = useAuthReady();
   const catalog = useCatalog({ authReady });
@@ -315,7 +290,14 @@ function CatalogDesk() {
       />
       <PrivateBanner />
       {catalog.serverMissing && <ServerNotUpdated onRetry={catalog.reload} />}
-      {!catalog.serverMissing && catalog.notProvisioned && <NoStorage onRetry={catalog.reload} />}
+      {!catalog.serverMissing && catalog.notProvisioned && (
+        <NoStorageYet
+          title="The Session catalog has no storage yet"
+          keeps="The catalog keeps its entries"
+          container="session_catalog"
+          onRetry={catalog.reload}
+        />
+      )}
       {!catalog.serverMissing && !catalog.notProvisioned && (
         <>
           {catalog.error && <Alert>{catalog.error}</Alert>}

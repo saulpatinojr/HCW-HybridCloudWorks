@@ -16,6 +16,7 @@ import { useAdminRole } from '@/hooks/useAdminRole';
 import { Button } from '@/components/ui/button';
 import RoleGate from '@/components/admin/RoleGate';
 import EmptyState from '@/components/admin/shared/EmptyState';
+import CertTrackerBox from '@/components/admin/dashboard/CertTrackerBox';
 import DashboardExplore from '@/components/admin/dashboard/DashboardExplore';
 import DecisionCenter, { useDecisions } from '@/components/admin/dashboard/DecisionCenter';
 import SiteToday from '@/components/admin/dashboard/SiteToday';
@@ -137,6 +138,7 @@ export default function DashboardPage() {
         </div>
       </div>
       <DecisionCenter load={decisions} />
+      <CertTrackerBox role={role} enabled={authReady} />
       <Places counts={counts} role={role} />
       <SiteToday decisions={decisions} role={role} enabled={authReady} />
     </div>
