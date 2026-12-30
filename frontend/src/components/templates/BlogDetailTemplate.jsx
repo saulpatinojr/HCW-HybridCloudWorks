@@ -26,6 +26,8 @@ import { backLinkFor, normalizeArticle } from './blogPostModel';
  * Resolution (id → slug → Slug, content then legacy blogs, public-only) is
  * folded into GET public/content/{slugOrId} server-side — one fetch replaces
  * the six Firestore lookups and candidate-ranking this component carried.
+ * An article found only in legacy blogs is shown as not found: that container
+ * still holds copies of articles that were taken down.
  * - Displays: hero image, title, meta, AI summary, full content, source link.
  */
 export default function BlogDetailTemplate({
@@ -44,7 +46,7 @@ export default function BlogDetailTemplate({
   // A falsy key disables usePublicData's fetch (its documented contract), so
   // preview renders never hit the public content route.
   const { data: fetchedArticle, loading: fetchLoading } = usePublicData(
-    () => fetchPublicContentItem(slug),
+    () => fetchPublicContentItem(slug, { currentOnly: section === 'blog' }),
     slug && !previewItem ? `article:${slug}` : ''
   );
   const article = previewItem || fetchedArticle;

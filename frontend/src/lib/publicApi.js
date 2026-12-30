@@ -100,10 +100,15 @@ export async function fetchPublicContentPage({ type, provider, limit, offset, so
  * an allowlist (PUBLIC_CONTENT_DETAIL_FIELDS in functions/src/lib/
  * public-reads.js), so a field a detail template starts reading must be added
  * there first.
+ *
+ * `currentOnly` leaves out an answer that came from the older `blogs`
+ * container. An article page asks for that: the container still holds copies
+ * of articles the owner has taken down.
  */
-export async function fetchPublicContentItem(slugOrId) {
+export async function fetchPublicContentItem(slugOrId, { currentOnly = false } = {}) {
   if (!slugOrId) return null;
   const body = await publicGet(`public/content/${encodeURIComponent(slugOrId)}`);
+  if (currentOnly && body?.source === 'blogs') return null;
   return body?.item || null;
 }
 
