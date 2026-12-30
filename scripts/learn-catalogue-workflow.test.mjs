@@ -104,12 +104,11 @@ describe('the Learn catalogue workflow', () => {
     expect(bare, `git commit -a found: ${bare.join(' | ')}`).toEqual([]);
   });
 
-  it('masks the App token before writing it anywhere', () => {
-    const maskAt = source.indexOf('::add-mask::');
-    const writeAt = source.indexOf('token=${token}');
-    expect(maskAt).toBeGreaterThan(-1);
-    expect(writeAt).toBeGreaterThan(-1);
-    expect(maskAt).toBeLessThan(writeAt);
+  it('leaves minting and masking the App token to the shared action, and never writes the token itself', () => {
+    // app-token-action.test.mjs holds the action to masking the token before it writes it.
+    expect(source.slice(source.indexOf('  commit:'))).toContain('uses: ./.github/actions/app-token');
+    expect(source).not.toContain('token=${token}');
+    expect(lines.filter((l) => /github-app-token\.mjs/.test(l) && !l.includes('--revoke'))).toEqual([]);
   });
 
   it('makes the branch name unique per attempt, not just per run', () => {

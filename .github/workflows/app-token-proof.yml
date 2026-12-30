@@ -1,0 +1,107 @@
+# App token proof: does a hidden value get out of the shared action?
+#
+# WHY. Six scheduled jobs get the App's token from .github/actions/app-token
+# and decide what to do from its two outputs: `armed`, and the token, which
+# the action hides from the log before it writes it. If a hidden value did
+# not reach the calling job, each of those jobs would skip its push, skip its
+# clean-up and end green, with no pull request and nothing red to notice.
+#
+# WHAT IT RUNS. It calls .github/actions/app-token-proof, a stand-in with the
+# same two steps and the same two outputs but a made-up random value and no
+# credential, and then does what the six jobs do next:
+#   1. a step that runs only `if: steps.app.outputs.armed == 'true'` and reads
+#      the value through `env:`;
+#   2. a clean-up step that runs only
+#      `if: always() && steps.app.outputs.token != ''`.
+# The last step fails the run unless both of those ran and the value arrived
+# whole. The value is never printed: only its length.
+#
+# WHAT IT DOES NOT SHOW. It does not use the App's key or run
+# scripts/github-app-token.mjs, so it says nothing about whether the App can
+# mint a token. The first scheduled run that has a pull request to open shows
+# that.
+#
+# WHEN. On a pull request that changes either action or this file, and by
+# hand. It is not a required check. KEEP IT: it guards every later edit of
+# the shared action.
+
+name: App token proof
+
+on:
+  pull_request:
+    paths:
+      - '.github/actions/app-token/**'
+      - '.github/actions/app-token-proof/**'
+      - '.github/workflows/app-token-proof.yml'
+  # No inputs (checkov CKV_GHA_7): a manual run does the same thing.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push to the same pull request replaces the older run.
+  group: app-token-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    name: A hidden value reaches the calling job
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # checkout only; this job holds no secret
+    steps:
+      # The action is read from the checkout, as it is in the six jobs.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Get the stand-in token
+        id: app
+        uses: ./.github/actions/app-token-proof # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/ (docs/security/scanner-triage.md)
+
+      # The condition and the `env:` hand-over the push steps use.
+      - name: A later step runs when armed, and is given the value
+        id: later
+        if: steps.app.outputs.armed == 'true'
+        env:
+          TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          echo "The value arrived with ${#TOKEN} characters."
+          echo "length=${#TOKEN}" >> "$GITHUB_OUTPUT"
+
+      # The condition the revoke steps use.
+      - name: The clean-up step runs when there is a token
+        id: cleanup
+        if: always() && steps.app.outputs.token != ''
+        run: echo "ran=true" >> "$GITHUB_OUTPUT"
+
+      - name: Both steps ran, and the value arrived whole
+        if: always()
+        env:
+          ARMED: ${{ steps.app.outputs.armed }}
+          LENGTH: ${{ steps.later.outputs.length }}
+          CLEANUP: ${{ steps.cleanup.outputs.ran }}
+        run: |
+          set -euo pipefail
+          failed=0
+          if [ "${ARMED}" != "true" ]; then
+            echo "::error::The action's \`armed\` output did not reach the job: it reads '${ARMED}', not 'true'."
+            failed=1
+          fi
+          if [ "${LENGTH}" != "40" ]; then
+            echo "::error::The step that waits for \`armed\` did not run, or the hidden value did not arrive whole: length '${LENGTH}', expected 40."
+            failed=1
+          fi
+          if [ "${CLEANUP}" != "true" ]; then
+            echo "::error::The clean-up step did not run, so the job did not see a token in the action's output."
+            failed=1
+          fi
+          if [ "${failed}" -ne 0 ]; then
+            echo "FAIL: a value hidden inside the action did not reach the calling job as the six updaters need it to."
+            exit 1
+          fi
+          echo "PASS: armed=true, a hidden value of 40 characters reached a later step, and the clean-up step ran."
