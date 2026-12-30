@@ -1412,7 +1412,11 @@ describe('a time budget for synchronous callers (router header)', () => {
         usageOut: usage,
         budgetMs,
       });
-      return { result, usage, verdicts: onKeyVerdict.mock.calls };
+      // How long a call took is a clock reading, so it differs from run to
+      // run by a millisecond now and then. It is left out of the comparison;
+      // every other fact on the row must match.
+      const timeless = usage.map(({ elapsedMs: _elapsedMs, ...row }) => row);
+      return { result, usage: timeless, verdicts: onKeyVerdict.mock.calls };
     };
 
     const background = await run(undefined);
