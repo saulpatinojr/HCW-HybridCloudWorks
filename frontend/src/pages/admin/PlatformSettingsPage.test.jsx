@@ -14,6 +14,7 @@ import { TABS, resolveTab } from '@/components/admin/platform-settings/tabs';
 import { SETTINGS_INDEX } from '@/components/admin/platform-settings/AllSettingsTab';
 import { NAV_ITEMS } from '@/config/adminNav';
 import { settingRoute } from '@/components/admin/platform-settings/settingShared';
+import { COST_SETTINGS_ROUTE } from '@/lib/cost';
 import { HISTORY_ROUTE } from '@/components/admin/platform-settings/ChangeHistoryTab';
 import { ELEVENLABS_STATUS_ROUTE } from '@/components/admin/platform-settings/ElevenLabsCard';
 
@@ -85,7 +86,7 @@ describe('tabs', () => {
       ['taxonomy', 'Content types & origins'],
       ['social', 'Social automation'],
       ['audio', 'Audio'],
-      ['reminders', 'Reminders'],
+      ['reminders', 'Alerts and reminders'],
       ['schedules', 'Scheduled tasks'],
       ['history', 'Change history'],
     ]);
@@ -186,10 +187,10 @@ describe('tabs', () => {
     expect(postJSON).toHaveBeenCalledWith('publerProxy', { path: '/accounts', method: 'GET' });
   });
 
-  it('deep-links Reminders, which reads the reminders document only', async () => {
+  it('deep-links Alerts and reminders, which reads its two settings and no more', async () => {
     renderAt('/admin/platform-settings?tab=reminders');
     await screen.findByText(/Nothing here yet/);
-    expect(routesAsked()).toEqual([settingRoute('reminders')]);
+    expect(routesAsked().sort()).toEqual([COST_SETTINGS_ROUTE, settingRoute('reminders')].sort());
     expect(postJSON).not.toHaveBeenCalled();
   });
 

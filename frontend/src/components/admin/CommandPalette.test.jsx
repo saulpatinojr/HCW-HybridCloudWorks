@@ -398,8 +398,8 @@ describe('Tabs and settings in the palette', () => {
       const shown = texts();
       // Platform settings names reminders in its sentence, so the Page leads.
       expect(shown[0]).toMatch(/^Platform settings/);
-      expect(shown).toContain('RemindersPlatform settings → RemindersTab');
-      const tabRow = options().find((o) => o.textContent.endsWith('RemindersTab'));
+      expect(shown).toContain('Alerts and remindersPlatform settings → Alerts and remindersTab');
+      const tabRow = options().find((o) => o.textContent.endsWith('Alerts and remindersTab'));
       const steps = options().indexOf(tabRow);
       expect(steps).toBeGreaterThan(0);
       scrolled.mockClear();

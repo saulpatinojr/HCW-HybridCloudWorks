@@ -44,9 +44,9 @@ describe('AiTab', () => {
   it('says when no budget is set and where to set one', () => {
     renderTab({ ...SUMMARY, ai: { ...SUMMARY.ai, budgetUsd: null } });
     expect(screen.getByText('no budget set')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Set one under Alerts' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Set one under Cost alerts' })).toHaveAttribute(
       'href',
-      '/admin/cost?tab=alerts'
+      '/admin/platform-settings?tab=reminders'
     );
     expect(screen.queryByRole('progressbar', { name: 'Monthly AI budget' })).toBeNull();
   });

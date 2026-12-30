@@ -1143,7 +1143,7 @@ pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951))
   the figure is quoted in letters and has to be read with them. Only the
   card's opening sentence moved behind its question mark.
 - **A card whose subject is a list keeps its list.** The Rules card on
-  Cost → Alerts lists the thresholds that raise an alert; that list is what
+  Cost → Cost alerts lists the thresholds that raise an alert; that list is what
   the card is for, so it stays and only its opening sentence moved. A card
   that only explains what the Page's own question mark already says (the
   Agents Page's "What an agent key is") becomes an info card beside the thing

@@ -174,7 +174,7 @@ function answerEveryRoute(identity) {
   identity.answerApi('cms/agent-notes', VAULT);
   identity.answerApi('cms/cost/summary', SUMMARY);
   identity.answerApi('cms/cost/services', SERVICES_ANSWER);
-  identity.answerApi('cms/cost/settings', { settings: SETTINGS });
+  identity.answerApi('cms/cost/settings', { ok: true, settings: SETTINGS });
 }
 
 /**
