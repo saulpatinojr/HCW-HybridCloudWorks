@@ -18,7 +18,6 @@ import {
 const EVERY_SCHEDULE_IN_USE = new Map([
   // GitHub Actions: five fields, UTC.
   ['20 7 * * 3', 'Every Wednesday at 07:20 UTC'],
-  ['0 6 * * 1', 'Every Monday at 06:00 UTC'],
   ['43 7 * * 3', 'Every Wednesday at 07:43 UTC'],
   ['20 7 * * 1', 'Every Monday at 07:20 UTC'],
   ['35 5 * * *', 'Every day at 05:35 UTC'],
@@ -36,8 +35,6 @@ const EVERY_SCHEDULE_IN_USE = new Map([
   ['30 6 * * 2', 'Every Tuesday at 06:30 UTC'],
   ['30 6 * * 1', 'Every Monday at 06:30 UTC'],
   ['30 6 * * 3', 'Every Wednesday at 06:30 UTC'],
-  ['53 7 * * 1', 'Every Monday at 07:53 UTC'],
-  ['0 7 * * 1', 'Every Monday at 07:00 UTC'],
   // Function App: six fields (seconds first), UTC.
   ['0 */15 * * * *', 'Every 15 minutes'],
   ['0 */30 * * * *', 'Every 30 minutes'],

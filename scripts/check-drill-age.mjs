@@ -25,7 +25,7 @@
  * Fenced code blocks are skipped, so the example row the runbook shows
  * inside one is never read as a drill.
  *
- * .github/workflows/check-drill-age.yml runs it every Monday and turns a
+ * .github/workflows/checks-weekly.yml runs it every Monday and turns a
  * non-zero exit into an issue. The table was empty when this was written,
  * so its first run fails on purpose: the fix is the drill, not this script.
  *

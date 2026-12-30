@@ -2,7 +2,7 @@
  * Every alert rule `infra/` declares, with the Azure name, resource group,
  * subscription and action group each one resolves to (PLAT-4, #964).
  *
- * WHY THIS IS DERIVED, NOT LISTED. verify-alert-state.yml checked three
+ * WHY THIS IS DERIVED, NOT LISTED. The weekly alert check read three
  * hard-coded rule names from 2026-08-26 until PLAT-4, while the module grew to
  * fourteen: the reachability and export rules, the Telegram rule and the three
  * lab rules in another subscription were never read back at all. A list beside

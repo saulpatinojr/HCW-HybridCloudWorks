@@ -1,6 +1,6 @@
 # Published pages audit: 2026-09-06
 
-The first run of `frontend/scripts/audit-published-pages.mjs` (issue #361) against production: every URL in the live sitemap, in headless Chromium, one verdict each. The crawl re-runs weekly from `.github/workflows/audit-published-pages.yml`; this page is the dated record of what it found the first time and where each finding went.
+The first run of `frontend/scripts/audit-published-pages.mjs` (issue #361) against production: every URL in the live sitemap, in headless Chromium, one verdict each. The crawl re-runs weekly from `.github/workflows/checks-weekly.yml` (the "Crawl the sitemap" job; until 2026-12-30 it was `audit-published-pages.yml`); this page is the dated record of what it found the first time and where each finding went.
 
 - Base: `https://hybridcloudworks.com` · sitemap entries: **120** (2 duplicate, dropped) · URLs crawled: **118** · started 2026-09-06T05:32Z
 - Verdicts: works **0**, empty **11**, defect **107**
