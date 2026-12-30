@@ -148,6 +148,42 @@ describe('hardDeleteSoftDeleted', () => {
     ]);
   });
 
+  /** An armed run over one document that names `blog` as its published blog. */
+  const reapNaming = async (blog) => {
+    const store = memStore({ known: [{ id: 'c1', deletionRequestedBy: 'owner', publishedBlogId: 'blog-published' }] });
+    store.readDoc.mockImplementation(async (container, id) =>
+      container === 'blogs' && id === 'blog-published' ? blog : null
+    );
+    const cleanup = createContentCleanup({
+      store,
+      now: () => NOW,
+      uuid: () => 'audit-1',
+      log: {},
+      env: { CONTENT_HARD_DELETE: 'true' },
+      onContentDeleted: vi.fn(async () => {}),
+    });
+    const summary = await cleanup.hardDeleteSoftDeleted({ olderThanHours: 24 });
+    return { store, summary };
+  };
+
+  it.each([
+    ['sourceContentId', { id: 'blog-published', sourceContentId: 'c9' }],
+    ['publishedContentId', { id: 'blog-published', publishedContentId: 'c9' }],
+  ])('armed: keeps a blog whose %s names a different document', async (_field, blog) => {
+    const { store, summary } = await reapNaming(blog);
+    expect(summary).toMatchObject({ deletedContentCount: 1, deletedBlogCount: 0 });
+    expect(store.deleted).toEqual(['content/c1']);
+  });
+
+  it.each([
+    ['names the document back', { id: 'blog-published', sourceContentId: 'c1' }],
+    ['names no document', { id: 'blog-published' }],
+  ])('armed: deletes the blog a document names when the blog %s', async (_case, blog) => {
+    const { store, summary } = await reapNaming(blog);
+    expect(summary).toMatchObject({ deletedContentCount: 1, deletedBlogCount: 1 });
+    expect(store.deleted).toEqual(['blogs/blog-published', 'content/c1']);
+  });
+
   it('armed with nothing examined: one idle log line and no audit row', async () => {
     const store = memStore();
     const log = { log: vi.fn() };
