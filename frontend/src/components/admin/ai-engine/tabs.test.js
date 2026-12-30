@@ -16,6 +16,8 @@ describeTabResolver(tabs, {
     siteservices: 'routing',
     'site-services': 'routing',
     tasks: 'routing',
+    undo: 'presets',
+    history: 'presets',
     features: 'services',
     priority: 'services',
     cost: 'usage',

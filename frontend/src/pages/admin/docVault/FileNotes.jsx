@@ -7,6 +7,7 @@
 import React from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import ModelIndicator from '@/components/admin/shared/ModelIndicator';
 
 /** The button. Off while its request is out; nothing else in the form waits for it. */
 export function WriteNotesButton({ notes, disabled = false }) {
@@ -42,6 +43,7 @@ export function NotesOutcome({ notes }) {
         it, its dates and numbers, and anything that expires. Nothing is saved until you press Save
         changes.
       </p>
+      <ModelIndicator task="documentNotes" />
       {message && (
         <p
           role={message.tone === 'failed' ? 'alert' : 'status'}

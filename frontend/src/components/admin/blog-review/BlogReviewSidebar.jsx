@@ -17,6 +17,7 @@ import {
   describeCoverPlanSource,
   formatPlanPagePaths,
 } from './blogReviewModel';
+import ModelIndicator from '@/components/admin/shared/ModelIndicator';
 
 function PublishedUrlCard({ displayUrl }) {
   return (
@@ -125,6 +126,8 @@ function PipelineTriggersCard({
             <ImageIcon className="h-4 w-4" />
             {isCoverGenerating ? 'Generating...' : 'Generate AI cover'}
           </Button>
+          {/* The plan for the cover is written by a text model; the picture has one provider. */}
+          <ModelIndicator task="coverBrief" />
           {state.coverTriggerMessage && (
             <p className="last:mb-0 text-sm text-muted-foreground">{state.coverTriggerMessage}</p>
           )}

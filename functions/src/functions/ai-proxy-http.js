@@ -14,7 +14,7 @@
  */
 import { httpRoute, httpRouteByMethod } from '../lib/auth/http-route.js';
 import { getDefaultGuard } from '../lib/auth/default-guard.js';
-import { readDoc, upsertDoc, patchDoc, queryDocs, deleteDoc, incrementIf, createDoc } from '../lib/cosmos-client.js';
+import { readDoc, upsertDoc, patchDoc, queryDocs, deleteDoc, incrementIf, createDoc, replaceDocIfMatch } from '../lib/cosmos-client.js';
 import { createAiProxyHandlers } from '../lib/ai/proxy.js';
 import { createAdminIntegrationHandlers } from '../lib/admin-integrations.js';
 import * as ai from '../lib/ai/router.js';
@@ -34,7 +34,9 @@ const handlers = () =>
 const routingHandlers = () =>
   createAdminIntegrationHandlers({
     guard: getDefaultGuard(),
-    store: { queryDocs, readDoc, upsertDoc, patchDoc, deleteDoc },
+    // replaceDocIfMatch is what guards a save against one made in between
+    // (ai-routing-store.js); without it the write is a plain upsert.
+    store: { queryDocs, readDoc, upsertDoc, patchDoc, deleteDoc, replaceDocIfMatch },
     onAiConfigChanged: ai.invalidateConfig,
     availableProviders: ai.availableProviders,
     availableMediaProviders: ai.availableMediaProviders,
@@ -77,4 +79,36 @@ httpRoute('cmsAiRoutingTest', {
   authLevel: 'anonymous',
   route: 'cms/ai-routing/test/{task}',
   handler: (request, context) => routingHandlers().testAiTask(request, context),
+});
+
+// Presets for the AI choices, and undo (lib/admin-integrations/ai-presets.js).
+// Editor, like the save above; not in the agent key table.
+httpRouteByMethod('cmsAiRoutingPresets', {
+  authLevel: 'anonymous',
+  route: 'cms/ai-routing/presets',
+  handlers: {
+    GET: (request, context) => routingHandlers().getAiPresets(request, context),
+    POST: (request, context) => routingHandlers().saveAiPreset(request, context),
+  },
+});
+
+httpRoute('cmsAiRoutingPresetById', {
+  methods: ['DELETE'],
+  authLevel: 'anonymous',
+  route: 'cms/ai-routing/presets/{id}',
+  handler: (request, context) => routingHandlers().deleteAiPreset(request, context),
+});
+
+httpRoute('cmsAiRoutingPresetAction', {
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  route: 'cms/ai-routing/presets/{id}/{action}',
+  handler: (request, context) => routingHandlers().aiPresetAction(request, context),
+});
+
+httpRoute('cmsAiRoutingHistoryAction', {
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  route: 'cms/ai-routing/history/{id}/{action}',
+  handler: (request, context) => routingHandlers().aiHistoryAction(request, context),
 });

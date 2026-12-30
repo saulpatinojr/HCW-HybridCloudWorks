@@ -16,6 +16,7 @@ import { tabHref } from './tabs';
 import { FUTURE_EVENTS_CHOICES } from '@/lib/futureEventsSettings';
 import { ESTIMATE_LABEL, filterEvents, isDropped, viewLabel } from './applyModel';
 import { sortEvents, sortLabel } from './sortEvents';
+import ModelIndicator from '@/components/admin/shared/ModelIndicator';
 
 /** One pull-down over the list: its label, and a choice per value. */
 function ListChoice({ id, label, value, choices, words, onPick, width }) {
@@ -78,11 +79,14 @@ function Filters({ search, setSearch, status, setStatus, sort, setSort }) {
 function TopicsLine({ topics, canEstimate }) {
   const count = `${topics.count} talk topic${topics.count === 1 ? '' : 's'}`;
   return (
-    <p className="text-sm text-muted-foreground" data-testid="topics-line">
-      {canEstimate
-        ? `An estimate compares an event’s page with your ${count}${topics.hasBio ? ' and your bio' : ''} (from: ${topics.from.join('; ')}). ${ESTIMATE_LABEL}; it is made only when you press Estimate.`
-        : 'No talk topics were found, so Estimate is off. Add a topic or session titles to an event on the Upcoming tab (Enrich), or a bio on the Settings tab.'}
-    </p>
+    <>
+      <p className="text-sm text-muted-foreground" data-testid="topics-line">
+        {canEstimate
+          ? `An estimate compares an event’s page with your ${count}${topics.hasBio ? ' and your bio' : ''} (from: ${topics.from.join('; ')}). ${ESTIMATE_LABEL}; it is made only when you press Estimate.`
+          : 'No talk topics were found, so Estimate is off. Add a topic or session titles to an event on the Upcoming tab (Enrich), or a bio on the Settings tab.'}
+      </p>
+      {canEstimate && <ModelIndicator task="speakingEstimate" />}
+    </>
   );
 }
 

@@ -12,6 +12,7 @@ import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { START_MODES } from './brief';
 import { gradeVerdict } from './draftModel';
 import { describeJob } from './useForgeSession';
+import ModelIndicator from '@/components/admin/shared/ModelIndicator';
 
 const spinnerOr = (busy, Icon, className) =>
   busy ? <Loader2 className={`${className} animate-spin`} /> : <Icon className={className} />;
@@ -114,6 +115,7 @@ export function GeneratePanel({ session, template, onBrief }) {
             Edit the brief
           </Button>
         </div>
+        <ModelIndicator task="forgeDrafting" />
       </CardContent>
     </Card>
   );

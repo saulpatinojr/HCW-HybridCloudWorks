@@ -42,6 +42,7 @@ import { navItemById } from '@/config/adminNav';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import TasksTab from '@/components/admin/ai-engine/TasksTab';
+import PresetsTab from '@/components/admin/ai-engine/PresetsTab';
 import CatalogDrawer from '@/components/admin/ai-engine/CatalogDrawer';
 import { TABS, agentsPageRedirect, resolveTab } from '@/components/admin/ai-engine/tabs';
 
@@ -78,6 +79,7 @@ const UsageTab = lazy(() => import('@/pages/admin/AIEngineUsageTab'));
 const HELP = [
   'AI services holds the Priority list: a call goes to P1 first and falls to the next provider when one cannot answer. Its switches turn an AI task off entirely.',
   'Tasks shows the model each AI task uses right now, and lets a task follow the list, take the site’s choice or name its own chain.',
+  'Presets switches every task at once: preview a preset, apply it, and put an earlier version back.',
   'MCP servers are tool servers the Playground and the bots can call. Their keys stay on the server and never reach the browser.',
   'Usage & Cost lists every recorded call. Developer API makes the keys event organizers use. The agent keys are on the Agents page.',
 ];
@@ -213,6 +215,7 @@ function AIEngineHub() {
         onOpenCatalog={() => setCatalogOpen(true)}
       />
     ),
+    presets: () => <PresetsTab providers={providersWithModels} />,
     mcp: () => <McpTab servers={servers} />,
     playground: () => <PlaygroundTab providers={providersWithModels} servers={servers} />,
     'developer-api': () => <DeveloperApiTab />,

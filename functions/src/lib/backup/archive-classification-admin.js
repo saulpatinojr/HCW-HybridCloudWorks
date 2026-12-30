@@ -195,6 +195,9 @@ export const ADMIN_SETTINGS_KEEP = Object.freeze({
     'ai-features': null,
     // Which model each task uses (ai/routing-table.js, ai/selection.js).
     'ai-routing': null,
+    // The AI presets the owner saved, and the earlier AI choices kept for undo
+    // (admin-integrations/ai-routing-store.js): the owner's own work, like `ai-routing`.
+    'ai-routing-presets': null,
     // Which engine each queueable AI task runs on, cloud or Agentic AI (agentic/engine.js, ADR 0052).
     'agentic-engine': null,
     // Which commands the site's Telegram bot answers (telegram/bot.js): on/off switches.
