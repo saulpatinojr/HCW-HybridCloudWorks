@@ -1,15 +1,17 @@
 /**
- * The two promises around the capture routes (#2476), each through the real
- * code on the other side: a stored candidate is in no reading of the Second
- * Brain, and a key whose switch is off (or was never stored) can neither send
- * nor ask, over REST and over MCP. Made-up ids only.
+ * The promises around the capture routes (#2476), each through the real code
+ * on the other side: a stored candidate is in no reading of the Second Brain,
+ * a key whose switch is off (or was never stored) can neither send nor ask,
+ * over REST and over MCP, and no key, whatever its switches, can use the
+ * owner's captures window. Made-up ids only.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { memoryStore as brainStore } from '../../../test/brain-store.js';
 import { memoryStore } from '../../../test/memory-store.js';
+import { POLICY, withAgentAccess } from '../agent-content/admin-access.js';
 import { createAgentContentGuard } from '../agent-content/guard.js';
 import { createAgentContentHandlers } from '../agent-content/handlers.js';
-import { AGENT_KEYS, buildKeyRecord, generateKey } from '../agent-content/keys.js';
+import { AGENT_KEYS, CAPABILITY_IDS, buildKeyRecord, generateKey } from '../agent-content/keys.js';
 import { createAgentContentMcp } from '../agent-content/mcp.js';
 import * as actions from '../brain/handler-actions.js';
 import { createBrainIndexer } from '../brain/indexing.js';
@@ -20,6 +22,7 @@ import { createCaptureHandlers } from './handlers.js';
 import { sourceNoteId } from './decide.js';
 import { createCaptureRouter } from './router.js';
 import { hashIndexId } from './same-words.js';
+import { createCaptureWindowHandlers } from './window.js';
 
 const OWNER = '00000000-0000-0000-0000-000000000001';
 const ENV = {
@@ -178,5 +181,51 @@ describe('a key whose capture switch is off', () => {
     const refused = await post('tools/call', { name: 'send_capture', arguments: { text, sourceId } });
     expect(refused.error.message).toBe('authorship is required');
     expect(written(store)).toEqual([]);
+  });
+});
+
+describe('an agent key and the owner\'s captures window', () => {
+  const ROUTES = [
+    ['overview', 'GET', 'cms/brain/captures'],
+    ['setRouter', 'PUT', 'cms/brain/captures/router'],
+    ['rescue', 'POST', `cms/brain/captures/cap_${'0'.repeat(40)}/rescue`],
+    ['routeAgain', 'POST', `cms/brain/captures/cap_${'0'.repeat(40)}/route`],
+  ];
+
+  it.each(AGENT_KEYS.map((key) => key.id))('refuses every route to a key with every switch on (%s)', async (agentId) => {
+    const secret = generateKey();
+    const store = memoryStore();
+    store.incrementIf = vi.fn(async () => {
+      throw Object.assign(new Error('not found'), { code: 404 });
+    });
+    store.patchDoc = vi.fn(async () => {});
+    const record = buildKeyRecord({ secret, actor: 'owner@example.com', agentId });
+    for (const id of CAPABILITY_IDS) record.capabilities[id] = true;
+    await store.upsertDoc('admin_config', record);
+    const person = vi.fn();
+    const auditDenial = vi.fn();
+    const guard = withAgentAccess({ requireRole: person }, { agentGuard: createAgentContentGuard({ store }), auditDenial, env: ENV });
+    const routes = createCaptureWindowHandlers({ guard, repo: { store, ownerId: OWNER }, env: ENV, log: context });
+    for (const [action, method, path] of ROUTES) {
+      const answer = await routes[action](
+        {
+          method,
+          url: `https://hcw.invalid/api/${path}`,
+          params: { receiptId: `cap_${'0'.repeat(40)}` },
+          headers: { get: (name) => (name.toLowerCase() === 'authorization' ? `Bearer ${secret}` : null) },
+          json: async () => ({ paused: true }),
+        },
+        context,
+      );
+      expect([action, answer.status]).toEqual([action, 403]);
+      expect(auditDenial).toHaveBeenLastCalledWith(expect.objectContaining({ reason: 'route-not-allowed', agent: agentId }));
+    }
+    expect(person).not.toHaveBeenCalled();
+    expect(store.queryDocs).not.toHaveBeenCalled();
+    expect(await store.readDoc(RECORDS, 'capture-router', OWNER)).toBeNull();
+  });
+
+  it('has no captures route in the keys\' own table', () => {
+    expect(POLICY.filter((row) => row.route.startsWith('cms/brain/captures'))).toEqual([]);
   });
 });
