@@ -271,7 +271,7 @@ describe('the issue’s list', () => {
     expect(isRecordable(row)).toBe(true);
   });
 
-  it('names TFC_TOKEN as the user token it is, on its real one-year expiry, with all five workflows that read it', () => {
+  it('names TFC_TOKEN as the user token it is, on its real one-year expiry, with all six workflows that read it', () => {
     const row = findCredential('gh-tfc-token');
     expect(row.store).toBe('github-actions');
     expect(row.renewal).toBe('hand');
@@ -286,6 +286,7 @@ describe('the issue’s list', () => {
     expect(row.rotate).toContain('Teams feature (ADR 0005)');
     for (const workflow of [
       'tfc-plan-check.yml',
+      'terraform-drift.yml',
       'deploy-functions.yml',
       'checks-daily.yml',
       'monitor-deploy-drift.yml',

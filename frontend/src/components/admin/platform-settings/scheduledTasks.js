@@ -201,6 +201,13 @@ export const SCHEDULED_TASKS = Object.freeze([
     'Removes the leftover rules; the run’s summary says what it removed.'
   ),
   workflow(
+    'terraform-drift.yml',
+    'Terraform drift',
+    ['23 8 * * *'],
+    'Looks for drift: a change someone made by hand in Azure or Cloudflare that the Terraform code does not know about. It asks HCP Terraform for a plan of the code on main that cannot be applied, and checks that the plan holds only the changes that are expected on every plan or were declared in a pull request.',
+    'A pass or fail result on the run. When the plan holds anything else it opens an issue, or replaces the open one’s text, and closes it once a day’s plan is clean again. When the plan could not be made or read the run fails and no issue is touched.'
+  ),
+  workflow(
     'update-avm-versions.yml',
     'Update AVM Versions',
     ['30 6 * * 2'],

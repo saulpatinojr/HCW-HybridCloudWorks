@@ -583,8 +583,11 @@ const OTHER_ENTRIES = [
     // the terraform-apply environment, once, to copy the state out of HCP
     // Terraform. It is the same kind of token under the same name; it goes
     // away with HCP Terraform at the cutover, and so does this row.
+    // terraform-drift.yml is the one reader that also writes to HCP
+    // Terraform: once a day it asks for a plan-only run, which cannot be
+    // applied. The others only read.
     consumer:
-      "tfc-plan-check.yml; deploy-functions.yml’s apply-in-flight check; checks-daily.yml (the DNS audit); monitor-deploy-drift.yml; terraform-state-copy.yml (once, from the terraform-apply environment)",
+      "tfc-plan-check.yml; terraform-drift.yml’s daily plan-only run; deploy-functions.yml’s apply-in-flight check; checks-daily.yml (the DNS audit); monitor-deploy-drift.yml; terraform-state-copy.yml (once, from the terraform-apply environment)",
     // Today this is a USER API token, github-ci-plan-check, made 2026-08-30
     // with a one-year expiry (2027-08-30), and not the team token this row
     // used to name. HCP Terraform's token list (GET

@@ -31,6 +31,7 @@ const EVERY_SCHEDULE_IN_USE = new Map([
   ['15 6 * * *', 'Every day at 06:15 UTC'],
   ['20 5 * * 2', 'Every Tuesday at 05:20 UTC'],
   ['11 * * * *', 'Every hour at :11'],
+  ['23 8 * * *', 'Every day at 08:23 UTC'],
   ['30 6 * * 2', 'Every Tuesday at 06:30 UTC'],
   ['30 6 * * 1', 'Every Monday at 06:30 UTC'],
   ['30 6 * * 3', 'Every Wednesday at 06:30 UTC'],
