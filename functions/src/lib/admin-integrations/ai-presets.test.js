@@ -8,7 +8,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createAdminIntegrationHandlers } from '../admin-integrations.js';
 import { matchPolicy, withAgentAccess } from '../agent-content/admin-access.js';
 import { AGENT_USER, CAPABILITY_IDS, generateKey } from '../agent-content/keys.js';
-import { MAX_HISTORY } from '../ai/presets.js';
+import { MAX_HISTORY, sameChoices } from '../ai/presets.js';
 import { selectChain } from '../ai/select.js';
 import { PRESETS_DOC_ID } from './ai-routing-store.js';
 
@@ -103,12 +103,7 @@ function setup({ role = 'editor', docs, keyed = EVERYONE } = {}) {
     const { global, tasks } = store.held.get('ai-routing');
     return JSON.stringify({ global, tasks });
   };
-  // The same choices whatever order the tasks are written in.
-  const sorted = () => {
-    const { global, tasks } = store.held.get('ai-routing');
-    return JSON.stringify({ global, tasks: Object.fromEntries(Object.entries(tasks).sort()) });
-  };
-  return { h, store, ctx, call, choices, sorted, aiConfigChanged, kept: () => store.held.get(PRESETS_DOC_ID) };
+  return { h, store, ctx, call, choices, aiConfigChanged, kept: () => store.held.get(PRESETS_DOC_ID) };
 }
 
 const preset = (id, action, body) => ({ params: { id, action }, body });
@@ -141,8 +136,11 @@ describe('a preview', () => {
     expect(row('forgeDrafting').changed).toBe(true);
     // Held by its lock: shown as unchanged, with the reason.
     expect(row('draftWriter')).toMatchObject({ changed: false, kept: { code: 'one-provider' }, only: ['anthropic'] });
-    // The task the owner had ticked NVIDIA off for keeps the tick.
-    expect(row('telegram').after.map((s) => s.provider)).toEqual(['foundry', 'anthropic']);
+    // The task the owner had ticked NVIDIA off for keeps the tick, and the
+    // Priority list it had behind its order is still behind it.
+    expect(row('telegram').after.map((s) => s.provider)).toEqual(['foundry', 'anthropic', 'openai']);
+    expect(row('telegram').removes).toBeNull();
+    expect(body.removesFallback).toBe(0);
     expect(choices()).toBe(before);
     expect(store.upsertDoc).not.toHaveBeenCalled();
     expect(store.replaceDocIfMatch).not.toHaveBeenCalled();
@@ -235,21 +233,83 @@ describe('apply, history and undo', () => {
     expect(kept().history).toHaveLength(MAX_HISTORY);
   });
 
-  it('still saves when the earlier document cannot be kept, and says so', async () => {
-    const { call, store, ctx } = setup();
+  /** A store whose presets document cannot be written. */
+  const cannotKeep = (store) => {
     const write = store.upsertDoc.getMockImplementation();
     store.upsertDoc.mockImplementation(async (c, doc) => {
       if (doc.id === PRESETS_DOC_ID) throw Object.assign(new Error('secret words from the database'), { code: 'ECONNRESET' });
       return write(c, doc);
     });
+  };
+
+  it('changes nothing when the earlier document cannot be kept first, and says so', async () => {
+    const { call, store, ctx, choices, aiConfigChanged } = setup();
+    const before = choices();
+    cannotKeep(store);
     const applied = await call('aiPresetAction', preset('backup-first', 'apply', { updatedAt: 'r1' }));
-    expect(applied.status).toBe(200);
-    expect(applied.body.kept).toBe(false);
-    expect(store.held.get('ai-routing').tasks.forgeDrafting.mode).toBe('custom');
+    expect(applied.status).toBe(503);
+    expect(applied.body.error).toBe('The earlier version could not be kept for undo, so nothing was changed. Try again in a moment.');
+    expect(choices()).toBe(before);
+    expect(store.held.get('ai-routing')._etag).toBe('e1');
+    expect(aiConfigChanged).not.toHaveBeenCalled();
     const logged = JSON.stringify(ctx.warn.mock.calls);
     expect(logged).toContain('ECONNRESET');
     expect(logged).not.toContain('secret words');
     expect(logged).not.toContain('owner@example.test');
+  });
+
+  it('keeps the earlier document before it writes the change', async () => {
+    const { call, store } = setup();
+    const order = [];
+    const upsert = store.upsertDoc.getMockImplementation();
+    const replace = store.replaceDocIfMatch.getMockImplementation();
+    store.upsertDoc.mockImplementation(async (c, doc) => (order.push(doc.id), upsert(c, doc)));
+    store.replaceDocIfMatch.mockImplementation(async (c, doc) => (order.push(doc.id), replace(c, doc)));
+    await call('aiPresetAction', preset('backup-first', 'apply', { updatedAt: 'r1' }));
+    expect(order).toEqual([PRESETS_DOC_ID, 'ai-routing']);
+  });
+
+  it('the Tasks tab’s own save is as it was: it stands when the earlier document cannot be kept, and says so', async () => {
+    const { call, store } = setup();
+    cannotKeep(store);
+    const saved = await call('putAiRouting', { body: { ...stored(), tasks: { ...stored().tasks, inspector: { mode: 'recommended' } } } });
+    expect(saved.status).toBe(200);
+    expect(saved.body.kept).toBe(false);
+    expect(store.held.get('ai-routing').tasks.inspector).toEqual({ mode: 'recommended' });
+  });
+});
+
+describe('after "Site defaults", the Tasks tab can still say "follow the Priority list"', () => {
+  // The Tasks tab leaves a task out of its save to mean Global. The save can
+  // tell that from "say nothing" only when the task had an entry, so a
+  // preset must never remove one.
+  it.each(['forgeDrafting', 'telegram', 'documentNotes'])('%s: left out of the page’s save, it is stored as Global and resolves by the list', async (task) => {
+    const { call, store } = setup();
+    const applied = await call('aiPresetAction', preset('site-defaults', 'apply', { updatedAt: 'r1' }));
+    expect(applied.status).toBe(200);
+    expect(store.held.get('ai-routing').tasks[task].mode).toBe('custom');
+
+    const { global, tasks } = applied.body.selection;
+    const without = Object.fromEntries(Object.entries(tasks).filter(([name]) => name !== task));
+    const saved = await call('putAiRouting', { body: { version: 2, global, tasks: without, updatedAt: applied.body.updatedAt } });
+    expect(saved.status).toBe(200);
+    expect(store.held.get('ai-routing').tasks[task]).toEqual({ mode: 'global' });
+
+    const doc = store.held.get('ai-routing');
+    const availability = { keyed: [...EVERYONE, ...MEDIA], enabled: [...EVERYONE, ...MEDIA] };
+    const { mode, chain } = selectChain({ task, selection: { version: 2, global: doc.global, tasks: doc.tasks }, catalog: null, availability });
+    expect(mode).toBe('global');
+    expect(chain.every((step) => step.selection === 'global')).toBe(true);
+    expect(chain[0].model).toBeNull();
+  });
+
+  it('writes an entry for every task and removes none', async () => {
+    const { call, store } = setup();
+    await call('aiPresetAction', preset('site-defaults', 'apply', { updatedAt: 'r1' }));
+    const { tasks } = store.held.get('ai-routing');
+    for (const task of ['telegram', 'inspector', 'forgeDrafting', 'critique', 'podcastVoice']) expect(tasks[task], task).toBeTruthy();
+    // The tick the owner had set is still there.
+    expect(tasks.telegram.exclude).toEqual(['nvidia']);
   });
 });
 
@@ -271,7 +331,9 @@ describe('a change made elsewhere', () => {
     const res = await call('aiPresetAction', preset('backup-first', 'apply', { updatedAt: 'r1' }));
     expect(res.status).toBe(409);
     expect(store.held.get('ai-routing').tasks).toEqual(stored().tasks);
-    expect(kept()).toBeUndefined();
+    // The row kept beforehand stays: a spare copy of the choices still in force.
+    expect(kept().history).toHaveLength(1);
+    expect(sameChoices(kept().history[0].selection, stored())).toBe(true);
     expect(aiConfigChanged).not.toHaveBeenCalled();
   });
 
@@ -324,8 +386,9 @@ describe('the same check as the Tasks tab’s save', () => {
 
 describe('saved presets', () => {
   it('saves the choices in force under a name, applies them later, and deletes the preset', async () => {
-    const { call, sorted: choices, kept } = setup();
+    const { call, store, choices, kept } = setup();
     const before = choices();
+    const start = structuredClone(store.held.get('ai-routing'));
     const saved = await call('saveAiPreset', { body: { name: '  My   usual  ' } });
     expect(saved.status).toBe(201);
     expect(saved.body.preset).toMatchObject({ name: 'My usual', builtIn: false, createdBy: 'owner@example.test' });
@@ -338,7 +401,9 @@ describe('saved presets', () => {
     expect(choices()).not.toBe(before);
     const back = await call('aiPresetAction', preset(id, 'apply', { updatedAt: moved.body.updatedAt }));
     expect(back.status).toBe(200);
-    expect(choices()).toBe(before);
+    // The same choices; a task's shipped order is now written out where there was no entry.
+    expect(sameChoices(store.held.get('ai-routing'), start)).toBe(true);
+    expect(store.held.get('ai-routing').tasks.telegram).toEqual(start.tasks.telegram);
 
     expect((await call('getAiPresets')).body.presets.map((p) => p.name)).toContain('My usual');
     expect((await call('deleteAiPreset', { params: { id } })).status).toBe(200);

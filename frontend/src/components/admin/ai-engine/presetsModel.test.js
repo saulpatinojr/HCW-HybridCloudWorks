@@ -5,10 +5,12 @@ import {
   changeSummary,
   historyWords,
   previewGroups,
+  removesSummary,
+  removesWords,
   rowNote,
-  stepsInWords,
   whenWords,
 } from './presetsModel';
+import { chainInWords as stepsInWords } from './providerLabels';
 
 const PROVIDERS = [
   { id: 'anthropic', name: 'Claude' },
@@ -90,6 +92,29 @@ describe('presetsModel', () => {
     expect(canStore({ changed: 2, errors: ['no model'] })).toBe(false);
     expect(canStore({ changed: 0, priority: { changed: true }, errors: [] })).toBe(true);
     expect(canStore({ changed: 2, errors: [] })).toBe(true);
+  });
+
+  it('says what a change would take away from a task, and counts the tasks above the list', () => {
+    expect(removesWords({ removes: null })).toBe('');
+    expect(removesWords({ removes: { providers: ['foundry'], list: false } }, PROVIDERS)).toBe(
+      'This task would lose a backup: Microsoft Foundry.'
+    );
+    expect(removesWords({ removes: { providers: [], list: true } }, PROVIDERS)).toBe(
+      'The Priority list would no longer follow its order.'
+    );
+    expect(
+      removesWords({ removes: { providers: ['openai', 'foundry'], list: true } }, PROVIDERS)
+    ).toBe(
+      'This task would lose a backup: openai, Microsoft Foundry. The Priority list would no longer follow its order.'
+    );
+    expect(removesSummary({ removesFallback: 0 })).toBe('');
+    expect(removesSummary({})).toBe('');
+    expect(removesSummary({ removesFallback: 1 })).toBe(
+      '1 task would lose a backup step. Each is marked below.'
+    );
+    expect(removesSummary({ removesFallback: 14 })).toBe(
+      '14 tasks would lose a backup step. Each is marked below.'
+    );
   });
 
   it('writes a date for a real time and nothing for none', () => {

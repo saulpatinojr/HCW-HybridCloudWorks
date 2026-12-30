@@ -12,8 +12,19 @@
  *
  * WHAT A PRESET HOLDS: an order for some or all tasks (`mode`, and for a
  * chain of its own `chain` and `thenGlobal`), and optionally the Priority
- * list. `null` for a task means "the order the site ships with". A task the
- * preset does not name is left as it is.
+ * list. `null` for a task means "the order the site ships with", and it is
+ * stored as that order written out, never as a missing entry: the Tasks tab
+ * leaves a task out of its save to mean "follow the Priority list", and the
+ * save can only tell that from "say nothing" when the task had an entry
+ * (claude-first.js savedSelection). A task the preset does not name is left
+ * as it is.
+ *
+ * A BUILT-IN PRESET NEVER TAKES A BACKUP STEP AWAY BY ITSELF. Where a task
+ * has the Priority list behind its own order today, "Site defaults" and
+ * "Backup first" keep it there. And whatever makes a change (a saved preset,
+ * an undo), the preview marks every task that would lose a provider it can
+ * reach today, or the Priority list behind its order, so it is seen before
+ * anything is stored.
  *
  * WHAT A PRESET NEVER CHANGES: a task's "never use" list (`exclude`). Those
  * ticks are the owner's off switch for one task, and they stay where they
@@ -42,9 +53,6 @@ export const PRESET_NAME_MAX = 60;
 export const CHANGE_KINDS = Object.freeze(['edit', 'group', 'preset', 'undo']);
 const CHANGE_LABEL_MAX = 80;
 
-/** Why a built-in preset leaves a task as it is. The page puts each in words. */
-export const KEPT_CODES = Object.freeze(['one-provider', 'locked', 'media', 'planned']);
-
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /** A task's order as a preset holds it: the entry without its "never use" list. */
@@ -57,12 +65,28 @@ export function orderOf(entry) {
   };
 }
 
-/** "Backup first": the task's shipped order, turned round. */
-function backupFirst(def) {
+/**
+ * True when the Priority list is behind the task's order: always for a task
+ * that follows the list or the recommendation, and for a chain of its own
+ * when its "then the Priority list" is on.
+ */
+export const followsList = (entry) => entry?.mode !== 'custom' || entry.thenGlobal !== false;
+
+/** A task's entry as it is in force: the stored one, or the one it ships with when the document says nothing. */
+const entryInForce = (selection, task) => selection.tasks[task] || defaultEntryFor(AI_TASKS[task]);
+
+/** "Site defaults": the task's shipped order, written out, with the Priority list kept behind it where it is today. */
+function siteDefault(def, now) {
+  const shipped = defaultEntryFor(def);
+  return { order: shipped.mode === 'custom' ? { ...shipped, thenGlobal: followsList(now) } : shipped };
+}
+
+/** "Backup first": the task's shipped order, turned round, with the Priority list kept behind it where it is today. */
+function backupFirst(def, now) {
   const chain = def.defaultChain;
   if (!Array.isArray(chain) || chain.length < 2) return { kept: { code: 'one-provider' } };
   const turned = [...chain].reverse().map(({ provider, model }) => ({ provider, model }));
-  return { order: { mode: 'custom', chain: turned, thenGlobal: false } };
+  return { order: { mode: 'custom', chain: turned, thenGlobal: followsList(now) } };
 }
 
 /** "Follow the Priority list": every chat task that is free to follow it. */
@@ -75,21 +99,22 @@ function followTheList(def) {
 
 /**
  * The presets the site ships. Each is a rule over one task's own row of the
- * task table, answering the order to set or why the task is left alone.
+ * task table and the entry the task has today, answering the order to set
+ * or why the task is left alone.
  */
 export const BUILT_IN_PRESETS = Object.freeze([
   Object.freeze({
     id: 'site-defaults',
     name: 'Site defaults',
     about:
-      'Every task goes back to the order the site ships with: Claude first with its backup behind it, and each locked task on its own provider. Use it after an update that changed the recommended models.',
-    orderFor: () => ({ order: null }),
+      'Every task goes back to the order the site ships with: Claude first with its backup behind it, and each locked task on its own provider. A task that has the Priority list behind its order today keeps it. Use it after an update that changed the recommended models.',
+    orderFor: siteDefault,
   }),
   Object.freeze({
     id: 'backup-first',
     name: 'Backup first',
     about:
-      'For a day Claude is down or out of credit: every task that has a backup asks the backup first and Claude second. A task with one provider stays as it is.',
+      'For a day Claude is down or out of credit: every task that has a backup asks the backup first and Claude second. A task that has the Priority list behind its order today keeps it, and a task with one provider stays as it is.',
     orderFor: backupFirst,
   }),
   Object.freeze({
@@ -103,12 +128,12 @@ export const BUILT_IN_PRESETS = Object.freeze([
 
 const builtIn = (id) => BUILT_IN_PRESETS.find((preset) => preset.id === id) || null;
 
-/** A built-in preset's orders and the tasks it leaves alone, over the whole task table. */
-function builtInOrders(preset) {
+/** A built-in preset's orders and the tasks it leaves alone, over the whole task table and the document in force. */
+function builtInOrders(preset, current) {
   const orders = {};
   const kept = {};
   for (const task of TASK_NAMES) {
-    const answer = preset.orderFor(AI_TASKS[task]);
+    const answer = preset.orderFor(AI_TASKS[task], entryInForce(current, task));
     if (answer.kept) kept[task] = answer.kept;
     else orders[task] = answer.order;
   }
@@ -186,12 +211,14 @@ const priorityOf = (selection) =>
     model: model ?? null,
   }));
 
-/** One task's entry after a preset: the new order with the task's "never use" list kept. */
+/**
+ * One task's entry after a preset: the new order with the task's "never use"
+ * list kept. `null` (a saved preset's "the shipped order") is written out as
+ * that order, never as a missing entry (header).
+ */
 function entryWith(task, order, exclude) {
   const keeps = Array.isArray(exclude) && exclude.length ? { exclude: [...exclude] } : {};
-  if (order) return { ...order, ...keeps };
-  // The shipped order is "no entry"; a task with ticks needs one to carry them.
-  return keeps.exclude ? { ...defaultEntryFor(AI_TASKS[task]), ...keeps } : null;
+  return { ...(order || defaultEntryFor(AI_TASKS[task])), ...keeps };
 }
 
 /** The document in force with a set of orders, and optionally a Priority list, put on it. */
@@ -200,6 +227,8 @@ function withOrders(current, orders, global) {
   for (const task of TASK_NAMES) {
     const now = current.tasks[task];
     const entry = Object.hasOwn(orders, task) ? entryWith(task, orders[task], now?.exclude) : now;
+    // A preset writes an entry and never removes one; only a task it does
+    // not name, with no entry today, stays without.
     if (entry) tasks[task] = entry;
   }
   return { version: 2, global: { priority: priorityOf(global ? { global } : current) }, tasks };
@@ -231,7 +260,7 @@ export function findPreset(id, stored) {
 export function applyPreset(preset, selection) {
   const current = normalizeSelection(selection);
   const { orders, kept, global } = builtIn(preset.id)
-    ? builtInOrders(preset)
+    ? builtInOrders(preset, current)
     : { orders: preset.tasks, kept: {}, global: preset.global };
   return { next: withOrders(current, orders, global), kept };
 }
@@ -245,6 +274,20 @@ const stepsOf = (chain, media) =>
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+/**
+ * What a change would take away from one task, or null: the providers that
+ * can answer it today and could not after (`providers`), and whether the
+ * Priority list would stop following its order (`list`). Read from the
+ * resolver's two answers and the two entries, so it holds whatever made the
+ * change: a preset, a saved preset or an undo.
+ */
+function removedBy(entries, steps) {
+  const after = new Set(steps.after.map((step) => step.provider));
+  const providers = steps.before.map((step) => step.provider).filter((provider) => !after.has(provider));
+  const list = followsList(entries.before) && !followsList(entries.after);
+  return providers.length || list ? { providers, list } : null;
+}
+
 /** One task's line of a preview: the order today, the order after, and what holds it. */
 function previewRow(task, { current, next, kept, resolve }) {
   const def = AI_TASKS[task];
@@ -252,12 +295,16 @@ function previewRow(task, { current, next, kept, resolve }) {
   const before = resolve(task, current);
   const after = resolve(task, next);
   const steps = { before: stepsOf(before.chain, media), after: stepsOf(after.chain, media) };
+  // An entry that says what the task ships with is the same choice as no entry.
+  const entries = { before: entryInForce(current, task), after: entryInForce(next, task) };
   return {
     task,
     label: def.label,
     group: groupOfTask(task)?.id || null,
     ...steps,
-    changed: !same(current.tasks[task], next.tasks[task]) || !same(steps.before, steps.after),
+    changed: !same(entries.before, entries.after) || !same(steps.before, steps.after),
+    // A backup step this change would take away (header). Null when it takes none.
+    removes: removedBy(entries, steps),
     kept: kept[task] || null,
     // The task's lock, when it has one: the page says the order is held by it.
     only: Array.isArray(def.only) ? [...def.only] : null,
@@ -291,6 +338,8 @@ export function previewChange({ current, next, kept = {}, catalog = null, availa
     tasks,
     priority: { ...priority, changed: !same(priority.before, priority.after) },
     changed: tasks.filter((row) => row.changed).length,
+    // How many tasks would lose a backup step; the page says so above the list.
+    removesFallback: tasks.filter((row) => row.removes).length,
     errors: validateSelection({ ...then, updatedAt: null }, { availability, catalog }),
   };
 }
@@ -308,10 +357,17 @@ export const keptSelection = (selection) => {
   return { global, tasks, updatedAt, updatedBy };
 };
 
-/** True when two documents make the same choices, whatever order their tasks are written in. */
+/**
+ * True when two documents make the same choices, whatever order their tasks
+ * are written in. A task's shipped order written out is the same choice as
+ * no entry for it.
+ */
 export const sameChoices = (a, b) => {
   const [one, two] = [normalizeSelection(a), normalizeSelection(b)];
-  return same(one.global, two.global) && TASK_NAMES.every((task) => same(one.tasks[task], two.tasks[task]));
+  return (
+    same(one.global, two.global) &&
+    TASK_NAMES.every((task) => same(entryInForce(one, task), entryInForce(two, task)))
+  );
 };
 
 /**

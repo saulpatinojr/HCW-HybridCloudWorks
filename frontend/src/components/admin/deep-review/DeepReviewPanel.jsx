@@ -341,7 +341,9 @@ export default function DeepReviewPanel({ contentId, review, text, dirty = false
             {statusText({ progress, state, running, dirty })}
           </span>
         </div>
+        {/* One press runs two tasks: the review itself, then the check of its sources. */}
         <ModelIndicator task="deepReview" />
+        <ModelIndicator task="deepReviewSources" />
         {state === 'failed' && !busy && <FailedNote review={review} />}
         {state === 'complete' && <Result review={review} stale={stale} />}
       </CardContent>

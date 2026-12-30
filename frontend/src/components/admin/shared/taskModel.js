@@ -19,21 +19,9 @@
  * (frontend/src/public-copy.test.js).
  */
 import { getJSON } from '@/lib/api';
-import { MEDIA_PROVIDER_LABELS } from '@/components/admin/ai-engine/providerLabels';
+import { providerShortName } from '@/components/admin/ai-engine/providerLabels';
 
 const KEEP_MS = 60_000;
-
-/** How the chat providers are named beside a feature: the short name, not the card's full title. */
-const PROVIDER_NAMES = Object.freeze({
-  anthropic: 'Claude',
-  foundry: 'Microsoft Foundry',
-  openai: 'OpenAI',
-  nvidia: 'NVIDIA',
-  gemini: 'Gemini',
-  ...MEDIA_PROVIDER_LABELS,
-});
-
-export const providerName = (id) => PROVIDER_NAMES[id] || id;
 
 const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
@@ -57,8 +45,27 @@ let held = null;
  * @returns {Promise<object|null>}
  */
 export function readTaskModels(now = Date.now()) {
-  if (!held || now - held.at >= KEEP_MS) held = { at: now, answer: read() };
+  if (!held || now - held.at >= KEEP_MS) {
+    const mine = { at: now, settled: false, value: null };
+    mine.answer = read().then((value) => {
+      mine.settled = true;
+      mine.value = value;
+      return value;
+    });
+    held = mine;
+  }
   return held.answer;
+}
+
+/**
+ * What is already known, without asking: `{ known: true, value }` once the
+ * shared read has answered (value null when it had nothing), `{ known:
+ * false }` before. A line drawn after the first read of a page uses it to
+ * appear at once, so the content under it does not move.
+ */
+export function knownTaskModels(now = Date.now()) {
+  const fresh = held && now - held.at < KEEP_MS && held.settled;
+  return fresh ? { known: true, value: held.value } : { known: false, value: null };
 }
 
 /** Drop what is kept, so the next caller asks again (a test, or after the AI choices were saved). */
@@ -98,14 +105,15 @@ export function taskModelOf(effective, task) {
       : null;
   if (!isObject(resolved) || resolved.planned) return null;
   const first = Array.isArray(resolved.chain) ? resolved.chain[0] : null;
-  if (!first) return { standing: 'none', provider: null, model: null };
+  const label = typeof resolved.label === 'string' && resolved.label ? resolved.label : task;
+  if (!first) return { standing: 'none', label, provider: null, model: null };
   const model = first.model || (resolved.media ? first.modalityModel : null) || null;
   const lockedToOne = Array.isArray(resolved.only) && resolved.only.length === 1;
   const wanted = askedFirst(resolved, effective);
   let standing = 'first';
   if (lockedToOne) standing = 'locked';
   else if (wanted && wanted !== first.provider) standing = 'backup';
-  return { standing, provider: first.provider, model };
+  return { standing, label, provider: first.provider, model };
 }
 
 const STANDING_WORDS = {
@@ -114,10 +122,14 @@ const STANDING_WORDS = {
   backup: 'the backup, because the first choice cannot answer right now',
 };
 
-/** The line the indicator shows. */
+/**
+ * The line the indicator shows. It starts with the task's own name, so a
+ * feature that runs two tasks shows a line for each and neither is taken
+ * for the other.
+ */
 export function taskModelWords(found) {
   if (!found) return '';
-  if (found.standing === 'none') return 'No AI provider can answer this right now.';
+  if (found.standing === 'none') return `${found.label}: no AI provider can answer this right now.`;
   const model = found.model || 'its default model';
-  return `Answers now: ${providerName(found.provider)}, ${model} (${STANDING_WORDS[found.standing]}).`;
+  return `${found.label}: ${providerShortName(found.provider)}, ${model} answers now (${STANDING_WORDS[found.standing]}).`;
 }

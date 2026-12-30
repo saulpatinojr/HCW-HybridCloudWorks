@@ -5,14 +5,18 @@
 import { providerLabel } from './providerLabels';
 import { OTHER_GROUP, TASK_GROUPS } from './taskGroups';
 
-/** A chain in words: "Claude (model), then Microsoft Foundry". */
-export function stepsInWords(steps, providers = []) {
-  if (!steps?.length) return 'No provider';
-  return steps
-    .map(
-      ({ provider, model }) => `${providerLabel(provider, providers)}${model ? ` (${model})` : ''}`
-    )
-    .join(', then ');
+/**
+ * What a change would take away from one task (the server's `removes`), in
+ * a sentence, or '' when it takes nothing: the providers that can answer it
+ * today and could not after, and the Priority list when it would stop
+ * following the task's order.
+ */
+export function removesWords(row, providers = []) {
+  if (!row.removes) return '';
+  const names = (row.removes.providers || []).map((id) => providerLabel(id, providers));
+  const lost = names.length ? `This task would lose a backup: ${names.join(', ')}.` : '';
+  const list = row.removes.list ? 'The Priority list would no longer follow its order.' : '';
+  return [lost, list].filter(Boolean).join(' ');
 }
 
 const listOf = (ids, providers) => ids.map((id) => providerLabel(id, providers)).join(' or ');
@@ -76,6 +80,13 @@ export function changeSummary(preview) {
   const list = preview?.priority?.changed ? ' The Priority list changes too.' : '';
   if (count === 0 && !list) return 'Nothing would change: the choices in force are already these.';
   return `${count} task${count === 1 ? '' : 's'} would change.${list}`;
+}
+
+/** The warning above a preview when the change would take a backup step away from any task, or ''. */
+export function removesSummary(preview) {
+  const count = preview?.removesFallback ?? 0;
+  if (count === 0) return '';
+  return `${count} task${count === 1 ? '' : 's'} would lose a backup step. Each is marked below.`;
 }
 
 /** True when the preview may be stored: something changes and the save would be accepted. */

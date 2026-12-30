@@ -16,6 +16,7 @@ import { providerLabel } from './selectionModel';
 import {
   changeOrder,
   changedCount,
+  groupFollowsList,
   groupOrderPlan,
   groupProviders,
   planLineWords,
@@ -95,7 +96,9 @@ export default function GroupOrderEditor({
   onSave,
 }) {
   const [order, setOrder] = useState([]);
-  const [thenGlobal, setThenGlobal] = useState(false);
+  // On when any task of the group has the Priority list behind it today, so a
+  // group save never turns it off unless the owner does.
+  const [thenGlobal, setThenGlobal] = useState(() => groupFollowsList(group.rows));
   const [error, setError] = useState(null);
 
   const offered = groupProviders(group.rows, providers, availability);

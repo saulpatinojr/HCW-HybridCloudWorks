@@ -193,6 +193,9 @@ export const ADMIN_SETTINGS_KEEP = Object.freeze({
     'ai-features': null,
     // Which model each task uses (ai/routing-table.js, ai/selection.js).
     'ai-routing': null,
+    // The AI presets the owner saved, and the earlier AI choices kept for undo
+    // (admin-integrations/ai-routing-store.js): the owner's own work, like `ai-routing`.
+    'ai-routing-presets': null,
     // Which engine each queueable AI task runs on, cloud or Agentic AI (agentic/engine.js, ADR 0052).
     'agentic-engine': null,
     // Which commands the site's Telegram bot answers (telegram/bot.js): on/off switches.
@@ -216,11 +219,6 @@ export const ADMIN_SETTINGS_LEAVE_OUT = Object.freeze({
     'integration-status': REASONS.workingState,
     // The model list fetched from the providers on a timer (ai/model-catalog.js).
     'ai-model-catalog': REASONS.derived,
-    // The saved AI presets and the earlier AI choices kept for undo, each
-    // with who saved it (admin-integrations/ai-routing-store.js). The choices
-    // in force are kept above, in `ai-routing`; this is the way back to
-    // earlier ones, and it is only of use on the running site.
-    'ai-routing-presets': REASONS.workingState,
   }),
   prefixes: Object.freeze({
     // The last run of one news source (rss/source-run.js).

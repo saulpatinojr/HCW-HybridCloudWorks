@@ -108,15 +108,13 @@ export default function usePresets() {
   const store = useCallback(
     () =>
       write(async () => {
-        const answer = await storeAiChange(open.source, open.id, open.preview.updatedAt);
+        // The server keeps the earlier version first, and refuses the change
+        // (with its own sentence, shown below) when it cannot be kept.
+        await storeAiChange(open.source, open.id, open.preview.updatedAt);
         // The line beside each feature's AI button asks again after a change.
         forgetTaskModels();
         setOpen(null);
-        const undo =
-          answer?.kept === false
-            ? ' The earlier version could not be kept, so this change cannot be undone from here.'
-            : ' The version it replaced is under Earlier versions.';
-        return `Stored. The next AI call uses it.${undo}`;
+        return 'Stored. The next AI call uses it. The version it replaced is under Earlier versions.';
       }, 'The change could not be stored.'),
     [open, write]
   );

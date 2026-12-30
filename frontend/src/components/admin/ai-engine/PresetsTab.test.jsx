@@ -217,16 +217,52 @@ describe('PresetsTab', () => {
     expect(getJSON).toHaveBeenCalledTimes(2);
   });
 
-  it('says when the earlier version could not be kept', async () => {
-    sendJSON.mockImplementation(async (route) =>
-      route.endsWith('/preview') ? PREVIEW : { success: true, kept: false }
-    );
+  it('says, in the server’s own words, when nothing was changed because the earlier version could not be kept', async () => {
+    sendJSON.mockImplementation(async (route) => {
+      if (route.endsWith('/preview')) return PREVIEW;
+      throw failure(
+        503,
+        'The earlier version could not be kept for undo, so nothing was changed. Try again in a moment.'
+      );
+    });
     renderTab();
     fireEvent.click(await screen.findByRole('button', { name: 'Preview Backup first' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Apply' }));
     expect(await screen.findByTestId('presets-notice')).toHaveTextContent(
-      'could not be kept, so this change cannot be undone from here'
+      'The earlier version could not be kept for undo, so nothing was changed.'
     );
+    // The preview stays open, so Apply can be pressed again.
+    expect(screen.getByTestId('preset-preview')).toBeInTheDocument();
+  });
+
+  it('warns above the list, and on each task, when a change would take a backup step away', async () => {
+    sendJSON.mockResolvedValue({
+      ...PREVIEW,
+      removesFallback: 1,
+      tasks: [
+        { ...PREVIEW.tasks[0], removes: { providers: ['foundry'], list: true } },
+        PREVIEW.tasks[1],
+      ],
+    });
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview My usual' }));
+    const panel = await screen.findByTestId('preset-preview');
+    expect(await within(panel).findByTestId('preview-removes')).toHaveTextContent(
+      '1 task would lose a backup step. Each is marked below.'
+    );
+    expect(within(panel).getByTestId('removes-forgeDrafting')).toHaveTextContent(
+      'This task would lose a backup: Microsoft Foundry. The Priority list would no longer follow its order.'
+    );
+    expect(within(panel).queryByTestId('removes-draftWriter')).toBeNull();
+  });
+
+  it('shows no such warning when nothing is taken away', async () => {
+    sendJSON.mockResolvedValue({ ...PREVIEW, removesFallback: 0 });
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview Backup first' }));
+    const panel = await screen.findByTestId('preset-preview');
+    await within(panel).findByTestId('preview-summary');
+    expect(within(panel).queryByTestId('preview-removes')).toBeNull();
   });
 
   it('saves today’s choices under a name, and deletes a saved preset only on the second press', async () => {

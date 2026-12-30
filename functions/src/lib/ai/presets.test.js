@@ -7,7 +7,7 @@
  * the task table's locks are the ones it had.
  */
 import { describe, it, expect } from 'vitest';
-import { AI_TASKS, TASK_NAMES } from './tasks.js';
+import { AI_TASKS, TASK_NAMES, defaultEntryFor } from './tasks.js';
 import { KNOWN_PROVIDERS, providerCarries } from './provider-order.js';
 import { GROUNDING_PROVIDERS, TRIAL_TIER_PROVIDERS, selectChain } from './select.js';
 import { validateSelection } from './selection.js';
@@ -184,11 +184,95 @@ describe('the built-in presets', () => {
     expect(applyPreset(findPreset('site-defaults', []), fresh()).kept).toEqual({});
   });
 
-  it('"Site defaults" leaves the Priority list alone and clears every order the owner had set', () => {
-    const before = { ...fresh(), tasks: { telegram: { mode: 'global' }, inspector: { mode: 'custom', chain: [{ provider: 'openai', model: null }], thenGlobal: true } } };
+  it('"Site defaults" leaves the Priority list alone and writes every task’s shipped order out, never a missing entry', () => {
+    const before = { ...fresh(), tasks: { telegram: { mode: 'global' }, inspector: { mode: 'custom', chain: [{ provider: 'openai', model: null }], thenGlobal: false } } };
     const { next } = applyPreset(findPreset('site-defaults', []), before);
     expect(next.global).toEqual(before.global);
-    expect(next.tasks).toEqual({});
+    expect(Object.keys(next.tasks).sort()).toEqual([...TASK_NAMES].sort());
+    // A task with no entry before gets exactly the entry it ships with.
+    expect(next.tasks.critique).toEqual(defaultEntryFor(AI_TASKS.critique));
+    expect(next.tasks.podcastVoice).toEqual({ mode: 'recommended' });
+    // The owner had said "no Priority list behind it" for this one: still none.
+    expect(next.tasks.inspector).toEqual(defaultEntryFor(AI_TASKS.inspector));
+    // This one followed the Priority list: the list stays behind its shipped order.
+    expect(next.tasks.telegram).toEqual({ ...defaultEntryFor(AI_TASKS.telegram), thenGlobal: true });
+  });
+});
+
+describe('a built-in preset never takes a backup step away', () => {
+  // The tasks the change to Claude left with the Priority list behind their own order.
+  const OPEN = TASK_NAMES.filter((task) => {
+    const def = AI_TASKS[task];
+    return def.defaultChain?.length === 2 && !def.only && !def.public;
+  });
+  const listed = () => ({
+    ...fresh(),
+    tasks: Object.fromEntries(OPEN.map((task) => [task, { ...defaultEntryFor(AI_TASKS[task]), thenGlobal: true }])),
+  });
+  const TWO = { keyed: ['anthropic', 'foundry'], enabled: ['anthropic', 'foundry'] };
+  const FOUR = { keyed: ['anthropic', 'foundry', 'openai', 'nvidia'], enabled: ['anthropic', 'foundry', 'openai', 'nvidia'] };
+  const reach = (task, selection, can) =>
+    selectChain({ task, selection, catalog: null, availability: can }).chain.map((step) => step.provider);
+
+  it('starts from fourteen tasks that have the Priority list behind them', () => {
+    expect(OPEN).toHaveLength(14);
+  });
+
+  describe.each([
+    ['two providers eligible', TWO],
+    ['four providers eligible', FOUR],
+  ])('%s', (_name, can) => {
+    it.each(['site-defaults', 'backup-first'])('%s keeps "then the Priority list" on all fourteen, and every provider each could reach', (id) => {
+      const current = listed();
+      const { next, kept } = applyPreset(findPreset(id, []), current);
+      for (const task of OPEN) {
+        expect(next.tasks[task].thenGlobal, task).toBe(true);
+        expect(reach(task, next, can).sort(), task).toEqual(reach(task, current, can).sort());
+      }
+      const preview = previewChange({ current, next, kept, catalog: null, availability: can });
+      expect(preview.removesFallback).toBe(0);
+      expect(preview.tasks.filter((row) => row.removes)).toEqual([]);
+    });
+
+    it('"Follow the Priority list" loses no provider either: the list is the whole order', () => {
+      const current = listed();
+      const { next, kept } = applyPreset(findPreset('priority-list', []), current);
+      expect(previewChange({ current, next, kept, catalog: null, availability: can }).removesFallback).toBe(0);
+    });
+
+    it('a saved preset that would drop the step is marked on every row, and counted, before anything is stored', () => {
+      const current = listed();
+      const saved = cleanStoredPreset(presetFromSelection(fresh(), { id: 'p1', name: 'Mine', at: 't', by: 'someone' }));
+      const { next } = applyPreset(saved, current);
+      const preview = previewChange({ current, next, catalog: null, availability: can });
+      expect(preview.removesFallback).toBe(14);
+      const lost = can === FOUR ? ['openai', 'nvidia'] : [];
+      for (const row of preview.tasks.filter((r) => OPEN.includes(r.task))) {
+        // NVIDIA cannot read a picture, so the picture task never had it.
+        const providers = row.task === 'altText' ? lost.filter((p) => p !== 'nvidia') : lost;
+        expect(row.removes, row.task).toEqual({ providers, list: true });
+        expect(row.changed, row.task).toBe(true);
+      }
+      expect(preview.tasks.find((r) => r.task === 'deepReview').removes).toBeNull();
+    });
+
+    it('an undo that would drop the step is marked the same way', () => {
+      const [row] = withHistoryRow([], { id: 'h1', at: 't', by: 'someone', change: { kind: 'edit' }, previous: fresh() });
+      const preview = previewChange({ current: listed(), next: restoredSelection(row), catalog: null, availability: can });
+      expect(preview.removesFallback).toBe(14);
+    });
+  });
+
+  it('a task that had no Priority list behind it gets none: a preset adds no step either', () => {
+    const { next } = applyPreset(findPreset('backup-first', []), fresh());
+    for (const task of OPEN) expect(next.tasks[task].thenGlobal, task).toBe(false);
+  });
+
+  it('marks a provider lost when a change takes it out of a chain, whatever the list does', () => {
+    const current = { ...fresh(), tasks: { telegram: { mode: 'custom', chain: [{ provider: 'openai', model: null }, { provider: 'anthropic', model: null }], thenGlobal: false } } };
+    const next = { ...fresh(), tasks: { telegram: { mode: 'custom', chain: [{ provider: 'anthropic', model: null }], thenGlobal: false } } };
+    const row = previewChange({ current, next, catalog: null, availability: FOUR }).tasks.find((r) => r.task === 'telegram');
+    expect(row.removes).toEqual({ providers: ['openai'], list: false });
   });
 });
 
@@ -237,7 +321,10 @@ describe('a saved preset', () => {
     const preset = cleanStoredPreset(presetFromSelection({ ...fresh(), tasks: { telegram: { mode: 'global' } } }, { id: 'p1', name: 'Mine', at: 't', by: 'someone' }));
     const later = { ...fresh(), global: { priority: [{ provider: 'openai', model: null }] }, tasks: { inspector: { mode: 'global' } } };
     const { next } = applyPreset(preset, later);
-    expect(next.tasks).toEqual({ telegram: { mode: 'global' } });
+    expect(next.tasks.telegram).toEqual({ mode: 'global' });
+    // "The shipped order" is written out, never left as a missing entry.
+    expect(next.tasks.inspector).toEqual(defaultEntryFor(AI_TASKS.inspector));
+    expect(Object.keys(next.tasks).sort()).toEqual([...TASK_NAMES].sort());
     expect(next.global).toEqual(fresh().global);
   });
 

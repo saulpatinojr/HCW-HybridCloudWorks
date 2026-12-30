@@ -18,7 +18,17 @@
  *     recommended one, else the provider's own default.
  *   - The task's "never use" ticks.
  * A task none of the order's providers can serve is not changed at all.
+ *
+ * "THEN THE PRIORITY LIST" IS NEVER TURNED OFF UNSEEN. The switch starts on
+ * when any task of the group has the list behind its order today
+ * (`groupFollowsList`), and every line of the plan says whether the list
+ * follows, and says so plainly when a task that had it would lose it.
  */
+
+/** True when the Priority list is behind at least one connected task of the group today. */
+export const groupFollowsList = (rows) =>
+  rows.some(([, resolved]) => !resolved?.planned && followsList(resolved?.entry));
+import { chainInWords, followsList } from './providerLabels';
 import {
   MAX_CHAIN,
   chainProvidersFor,
@@ -52,17 +62,19 @@ function modelFor(resolved, provider) {
  */
 function planForTask(resolved, order, thenGlobal, providers, availability) {
   if (resolved.planned) return { entry: null, leftOut: [], unchanged: 'planned' };
+  // Whether the Priority list is behind this task's order today.
+  const hadList = followsList(resolved.entry);
   const usable = new Set(chainProvidersFor(resolved, providers, availability).map((p) => p.id));
   const kept = order.filter((id) => usable.has(id)).slice(0, MAX_CHAIN);
   const leftOut = order.filter((id) => !kept.includes(id));
-  if (kept.length === 0) return { entry: null, leftOut, unchanged: 'no-provider' };
+  if (kept.length === 0) return { entry: null, leftOut, unchanged: 'no-provider', hadList };
   const entry = {
     ...draftEntry(resolved.entry),
     mode: 'custom',
     chain: kept.map((provider) => ({ provider, model: modelFor(resolved, provider) })),
     thenGlobal,
   };
-  return { entry, leftOut, unchanged: null };
+  return { entry, leftOut, unchanged: null, hadList };
 }
 
 /**
@@ -90,14 +102,12 @@ export function withGroupOrder(selection, plan) {
 /** How many tasks a plan would change. */
 export const changedCount = (plan) => plan.filter((line) => line.entry).length;
 
-/** A chain in words: "Claude (model), then Microsoft Foundry". */
-export function orderInWords(steps, providers = []) {
-  if (!steps?.length) return 'No provider can serve it';
-  return steps
-    .map(
-      ({ provider, model }) => `${providerLabel(provider, providers)}${model ? ` (${model})` : ''}`
-    )
-    .join(', then ');
+/** Whether the Priority list follows a changed task's new order, and when it had it and loses it. */
+function listWords(line) {
+  if (line.entry.thenGlobal) return ' Then the Priority list.';
+  return line.hadList
+    ? ' The Priority list is behind it today and would no longer follow.'
+    : ' No Priority list behind it.';
 }
 
 /** One plan line as the sentence the page shows under the order. */
@@ -108,7 +118,7 @@ export function planLineWords(line, providers = []) {
   }
   const names = line.leftOut.map((id) => providerLabel(id, providers));
   const left = names.length ? ` Left out for this task: ${names.join(', ')}.` : '';
-  return `${orderInWords(line.entry.chain, providers)}.${left}`;
+  return `${chainInWords(line.entry.chain, providers)}.${listWords(line)}${left}`;
 }
 
 /** The order with a provider added at the end, moved by `delta`, or removed. */

@@ -11,7 +11,7 @@ const getJSON = vi.fn();
 vi.mock('@/lib/api', () => ({ getJSON: (...a) => getJSON(...a) }));
 
 const { default: ModelIndicator } = await import('./ModelIndicator.jsx');
-const { forgetTaskModels, readTaskModels, taskModelOf, taskModelWords } =
+const { forgetTaskModels, knownTaskModels, readTaskModels, taskModelOf, taskModelWords } =
   await import('./taskModel.js');
 
 const step = (provider, model, over = {}) => ({
@@ -105,27 +105,43 @@ const line = (task) => screen.queryByTestId(`model-indicator-${task}`);
 
 describe('what it says', () => {
   it.each([
-    ['forgeAssist', 'first', 'Answers now: Claude, claude-sonnet-5-6 (the first choice).'],
+    [
+      'forgeAssist',
+      'first',
+      'Forge Studio assist: Claude, claude-sonnet-5-6 answers now (the first choice).',
+    ],
     [
       'draftWriter',
       'locked',
-      'Answers now: Claude, claude-sonnet-5-6 (the only provider for this, by a lock).',
+      'Draft writer: Claude, claude-sonnet-5-6 answers now (the only provider for this, by a lock).',
     ],
     [
       'socialCaption',
       'backup',
-      'Answers now: Microsoft Foundry, gpt-5-mini (the backup, because the first choice cannot answer right now).',
+      'Social captions: Microsoft Foundry, gpt-5-mini answers now (the backup, because the first choice cannot answer right now).',
     ],
-    ['telegram', 'first', 'Answers now: Claude, its default model (the first choice).'],
-    ['inspector', 'first', 'Answers now: Microsoft Foundry, its default model (the first choice).'],
+    [
+      'telegram',
+      'first',
+      'Telegram assistant: Claude, its default model answers now (the first choice).',
+    ],
+    [
+      'inspector',
+      'first',
+      'Content Inspector: Microsoft Foundry, its default model answers now (the first choice).',
+    ],
     [
       'podcastVoice',
       'locked',
-      'Answers now: ElevenLabs, eleven_v3 (the only provider for this, by a lock).',
+      'Podcast voice: ElevenLabs, eleven_v3 answers now (the only provider for this, by a lock).',
     ],
     // Held to two providers: not "the only one", and Claude is its first.
-    ['documentNotes', 'first', 'Answers now: Claude, claude-haiku-5-5 (the first choice).'],
-    ['critique', 'none', 'No AI provider can answer this right now.'],
+    [
+      'documentNotes',
+      'first',
+      'Document notes: Claude, claude-haiku-5-5 answers now (the first choice).',
+    ],
+    ['critique', 'none', 'Inspector critique: no AI provider can answer this right now.'],
   ])('%s: %s', (task, standing, words) => {
     const found = taskModelOf(EFFECTIVE, task);
     expect(found.standing).toBe(standing);
@@ -143,17 +159,64 @@ describe('what it says', () => {
 });
 
 describe('ModelIndicator', () => {
-  it('shows the line with a link to the Tasks tab', async () => {
+  it('shows the line, named for its task, with a link to the Tasks tab that is named for the task too', async () => {
     render(<ModelIndicator task="forgeAssist" />);
     await waitFor(() => expect(line('forgeAssist')).toBeInTheDocument());
     expect(line('forgeAssist')).toHaveTextContent(
-      'Answers now: Claude, claude-sonnet-5-6 (the first choice). Change'
+      'Forge Studio assist: Claude, claude-sonnet-5-6 answers now (the first choice). Change'
     );
     expect(line('forgeAssist')).toHaveAttribute('data-standing', 'first');
-    expect(screen.getByRole('link', { name: 'Change' })).toHaveAttribute(
-      'href',
-      '/admin/ai-engine?tab=routing'
+    const link = screen.getByRole('link', { name: 'Change who answers Forge Studio assist' });
+    expect(link).toHaveAttribute('href', '/admin/ai-engine?tab=routing');
+  });
+
+  it('names each link for its own task, so two on a page are told apart', async () => {
+    render(
+      <>
+        <ModelIndicator task="draftWriter" />
+        <ModelIndicator task="telegram" />
+      </>
     );
+    await waitFor(() => expect(line('telegram')).toBeInTheDocument());
+    expect(screen.getAllByRole('link').map((a) => a.getAttribute('aria-label'))).toEqual([
+      'Change who answers Draft writer',
+      'Change who answers Telegram assistant',
+    ]);
+  });
+
+  it('uses the router’s link under the router, so the page is not loaded again', async () => {
+    const { MemoryRouter } = await import('react-router');
+    const { fireEvent } = await import('@testing-library/react');
+    render(
+      <MemoryRouter initialEntries={['/admin/drafts']}>
+        <ModelIndicator task="forgeAssist" />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(line('forgeAssist')).toBeInTheDocument());
+    const link = screen.getByRole('link', { name: 'Change who answers Forge Studio assist' });
+    expect(link).toHaveAttribute('href', '/admin/ai-engine?tab=routing');
+    // A router link handles the press itself; a plain link would leave it to the browser.
+    expect(fireEvent.click(link)).toBe(false);
+  });
+
+  it('holds one line’s height while the first read is out, and draws later lines at once', async () => {
+    let answer;
+    getJSON.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const { container } = render(<ModelIndicator task="forgeAssist" />);
+    // Waiting: an empty line of the same height, hidden from a screen reader.
+    expect(container.firstChild).toHaveClass('min-h-6');
+    expect(container.firstChild).toHaveAttribute('aria-hidden', 'true');
+    expect(container.firstChild).toBeEmptyDOMElement();
+    expect(knownTaskModels().known).toBe(false);
+    await act(async () => {
+      answer(EFFECTIVE);
+      await readTaskModels();
+    });
+    expect(line('forgeAssist')).toHaveClass('min-h-6');
+    // The read has answered: the next line is there on its first render.
+    expect(knownTaskModels().known).toBe(true);
+    render(<ModelIndicator task="draftWriter" />);
+    expect(line('draftWriter')).toBeInTheDocument();
   });
 
   it('sends one request for a page with several indicators, and none on a later render', async () => {

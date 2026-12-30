@@ -30,10 +30,12 @@ import {
   changeSummary,
   historyWords,
   previewGroups,
+  removesSummary,
+  removesWords,
   rowNote,
-  stepsInWords,
   whenWords,
 } from './presetsModel';
+import { chainInWords } from './providerLabels';
 import { tabHref } from './tabs';
 
 const NOTICE_TONE = {
@@ -44,6 +46,7 @@ const NOTICE_TONE = {
 /** One task of a preview: the order today, the order after, and what holds it. */
 function PreviewRow({ row, providers }) {
   const note = rowNote(row, providers);
+  const loses = removesWords(row, providers);
   return (
     <li
       className="min-w-0 space-y-1 rounded-lg border border-border/60 p-3"
@@ -58,16 +61,21 @@ function PreviewRow({ row, providers }) {
       {row.changed ? (
         <p className="break-words text-sm last:mb-0">
           <span className="text-muted-foreground">Today:</span>{' '}
-          {stepsInWords(row.before, providers)}
+          {chainInWords(row.before, providers)}
           <br />
-          <span className="text-muted-foreground">After:</span> {stepsInWords(row.after, providers)}
+          <span className="text-muted-foreground">After:</span> {chainInWords(row.after, providers)}
         </p>
       ) : (
         <p className="break-words text-sm text-muted-foreground last:mb-0">
-          {stepsInWords(row.after, providers)}
+          {chainInWords(row.after, providers)}
         </p>
       )}
       {note && <p className="text-sm text-muted-foreground last:mb-0">{note}</p>}
+      {loses && (
+        <p className="text-sm text-warn last:mb-0" data-testid={`removes-${row.task}`}>
+          {loses}
+        </p>
+      )}
     </li>
   );
 }
@@ -80,10 +88,10 @@ function PriorityChange({ priority, providers }) {
       <span className="font-medium">The Priority list</span>
       <br />
       <span className="text-muted-foreground">Today:</span>{' '}
-      {stepsInWords(priority.before, providers)}
+      {chainInWords(priority.before, providers)}
       <br />
       <span className="text-muted-foreground">After:</span>{' '}
-      {stepsInWords(priority.after, providers)}
+      {chainInWords(priority.after, providers)}
     </p>
   );
 }
@@ -107,6 +115,15 @@ function PreviewAnswer({ preview, undo, providers }) {
             ))}
           </ul>
         </div>
+      )}
+      {removesSummary(preview) && (
+        <p
+          className="rounded-md border border-warn-border bg-warn-soft p-3 text-sm text-warn last:mb-0"
+          role="status"
+          data-testid="preview-removes"
+        >
+          {removesSummary(preview)}
+        </p>
       )}
       <PriorityChange priority={preview.priority} providers={providers} />
       {previewGroups(preview.tasks).map((group) => (

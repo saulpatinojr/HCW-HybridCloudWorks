@@ -16,8 +16,14 @@
  * (`ai-routing-presets`, beside the saved presets), with when, who and what
  * replaced it, so the change can be undone. The history is bounded
  * (lib/ai/presets.js MAX_HISTORY) and holds only the choices: no key, no
- * prompt, no answer. If the history cannot be written the save still stands,
- * and the answer says the earlier document was not kept.
+ * prompt, no answer.
+ *
+ * WHICH COMES FIRST DEPENDS ON WHO ASKS. A preset and an undo change many
+ * tasks at once, so they keep the earlier document FIRST (`keepFirst`) and
+ * change nothing when it cannot be kept; a row left behind by a change that
+ * then lost to another save is a spare copy and does no harm. The Tasks
+ * tab's own save is as it was: the save comes first and stands, and the
+ * answer says when the earlier document was not kept.
  */
 import {
   FEATURES_DOC_ID,
@@ -157,19 +163,24 @@ async function keepPrevious(ctx, row, context) {
 
 /**
  * Store a checked selection over the one that was read, and keep the one it
- * replaced. Answers `{ conflict: true }` when the stored document changed in
- * between, otherwise the stored selection and whether the earlier one was
- * kept (`null` when the choices did not change, so there was nothing to keep).
+ * replaced. Answers `{ notKept: true }` when `keepFirst` was asked for and
+ * the earlier document could not be kept (nothing was changed),
+ * `{ conflict: true }` when the stored document changed in between, and
+ * otherwise the stored selection with whether the earlier one was kept
+ * (`null` when the choices did not change, so there was nothing to keep).
  *
  * @param {object} ctx
- * @param {{ current: object, selection: object, user: object,
+ * @param {{ current: object, selection: object, user: object, keepFirst?: boolean,
  *           change?: { kind?: string, label?: string } }} save
  *   `current` as readCurrent answered; `selection` normalised and validated.
  */
-export async function commitSelection(ctx, { current, selection, user, change }, context) {
+export async function commitSelection(ctx, { current, selection, user, change, keepFirst = false }, context) {
   const at = ctx.now().toISOString();
   const by = actorName(user);
   const next = { ...selection, claudeFirst: CLAUDE_FIRST_MARK, updatedAt: at, updatedBy: by };
+  const changes = !sameChoices(current.selection, next);
+  const keep = () => keepPrevious(ctx, { id: ctx.uuid(), at, by, change, previous: current.selection }, context);
+  if (keepFirst && changes && !(await keep())) return { notKept: true };
   // A full replace rather than a patch: the stored v1 `routes` map has to
   // leave the document, not linger beside the v2 fields; the Cosmos
   // system fields of the stored document are kept.
@@ -183,8 +194,6 @@ export async function commitSelection(ctx, { current, selection, user, change },
   });
   if (!written) return { conflict: true };
   ctx.aiConfigChanged();
-  const kept = sameChoices(current.selection, next)
-    ? null
-    : await keepPrevious(ctx, { id: ctx.uuid(), at, by, change, previous: current.selection }, context);
-  return { selection: next, kept };
+  if (!changes) return { selection: next, kept: null };
+  return { selection: next, kept: keepFirst ? true : await keep() };
 }

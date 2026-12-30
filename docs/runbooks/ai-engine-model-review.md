@@ -56,20 +56,26 @@ controls, as before.
 and so on).
 
 1. Open [Tasks](https://hybridcloudworks.com/admin/ai-engine?tab=routing) and find the group's heading.
-2. Press **Set one order for these tasks** under it.
+2. Press **Set one order for these N tasks** under it (N is the number of tasks in the group).
 3. Under **Add a provider**, choose who is asked first, then second. Use the arrows to reorder.
-4. Read the list that appears. It says, for each task, the order it would get. A provider that cannot serve a
-   task is named as left out for that task, and a task none of them can serve is not changed.
-5. Press **Save for N tasks**. You should see each task's "will use" line change. If you see a red sentence
+4. Check the **then the Priority list** switch. It starts on when any task of the group has the Priority list
+   behind its order today. Leave it on to keep that backup.
+5. Read the list that appears. It says, for each task, the order it would get and whether the Priority list
+   follows it. A provider that cannot serve a task is named as left out for that task, a task none of them can
+   serve is not changed, and a task that would lose the Priority list says so.
+6. Press **Save for N tasks**. You should see each task's "will use" line change. If you see a red sentence
    instead, nothing was saved; the sentence says which task would be left with no model.
 
 **Every task: a preset.** A preset is a named set of orders.
 
 1. Open [Presets](https://hybridcloudworks.com/admin/ai-engine?tab=presets).
 2. Press **Preview** beside a preset. Nothing is stored yet. For each task you see the order today and the
-   order after, and why a task stays the same (for example, it is locked to one provider).
+   order after, and why a task stays the same (for example, it is locked to one provider). If the change would
+   take a backup away from any task, a yellow line above the list says how many, and each such task is marked.
+   The built-in presets never do this; a preset you saved, or an earlier version, can.
 3. Press **Apply**. You should see "Stored. The next AI call uses it." If you see "changed in another window",
-   nothing was stored: press **Preview** again.
+   nothing was stored: press **Preview** again. If you see "The earlier version could not be kept for undo, so
+   nothing was changed", nothing was stored either: press **Apply** again in a moment.
 
 **To go back.** Every save, from any of the three ways above or from the Priority list, keeps the version it
 replaced.
@@ -85,6 +91,7 @@ replaced.
 preset** and press **Save preset**. Deleting a saved preset cannot be undone, so its button asks twice.
 
 A preset never changes a task's **Never use** ticks, and it cannot move a locked task off its own providers.
+**Site defaults** and **Backup first** keep the Priority list behind every task that has it today.
 If the Presets tab says "Presets and undo arrive with the next server update", the website is newer than the
 server: run the server deploy, and use the Tasks tab until then.
 

@@ -19,8 +19,11 @@
  * else: the same check as the Tasks tab's save (validateSelection, with the
  * "would have no model" rule), the same writer and the same two guards
  * against a change made elsewhere (ai-routing-store.js). `updatedAt` must be
- * the one the preview answered, so what is stored is what was previewed. No
- * deploy is involved: the router reads the new document on its next call.
+ * the one the preview answered, so what is stored is what was previewed. The
+ * earlier version is kept for undo BEFORE the change is written, and a
+ * change whose earlier version cannot be kept is refused with nothing
+ * changed. No deploy is involved: the router reads the new document on its
+ * next call.
  *
  * The role is `editor`, the role the Tasks tab's save asks for, so nobody
  * can change here what they could not change there. No agent key reaches
@@ -153,14 +156,26 @@ function refusal(ctx, plan, body) {
   return errors.length ? refuse(400, errors[0], { errors }) : null;
 }
 
+/** The answer when the earlier version could not be kept: nothing was changed. */
+const NOT_KEPT = refuse(
+  503,
+  'The earlier version could not be kept for undo, so nothing was changed. Try again in a moment.'
+);
+
 /** POST …/apply or …/restore — one save of the selection document. */
 async function storeChange(ctx, plan, { request, context, user }) {
   const body = validBody(await request.json().catch(() => null)) || {};
   const refused = refusal(ctx, plan, body);
   if (refused) return refused;
   const selection = { global: plan.next.global, tasks: plan.next.tasks };
-  const saved = await commitSelection(ctx, { current: plan.current, selection, user, change: plan.change }, context);
-  if (saved.conflict) return changedElsewhere(null);
+  // The earlier version is kept before anything is changed (ai-routing-store.js).
+  const saved = await commitSelection(
+    ctx,
+    { current: plan.current, selection, user, change: plan.change, keepFirst: true },
+    context
+  );
+  const failed = saved.notKept ? NOT_KEPT : saved.conflict && changedElsewhere(null);
+  if (failed) return failed;
   return {
     status: 200,
     body: { success: true, selection: saved.selection, updatedAt: saved.selection.updatedAt, kept: saved.kept },

@@ -159,10 +159,10 @@ describe('the Tasks tab, grouped', () => {
 
     const plan = writing.getByTestId('group-plan');
     expect(plan).toHaveTextContent(
-      'Forge drafting: Microsoft Foundry (gpt-5-mini), then Claude (claude-sonnet-5-6).'
+      'Forge drafting: Microsoft Foundry (gpt-5-mini), then Claude (claude-sonnet-5-6). No Priority list behind it.'
     );
     expect(plan).toHaveTextContent(
-      'Draft writer: Claude (claude-sonnet-5-6). Left out for this task: Microsoft Foundry.'
+      'Draft writer: Claude (claude-sonnet-5-6). No Priority list behind it. Left out for this task: Microsoft Foundry.'
     );
 
     fireEvent.click(writing.getByRole('button', { name: 'Save the order for Writing' }));
@@ -212,6 +212,47 @@ describe('the Tasks tab, grouped', () => {
     expect(await writing.findByTestId('group-error-writing')).toHaveTextContent(
       'this task would have no model'
     );
+  });
+
+  it('starts "then the Priority list" on for a group that has it today, and saves it on', async () => {
+    getEffectiveRouting.mockResolvedValue({
+      ...EFFECTIVE,
+      tasks: {
+        ...EFFECTIVE.tasks,
+        forgeDrafting: task({
+          label: 'Forge drafting',
+          entry: {
+            mode: 'custom',
+            chain: [{ provider: 'anthropic', model: 'claude-sonnet-5-6' }],
+            thenGlobal: true,
+          },
+        }),
+      },
+    });
+    renderTab();
+    await screen.findByRole('heading', { level: 3, name: /^Writing/ });
+    const writing = within(group('writing'));
+    expect(
+      writing.getByRole('switch', { name: 'Then the Priority list for Writing' })
+    ).toBeChecked();
+    fireEvent.change(writing.getByLabelText('Add a provider'), { target: { value: 'foundry' } });
+    expect(writing.getByTestId('group-plan')).toHaveTextContent(
+      'Forge drafting: Microsoft Foundry. Then the Priority list.'
+    );
+    fireEvent.click(writing.getByRole('button', { name: 'Save the order for Writing' }));
+    await waitFor(() => expect(saveAiRouting).toHaveBeenCalledTimes(1));
+    expect(saveAiRouting.mock.calls[0][0].tasks.forgeDrafting.thenGlobal).toBe(true);
+
+    // Switched off by hand, the line says what the task would lose.
+    fireEvent.click(writing.getByRole('switch', { name: 'Then the Priority list for Writing' }));
+  });
+
+  it('starts it off for a group where no task has the list behind it', async () => {
+    renderTab();
+    await screen.findByRole('heading', { level: 3, name: /^Writing/ });
+    expect(
+      within(group('writing')).getByRole('switch', { name: 'Then the Priority list for Writing' })
+    ).not.toBeChecked();
   });
 
   it('a single task is saved as before, with no note of a group', async () => {

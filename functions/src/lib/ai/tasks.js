@@ -89,11 +89,7 @@
  *
  * HOW LONG A CALL MAY TAKE. For a background task, nobody waiting:
  *   - `attemptTimeoutMs`  the time the task's first provider gets, its retries
- *     included. A backup keeps its ordinary limit (60 s an attempt, NVIDIA 120),
- *     unless the task says otherwise:
- *   - `backupAttemptTimeoutMs`  the time one attempt of a backup gets, for a task
- *     that writes a long text (LONG_WRITING below). Never less than the ordinary
- *     limit, and `backgroundMs` still ends the call.
+ *     included. A backup keeps its ordinary limit (60 s an attempt, NVIDIA 120).
  *   - `backgroundMs`      the whole call: every provider, every retry and the
  *     repair of malformed JSON. It is what keeps a call inside its job's own
  *     limit, whatever order the owner saves (task-times.test.js).
@@ -204,20 +200,6 @@ const SHORT_ANSWER = Object.freeze({
 
 /** A background task that writes or judges a whole piece: three minutes for Claude, then the backup. */
 const LONG_ATTEMPT = Object.freeze({ attemptTimeoutMs: 180_000, backgroundMs: 400_000 });
-
-/**
- * A background task that writes a whole long text: its backup gets two minutes
- * an attempt, not one. A minute is the limit for a chat reply, and the task's
- * own first provider is given three minutes for the same text. What the code
- * shows: the Draft writer, a whole article in one answer, was given 200 s on
- * Microsoft Foundry while Foundry wrote it (until 2026-12-30). Two minutes is
- * the limit NVIDIA already has, and it leaves the backup a second attempt
- * inside the task's `backgroundMs` (three one-minute attempts before; two
- * longer ones now). NOT MEASURED: no live timing of a backup writing a long
- * text was available when this was set (2026-12-30). The usage rows now record
- * how long each attempt took (`elapsedMs`); correct this from them.
- */
-const LONG_WRITING = Object.freeze({ backupAttemptTimeoutMs: 120_000 });
 
 /** A long text somebody may be waiting for (header: HOW LONG A CALL MAY TAKE). */
 const LONG_ANSWER = Object.freeze({ leaderShare: 0.75 });
@@ -375,7 +357,6 @@ export const AI_TASKS = Object.freeze({
     public: false,
     ...SONNET_THEN_FOUNDRY,
     ...LONG_ATTEMPT,
-    ...LONG_WRITING,
     ...LONG_ANSWER,
     recommended: claudeSonnet('The longest writing on the site, and the text readers see.'),
   }),
@@ -472,7 +453,6 @@ export const AI_TASKS = Object.freeze({
     public: false,
     ...SONNET_THEN_FOUNDRY,
     ...LONG_ATTEMPT,
-    ...LONG_WRITING,
     recommended: claudeSonnet('A long two-voice script from a study guide.'),
   }),
   sourceGrounding: task({
@@ -497,7 +477,6 @@ export const AI_TASKS = Object.freeze({
     public: false,
     ...SONNET_THEN_FOUNDRY,
     ...LONG_ATTEMPT,
-    ...LONG_WRITING,
     // The same ten-minute job still has to make the audio and store it.
     backgroundMs: 360_000,
     recommended: claudeSonnet('A long two-voice script from an article.'),

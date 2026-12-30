@@ -7,12 +7,13 @@ import { describe, it, expect } from 'vitest';
 import {
   changeOrder,
   changedCount,
+  groupFollowsList,
   groupOrderPlan,
   groupProviders,
-  orderInWords,
   planLineWords,
   withGroupOrder,
 } from './groupOrderModel';
+import { chainInWords } from './providerLabels';
 import { storedEntry } from './selectionModel';
 
 const PROVIDERS = [
@@ -123,7 +124,7 @@ describe('groupOrderPlan', () => {
     expect(line.entry.chain).toEqual([{ provider: 'anthropic', model: 'claude-sonnet-5-6' }]);
     expect(line.leftOut).toEqual(['foundry']);
     expect(planLineWords(line, PROVIDERS)).toBe(
-      'Claude (claude-sonnet-5-6). Left out for this task: Microsoft Foundry.'
+      'Claude (claude-sonnet-5-6). No Priority list behind it. Left out for this task: Microsoft Foundry.'
     );
   });
 
@@ -154,6 +155,42 @@ describe('groupOrderPlan', () => {
           : ['chain', 'mode', 'thenGlobal']
       );
     }
+  });
+});
+
+describe('"then the Priority list" is never turned off unseen', () => {
+  const listed = (over) => [
+    't',
+    { label: 'T', needs: ['text'], only: null, recommended: null, ...over },
+  ];
+
+  it('starts on when any connected task of the group has the list behind it today', () => {
+    // Forge drafting and Draft writer have none; Social captions follows the list.
+    expect(groupFollowsList(ROWS)).toBe(true);
+    expect(groupFollowsList([ROWS[0], ROWS[1]])).toBe(false);
+    expect(
+      groupFollowsList([listed({ entry: { mode: 'custom', chain: [], thenGlobal: true } })])
+    ).toBe(true);
+    expect(groupFollowsList([listed({ entry: { mode: 'recommended' } })])).toBe(true);
+    expect(groupFollowsList([listed({ planned: true, entry: { mode: 'global' } })])).toBe(false);
+    expect(groupFollowsList([])).toBe(false);
+  });
+
+  it('says on every changed line whether the list follows, and plainly when a task would lose it', () => {
+    const on = plan(['anthropic'], true);
+    expect(planLineWords(on[0], PROVIDERS)).toBe(
+      'Claude (claude-sonnet-5-6). Then the Priority list.'
+    );
+    const off = plan(['anthropic'], false);
+    // It had none: nothing is lost.
+    expect(planLineWords(off[0], PROVIDERS)).toBe(
+      'Claude (claude-sonnet-5-6). No Priority list behind it.'
+    );
+    // It follows the list today: the line says it would stop.
+    expect(off[2].hadList).toBe(true);
+    expect(planLineWords(off[2], PROVIDERS)).toBe(
+      'Claude (claude-haiku-5-5). The Priority list is behind it today and would no longer follow.'
+    );
   });
 });
 
@@ -196,7 +233,7 @@ describe('the order itself', () => {
 
   it('is said in words', () => {
     expect(
-      orderInWords(
+      chainInWords(
         [
           { provider: 'anthropic', model: 'm' },
           { provider: 'openai', model: null },
@@ -204,6 +241,6 @@ describe('the order itself', () => {
         PROVIDERS
       )
     ).toBe('Claude (m), then OpenAI');
-    expect(orderInWords([], PROVIDERS)).toBe('No provider can serve it');
+    expect(chainInWords([], PROVIDERS)).toBe('No provider');
   });
 });

@@ -45,6 +45,8 @@ describe('the model indicator’s placements', () => {
     expect(placed.map(([, task]) => task).sort()).toEqual([
       'coverBrief',
       'deepReview',
+      // The Deep review button runs both, so it shows a line for each.
+      'deepReviewSources',
       'documentNotes',
       'documentScan',
       'draftWriter',
