@@ -22,6 +22,7 @@ const HELP = [
   'A private workspace for your notes, ideas, topics and projects. Only an account given access to it can open it.',
   'Inbox holds new ideas, Library searches everything indexed, Map shows how notes connect, and Ask answers from your notes with their sources.',
   'Bee shows the conversations your Bee recorded, for you to keep or dismiss. Its voice notes come into the Inbox by themselves.',
+  'Captures shows what your agents sent here, what became of each one, and why.',
 ];
 
 export function ItemList({

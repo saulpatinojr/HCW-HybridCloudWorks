@@ -27,6 +27,7 @@ import {
 import { normalizeNewsletterSettings } from './platform-setting-newsletter.js';
 import { ARTICLE_VOICE_CONFIG_ID, emptyArticleVoice, normalizeArticleVoice } from './article-audio/settings.js';
 import { LABS_PUBLIC_CONFIG_ID, emptyLabsPublic, normalizeLabsPublic } from './labs/public-settings.js';
+import { HOME_FEATURED_CONFIG_ID, emptyHomeFeatured, normalizeHomeFeatured } from './home/featured-settings.js';
 
 // ── the catalogue ──────────────────────────────────────────────────────────
 
@@ -118,6 +119,14 @@ export const PLATFORM_SETTINGS = Object.freeze({
     docId: LABS_PUBLIC_CONFIG_ID,
     normalize: normalizeLabsPublic,
     empty: emptyLabsPublic,
+  }),
+  // Which items the home page features (roadmap Phase 2): edited on Admin →
+  // Platform settings → Content defaults and read by GET public/home/featured
+  // (home/featured.js). An empty list is the site's own default.
+  'home-featured': Object.freeze({
+    docId: HOME_FEATURED_CONFIG_ID,
+    normalize: normalizeHomeFeatured,
+    empty: emptyHomeFeatured,
   }),
 });
 

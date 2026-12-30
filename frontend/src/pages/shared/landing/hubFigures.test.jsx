@@ -433,4 +433,45 @@ describe('frameworkGuides', () => {
   it('has no card for a provider the pillar list does not cover', () => {
     expect(frameworkGuides('vmware')).toEqual([]);
   });
+
+  it.each(['aws', 'azure', 'gcp'])(
+    'opens the page of the clouds’ pillars from the %s card',
+    (provider) => {
+      expect(frameworkGuides(provider)[0].to).toBe('/frameworks');
+    }
+  );
+
+  it('gives the FinOps card no link: that page shows the three clouds only', () => {
+    expect(frameworkGuides('finops')[0]).not.toHaveProperty('to');
+  });
+});
+
+describe.each(HUBS.filter(({ provider }) => ['aws', 'azure', 'gcp'].includes(provider)))(
+  'the framework card on the $provider hub',
+  (hub) => {
+    it('is a link to /frameworks, named by the framework, with no new words on it', () => {
+      const { container } = renderHub(hub);
+      const [guide] = frameworkGuides(hub.provider);
+      const card = [...container.querySelectorAll('a.hub-card-guide')].find(
+        (link) => link.querySelector('h3')?.textContent === guide.name
+      );
+      expect(card).toBeTruthy();
+      expect(card.getAttribute('href')).toBe('/frameworks');
+      // The card holds its name and its description, as before, and nothing else.
+      expect(card.textContent).toBe(`${guide.name}${guide.description}`);
+    });
+  }
+);
+
+describe('the framework card on the FinOps hub', () => {
+  it('stays plain text', () => {
+    const hub = HUBS.find(({ provider }) => provider === 'finops');
+    const { container } = renderHub(hub);
+    const [guide] = frameworkGuides('finops');
+    const cards = [...container.querySelectorAll('.hub-card-guide')].filter(
+      (card) => card.querySelector('h3')?.textContent === guide.name
+    );
+    expect(cards).toHaveLength(1);
+    expect(cards[0].tagName).toBe('DIV');
+  });
 });

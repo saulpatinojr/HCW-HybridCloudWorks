@@ -20,6 +20,7 @@ import {
   TRACKER_ROUTE,
   portalCheckedRoute,
   recordRoute,
+  resultRoute,
   sparkRoute,
   sparksRoute,
 } from './trackerModel';
@@ -196,6 +197,18 @@ function useTrackerWrites({ list, record, setters }) {
         () => sendJSON(sparkRoute(current.id, sparkId), 'DELETE'),
         'The spark could not be removed.'
       ),
+
+    /**
+     * **Mark as passed** ('pass') or **Record a fail** ('fail') on the record
+     * on screen. A refusal is thrown to the dialog that sent it, which is
+     * where the owner is looking; it is not shown behind it.
+     */
+    recordResult: async (result, body) => {
+      const answer = await postJSON(resultRoute(current.id, result), body);
+      showIfOpen(answer);
+      list.reload();
+      return answer;
+    },
 
     /** **Checked today** on one voucher; `nextCheck` (YYYY-MM-DD) or nothing for 14 days on. */
     checkPortal: (recordId, voucherId, nextCheck = null) =>

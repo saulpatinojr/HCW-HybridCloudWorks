@@ -1,7 +1,6 @@
 {
   "title": "Example Readiness Framework",
   "summary": "A made-up framework used only by tests. It shows the record the admin board sends when a framework is saved.",
-  "cloudProvider": "AWS",
   "category": "Architecture",
   "complexity": "Foundation",
   "tags": [],
@@ -15,7 +14,7 @@
   "frameworkKnowledgePrompt": "",
   "frameworkDiagramPrompt": "",
   "frameworkImagePrompt": "",
-  "terraformCode": "# IaC example",
+  "terraformCode": "",
   "frameworkConcepts": [
     { "label": "Discover", "summary": "List what the estate holds today.", "details": "" },
     { "label": "Assess", "summary": "Say how ready each workload is to move.", "details": "" },

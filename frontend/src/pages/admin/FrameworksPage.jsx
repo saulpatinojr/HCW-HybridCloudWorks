@@ -16,17 +16,15 @@ import { getResolvedCoverImageUrl } from '@/lib/blogUtils';
 import { ADMIN_ROUTES } from '@/config/admin';
 import { CheckCircle, XCircle, Eye, Edit3, Loader2, Undo2 } from 'lucide-react';
 import BrandChip from '@/components/admin/shared/BrandChip';
+import NewFrameworkButton from '@/components/admin/framework-board/NewFrameworkButton';
+import { frameworkBoardPath } from '@/components/admin/framework-board/newFramework';
 
 const FRAMEWORKS_HELP = [
-  'What arrives here: content created with the Framework type on Submit URLs, or classified as a framework on the review page.',
+  'What arrives here: a framework started with New framework on this page, content created with the Framework type on Submit URLs, or a piece classified as a framework on the review page.',
   'A framework is a structured guide: its pillars or concepts with a summary for each, patterns, an IaC example and official sources. Its board on the review page has a tab for each. Scores are optional and show on the site only with a source link and the date it was checked.',
   'What to do: View opens the review board; Approve sends it to the Editor and Publish stages; Reject removes it (recoverable for about eight days).',
   'Where it goes next: approved frameworks are polished in the Editor and go live from the Publish page under /<provider>/frameworks.',
 ];
-
-function getReviewPath(id) {
-  return `${ADMIN_ROUTES.REVIEW.replace(':id', id)}?source=content`;
-}
 
 function getEditorPath(id) {
   return ADMIN_ROUTES.EDITOR.replace(':id', id);
@@ -46,7 +44,7 @@ function FrameworkActions({
       <Button
         variant="outline"
         size="sm"
-        onClick={() => navigate(getReviewPath(item.id))}
+        onClick={() => navigate(frameworkBoardPath(item.id))}
         className="gap-1"
       >
         <Eye className="h-4 w-4" /> View
@@ -173,6 +171,7 @@ export default function FrameworksPage() {
       type="framework"
       help={FRAMEWORKS_HELP}
       nouns={{ singular: 'framework', plural: 'frameworks' }}
+      headerActions={<NewFrameworkButton />}
       renderCard={(props) => <FrameworkCard key={props.item.id} {...props} />}
     />
   );

@@ -140,6 +140,12 @@ export function validateSpark(input, { uuid, today }) {
   };
 }
 
+/** The Second Brain note a spark was written up in: its id only, or null to take the link off. Nothing else of a spark changes. */
+export function validateSparkNote(input) {
+  onlyKnown(input, ['brainNoteRef'], 'The spark');
+  return refOf(input.brainNoteRef, 'Second Brain note') || null;
+}
+
 // ── the whole record ──────────────────────────────────────────────────────
 
 /** The fields a save may send. Anything else is refused by name-less sentence. */

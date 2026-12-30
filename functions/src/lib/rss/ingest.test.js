@@ -206,6 +206,45 @@ describe('processRssFeeds', () => {
   });
 });
 
+describe('the news count (#2476)', () => {
+  const CAUSES = { 1: null, 2: 'exact_url', 3: 'title_within_window' };
+  const dedup = {
+    ...dedupNone,
+    findDuplicateContent: async (_store, { url }) => {
+      const reason = CAUSES[url.split('/').pop()];
+      return reason ? { duplicate: true, reason } : { duplicate: false };
+    },
+  };
+  const parser = { parseURL: async () => ({ items: [item(1), item(2), item(3), item(4, { link: '' })] }) };
+  const run = (more) =>
+    createRssIngest({ store: makeStore(), parser, dedup, now: () => NOW, ...more }).processRssFeeds({ feeds: { azure: feeds.azure } });
+
+  it('is given the new items, and a known story on another site, once the run is done', async () => {
+    const countNews = vi.fn(async () => {});
+    await run({ countNews });
+    expect(countNews).toHaveBeenCalledTimes(1);
+    const [items] = countNews.mock.calls[0];
+    expect(items).toEqual([
+      { url: 'https://example.test/1', title: 'Item 1', summary: 'snippet 1', publishedAt: '2026-08-11T00:00:00Z' },
+      { url: 'https://example.test/3', title: 'Item 3', summary: 'snippet 3', publishedAt: '2026-08-13T00:00:00Z' },
+    ]);
+  });
+
+  it('changes nothing of the run when it fails, and logs only a fixed sentence and a code', async () => {
+    const store = makeStore();
+    const warn = vi.fn();
+    const countNews = async () => {
+      throw Object.assign(new Error('secret words'), { code: 503 });
+    };
+    expect(await run({ store, countNews, log: { warn } })).toEqual(await run());
+    expect(Object.keys(store.docs.content)).toHaveLength(1);
+    expect(store.docs.homepage_feeds.latest).toBeDefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toMatch(/^\[rssFetcher\] The news of this run was not counted: /);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('secret words');
+  });
+});
+
 describe('configured blog intake', () => {
   it('runs only the requested source, respects its limit, records health, and retains other active homepage sources', async () => {
     const store = makeStore();

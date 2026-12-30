@@ -10,13 +10,21 @@ const pillar = (id, label, docUrl) => ({ id, label, docUrl });
  * scoring scheme whose axes can change without a commit is one nobody can
  * audit.
  *
- * **Every set below was read off the vendor's own documentation on 2026-07-30,
- * not recalled.** That matters because the counts are not what you would guess:
+ * **Every set below was read off the vendor's own documentation, not
+ * recalled.** That matters because the counts are not what you would guess:
  * AWS and Google both have six, Azure has five, and Google's set is not a
  * superset of Azure's — "Performance optimization" and "Security, privacy, and
  * compliance" are Google's names, not Azure's. Publishing a score against a
  * pillar a vendor does not define would be a claim we could not defend, so
  * `frameworkUrl` is on every entry to say where the definition came from.
+ *
+ * EACH SET SAYS WHERE IT WAS READ AND WHEN. `sourceUrl` is the vendor's page
+ * that lists the pillars, and `checkedOn` is the day (YYYY-MM-DD) someone
+ * opened that page and held the names and their order here to it. A page
+ * that shows these pillars to a visitor shows both beside them
+ * (lib/frameworkComparison.js), and a set without them is not shown as
+ * sourced. Change `checkedOn` only after opening `sourceUrl` again; a vendor
+ * renames pillars, and the names here are copied as the page gives them.
  *
  * `id` is ours and must stay stable — stored assessments reference it forever.
  * `label` is the vendor's wording and may be corrected to match theirs.
@@ -25,11 +33,19 @@ export const WELL_ARCHITECTED = {
   aws: {
     provider: 'aws',
     frameworkName: 'AWS Well-Architected Framework',
-    frameworkUrl: 'https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html',
+    // `welcome.html` was the address until the guide was reorganised on
+    // 2026-11-16; it now sends a reader on to this one.
+    frameworkUrl: 'https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html',
+    // "Pillars of the Framework" on the guide's Definitions page. The names
+    // are written as that table has them today: only the first word has a
+    // capital ("Operational excellence"), where the guide used to capitalise
+    // every word.
+    sourceUrl: 'https://docs.aws.amazon.com/wellarchitected/latest/framework/definitions.html',
+    checkedOn: '2026-12-30',
     pillars: [
       pillar(
         'operationalExcellence',
-        'Operational Excellence',
+        'Operational excellence',
         'https://docs.aws.amazon.com/wellarchitected/latest/framework/operational-excellence.html'
       ),
       pillar(
@@ -44,12 +60,12 @@ export const WELL_ARCHITECTED = {
       ),
       pillar(
         'performanceEfficiency',
-        'Performance Efficiency',
+        'Performance efficiency',
         'https://docs.aws.amazon.com/wellarchitected/latest/framework/performance-efficiency.html'
       ),
       pillar(
         'costOptimization',
-        'Cost Optimization',
+        'Cost optimization',
         'https://docs.aws.amazon.com/wellarchitected/latest/framework/cost-optimization.html'
       ),
       pillar(
@@ -64,6 +80,9 @@ export const WELL_ARCHITECTED = {
     provider: 'azure',
     frameworkName: 'Azure Well-Architected Framework',
     frameworkUrl: 'https://learn.microsoft.com/en-us/azure/well-architected/',
+    // The framework's own "pillars" page, whose table lists the five.
+    sourceUrl: 'https://learn.microsoft.com/en-us/azure/well-architected/pillars',
+    checkedOn: '2026-12-30',
     // Five, not six. Azure has no Sustainability pillar — it treats
     // sustainability as a workload guide instead.
     pillars: [
@@ -99,6 +118,9 @@ export const WELL_ARCHITECTED = {
     provider: 'gcp',
     frameworkName: 'Google Cloud Well-Architected Framework',
     frameworkUrl: 'https://docs.cloud.google.com/architecture/framework',
+    // The framework's first page lists its pillars under "Pillars".
+    sourceUrl: 'https://docs.cloud.google.com/architecture/framework',
+    checkedOn: '2026-12-30',
     pillars: [
       pillar(
         'operationalExcellence',
@@ -156,12 +178,16 @@ export const WELL_ARCHITECTED = {
 /**
  * What a FinOps design is held against. It is not a cloud's framework, so it is
  * not in the list above: its four domains are what a FinOps practice does, and
- * its 22 capabilities are the lines. Read off finops.org on 2026-12-28.
+ * its 22 capabilities are the lines. Read off finops.org on 2026-12-28; the
+ * four domains, their names and their order were held to the Foundation's
+ * "FinOps Domains" page again on the day below.
  */
 const FINOPS_FRAMEWORK = {
   provider: 'finops',
   frameworkName: 'FinOps Framework',
   frameworkUrl: 'https://www.finops.org/framework/',
+  sourceUrl: 'https://www.finops.org/framework/domains/',
+  checkedOn: '2026-12-30',
   pillars: [
     pillar(
       'understandUsageCost',

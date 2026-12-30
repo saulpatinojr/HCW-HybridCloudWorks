@@ -59,8 +59,6 @@ const LET_BY = Object.freeze({
     'an admin editor’s own labels',
   '/src/components/admin/platform-settings/settingShared.jsx':
     'the lists the server allows for a setting, which must match the server’s',
-  '/src/components/admin/FrameworkReviewBoard.jsx':
-    'the providers an admin may file a framework under',
   '/src/hooks/useGenerateCuratedImages.js': 'a picture prompt for each provider, for an admin tool',
   '/src/context/ProviderContext.jsx':
     'each hub’s own settings, which spell the hub’s name and its title themselves; the titles are visible words and one differs on purpose ("Docker Containers")',

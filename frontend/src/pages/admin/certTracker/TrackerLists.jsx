@@ -5,7 +5,7 @@
  */
 import React, { useId, useState } from 'react';
 import AdminLink from '@/components/admin/shared/AdminLink';
-import { certificationHref } from '@/lib/itemLinks';
+import { certificationHref, trackerHref } from '@/lib/itemLinks';
 import {
   KIND_LABELS,
   OBTAINED_LABELS,
@@ -21,6 +21,7 @@ import {
   lapsedVouchers,
   passedRows,
   queueRows,
+  renewalOf,
   sourceLine,
   voucherRows,
 } from './trackerModel';
@@ -48,7 +49,8 @@ export function DeadlineChip({ deadline }) {
   );
 }
 
-function RecordRow({ row, selectedId, onSelect, children }) {
+/** `below` is for links: a link cannot sit inside the row's own button. */
+function RecordRow({ row, selectedId, onSelect, children, below }) {
   return (
     <li>
       <button
@@ -65,6 +67,7 @@ function RecordRow({ row, selectedId, onSelect, children }) {
         </span>
         {children}
       </button>
+      {below}
     </li>
   );
 }
@@ -140,7 +143,7 @@ export function VoucherList({ items, selectedId, onSelect }) {
             <li key={`${recordId}:${voucher.id}`}>
               <button
                 type="button"
-                onClick={() => onSelect(recordId)}
+                onClick={() => onSelect(recordId, voucher.id)}
                 aria-current={recordId === selectedId ? 'true' : undefined}
                 className={rowClass(recordId === selectedId)}
               >
@@ -175,17 +178,51 @@ export function VoucherList({ items, selectedId, onSelect }) {
   );
 }
 
+/**
+ * When the certification is to be renewed, read live by the server. A server
+ * from before the row carried the day answers none, and the row says where
+ * renewals are kept instead.
+ */
+function renewalWords(row) {
+  if (row.renewalDate) return `Renewal due ${row.renewalDate}`;
+  if (row.renewalDate === null) return 'No renewal day on Certifications';
+  return 'Renewals are kept on the Certifications page.';
+}
+
+/** A passed row's two links: its entry on Certifications, and the record that renews it. */
+function PassedLinks({ row, renewal }) {
+  if (!row.certificationId && !renewal) return null;
+  return (
+    <p className="mb-0 mt-1 flex flex-wrap gap-x-4 px-3 text-xs">
+      {row.certificationId && (
+        <AdminLink to={certificationHref(row.certificationId)}>
+          On Certifications<span className="sr-only">: {row.name}</span>
+        </AdminLink>
+      )}
+      {renewal && (
+        <AdminLink to={trackerHref(renewal.id)}>
+          Its renewal record<span className="sr-only">: {row.name}</span>
+        </AdminLink>
+      )}
+    </p>
+  );
+}
+
 export function PassedList({ items, selectedId, onSelect }) {
   const rows = passedRows(items);
   if (rows.length === 0) return <Empty>No passed records yet.</Empty>;
   return (
     <ul className="space-y-1" aria-label="Passed">
       {rows.map((row) => (
-        <RecordRow key={row.id} row={row} selectedId={selectedId} onSelect={onSelect}>
+        <RecordRow
+          key={row.id}
+          row={row}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          below={<PassedLinks row={row} renewal={renewalOf(row, items)} />}
+        >
           {row.certificationId && (
-            <span className="mt-1 block text-xs text-muted-foreground">
-              Renewals are kept on the Certifications page.
-            </span>
+            <span className="mt-1 block text-xs text-muted-foreground">{renewalWords(row)}</span>
           )}
         </RecordRow>
       ))}

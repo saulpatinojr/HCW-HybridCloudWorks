@@ -1,0 +1,77 @@
+{
+  "note": "Written by node scripts/generate-lab-list.mjs from catalogue.js. Do not edit by hand.",
+  "labs": [
+    {
+      "id": "landing-zone-builder-output",
+      "workspaceName": "lab-lzb",
+      "workspaceTitle": "Landing Zone Builder output",
+      "workspaceSource": "",
+      "status": "available",
+      "visitorWorkspaceName": "lab-lzb"
+    },
+    {
+      "id": "wsl-containers-walkthrough",
+      "workspaceName": "lab-wslc",
+      "workspaceTitle": "WSL Containers walkthrough",
+      "workspaceSource": "",
+      "status": "coming",
+      "visitorWorkspaceName": "lab-wslc"
+    },
+    {
+      "id": "defender-wsl-plugin-walkthrough",
+      "workspaceName": "lab-mde-wsl",
+      "workspaceTitle": "Defender for Endpoint WSL2 plug-in walkthrough",
+      "workspaceSource": "",
+      "status": "coming",
+      "visitorWorkspaceName": "lab-dwsl"
+    },
+    {
+      "id": "aws-transit-gateway-walkthrough",
+      "workspaceName": "lab-aws-tgw",
+      "workspaceTitle": "AWS Transit Gateway walkthrough",
+      "workspaceSource": "lab-image/smoke/providers-only",
+      "status": "coming",
+      "visitorWorkspaceName": "lab-tgw"
+    },
+    {
+      "id": "gcp-shared-vpc-walkthrough",
+      "workspaceName": "lab-gcp-vpc",
+      "workspaceTitle": "Google Cloud Shared VPC walkthrough",
+      "workspaceSource": "lab-image/smoke/providers-only",
+      "status": "coming",
+      "visitorWorkspaceName": "lab-gsvpc"
+    },
+    {
+      "id": "vmware-hcx-migration-walkthrough",
+      "workspaceName": "lab-vmw-hcx",
+      "workspaceTitle": "VMware HCX migration walkthrough",
+      "workspaceSource": "lab-image/smoke/providers-only",
+      "status": "coming",
+      "visitorWorkspaceName": "lab-hcx"
+    },
+    {
+      "id": "terraform-validate-walkthrough",
+      "workspaceName": "lab-tfv",
+      "workspaceTitle": "Terraform validate walkthrough",
+      "workspaceSource": "lab-image/smoke/providers-only",
+      "status": "available",
+      "visitorWorkspaceName": "lab-tfv"
+    },
+    {
+      "id": "ansible-syntax-check-walkthrough",
+      "workspaceName": "lab-asc",
+      "workspaceTitle": "Ansible syntax-check walkthrough",
+      "workspaceSource": "lab-host/ansible",
+      "status": "available",
+      "visitorWorkspaceName": "lab-asc"
+    },
+    {
+      "id": "docker-sandbox-agent-walkthrough",
+      "workspaceName": "lab-dck-sbx",
+      "workspaceTitle": "Docker sandbox agent walkthrough",
+      "workspaceSource": "lab-image/smoke/providers-only",
+      "status": "coming",
+      "visitorWorkspaceName": "lab-dsba"
+    }
+  ]
+}

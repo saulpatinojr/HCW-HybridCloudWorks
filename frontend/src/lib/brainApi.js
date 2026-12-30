@@ -34,3 +34,10 @@ export const beeApi = {
   collect: () => postJSON(path('bee/collect'), {}),
   erase: (id) => postJSON(path(`bee/erase/${encodeURIComponent(id)}`), {}),
 };
+/** The captures window (#2476): what agent keys sent, what became of it, and the router's pause. */
+export const captureApi = {
+  overview: () => getJSON(path('captures')),
+  setPaused: (paused) => sendJSON(path('captures/router'), 'PUT', { paused }),
+  rescue: (receiptId) => postJSON(path(`captures/${encodeURIComponent(receiptId)}/rescue`), {}),
+  routeAgain: (receiptId) => postJSON(path(`captures/${encodeURIComponent(receiptId)}/route`), {}),
+};

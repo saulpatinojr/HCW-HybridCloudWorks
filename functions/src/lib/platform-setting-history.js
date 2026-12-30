@@ -184,6 +184,8 @@ const AUDIT_SUMMARIES = Object.freeze({
   reminders: summarizeReminders,
   // Whether a referral link is set, never the link: it is the owner's own.
   'labs-public': (value) => ({ hostReferralUrl: Boolean(value.hostReferralUrl) }),
+  // How many items each home page section names; which ones is content.
+  'home-featured': (value) => ({ designs: value.designs.length, tools: value.tools.length }),
 });
 
 /** What the audit row records: counts, never contents. */

@@ -51,6 +51,7 @@ describe('nextStepFor', () => {
   it.each([
     ['speaking', 'talk-example'],
     ['certifications', 'cert-example'],
+    ['cert-tracker', 'record-example'],
   ])('offers nothing for a live %s piece, whose chip already links back', (page, id) => {
     expect(nextStepFor(live(page, id))).toBeNull();
   });

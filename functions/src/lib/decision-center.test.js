@@ -336,6 +336,19 @@ describe('collectDecisions — roles', () => {
     ]);
   });
 
+  it('names an owner-only source to nobody below the owner, and gives the owner its items', async () => {
+    const voucher = { id: 'v_1', status: 'live', portalCheckDate: '2026-10-08' };
+    const cert_tracker = [
+      { id: 'cert_tracker_00000000-0000-4000-8000-000000000001', kind: 'earn', name: 'Example Cloud Associate', status: 'holding', vouchers: [voucher] },
+    ];
+    for (const role of ['viewer', 'editor', 'publisher']) {
+      const { items, sources } = await collectAs(role, { ...FULL, cert_tracker });
+      expect(JSON.stringify([items, sources]), role).not.toMatch(/cert.?tracker|Example Cloud Associate/i);
+    }
+    const { items } = await collectAs('super_admin', { ...FULL, cert_tracker });
+    expect(items.filter((item) => item.kind === 'cert_tracker')).toHaveLength(1);
+  });
+
   it('reports one row per source in SOURCES order', async () => {
     const { sources } = await collectAs('super_admin');
     expect(sources.map((row) => row.id)).toEqual(SOURCES.map((source) => source.id));
@@ -349,7 +362,8 @@ describe('collectDecisions — roles', () => {
       expect(['frameworks', 'queues', 'pipelines', 'governance', 'other'], source.id).toContain(
         source.category
       );
-      expect(['viewer', 'editor'], source.id).toContain(source.role);
+      // Above editor only for a Page that is the owner's alone, which then says so.
+      expect(source.ownerOnly ? ['super_admin'] : ['viewer', 'editor'], source.id).toContain(source.role);
       expect(SOURCE_PAGES, source.id).toHaveProperty(source.id);
     }
   });
@@ -374,7 +388,7 @@ describe('getDecisionCenter', () => {
     const body = JSON.parse(res.body);
     expect(body).toMatchObject({ success: true, generatedAt: NOW.toISOString(), errors: [] });
     expect(body.items.length).toBe(body.counts.all);
-    expect(body.sources).toHaveLength(SOURCES.length);
+    expect(body.sources).toHaveLength(SOURCES.filter((source) => !source.ownerOnly).length);
   });
 });
 

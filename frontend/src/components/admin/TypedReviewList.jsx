@@ -170,6 +170,8 @@ export default function TypedReviewList({
   renderCard,
   showHeader = true,
   enableSearch = false,
+  // A Page's own action beside Refresh (the Frameworks page's "New framework").
+  headerActions = null,
 }) {
   const navigate = useNavigate();
   const { authReady } = useAuthReady();
@@ -242,9 +244,12 @@ export default function TypedReviewList({
         <PageHeader
           help={help}
           actions={
-            <Button variant="outline" size="sm" onClick={reload} className="gap-1">
-              <RefreshCw className="h-4 w-4" /> Refresh
-            </Button>
+            <>
+              {headerActions}
+              <Button variant="outline" size="sm" onClick={reload} className="gap-1">
+                <RefreshCw className="h-4 w-4" /> Refresh
+              </Button>
+            </>
           }
         />
       )}

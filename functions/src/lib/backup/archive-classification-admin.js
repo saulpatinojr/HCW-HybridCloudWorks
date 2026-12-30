@@ -44,6 +44,8 @@ export const ADMIN_CONFIG_KEEP = Object.freeze({
     'listen_and_learn_speech',
     // The labs pages' public settings: the owner's host referral link (labs/public-settings.js).
     'labs_public',
+    // Which items the home page features (home/featured-settings.js): public references only.
+    'home_featured',
     // The newsletter's From address (newsletter/sender.js): the site's own.
     'newsletter_sender',
     // Folder names of the image gallery (gallery-images.js).

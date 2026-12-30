@@ -14,12 +14,18 @@ import {
   hasPublishedAddress,
   PUBLISHED_ADDRESS_HINT,
 } from '@/components/admin/blog-review/blogReviewModel';
+import FrameworkChoice from '@/components/admin/framework-board/FrameworkChoice';
 import FrameworkPartsEditor from '@/components/admin/framework-board/FrameworkPartsEditor';
 import FrameworkScoresEditor from '@/components/admin/framework-board/FrameworkScoresEditor';
 import {
   frameworkSavePayload,
   initialFrameworkForm,
 } from '@/components/admin/framework-board/frameworkBoardModel';
+import {
+  FRAMEWORK_STRUCTURE_OPTIONS,
+  frameworkProviderOptions,
+} from '@/components/admin/framework-board/frameworkChoices';
+import { FRAMEWORK_WORDS } from '@/components/admin/framework-board/frameworkWords';
 
 // The form's fields and what a save sends are in frameworkBoardModel.js;
 // re-exported because the shell's test reads the form from here.
@@ -77,12 +83,21 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
           titleClassName="text-sm font-semibold text-muted-foreground"
         />
         <CardContent className="space-y-4">
-          <MetadataSelect
+          <FrameworkChoice
             id="fw-cloud-provider"
-            label="Cloud provider"
+            label={FRAMEWORK_WORDS.provider}
             value={formData.cloudProvider}
             onChange={(value) => handleChange('cloudProvider', value)}
-            options={['AWS', 'Azure', 'GCP', 'FinOps']}
+            options={frameworkProviderOptions(formData.cloudProvider)}
+            emptyLabel={FRAMEWORK_WORDS.noProvider}
+          />
+          <FrameworkChoice
+            id="fw-structure"
+            label={FRAMEWORK_WORDS.structure}
+            value={formData.structure}
+            onChange={(value) => handleChange('structure', value)}
+            options={FRAMEWORK_STRUCTURE_OPTIONS}
+            emptyLabel={FRAMEWORK_WORDS.noStructure}
           />
           <MetadataSelect
             id="fw-complexity"

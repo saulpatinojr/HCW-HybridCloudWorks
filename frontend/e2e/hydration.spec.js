@@ -1,7 +1,16 @@
-import { readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+
+/** The published content the build was given; it says which article pages must exist. */
+const MANIFEST = JSON.parse(
+  readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'content-manifest.json'),
+    'utf8'
+  )
+);
+const ARTICLE_PAGE = /^\/[^/]+\/blog\/.+/;
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 
@@ -13,7 +22,7 @@ const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
  * exercised the case the whole change exists for. A pinned slug would rot on
  * the next manifest regeneration, which is the same failure one release later.
  */
-function seededArticleRoutes() {
+function builtRoutes(pattern) {
   const found = [];
   const walk = (dir) => {
     for (const entry of readdirSync(dir)) {
@@ -21,7 +30,7 @@ function seededArticleRoutes() {
       if (statSync(full).isDirectory()) walk(full);
       else if (entry === 'index.html') {
         const route = `/${relative(DIST, dirname(full)).split(sep).join('/')}`;
-        if (/^\/[^/]+\/blog\/.+/.test(route)) found.push(route);
+        if (pattern.test(route)) found.push(route);
       }
     }
   };
@@ -95,10 +104,10 @@ test.describe('pre-render hydration', () => {
   });
 
   // The home page, and an Azure certification detail page read from the build
-  // output for the same reason seededArticleRoutes is (#604).
+  // output for the same reason builtRoutes is (#604).
   for (const route of ['/', firstAzureCertRoute()]) {
     test(`the pre-rendered page content is reused, not replaced: ${route}`, async ({ page }) => {
-      // Not a pinned slug and not test.skip — see seededArticleRoutes.
+      // Not a pinned slug and not test.skip — see builtRoutes.
       expect(route, 'the build produced an Azure certification detail page').toBeTruthy();
 
       // THE PROBE GOES INSIDE <main>, UNDER THE ROUTE'S <Suspense>. It used to
@@ -145,14 +154,20 @@ test.describe('pre-render hydration', () => {
     expect(stamped).toBe('/');
   });
 
-  test('a seeded article page hydrates its content without a mismatch', async ({ page }) => {
+  test('a page built with its data hydrates its content without a mismatch', async ({ page }) => {
     const errors = await collectErrors(page);
 
-    const [article] = seededArticleRoutes();
-    // Not test.skip: an empty list means the build produced no article pages,
-    // and quietly passing on that would hide the regression rather than report
-    // it. The pre-render step writes 22 of them.
-    expect(article, 'the build produced at least one pre-rendered article page').toBeTruthy();
+    // Not test.skip: quietly passing would hide a build that stopped writing
+    // article pages. The build must have written every article page the
+    // manifest names, and one of those is opened. While no article is
+    // published (since 2026-12-30) the Speaking page is opened instead: its
+    // talks are put in the page by the build in the same way.
+    const articles = builtRoutes(ARTICLE_PAGE);
+    const named = MANIFEST.routes.filter((route) => ARTICLE_PAGE.test(route));
+    expect(articles, 'the build wrote every article page the manifest names').toHaveLength(
+      named.length
+    );
+    const seeded = articles[0] ?? '/speaking';
 
     // WITH the trailing slash. `vite preview` resolves `/a/b/` to
     // `dist/a/b/index.html` but SPA-falls-back `/a/b` to `dist/index.html` —
@@ -161,15 +176,15 @@ test.describe('pre-render hydration', () => {
     // dev preview, not of Static Web Apps, which is why it is not asserted as
     // behaviour anywhere; main.jsx normalizes trailing slashes on both sides of
     // the stamp comparison precisely so either form hydrates.
-    await page.goto(`${article}/`);
+    await page.goto(`${seeded}/`);
     await page.waitForLoadState('networkidle');
 
     // The seed is what makes the first client render match; without it the page
-    // renders a skeleton and React discards the article markup.
+    // renders a skeleton and React discards the built markup.
     const seed = await page.evaluate(
       () => document.getElementById('root')?.dataset?.prerenderedSeed?.length ?? 0
     );
-    expect(seed, 'the article page carries a pre-render seed').toBeGreaterThan(0);
+    expect(seed, 'the page carries a pre-render seed').toBeGreaterThan(0);
     expect(errors.filter(isHydrationError)).toEqual([]);
   });
 

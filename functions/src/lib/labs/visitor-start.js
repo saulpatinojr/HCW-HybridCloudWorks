@@ -50,6 +50,7 @@ import {
   sameClient,
   sessionAnswer,
 } from './visitor-routes.js';
+import { noRoomRefusal } from './visitor-host-room.js';
 import { noteUnfinishedStart } from './visitor-start-note.js';
 import { errorKind } from './visitor-session.js';
 
@@ -203,7 +204,8 @@ async function startWithSlots(start) {
   if (existing) return sessionAnswer(existing);
 
   const maxConcurrent = readVisitorMaxConcurrent(process.env);
-  if (slots.length >= maxConcurrent) return capacityFull();
+  const noRoom = await noRoomRefusal(start, slots, maxConcurrent);
+  if (noRoom) return noRoom;
 
   // From here a new lab may be made, and two requests could get here at
   // the same moment, each having read the same list. Two creates that

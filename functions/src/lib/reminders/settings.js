@@ -203,7 +203,8 @@ export const PROVIDED_ROWS = Object.freeze([
   // The owner's exam dates and voucher deadlines (#2436,
   // cert-tracker/reminder-rows.js). The tracker is the owner's alone, so no
   // agent key's switch opens these rows and an editor does not see them. The
-  // Dashboard has them in its Cert tracker box.
+  // Dashboard has them in its Cert tracker box, and the ones that wait on the
+  // owner in its own source (cert-tracker/decision-source.js).
   Object.freeze({
     prefix: 'cert-tracker-',
     reserved: 30,

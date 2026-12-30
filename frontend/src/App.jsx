@@ -34,6 +34,7 @@ const SpeakingPage = lazyPage(() => import('@/pages/shared/SpeakingPage'));
 const EducationIndexPage = lazyPage(() => import('@/pages/shared/EducationIndexPage'));
 const DesignsIndexPage = lazyPage(() => import('@/pages/shared/DesignsIndexPage'));
 const ArticlesIndexPage = lazyPage(() => import('@/pages/shared/ArticlesIndexPage'));
+const FrameworksComparePage = lazyPage(() => import('@/pages/shared/FrameworksComparePage'));
 const LabsLearnPage = lazyPage(() => import('@/pages/shared/LabsLearnPage'));
 const LabPanePage = lazyPage(() => import('@/pages/shared/LabPanePage'));
 const NewsPage = lazyPage(() => import('@/pages/shared/NewsPage'));
@@ -414,6 +415,9 @@ function App() {
                   first segments, so they outrank `/:provider` too. */}
               <Route path="/designs" element={<DesignsIndexPage />} />
               <Route path="/articles" element={<ArticlesIndexPage />} />
+              {/* The cloud vendors' pillar sets side by side, from the one
+                  sourced pillar file. A static first segment again. */}
+              <Route path="/frameworks" element={<FrameworksComparePage />} />
               {/* Cross-provider Learn index. A static first segment outranks
                   `/:provider` in route ranking, so this wins over the provider
                   layout the same way `/preview/:id` and `/tools/*` do. */}

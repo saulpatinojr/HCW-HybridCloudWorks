@@ -1,14 +1,20 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { Link, MemoryRouter } from 'react-router';
+import { Link, MemoryRouter, useLocation } from 'react-router';
 import SecondBrainPage from './SecondBrainPage';
-import { brainApi } from '@/lib/brainApi';
+import { brainApi, captureApi } from '@/lib/brainApi';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
 import { reauthenticateForApi } from '@/lib/entraAuth';
+import { certCapture } from '@/lib/brainCapture';
+import { sendJSON } from '@/lib/api';
 
 vi.mock('@/hooks/useBrainAccess', () => ({ useBrainAccess: vi.fn() }));
 vi.mock('@/lib/entraAuth', () => ({ reauthenticateForApi: vi.fn() }));
+vi.mock('@/lib/api', async (importOriginal) => ({
+  ...(await importOriginal()),
+  sendJSON: vi.fn(),
+}));
 vi.mock('@/lib/brainApi', () => ({
   brainApi: {
     status: vi.fn(),
@@ -23,6 +29,7 @@ vi.mock('@/lib/brainApi', () => ({
     context: vi.fn(),
     reindex: vi.fn(),
   },
+  captureApi: { overview: vi.fn() },
 }));
 const note = {
   id: 'note-1',
@@ -148,6 +155,16 @@ describe('Second Brain owner workspace', () => {
     fireEvent.click(link);
     expect(await screen.findByLabelText('Title')).toHaveValue(note.title);
     expect(brainApi.get).toHaveBeenCalledWith(note.id);
+  });
+  it('asks for the agents’ captures only when their view is opened', async () => {
+    captureApi.overview.mockRejectedValue(Object.assign(new Error('failed'), { status: 404 }));
+    mount();
+    await screen.findByText(note.title);
+    expect(captureApi.overview).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Captures', exact: true }));
+    expect(screen.getByRole('heading', { name: 'Captures' })).toBeInTheDocument();
+    // The live server may be older than the page.
+    expect(await screen.findByText(/not deployed yet/)).toBeInTheDocument();
   });
   it('captures free-form notes and preserves private text on a failed save', async () => {
     mount();
@@ -355,6 +372,80 @@ describe('Second Brain owner workspace', () => {
     pending['content-2'].resolve({ sourceId: 'ref_second', items: [], provenance: null });
     expect(await screen.findByText('ref_second')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('a note started from the Cert tracker (#2436)', () => {
+  const RECORD = {
+    id: 'cert_tracker_1',
+    name: 'Example Cloud Associate',
+    examCode: 'EX-100',
+    study: { domains: ['Example networking'] },
+  };
+  const open = (spark) => {
+    const { to, state } = certCapture(RECORD, spark, 'https://hybridcloudworks.com');
+    const [pathname, search] = to.split('?');
+    render(
+      <MemoryRouter initialEntries={[{ pathname, search: `?${search}`, state }]}>
+        <SecondBrainPage />
+        <Address />
+      </MemoryRouter>
+    );
+  };
+  const Address = () => {
+    const { search, state } = useLocation();
+    return <output data-testid="address">{JSON.stringify({ search, state })}</output>;
+  };
+  const spark = { id: 's_1', day: '2026-03-01', text: 'Example first line' };
+
+  it('opens filled and unsaved, and hands the id back once saved', async () => {
+    sendJSON.mockResolvedValue({ ok: true });
+    open(spark);
+    expect(await screen.findByLabelText('Title')).toHaveValue(
+      'Study note: Example Cloud Associate'
+    );
+    expect(screen.getByLabelText('Markdown')).toHaveValue('Example first line\n\n');
+    expect(screen.getByLabelText('Tags, separated by commas')).toHaveValue(
+      'cert/EX-100, Example networking'
+    );
+    expect(screen.getByLabelText('Source URLs, one per line')).toHaveValue(
+      'https://hybridcloudworks.com/admin/cert-tracker?tracker=cert_tracker_1'
+    );
+    expect(brainApi.save).not.toHaveBeenCalled();
+    expect(brainApi.context).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    const back = await screen.findByRole('link', { name: 'Back to the Cert tracker' });
+    expect(back).toHaveAttribute('href', '/admin/cert-tracker?tracker=cert_tracker_1');
+    const [[saved]] = brainApi.save.mock.calls;
+    expect(sendJSON).toHaveBeenCalledTimes(1);
+    expect(sendJSON).toHaveBeenCalledWith('cms/cert-tracker/cert_tracker_1/sparks/s_1', 'PUT', {
+      brainNoteRef: saved.id,
+    });
+    // A reload or Back opens the saved note, not its starting text again.
+    await waitFor(() =>
+      expect(JSON.parse(screen.getByTestId('address').textContent)).toEqual({
+        search: `?item=${saved.id}`,
+        state: null,
+      })
+    );
+    expect(brainApi.get).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Markdown')).toHaveValue('Example first line\n\n');
+  });
+
+  it('says the note is saved when its link could not be kept', async () => {
+    sendJSON.mockRejectedValue(Object.assign(new Error('Not Found'), { status: 404 }));
+    open(spark);
+    fireEvent.click(await screen.findByRole('button', { name: 'Save note' }));
+    expect(await screen.findByText(/Your note is saved, but its link/)).toHaveTextContent(
+      'after the next server deploy'
+    );
+  });
+
+  it('opens an ordinary empty note when nothing came with the link', async () => {
+    mount('/admin/second-brain?capture=new');
+    expect(await screen.findByLabelText('Title')).toHaveValue('New idea');
+    expect(brainApi.context).not.toHaveBeenCalled();
   });
 });
 

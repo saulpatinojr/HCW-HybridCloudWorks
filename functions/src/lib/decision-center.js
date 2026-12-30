@@ -26,6 +26,8 @@
  * viewer, as the dashboard does, and leaves out of a viewer's answer the
  * sources only an editor may list — transcripts, newsletters, private
  * Ambassador applications, reminders — so the dashboard is not a side door.
+ * A source marked `ownerOnly` (the Cert tracker) is left out without a word:
+ * its row is not in the answer of anyone below its role.
  */
 import { satisfiesRole } from './auth/roles.js';
 import { CONTENT_SOURCES } from './decision-center/content-sources.js';
@@ -62,8 +64,10 @@ const sourceRow = (source, fields) => ({
  *
  * @returns {Promise<{ items: object[], counts: object, sources: object[], errors: object[] }>}
  */
-export async function collectDecisions({ store, now, env, role, sources = SOURCES, log }) {
-  const allowed = sources.filter((source) => satisfiesRole(role, source.role || 'viewer'));
+export async function collectDecisions({ store, now, env, role, sources: every = SOURCES, log }) {
+  const mayRead = (source) => satisfiesRole(role, source.role || 'viewer');
+  const sources = every.filter((source) => !source.ownerOnly || mayRead(source));
+  const allowed = sources.filter(mayRead);
   const settled = await Promise.allSettled(
     allowed.map((source) => source.collect({ store, now, env }))
   );

@@ -35,3 +35,25 @@ it('distinguishes an empty article search from an empty status and lets the read
   expect(await screen.findByText('No articles in this status')).toBeInTheDocument();
   expect(getJSON.mock.lastCall[0]).not.toContain('search=');
 });
+
+it('shows a Page’s own action beside Refresh, and nothing extra when it has none', async () => {
+  const list = (headerActions) => (
+    <MemoryRouter initialEntries={['/admin/frameworks']}>
+      <TypedReviewList
+        type="framework"
+        nouns={{ singular: 'framework', plural: 'frameworks' }}
+        help={[]}
+        renderCard={() => null}
+        headerActions={headerActions}
+      />
+    </MemoryRouter>
+  );
+  const { unmount } = render(list(<button type="button">An action of its own</button>));
+  expect(await screen.findByRole('button', { name: 'An action of its own' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
+  unmount();
+
+  render(list(undefined));
+  expect(await screen.findByRole('button', { name: 'Refresh' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'An action of its own' })).toBeNull();
+});

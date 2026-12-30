@@ -39,6 +39,34 @@ export const PROVIDER_ALIASES = {
 };
 
 /**
+ * The home page sections whose items the owner chooses, how many each holds
+ * and which fields name an item (GET public/home/featured, home/featured.js).
+ *
+ * A reference names an item and nothing else: a design by its provider and
+ * slug (the last part of its address), a tool by its id in the tools list.
+ * The server cannot look either up, because the designs and the tools list
+ * are kept in the website's own files, so it stores a well-formed reference
+ * and the home page leaves out one that names nothing it can show.
+ *
+ * The website keeps its own copy of this list, for the home page and the
+ * admin field, and a website test fails when the two differ. The list is
+ * here, beside the other public field lists, because the website's tests
+ * already read this file.
+ *
+ * A new section is one entry here, the same entry in the website's copy,
+ * how the home page finds the item, and a group in the admin field.
+ */
+export const HOME_FEATURED_SECTIONS = Object.freeze({
+  // "Designs you can deploy": three cards, the first one large.
+  designs: Object.freeze({ max: 3, keys: Object.freeze(['provider', 'slug']) }),
+  // "Assessment tools": one row of four.
+  tools: Object.freeze({ max: 4, keys: Object.freeze(['id']) }),
+});
+
+/** The sections, in the order the home page shows them. */
+export const HOME_FEATURED_SECTION_NAMES = Object.freeze(Object.keys(HOME_FEATURED_SECTIONS));
+
+/**
  * Mirrors isPublicDocument in useCoderCornerData.js, plus the normalized
  * 'published' status the new state machine writes (the frontend's
  * 'published_blog' set predates it — both must pass or freshly published
@@ -625,6 +653,9 @@ export const PUBLIC_CONTENT_DETAIL_FIELDS = Object.freeze([
     // framework — FrameworkDetailTemplate scores and Pillars tab
     'maturityScores',
     'patterns',
+    // how a framework is organised: one word from a fixed list
+    // (cms/framework-shape.js FRAMEWORK_STRUCTURES), which names that tab
+    'structure',
   ]),
 ]);
 

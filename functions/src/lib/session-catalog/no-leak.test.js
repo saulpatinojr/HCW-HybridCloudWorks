@@ -188,6 +188,9 @@ describe('lock 1: nothing outside the Session Catalog names its container or its
     // The catalog's own admin page and its client calls.
     'frontend/src/config/adminNav.js',
     'frontend/src/App.jsx',
+    // How long the browser waits for the sheet PDF route (#2451): a pattern
+    // of the route's shape beside the other long waits, and nothing else.
+    'frontend/src/lib/api.js',
     // The Events page (#2228), the owner's alone like the catalog: it links to
     // an entry (`?session=`) and reads the catalog's list of titles through
     // the catalog's own owner-only route, to name the sessions an event gives.

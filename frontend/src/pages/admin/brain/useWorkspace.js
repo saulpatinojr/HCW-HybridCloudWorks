@@ -145,8 +145,9 @@ export function useGraph(whileBusy) {
 
 /**
  * The selected item, its backlinks and the editor's state. `open(id)` loads
- * an item; `openCapture(key)` starts a research note on a piece of content.
- * Both ask first when the editor has unsaved changes (`guard`).
+ * an item; `openCapture(key)` starts a research note on a piece of content;
+ * `openFilled(fields)` starts a note with those fields filled in.
+ * Each asks first when the editor has unsaved changes (`guard`).
  */
 export function useSelection(guard, { setBusy, setError }) {
   const { dirtyRef, canLeave } = guard;
@@ -215,6 +216,19 @@ export function useSelection(guard, { setBusy, setError }) {
     },
     [canLeave, select, setError]
   );
+  // Unsaved: nothing is written until the writer presses Save note.
+  const openFilled = useCallback(
+    (fields) => {
+      const seq = ++openSequence.current;
+      canLeave().then((leave) => {
+        if (leave && seq === openSequence.current) {
+          setError('');
+          select(blank('note', fields), []);
+        }
+      });
+    },
+    [canLeave, select, setError]
+  );
   const saved = (item) => {
     setEditorSnapshot(null);
     setSelection(item);
@@ -230,6 +244,7 @@ export function useSelection(guard, { setBusy, setError }) {
     select,
     open,
     openCapture,
+    openFilled,
     saved,
   };
 }

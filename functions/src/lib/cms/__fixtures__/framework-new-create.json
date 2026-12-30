@@ -1,0 +1,10 @@
+{
+  "type": "framework",
+  "publishTarget": "framework",
+  "contentStatus": "draft",
+  "title": "Example Readiness Framework",
+  "Title": "Example Readiness Framework",
+  "cloudProvider": "Azure",
+  "Cloud Provider": "Azure",
+  "structure": "lifecycle"
+}

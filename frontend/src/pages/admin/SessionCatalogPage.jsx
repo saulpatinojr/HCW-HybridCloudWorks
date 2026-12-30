@@ -12,6 +12,10 @@
  * Every save that changes something makes a new version and adds a line to
  * the entry's change log naming the fields that changed.
  *
+ * Under an open entry is its session profile (#2451): the year box, version,
+ * Based on, checklist, submission tracker and the private sheet PDF
+ * (docs/architecture/session-profiles.md).
+ *
  * `?session=<id>` opens one entry (an event or a talk links here that way),
  * and an open entry lists the events it is given at (GivenAtBox, #2228).
  */
@@ -26,9 +30,13 @@ import { Button } from '@/components/ui/button';
 import { satisfiesRole } from '@/config/adminNav';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { useAuthReady } from '@/hooks/useAuthReady';
+import DeleteEntryModal from './sessionCatalog/DeleteEntryModal';
 import EntryForm from './sessionCatalog/EntryForm';
+import EntryList from './sessionCatalog/EntryList';
 import EntryView from './sessionCatalog/EntryView';
 import GivenAtBox from './sessionCatalog/GivenAtBox';
+import ProfileForm from './sessionCatalog/ProfileForm';
+import ProfileView from './sessionCatalog/ProfileView';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import {
   CATALOG_MIN_ROLE,
@@ -38,12 +46,14 @@ import {
   isDirty,
   payloadFromForm,
 } from './sessionCatalog/catalogModel';
+import { profileFormFromItem, profilePayload } from './sessionCatalog/profileModel';
 import { useCatalog } from './sessionCatalog/useCatalog';
 
 const HELP = [
   'Each entry is one talk you can propose, with every field a call for papers usually asks for. Open one and use Copy beside a field to paste it into a form.',
   'The Speaking Page tracks events and proposals; this page holds the talks themselves.',
   'Every save that changes something makes a new version and records which fields changed.',
+  'The Session profile under an entry keeps the year it was created, its version, a checklist, where you submitted it, and the PDF of its sheet.',
   'The box marked Internal holds your own notes (title rationale, acceptance score, reviewer notes). It is never meant for a form.',
 ];
 
@@ -110,72 +120,47 @@ function Alert({ children, tone = 'error' }) {
   );
 }
 
-function EntryList({ items, selectedId, onSelect, loading }) {
-  if (loading && items.length === 0)
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (items.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No entries yet. Press New entry to add your first talk.
-      </p>
-    );
-  }
+/** The open entry: its fields, its session profile (#2451) and where it is given. */
+function OpenEntry({ catalog, onEdit, onEditProfile, onDelete, onOpen }) {
+  const { current, busy } = catalog;
   return (
-    <ul className="space-y-1" aria-label="Catalog entries">
-      {items.map((item) => (
-        <li key={item.catalogId}>
-          <button
-            type="button"
-            onClick={() => onSelect(item.catalogId)}
-            aria-current={item.catalogId === selectedId ? 'true' : undefined}
-            className={`w-full rounded-lg border px-3 py-2 text-left text-sm ${
-              item.catalogId === selectedId
-                ? 'border-primary bg-muted'
-                : 'border-border hover:bg-muted'
-            }`}
-          >
-            <span className="block font-medium text-foreground">
-              {item.title || item.catalogId}
-            </span>
-            <span className="block text-sm text-muted-foreground">
-              {[
-                item.status,
-                item.sessionFormat,
-                item.level ? `L${item.level}` : null,
-                `v${item.version}`,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-4">
+      <EntryView item={current} onEdit={onEdit} onDelete={onDelete} busy={busy} />
+      <ProfileView
+        item={current}
+        items={catalog.items}
+        busy={busy}
+        missing={catalog.profileMissing}
+        onEdit={onEditProfile}
+        onOpen={onOpen}
+        onDownload={catalog.downloadSheet}
+      />
+      <GivenAtBox key={current.catalogId} sessionId={current.catalogId} />
+    </div>
   );
 }
 
-/** What the right-hand column shows: the form, an entry, or a prompt. */
-function Pane({ mode, form, setForm, catalog, onSubmit, onCancel, onEdit, onDelete }) {
-  if (mode && form) {
+/** What the right-hand column shows: a form, an entry, or a prompt. */
+function Pane({ mode, form, setForm, catalog, onSubmit, onCancel, ...entryActions }) {
+  const formProps = { form, onChange: setForm, onSubmit, onCancel, busy: catalog.busy };
+  if (mode === 'profile' && catalog.current) {
     return (
-      <EntryForm
-        mode={mode}
-        form={form}
-        onChange={setForm}
-        onSubmit={onSubmit}
-        onCancel={onCancel}
-        busy={catalog.busy}
+      <ProfileForm
+        {...formProps}
+        item={catalog.current}
+        items={catalog.items}
+        missing={catalog.profileMissing}
+        sheetActions={{
+          onDownload: catalog.downloadSheet,
+          onUpload: catalog.uploadSheet,
+          onRemove: catalog.removeSheet,
+        }}
       />
     );
   }
+  if (form && mode !== 'profile') return <EntryForm {...formProps} mode={mode} />;
   if (catalog.opening) return <p className="text-sm text-muted-foreground">Opening…</p>;
-  if (catalog.current)
-    return (
-      <div className="space-y-4">
-        <EntryView item={catalog.current} onEdit={onEdit} onDelete={onDelete} busy={catalog.busy} />
-        <GivenAtBox key={catalog.current.catalogId} sessionId={catalog.current.catalogId} />
-      </div>
-    );
+  if (catalog.current) return <OpenEntry catalog={catalog} {...entryActions} />;
   return (
     <p className="text-sm text-muted-foreground">
       Choose an entry to read and copy it, or press New entry.
@@ -183,10 +168,17 @@ function Pane({ mode, form, setForm, catalog, onSubmit, onCancel, onEdit, onDele
   );
 }
 
+/** What Save sends from each form. Answers null when it was refused. */
+const SAVES = {
+  new: (catalog, form) => catalog.create(form.catalogId.trim(), payloadFromForm(form)),
+  edit: (catalog, form) => catalog.update(payloadFromForm(form)),
+  profile: (catalog, form) => catalog.saveProfile(profilePayload(form)),
+};
+
 function CatalogDesk() {
   const { authReady } = useAuthReady();
   const catalog = useCatalog({ authReady });
-  const [mode, setMode] = useState(null); // null | 'new' | 'edit'
+  const [mode, setMode] = useState(null); // null | 'new' | 'edit' | 'profile'
   const [form, setForm] = useState(null);
   const [original, setOriginal] = useState(null);
   const [asking, setAsking] = useState(null); // null | 'delete' | { next }
@@ -212,22 +204,19 @@ function CatalogDesk() {
   };
   const guard = (next) => (dirty ? setAsking({ next }) : next());
 
-  const startNew = () =>
-    guard(() => {
-      catalog.clearErrors();
-      catalog.close();
-      const blank = emptyForm();
-      setMode('new');
-      setForm(blank);
-      setOriginal(blank);
-    });
-  const startEdit = () => {
-    const filled = formFromItem(catalog.current);
+  const startForm = (nextMode, filled) => {
     catalog.clearErrors();
-    setMode('edit');
+    setMode(nextMode);
     setForm(filled);
     setOriginal(filled);
   };
+  const startNew = () =>
+    guard(() => {
+      catalog.close();
+      startForm('new', emptyForm());
+    });
+  const startEdit = () => startForm('edit', formFromItem(catalog.current));
+  const startProfile = () => startForm('profile', profileFormFromItem(catalog.current));
   const select = (id) =>
     guard(() => {
       endForm();
@@ -236,12 +225,7 @@ function CatalogDesk() {
     });
 
   const submit = async () => {
-    const fields = payloadFromForm(form);
-    const saved =
-      mode === 'new'
-        ? await catalog.create(form.catalogId.trim(), fields)
-        : await catalog.update(fields);
-    if (saved) endForm();
+    if (await SAVES[mode](catalog, form)) endForm();
   };
 
   const answer = async () => {
@@ -328,21 +312,21 @@ function CatalogDesk() {
                 onSubmit={submit}
                 onCancel={() => guard(endForm)}
                 onEdit={startEdit}
+                onEditProfile={startProfile}
+                onOpen={select}
                 onDelete={() => setAsking('delete')}
               />
             </div>
           </div>
         </>
       )}
-      <ConfirmModal
-        open={asking === 'delete'}
-        title="Delete this entry?"
-        description="The entry and its change log are removed from the catalog. This cannot be undone from this page."
-        confirmLabel="Delete"
-        destructive
-        onConfirm={answer}
-        onCancel={() => setAsking(null)}
-      />
+      {asking === 'delete' && catalog.current && (
+        <DeleteEntryModal
+          catalogId={catalog.current.catalogId}
+          onConfirm={answer}
+          onCancel={() => setAsking(null)}
+        />
+      )}
       <ConfirmModal
         open={Boolean(asking && asking !== 'delete')}
         title="Discard what you typed?"
