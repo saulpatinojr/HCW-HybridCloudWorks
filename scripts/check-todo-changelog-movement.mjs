@@ -21,12 +21,16 @@
 // a reporting failure versus a real one).
 //
 // Usage: node scripts/check-todo-changelog-movement.mjs --base <ref>
+// <ref> may be the word test-merge: the commit GitHub's test merge of a pull
+// request was built on, which the workflow uses because the event's own base
+// commit can be older than that (lib/changelog/base-ref.mjs).
 // Exit codes: 0 = rule holds, 1 = violation (ids named), 2 = cannot evaluate.
 
 import './lib/require-new-node.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { resolveBase } from './lib/changelog/base-ref.mjs';
 
 const T_ID = /\bT-\d+\b/g;
 
@@ -66,10 +70,8 @@ function main() {
 
   let baseTodo;
   try {
-    baseTodo = execFileSync('git', ['show', `${baseRef}:TODO.md`], {
-      encoding: 'utf8',
-      maxBuffer: 10 * 1024 * 1024,
-    });
+    const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
+    baseTodo = git('show', `${resolveBase(baseRef, git)}:TODO.md`);
   } catch (error) {
     console.error(
       `Cannot read TODO.md at base ${baseRef}: ${error.message}\n` +

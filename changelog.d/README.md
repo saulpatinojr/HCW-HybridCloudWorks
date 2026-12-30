@@ -71,5 +71,47 @@ recognises a gather by doing it again and comparing, so a hand edit beside it is
 on the files: sections in a fixed order, entries within a section by file name. Entries that merge while that pull
 request is open are new files, so they do not conflict with it and wait for the next gather.
 
+The gather pull request needs no entry file of its own: it changes nothing a reader would look for.
+
 Nothing breaks while entries wait here. Gathering only keeps this folder short and `CHANGELOG.md`, which the
 [documentation site](https://docs.hybridcloudworks.com) publishes, up to date.
+
+## Move an entry out of CHANGELOG.md (a pull request written before 2026-12-30)
+
+A pull request written before entries became files typed its entry into `CHANGELOG.md`. The check now refuses
+that, so the entry has to move into a file. These five lines do it and bring the branch up to date. They are
+bash (Git Bash), not PowerShell. Run them from the repository's top folder, with the pull request's branch
+checked out and nothing uncommitted. Only the first line is yours to set: the slug and the section (the values
+shown are an example).
+
+```bash
+SLUG=2436-cert-pass-fail; SECTION=added
+git fetch origin && git diff "$(git merge-base origin/main HEAD)" HEAD -- CHANGELOG.md | grep '^+[^+]' | cut -c2- > "changelog.d/$SLUG.$SECTION.md"
+git merge origin/main || true
+git checkout origin/main -- CHANGELOG.md
+! grep -rnE '^(<{7}|={7}|>{7})( |$)' CHANGELOG.md changelog.d && node scripts/changelog-gather.mjs --check && git add CHANGELOG.md changelog.d && git commit -m "Changelog: move the entry into its own file" && node scripts/changelog-gather.mjs --check --base origin/main && git push
+```
+
+What each line does:
+
+1. Sets the file's name. With the example it is `changelog.d/2436-cert-pass-fail.added.md`.
+2. Writes the lines the branch added to `CHANGELOG.md` into that file.
+3. Merges `main` into the branch. It is expected to stop with a conflict in `CHANGELOG.md`; the next line
+   settles it.
+4. Takes `main`'s copy of `CHANGELOG.md`. That ends the conflict and takes the typed entry out.
+5. Looks for leftover conflict markers, checks the new file, commits, checks the whole branch against `main`,
+   and pushes.
+
+It worked when line 5 prints `OK:` and the number of entries waiting, twice, and the push goes through.
+
+If you see something else:
+
+- **Line 5 says there are unmerged files.** The merge also stopped on a file other than `CHANGELOG.md`. Fix that
+  file, run `git add` on it, and run line 5 again.
+- **The check says a line "starts a second entry".** The branch added more than one entry. Split the file into
+  one file for each entry, each named for its own section (an addition in `.added.md`, a fix in `.fixed.md`),
+  and run line 5 again.
+- **The check says the file is empty.** The branch added no line to `CHANGELOG.md`. Delete the file; if the
+  change needs an entry, write one as "Add an entry" says.
+- **The branch also corrected older lines of `CHANGELOG.md`.** Line 4 drops those corrections. Make them again
+  afterwards as an ordinary edit to `CHANGELOG.md`; a correction that adds no entry passes the check.

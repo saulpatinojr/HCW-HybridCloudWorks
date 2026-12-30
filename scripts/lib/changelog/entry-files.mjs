@@ -67,6 +67,8 @@ function bodyProblems(lines) {
   const problems = [];
   if (!lines[0].startsWith('- **')) {
     problems.push('must start with "- **" (one bullet whose first sentence is in bold), as entries in CHANGELOG.md do');
+  } else if (!lines.join('\n').slice(4).includes('**')) {
+    problems.push('opens its bold first sentence with "**" and never closes it; end that sentence with "**"');
   }
   lines.slice(1).forEach((line, index) => {
     const problem = lineProblem(line, index + 2);

@@ -101,6 +101,13 @@ describe('a fragment body', () => {
     expect(problems('- A bullet with no bold lead.\n')[0]).toMatch(/must start with "- \*\*"/);
   });
 
+  it('refuses a bold first sentence that is never closed, on one line or over several', () => {
+    const unclosed = 'opens its bold first sentence with "**" and never closes it; end that sentence with "**"';
+    expect(problems('- **a\n')).toEqual([unclosed]);
+    expect(problems('- **A fix that runs on\n  to a second line.\n')).toEqual([unclosed]);
+    expect(problems('- **A fix that runs on\n  to a second line.** More.\n')).toEqual([]);
+  });
+
   it('refuses a line that is not part of the entry', () => {
     expect(problems(`${entry('A fix')}### Fixed\n`)).toEqual([
       'line 2 is not part of the entry: every line after the first starts with two spaces',
@@ -212,8 +219,14 @@ describe('an edit to CHANGELOG.md in a pull request', () => {
   const deleted = [{ name: 'a-fix.fixed.md', text: entry('A fix') }];
   const judge = (headChangelog, gone = []) => changelogEditProblems({ baseChangelog: CHANGELOG, headChangelog, deleted: gone });
 
-  it('counts entries by their top-level bullets', () => {
+  it('counts entries by their top-level bullets, whichever of the three marks they use', () => {
     expect(countEntries(CHANGELOG)).toBe(3);
+    expect(countEntries('- one\n* two\n+ three\n  - nested\n-not a bullet\n**bold**\n')).toBe(3);
+  });
+
+  it.each(['* ', '+ '])('refuses an entry typed with the "%s" mark too', (mark) => {
+    const typed = CHANGELOG.replace('### Fixed\n\n', `### Fixed\n\n${mark}**Typed by hand.**\n`);
+    expect(judge(typed)).toEqual([expect.stringMatching(/gained 1 entry by hand/)]);
   });
 
   it('passes when the file did not change, with or without a fragment deleted (a revert)', () => {
@@ -356,6 +369,56 @@ describe('the command', () => {
     expect(run(root, '--check', '--base', 'main').status).toBe(0);
   });
 
+  describe('on a pull request, where the event names a base older than the one the test merge was built on', () => {
+    const TYPED_ON_MAIN = CHANGELOG.replace('### Fixed\n\n', '### Fixed\n\n- **Typed on main by another pull request.**\n');
+    const TYPED_HERE = CHANGELOG.replace('### Added\n\n', '### Added\n\n- **Typed by this pull request.**\n');
+
+    /**
+     * main moves by one commit that types an entry (as pull requests did before the switch), after the
+     * event's base was recorded; then HEAD is made what GitHub checks out: the branch merged into main.
+     */
+    function testMerge(change) {
+      const made = repo();
+      const { git, file, commit } = made;
+      const eventBase = git('rev-parse', 'main').trim();
+      change(file);
+      commit('the pull request');
+      git('checkout', '-q', 'main');
+      writeFileSync(file('CHANGELOG.md'), TYPED_ON_MAIN);
+      commit('another pull request, merged meanwhile');
+      git('checkout', '-q', '--detach', 'main');
+      git('merge', '-q', '--no-ff', '-m', 'Merge work into main', 'work');
+      return { ...made, eventBase };
+    }
+
+    it('passes a pull request that only adds an entry file, which the event\'s base would fail', () => {
+      const { root, eventBase } = testMerge((file) => writeFileSync(file('changelog.d', 'new.added.md'), entry('New')));
+      const result = run(root, '--check', '--base', 'test-merge');
+      expect(result.status, result.stderr).toBe(0);
+      const stale = run(root, '--check', '--base', eventBase);
+      expect(stale.status).toBe(1);
+      expect(stale.stderr).toContain('CHANGELOG.md gained 1 entry by hand');
+    });
+
+    it('still fails the same pull request when it types an entry into CHANGELOG.md', () => {
+      const { root } = testMerge((file) => {
+        writeFileSync(file('changelog.d', 'new.added.md'), entry('New'));
+        writeFileSync(file('CHANGELOG.md'), TYPED_HERE);
+      });
+      const result = run(root, '--check', '--base', 'test-merge');
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('CHANGELOG.md gained 1 entry by hand');
+    });
+
+    it('exits 2 when the checked-out commit is not a merge of two', () => {
+      const { root } = repo();
+      const result = run(root, '--check', '--base', 'test-merge');
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain("needs the checked-out commit to be GitHub's test merge");
+      expect(result.stderr).toContain('this one has 0');
+    });
+  });
+
   it('--check --base exits 2, not 0, when the base cannot be read', () => {
     const { root } = repo();
     const result = run(root, '--check', '--base', 'no-such-ref');
@@ -421,9 +484,20 @@ describe('where the check stands', () => {
     const step = policy.match(/- name: Changelog entries are files in changelog\.d\n((?: {8}.*\n)+)/);
     expect(step, 'the step is gone from repository-policy.yml').not.toBeNull();
     expect(step[1]).toContain("if: github.event_name == 'pull_request' || github.event_name == 'merge_group'\n");
-    expect(step[1]).toContain('BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}\n');
-    expect(step[1]).toContain('run: node scripts/changelog-gather.mjs --check --base "${BASE_SHA}"\n');
+    expect(step[1]).toContain("COMPARE_WITH: ${{ github.event.merge_group.base_sha || 'test-merge' }}\n");
+    expect(step[1]).toContain('run: node scripts/changelog-gather.mjs --check --base "${COMPARE_WITH}"\n');
     expect(policy.indexOf('- name: Set up Node.js')).toBeLessThan(policy.indexOf('- name: Changelog entries are files in changelog.d'));
     expect(policy).toContain('fetch-depth: 0');
+  });
+
+  it('compares with the commit the test merge was built on, never the base the event names, in both steps that compare', () => {
+    expect(policy).not.toContain('github.event.pull_request.base.sha');
+    const todo = policy.match(/- name: TODO removals are recorded in the CHANGELOG\n((?: {8}.*\n)+)/);
+    expect(todo, 'the step is gone from repository-policy.yml').not.toBeNull();
+    expect(todo[1]).toContain("COMPARE_WITH: ${{ github.event.merge_group.base_sha || 'test-merge' }}\n");
+    expect(todo[1]).toContain('run: node scripts/check-todo-changelog-movement.mjs --base "${COMPARE_WITH}"\n');
+    // No `ref:` on the checkout: with one, HEAD would not be the test merge and test-merge would refuse.
+    const checkout = policy.match(/- name: Checkout\n((?: {8}.*\n)+)/);
+    expect(checkout[1]).not.toMatch(/^ {10}ref:/m);
   });
 });

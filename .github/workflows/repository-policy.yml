@@ -38,8 +38,8 @@ jobs:
     timeout-minutes: 10 # slowest 1.9 min, Oct 2026 (#1441)
     steps:
       # fetch-depth: 0 for three gates below: the TODO/CHANGELOG one reads
-      # TODO.md at the pull request's base commit, the changelog entries one
-      # reads CHANGELOG.md where the branch left main, and the sole-author
+      # TODO.md at the commit the pull request is tested against, the
+      # changelog entries one reads CHANGELOG.md there, and the sole-author
       # one reads every commit of the pull request.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -81,11 +81,23 @@ jobs:
         with:
           node-version: '26'
 
+      # THE BASE IS NOT THE EVENT'S. On a pull request the checkout above (no
+      # `ref`) is GitHub's test merge: the branch joined with main as main
+      # stood when the checks started. The event also names a base commit
+      # (`pull_request.base.sha`), but that can be older than the commit the
+      # test merge was built on, and then the comparison counts other
+      # people's merges as this pull request's changes; "Re-run jobs" repeats
+      # it, because a re-run keeps the same event. So this step and the next
+      # pass `test-merge`, which the scripts read as the first parent of the
+      # checked-out commit (scripts/lib/changelog/base-ref.mjs), and refuse
+      # when that commit is not a merge of two. A merge queue entry has no
+      # such merge; its own base commit is used. fetch-depth: 0 above is what
+      # makes the parent readable.
       - name: TODO removals are recorded in the CHANGELOG
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: node scripts/check-todo-changelog-movement.mjs --base "${BASE_SHA}"
+          COMPARE_WITH: ${{ github.event.merge_group.base_sha || 'test-merge' }}
+        run: node scripts/check-todo-changelog-movement.mjs --base "${COMPARE_WITH}"
 
       # A changelog entry is a file of its own in changelog.d/, so that two
       # pull requests never edit the same lines of CHANGELOG.md (until
@@ -96,13 +108,15 @@ jobs:
       # doing it again on the base and comparing) or by a correction that
       # adds no entry. An entry typed into CHANGELOG.md fails here, and the
       # message says where it goes instead. Same events and base as the step
-      # above, and the same exit 2 when the base cannot be read.
-      # scripts/changelog-gather.test.mjs holds this step.
+      # above (its note says why the base is `test-merge`), and the same exit
+      # 2 when the base cannot be read. A push to main does not run it: there
+      # is nothing left to block, and the pull request already ran it.
+      # scripts/changelog-gather.test.mjs holds both steps.
       - name: Changelog entries are files in changelog.d
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: node scripts/changelog-gather.mjs --check --base "${BASE_SHA}"
+          COMPARE_WITH: ${{ github.event.merge_group.base_sha || 'test-merge' }}
+        run: node scripts/changelog-gather.mjs --check --base "${COMPARE_WITH}"
 
       # Parses every .ps1/.psm1 and checks its bytes. Four defects were found in
       # cutover/05-verify-timer.ps1 in one evening on 2026-08-30 — one of them a

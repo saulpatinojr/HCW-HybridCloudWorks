@@ -9,7 +9,9 @@
  *
  *   --check [--base <ref>]   Every file in changelog.d/ is a well-formed entry. With --base it also looks
  *                            at what the branch changed since it left <ref>: CHANGELOG.md may change only
- *                            by a gather or by a correction that adds no entry. This is the step
+ *                            by a gather or by a correction that adds no entry. <ref> may be the word
+ *                            test-merge: the commit GitHub's test merge of a pull request was built on
+ *                            (lib/changelog/base-ref.mjs says why the event's own base is not used). This is the step
  *                            "Changelog entries are files in changelog.d" of the required check in
  *                            .github/workflows/repository-policy.yml.
  *   --print                  The newest part of [Unreleased] as it would read with the waiting entries in it.
@@ -40,6 +42,7 @@ import {
   isFragmentName,
   unreleasedPreview,
 } from './lib/changelog-fragments.mjs';
+import { resolveBase } from './lib/changelog/base-ref.mjs';
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -90,7 +93,7 @@ function deletedFragments(git, mergeBase) {
 function editProblems(root, base) {
   const git = gitIn(root);
   try {
-    const mergeBase = git('merge-base', base, 'HEAD').trim();
+    const mergeBase = git('merge-base', resolveBase(base, git), 'HEAD').trim();
     return changelogEditProblems({
       baseChangelog: git('show', `${mergeBase}:${CHANGELOG}`),
       headChangelog: git('show', `HEAD:${CHANGELOG}`),

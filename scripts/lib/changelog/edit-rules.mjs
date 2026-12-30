@@ -5,9 +5,9 @@
 import { CHANGELOG, FOLDER, README, toLines } from './entry-files.mjs';
 import { gatherInto } from './gather-text.mjs';
 
-/** How many entries a changelog holds: its top-level bullets. */
+/** How many entries a changelog holds: its top-level bullets, written with any of Markdown's three marks. */
 export function countEntries(text) {
-  return toLines(text).filter((line) => line.startsWith('- ')).length;
+  return toLines(text).filter((line) => /^[-*+] /.test(line)).length;
 }
 
 const GATHER_COMMAND = 'node scripts/changelog-gather.mjs --gather';

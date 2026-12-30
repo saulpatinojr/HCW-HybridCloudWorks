@@ -1802,10 +1802,43 @@ to be re-derived rather than repeated.
     about fifty files. (When and by whom is a session's proposal of
     2026-12-30, not an owner instruction; a scheduled job that opens the
     gather pull request was left for the owner to decide.)
+    A gather pull request needs no entry file of its own.
   - **A pull request written before this still edits `CHANGELOG.md`.**
-    Bring it up to date with `main`, take its entry out of
-    `CHANGELOG.md` (so the file reads as it does on `main`), and put the
-    same text in a new file in `changelog.d/`.
+    These five lines move its entry into a file and bring the branch up to
+    date. They are bash (Git Bash), not PowerShell, run from the
+    repository's top folder with the pull request's branch checked out and
+    nothing uncommitted. Only the first line is yours to set: the slug and
+    the section (the values shown are an example).
+
+    ```bash
+    SLUG=2436-cert-pass-fail; SECTION=added
+    git fetch origin && git diff "$(git merge-base origin/main HEAD)" HEAD -- CHANGELOG.md | grep '^+[^+]' | cut -c2- > "changelog.d/$SLUG.$SECTION.md"
+    git merge origin/main || true
+    git checkout origin/main -- CHANGELOG.md
+    ! grep -rnE '^(<{7}|={7}|>{7})( |$)' CHANGELOG.md changelog.d && node scripts/changelog-gather.mjs --check && git add CHANGELOG.md changelog.d && git commit -m "Changelog: move the entry into its own file" && node scripts/changelog-gather.mjs --check --base origin/main && git push
+    ```
+
+    Line 2 writes the lines the branch added to `CHANGELOG.md` into the
+    new file. Line 3 merges `main`; it is expected to stop on
+    `CHANGELOG.md`, and line 4 settles that by taking `main`'s copy,
+    which also takes the typed entry out. Line 5 checks, commits, checks
+    the whole branch against `main` and pushes. It worked when both
+    checks print `OK:` and the number of entries waiting, and the push
+    goes through. If something else happens:
+    - **The merge stopped on another file as well** (line 5 then says
+      there are unmerged files): fix that file, `git add` it, and run
+      line 5 again.
+    - **The check says "starts a second entry":** the branch added more
+      than one entry. Split the file into one file for each entry, each
+      named for its own section, and run line 5 again.
+    - **The check says the file is empty:** the branch added no line to
+      `CHANGELOG.md`. Delete the file; if the change needs an entry,
+      write one.
+    - **The branch also corrected older lines of `CHANGELOG.md`:** line 4
+      drops those corrections. Make them again afterwards as an ordinary
+      edit.
+    The steps were run on 2026-12-30 against a throwaway repository with a
+    real conflict in `CHANGELOG.md`.
   The general rule above is unchanged: two pull requests that would edit the
   same lines of any other file still go one at a time.
 - **Rebases follow the same rule: complete one, then rebase the next onto
