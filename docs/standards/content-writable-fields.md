@@ -21,9 +21,15 @@ Each group in it says which route may write it and where the evidence is: the
 screen that sends the field, the server code that reads it, or the schema that
 defines it.
 
-The protected names have not gone away. They are still refused first, with the
-same sentences as before
+The protected names have not gone away. A save still refuses them first, with
+the same sentences as before
 ([`content-update-validation.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/cms/content-update-validation.js)).
+A create leaves the same names alone: it stores the new record without them and
+its answer lists the ones it left out (`ignoredFields`). That list is worked out
+from the save's list in
+[`content-create-fields.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/cms/content-create-fields.js),
+and this page's list reads it from there, so a name a create leaves out is
+never also counted as outside the list.
 
 The other routes that write a content record already take named fields only,
 so they are not part of this: the Drafts routes, the route that creates an
@@ -127,8 +133,8 @@ A screen or an agent that needs to write a new field adds its name to a group
 in `content-writable-fields.js`, with the route and the reason. Tests beside
 the file fail when:
 
-- a name is added to the protected list without a decision about what a create
-  does with it,
+- a name is added to the protected list (a create leaves it alone by default,
+  and the written-out copies of the lists fail until someone has looked),
 - the interview fields or the Drafts fields gain a name that has no decision
   here,
 - a rule the agent key's policy applies to a field names a field that is not
