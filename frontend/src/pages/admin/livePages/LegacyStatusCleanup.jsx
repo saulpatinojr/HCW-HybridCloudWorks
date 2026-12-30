@@ -27,7 +27,7 @@ import {
 import RoleGate from '@/components/admin/RoleGate';
 import InfoCard from '@/components/admin/shared/InfoCard';
 import { toneClasses } from '@/lib/status';
-import { alreadyCleanText, appliedText, cleanupRows, foundText } from './legacyStatusCleanup';
+import { alreadyCleanText, appliedText, cleanupRows, foundText } from './legacyStatusCleanupModel';
 import { useLegacyStatusCleanup } from './useLegacyStatusCleanup';
 
 const WORKING_TEXT = {
