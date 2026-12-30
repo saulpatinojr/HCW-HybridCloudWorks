@@ -174,6 +174,9 @@ describe('lock 1: nothing outside the Cert Tracker names its container or its co
     'frontend/src/components/admin/cert-tracker/tabs.js',
     'frontend/src/lib/itemLinks.js',
     'frontend/src/pages/admin/CertTrackerPage.jsx',
+    // T4c: starts a Second Brain note from a record and hands its id back. Admin
+    // only; it carries a name, topic tags and one spark, never a voucher.
+    'frontend/src/lib/brainCapture.js',
     // T3c: the Dashboard box, drawn for the owner only. It reads the deadlines
     // route, which answers names, labels and days, never where a voucher is.
     'frontend/src/pages/admin/DashboardPage.jsx',

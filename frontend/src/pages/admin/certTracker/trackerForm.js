@@ -235,7 +235,7 @@ export const isDirty = (form, original) =>
 /**
  * The statuses the form offers: a new record's starting ones, or the stored
  * status and the ones an ordinary save may move to. `passed` and `failed`
- * are never offered: they are set by Mark as passed and Record a fail (T4).
+ * are never offered: they are set by Mark as passed and Record a fail.
  */
 export function statusChoices(storedStatus) {
   if (!storedStatus) return [...START_STATUSES];

@@ -6,9 +6,15 @@ import SecondBrainPage from './SecondBrainPage';
 import { brainApi } from '@/lib/brainApi';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
 import { reauthenticateForApi } from '@/lib/entraAuth';
+import { certCapture } from '@/lib/brainCapture';
+import { sendJSON } from '@/lib/api';
 
 vi.mock('@/hooks/useBrainAccess', () => ({ useBrainAccess: vi.fn() }));
 vi.mock('@/lib/entraAuth', () => ({ reauthenticateForApi: vi.fn() }));
+vi.mock('@/lib/api', async (importOriginal) => ({
+  ...(await importOriginal()),
+  sendJSON: vi.fn(),
+}));
 vi.mock('@/lib/brainApi', () => ({
   brainApi: {
     status: vi.fn(),
@@ -355,6 +361,66 @@ describe('Second Brain owner workspace', () => {
     pending['content-2'].resolve({ sourceId: 'ref_second', items: [], provenance: null });
     expect(await screen.findByText('ref_second')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('a note started from the Cert tracker (#2436)', () => {
+  const RECORD = {
+    id: 'cert_tracker_1',
+    name: 'Example Cloud Associate',
+    examCode: 'EX-100',
+    study: { domains: ['Example networking'] },
+  };
+  const open = (spark) => {
+    const { to, state } = certCapture(RECORD, spark, 'https://hybridcloudworks.com');
+    const [pathname, search] = to.split('?');
+    render(
+      <MemoryRouter initialEntries={[{ pathname, search: `?${search}`, state }]}>
+        <SecondBrainPage />
+      </MemoryRouter>
+    );
+  };
+  const spark = { id: 's_1', day: '2026-03-01', text: 'Example first line' };
+
+  it('opens filled and unsaved, and hands the id back once saved', async () => {
+    sendJSON.mockResolvedValue({ ok: true });
+    open(spark);
+    expect(await screen.findByLabelText('Title')).toHaveValue(
+      'Study note: Example Cloud Associate'
+    );
+    expect(screen.getByLabelText('Markdown')).toHaveValue('Example first line\n\n');
+    expect(screen.getByLabelText('Tags, separated by commas')).toHaveValue(
+      'cert/EX-100, Example networking'
+    );
+    expect(screen.getByLabelText('Source URLs, one per line')).toHaveValue(
+      'https://hybridcloudworks.com/admin/cert-tracker?tracker=cert_tracker_1'
+    );
+    expect(brainApi.save).not.toHaveBeenCalled();
+    expect(brainApi.context).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    const back = await screen.findByRole('link', { name: 'Back to the Cert tracker' });
+    expect(back).toHaveAttribute('href', '/admin/cert-tracker?tracker=cert_tracker_1');
+    const [saved] = brainApi.save.mock.calls[0];
+    expect(sendJSON).toHaveBeenCalledTimes(1);
+    expect(sendJSON).toHaveBeenCalledWith('cms/cert-tracker/cert_tracker_1/sparks/s_1', 'PUT', {
+      brainNoteRef: saved.id,
+    });
+  });
+
+  it('says the note is saved when its link could not be kept', async () => {
+    sendJSON.mockRejectedValue(Object.assign(new Error('Not Found'), { status: 404 }));
+    open(spark);
+    fireEvent.click(await screen.findByRole('button', { name: 'Save note' }));
+    expect(await screen.findByText(/Your note is saved, but its link/)).toHaveTextContent(
+      'after the next server deploy'
+    );
+  });
+
+  it('opens an ordinary empty note when nothing came with the link', async () => {
+    mount('/admin/second-brain?capture=new');
+    expect(await screen.findByLabelText('Title')).toHaveValue('New idea');
+    expect(brainApi.context).not.toHaveBeenCalled();
   });
 });
 

@@ -23,6 +23,7 @@ import {
   portalCheckRows,
   queueRows,
   passedRows,
+  renewalOf,
   closedRows,
   voucherRows,
   sourceLine,
@@ -158,6 +159,14 @@ describe('Passed and Closed', () => {
     ];
     expect(passedRows(items).map((r) => r.id)).toEqual(['p']);
     expect(closedRows(items).map((r) => r.id)).toEqual(['x']);
+  });
+});
+
+describe('renewalOf', () => {
+  it('finds the record that says it came from a passed one, and nothing once it is gone', () => {
+    const renewal = { id: 'r', previousId: 'p', status: 'holding' };
+    expect(renewalOf({ id: 'p' }, [{ id: 'p' }, renewal])).toBe(renewal);
+    expect(renewalOf({ id: 'p' }, [{ id: 'p' }])).toBeNull();
   });
 });
 

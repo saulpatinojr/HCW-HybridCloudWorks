@@ -13,13 +13,13 @@ Calendar and Telegram part of T4b is built** (`collector.js`, `attention.js`
 and `reminder-rows.js` in `functions/src/lib/cert-tracker/`); section 2 says
 where it differs from the first plan. **The server half of the rest of T4 is
 built** too: the pass and fail routes (T4a), the Decision Center source (T4b)
-and the Pipeline's entry for the tracker (T4c). Its website half and T5 come
-next. **One part of T4b is not built:** the move of the exam-date and voucher
+and the Pipeline's entry for the tracker (T4c). **The website half of T4c and
+T5 are built**: the two dialogs, the pieces box, the outline, the Second Brain
+capture, the browser test and the runbook, which says how to use the page:
+[Cert tracker](../runbooks/cert-tracker.md). **One part of T4b is not built:** the move of the exam-date and voucher
 stopgap's records with the stopgap's removal. It waits for the owner, because
 the stopgap keeps things the tracker has no field for (see "Since this note"
-in point 1 below). The Second Brain
-capture button (section 4 says "T3 needs a small change on the Second Brain
-page") is built with T4c, where the build plan below lists it.
+in point 1 below).
 
 **The order matters: Terraform apply first, then the server deploy.** The new
 server code adds `cert_tracker` to the nightly backup's list. If that code is
@@ -678,8 +678,13 @@ stores links.** The tracker keeps `study.lastStudiedAt`, the topic tags
   `?capture=` link opens a capture of one piece of content by id
   ([`SecondBrainPage.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/SecondBrainPage.jsx));
   it gains a way to open an empty note with a title, tags, a first line and
-  a source link filled in, and to hand the saved note's id back. That is a
-  browser change only.
+  a source link filled in, and to hand the saved note's id back. *As built*
+  (`frontend/src/lib/brainCapture.js`, `brain/useCapture.js`): the link is
+  `?capture=new`, and the text travels in the router's state, never in the
+  address, so no spark shows in the browser's list of visited pages. After the save the
+  Second Brain page sends the note's id to the spark by itself, through one
+  small route added for it (`PUT .../sparks/{sparkId}`, section 2). When that
+  fails, the page says so and the next save of the note tries again.
 - **Draft a piece (public-shaped, draft only).** The tracker joins the
   Pipeline hand-off: one entry in `ORIGIN_PAGES`
   ([`page-links/origin-pages.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/page-links/origin-pages.js)),

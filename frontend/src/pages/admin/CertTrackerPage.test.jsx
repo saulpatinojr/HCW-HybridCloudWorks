@@ -161,6 +161,103 @@ describe('CertTrackerPage', () => {
     expect(within(passed).getByText('Example Passed Cert')).toBeInTheDocument();
   });
 
+  it('gives a passed row its renewal day, its entry on Certifications and its renewal record', async () => {
+    const row = LIST.items[1];
+    const answer = (more) => ({
+      ...LIST,
+      items: [row, summary({ id: 'cert_tracker_next', kind: 'renewal', previousId: ID2 })].map(
+        (one) => (one === row ? { ...row, ...more } : one)
+      ),
+    });
+    getJSON.mockResolvedValue(answer({ renewalDate: '2027-02-10' }));
+    const { unmount } = renderPage({ at: '/admin/cert-tracker?tab=passed' });
+    const passed = await screen.findByRole('list', { name: 'Passed' });
+    expect(within(passed).getByText('Renewal due 2027-02-10')).toBeInTheDocument();
+    expect(within(passed).getByRole('link', { name: /^On Certifications/ })).toHaveAttribute(
+      'href',
+      '/admin/certifications?certification=cert-example'
+    );
+    expect(within(passed).getByRole('link', { name: /^Its renewal record/ })).toHaveAttribute(
+      'href',
+      '/admin/cert-tracker?tracker=cert_tracker_next'
+    );
+    unmount();
+
+    // A server from before the row carried the day: the row says where renewals are kept.
+    getJSON.mockResolvedValue(answer({}));
+    renderPage({ at: '/admin/cert-tracker?tab=passed' });
+    expect(
+      await screen.findByText('Renewals are kept on the Certifications page.')
+    ).toBeInTheDocument();
+  });
+
+  it('opens a record at the voucher its row on the Vouchers tab is about', async () => {
+    const vouchers = [1, 2].map((n) => ({
+      id: `v_${n}`,
+      label: `Example ${n}`,
+      status: 'live',
+      obtainedVia: 'voucher',
+      source: { kind: 'other', hint: 'Example hint' },
+      expires: `2026-04-0${n}`,
+    }));
+    getJSON.mockImplementation((route) => {
+      if (route.startsWith('cms/cert-tracker?'))
+        return Promise.resolve({ ...LIST, items: [summary({ vouchers })] });
+      if (route === `cms/cert-tracker/${ID}`)
+        return Promise.resolve({ ok: true, item: item({ vouchers }) });
+      return Promise.reject(refusal(404, 'NOT_FOUND', 'Not found.'));
+    });
+    renderPage({ at: '/admin/cert-tracker?tab=vouchers' });
+    fireEvent.click(await screen.findByRole('button', { name: /Example 2/ }));
+    const record = await screen.findByRole('article', { name: 'Example Cloud Associate' });
+    const box = within(record)
+      .getByText(/Voucher 2: Example 2/)
+      .closest('li');
+    await waitFor(() => expect(box).toHaveFocus());
+  });
+
+  it('marks a booked record as passed from the record, and reads the list again', async () => {
+    const booked = item({ status: 'scheduled', dates: { examDate: '2026-02-28' } });
+    getJSON.mockImplementation((route) => {
+      if (route.startsWith('cms/cert-tracker?')) return Promise.resolve(LIST);
+      if (route === `cms/cert-tracker/${ID}`) return Promise.resolve({ ok: true, item: booked });
+      return Promise.reject(refusal(404, 'NOT_FOUND', 'Not found.'));
+    });
+    postJSON.mockResolvedValue({
+      ok: true,
+      item: { ...booked, status: 'passed', transition: { certificationAction: 'created' } },
+    });
+    renderPage({ at: `/admin/cert-tracker?tracker=${ID}` });
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as passed' }));
+    const dialog = await screen.findByRole('dialog', { name: /^Mark as passed/ });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Mark as passed' }));
+    expect(await screen.findByRole('dialog', { name: /^Passed/ })).toBeInTheDocument();
+    expect(postJSON).toHaveBeenCalledWith(
+      `cms/cert-tracker/${ID}/pass`,
+      expect.objectContaining({ etag: '"e1"', examDate: '2026-02-28' })
+    );
+    const reads = () =>
+      getJSON.mock.calls.filter(([route]) => route.startsWith('cms/cert-tracker?'));
+    await waitFor(() => expect(reads()).toHaveLength(2));
+  });
+
+  it('an older server without the pass route leaves the page usable', async () => {
+    getJSON.mockImplementation((route) =>
+      route === `cms/cert-tracker/${ID}`
+        ? Promise.resolve({ ok: true, item: item({ status: 'scheduled' }) })
+        : Promise.resolve(LIST)
+    );
+    postJSON.mockRejectedValue(refusal(404, undefined, 'Not Found'));
+    renderPage({ at: `/admin/cert-tracker?tracker=${ID}` });
+    fireEvent.click(await screen.findByRole('button', { name: 'Record a fail' }));
+    const dialog = await screen.findByRole('dialog', { name: /^Record a fail/ });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Record a fail' }));
+    expect(await screen.findByText(/works after the next server deploy/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText('The server for this Page is not deployed yet')).toBeNull();
+    expect(screen.getByRole('article', { name: 'Example Cloud Associate' })).toBeInTheDocument();
+  });
+
   it('makes a record and opens it', async () => {
     postJSON.mockResolvedValue({ ok: true, item: item({ id: ID2, name: 'Example New Cert' }) });
     renderPage();
