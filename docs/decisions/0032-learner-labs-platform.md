@@ -1239,7 +1239,8 @@ small server of its own.
   DNS-record events on any plan, and a subdomain zone is Enterprise-only, so
   the dedicated lab zone means a second registered domain, a purchase
   decision for later. The interim is now a poller of the account audit log:
-  `.github/workflows/cloudflare-dns-audit.yml` runs
+  `.github/workflows/cloudflare-dns-audit.yml` (since 2026-12-30 the
+  `dns-audit` job of `.github/workflows/checks-daily.yml`) runs
   `scripts/cloudflare-dns-audit.mjs` daily over the window since its previous
   successful scheduled run (at least 26 hours, at most 14 days), allows the
   HCP Terraform workspace token's edits (named `hcp-terraform-cloudflare-dns`

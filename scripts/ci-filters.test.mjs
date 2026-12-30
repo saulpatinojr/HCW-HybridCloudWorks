@@ -123,6 +123,14 @@ const REVIEWED_READS = [
       'repository file, and the tests pass a fake reader or a temporary folder, so the filter has nothing to match.',
   })),
   {
+    file: 'scripts/sync-issue.mjs',
+    expression: "readFileSync(path, 'utf8')",
+    reason:
+      'With --skip-repeat the issue script reads the report a workflow step has just written in the runner\u2019s ' +
+      'temporary folder (the file named by --body-file), to find its findings line. That is never a repository ' +
+      'file, and the tests hand in a stand-in reader, so the filter has nothing to match.',
+  },
+  {
     file: 'lab-host/ansible/roles/agent_notes/files/guard/switches.mjs',
     expression: 'readFileSync(file, "utf8")',
     reason:

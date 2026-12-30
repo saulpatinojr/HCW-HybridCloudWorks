@@ -77,6 +77,7 @@
  *              `checks-weekly.yml`, four weekly checks in one file, has a
  *              row too: a run started by hand clears it only when it ran
  *              every check, and its finding names the jobs that failed.
+ *              `checks-daily.yml`, the two daily checks, has the same row.
  *              A workflow that is `broken` is
  *              reported as `broken` and not also as `failing`: `broken` is
  *              the stronger claim (it has never worked in the sample), and

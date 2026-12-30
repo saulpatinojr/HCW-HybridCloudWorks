@@ -47,6 +47,12 @@ const CATALOGUE_STEP = 'Open, refresh or close the catalogue-due issue';
 const CATALOGUE_TITLE = '[Task]: Catalogue rows go stale within 21 days — re-verify before CI breaks';
 const catalogue = CATALOGUE_JOB?.steps.find((s) => s.name === CATALOGUE_STEP);
 
+// Only a run of main may touch an issue: a run started by hand on another
+// branch reads that branch's files, and its code must not share a step with
+// the token that can write.
+const ON_MAIN = "github.ref == 'refs/heads/main'";
+const NOTE_STEP = 'Say that the issue is only kept on main';
+
 /** The `<name>: write` grants of one job, as the file has them. */
 const writeGrants = (job) => job.lines.filter((l) => /^\s+[\w-]+:\s*write\b/.test(l)).map((l) => l.trim());
 
@@ -54,11 +60,11 @@ describe('checks-weekly.yml drill issue (#1681): its shape', () => {
   it('has the step, after the drill is read and before the run is failed', () => {
     expect(drill?.run, `no step named "${DRILL_STEP}"`).toBeDefined();
     const names = DRILL_JOB.steps.map((s) => s.name);
-    expect(names.slice(-3)).toEqual(['Read the Drills table', DRILL_STEP, 'Fail the run while the drill is overdue or unreadable']);
+    expect(names.slice(-4)).toEqual(['Read the Drills table', DRILL_STEP, NOTE_STEP, 'Fail the run while the drill is overdue or unreadable']);
   });
 
-  it('runs on every exit, so a current drill can close the issue', () => {
-    expect(drill.if).toBeUndefined();
+  it('runs on every exit, so a current drill can close the issue, and only on a run of main', () => {
+    expect(drill.if).toBe(ON_MAIN);
     expect(drill.env.DRILL_EXIT).toBe('${{ steps.drill.outputs.exit }}');
   });
 
@@ -84,11 +90,11 @@ describe('checks-weekly.yml catalogue issue (#818): its shape', () => {
   it('has the step, last, after the rows due are listed', () => {
     expect(catalogue?.run, `no step named "${CATALOGUE_STEP}"`).toBeDefined();
     const names = CATALOGUE_JOB.steps.map((s) => s.name);
-    expect(names.slice(-2)).toEqual(['List the rows due within 21 days', CATALOGUE_STEP]);
+    expect(names.slice(-3)).toEqual(['List the rows due within 21 days', CATALOGUE_STEP, NOTE_STEP]);
   });
 
-  it('runs every week and reads the count the step before it wrote', () => {
-    expect(catalogue.if).toBeUndefined();
+  it('runs every week, only on a run of main, and reads the count the step before it wrote', () => {
+    expect(catalogue.if).toBe(ON_MAIN);
     expect(catalogue.env.COUNT).toBe('${{ steps.due.outputs.count }}');
   });
 
@@ -99,6 +105,33 @@ describe('checks-weekly.yml catalogue issue (#818): its shape', () => {
 
   it('grants issues: write to its one job, and no other write', () => {
     expect(writeGrants(CATALOGUE_JOB)).toEqual(['issues: write # open, refresh or close the one catalogue-due issue']);
+  });
+});
+
+describe('checks-weekly.yml: a run of another branch checks, reports, and leaves the issue alone', () => {
+  const ISSUE_JOBS = [
+    ['drill-age', DRILL_JOB, DRILL_STEP, 'drill'],
+    ['catalogue-due', CATALOGUE_JOB, CATALOGUE_STEP, 'catalogue-due'],
+  ];
+
+  it.each(ISSUE_JOBS)('%s: the issue step is the only step given the token, and it runs only on main', (_key, job, name) => {
+    const holders = job.steps.filter((s) => JSON.stringify(s.env ?? {}).includes('github.token')).map((s) => s.name);
+    expect(holders).toEqual([name]);
+    expect(job.steps.find((s) => s.name === name).if).toBe(ON_MAIN);
+  });
+
+  it.each(ISSUE_JOBS)('%s: on any other branch a step says in the summary that the issue is only kept on main', (_key, job, _name, issue) => {
+    const note = job.steps.find((s) => s.name === NOTE_STEP);
+    expect(note.if).toBe("github.ref != 'refs/heads/main'");
+    expect(note.env ?? {}).toEqual({});
+    expect(note.run).toContain(`so the ${issue} issue was not opened, updated or closed`);
+    expect(note.run).toContain('>> "$GITHUB_STEP_SUMMARY"');
+    expect(note.run.includes('${{')).toBe(false);
+  });
+
+  it.each(ISSUE_JOBS)('%s: the check itself has no such condition, so it still runs on that branch', (_key, job, name) => {
+    const others = job.steps.filter((s) => s.name !== name && s.name !== NOTE_STEP);
+    expect(others.filter((s) => String(s.if ?? '').includes('github.ref'))).toEqual([]);
   });
 });
 
