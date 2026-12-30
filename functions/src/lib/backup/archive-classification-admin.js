@@ -216,6 +216,11 @@ export const ADMIN_SETTINGS_LEAVE_OUT = Object.freeze({
     'integration-status': REASONS.workingState,
     // The model list fetched from the providers on a timer (ai/model-catalog.js).
     'ai-model-catalog': REASONS.derived,
+    // The saved AI presets and the earlier AI choices kept for undo, each
+    // with who saved it (admin-integrations/ai-routing-store.js). The choices
+    // in force are kept above, in `ai-routing`; this is the way back to
+    // earlier ones, and it is only of use on the running site.
+    'ai-routing-presets': REASONS.workingState,
   }),
   prefixes: Object.freeze({
     // The last run of one news source (rss/source-run.js).

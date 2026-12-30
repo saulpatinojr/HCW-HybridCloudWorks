@@ -27,62 +27,15 @@
  * aiConfigChanged, availableProviders); the factory at the bottom only
  * wires them. The resolver's answer per task is a separate read, ai-tasks.js.
  */
-import {
-  AI_FEATURES,
-  DEFAULT_PROVIDER_ORDER,
-  FEATURES_DOC_ID,
-  PROVIDERS_CONTAINER,
-  ROUTING_DOC_ID,
-  SETTINGS_CONTAINER,
-  resolveProviderOrder,
-  selectionFrom,
-} from '../ai/ai-config.js';
-import {
-  SELECTION_VERSION,
-  isSelectionV2,
-  normalizeSelection,
-  validateSelection,
-} from '../ai/selection.js';
+import { AI_FEATURES, DEFAULT_PROVIDER_ORDER } from '../ai/ai-config.js';
+import { isSelectionV2, normalizeSelection, validateSelection } from '../ai/selection.js';
 import { savedSelection } from '../ai/claude-first.js';
-import { isPreconditionFailed } from '../cosmos-precondition.js';
-import { readModelCatalog } from '../ai/model-catalog-doc.js';
-import { actorName } from '../auth/actor-name.js';
 import { json, validBody } from '../http/admin-handler.js';
 import { errorFacts } from '../http/error-response.js';
+import { availabilityFor, changedElsewhere, commitSelection, readCurrent } from './ai-routing-store.js';
 
 const BODY_SHAPE =
   'Body must be a version 2 selection document { version: 2, global: { priority: [{ provider, model? }] }, tasks, updatedAt }';
-
-/**
- * The model catalogue as the router reads it, so what a save judges eligible
- * is what a call will. A catalogue that cannot be read is null, as in the
- * config loader: the save then judges every model by the code table.
- */
-async function readCatalogOrNull(ctx, context) {
-  try {
-    return await readModelCatalog({ store: ctx.store, now: ctx.now });
-  } catch (error) {
-    context?.error?.('putAiRouting: could not read the model catalogue:', errorFacts(error));
-    return null;
-  }
-}
-
-/** The three documents the current selection is derived from (a v1 store migrates in memory), and the catalogue. */
-async function readCurrent(ctx, context) {
-  const [stored, providers, features, catalog] = await Promise.all([
-    ctx.store.readDoc(SETTINGS_CONTAINER, ROUTING_DOC_ID, ROUTING_DOC_ID),
-    ctx.store.queryDocs(PROVIDERS_CONTAINER, 'SELECT * FROM c'),
-    ctx.store.readDoc(SETTINGS_CONTAINER, FEATURES_DOC_ID, FEATURES_DOC_ID),
-    readCatalogOrNull(ctx, context),
-  ]);
-  const cards = Array.isArray(providers) ? providers : [];
-  return {
-    stored,
-    cards,
-    catalog,
-    selection: selectionFrom({ providers: cards, features: features || null, routing: stored || null }),
-  };
-}
 
 /** The answer both verbs send: the v2 document. */
 function answer(selection, extra = {}) {
@@ -115,23 +68,6 @@ async function getAiRouting(ctx, request, context) {
 }
 
 /**
- * What holds a key and is switched on, for the "would have no model" rule
- * (§6): the chat providers with a key and a switch, joined by the media
- * providers with a key, which have no switch (ADR 0034 slice 5, #860) —
- * the same union the router resolves with.
- */
-function availabilityFor(ctx, cards) {
-  const keyed = typeof ctx.availableProviders === 'function' ? ctx.availableProviders() : null;
-  if (!Array.isArray(keyed)) return undefined;
-  const media =
-    typeof ctx.availableMediaProviders === 'function' ? ctx.availableMediaProviders() : [];
-  return {
-    keyed: [...keyed, ...media],
-    enabled: [...resolveProviderOrder(cards, keyed).order, ...media],
-  };
-}
-
-/**
  * The next document for a PUT body, or `{ status, body }` to answer with:
  * validated whole (§6) over the catalogue the router reads, so a save never
  * accepts a chain a call would turn away, and its `updatedAt` must be the
@@ -152,30 +88,6 @@ function nextSelection(ctx, body, current) {
   return { selection: savedSelection(normalizeSelection(body), current.selection) };
 }
 
-/** The 409 for a page that did not have the latest document. */
-const changedElsewhere = (updatedAt) => ({
-  status: 409,
-  body: {
-    error: 'The selection document changed since it was read; reload and apply the change again.',
-    updatedAt,
-  },
-});
-
-/** Write the document over the one that was read; false when someone else wrote it in between. */
-async function writeSelection({ store }, stored, document) {
-  if (!stored?._etag || typeof store.replaceDocIfMatch !== 'function') {
-    await store.upsertDoc(SETTINGS_CONTAINER, document);
-    return true;
-  }
-  try {
-    await store.replaceDocIfMatch(SETTINGS_CONTAINER, document);
-    return true;
-  } catch (error) {
-    if (isPreconditionFailed(error)) return false;
-    throw error;
-  }
-}
-
 /**
  * PUT /api/cms/ai-routing — the v2 document (header). Same role as the
  * feature switches.
@@ -191,25 +103,16 @@ async function putAiRouting(ctx, request, context) {
     const next = nextSelection(ctx, body, current);
     if (next.status) return json(next.status, next.body);
 
-    const nowIso = ctx.now().toISOString();
-    const selection = {
-      ...next.selection,
-      updatedAt: nowIso,
-      updatedBy: actorName(auth.user),
-    };
-    // A full replace rather than a patch: the stored v1 `routes` map has to
-    // leave the document, not linger beside the v2 fields; the Cosmos
-    // system fields of the stored document are kept.
-    const base = { ...(current.stored || {}) };
-    delete base.routes;
-    const written = await writeSelection(ctx, current.stored, {
-      ...base,
-      id: ROUTING_DOC_ID,
-      version: SELECTION_VERSION,
-      ...selection,
-    });
-    if (written) ctx.aiConfigChanged();
-    const result = written ? { status: 200, body: answer(selection) } : changedElsewhere(null);
+    // `change` is the page's note of what the save was (one task, a whole
+    // group); it goes on the history row and nowhere else.
+    const saved = await commitSelection(
+      ctx,
+      { current, selection: next.selection, user: auth.user, change: body.change },
+      context
+    );
+    const result = saved.conflict
+      ? changedElsewhere(null)
+      : { status: 200, body: answer(saved.selection, { kept: saved.kept }) };
     return json(result.status, result.body);
   } catch (error) {
     context.error('putAiRouting failed:', errorFacts(error));

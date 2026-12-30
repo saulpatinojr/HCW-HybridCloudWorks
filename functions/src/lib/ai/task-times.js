@@ -6,7 +6,7 @@
 import { AI_TASKS } from './tasks.js';
 import { providerTimeoutMs } from './router-callers.js';
 
-/** The provider a task was given its times for: the first of its own order. A backup keeps its ordinary limits. */
+/** The provider a task was given its times for: the first of its own order. */
 const isTaskLeader = (def, provider) =>
   provider === (def?.defaultChain?.[0]?.provider ?? def?.recommended?.provider);
 
@@ -23,11 +23,18 @@ export function timesFor(feature, provider, budget) {
  * that is `attemptTimeoutMs`. With somebody waiting it is all of Claude's
  * share, when Claude writes a long text; a second, shorter attempt could not
  * finish one either.
+ *
+ * A backup keeps its ordinary limit, with one exception: in the background, a
+ * task that writes a long text gives its backup longer too
+ * (`backupAttemptTimeoutMs`), never shorter than the ordinary limit. The
+ * task's whole limit (`backgroundMs`) still ends the call.
  */
 export function attemptLimitMs(ctx, provider, { feature, waiting }) {
   const def = AI_TASKS[feature];
   const ordinary = providerTimeoutMs(ctx, provider);
-  if (!isTaskLeader(def, provider)) return ordinary;
+  if (!isTaskLeader(def, provider)) {
+    return waiting ? ordinary : Math.max(ordinary, def?.backupAttemptTimeoutMs ?? 0);
+  }
   if (!waiting) return def.attemptTimeoutMs ?? ordinary;
   return def.leaderShare && provider === 'anthropic' ? Infinity : ordinary;
 }

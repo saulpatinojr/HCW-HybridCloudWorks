@@ -142,12 +142,31 @@ describe('a background task ends inside its job', () => {
     expect(sent[0].provider).toBe('nvidia');
   });
 
-  it("the longer attempt is Claude's alone: the backup keeps its minute", async () => {
+  /** How long each attempt of a task lasted when no provider answers, by provider. */
+  const hangs = async (feature) => {
     const { router, sent } = slowRouter(() => 'hang');
-    await timeOf(() => router.generateTextResponse({ prompt: 'x', feature: 'forgeDrafting' }));
-    expect(sent.filter((a) => a.provider === 'anthropic').map((a) => a.lasted)).toEqual([180_000]);
-    const backup = sent.filter((a) => a.provider === 'foundry').map((a) => a.lasted);
-    expect(backup).toEqual([60_000, 60_000, 60_000]);
+    await timeOf(() => router.generateJsonResponse({ prompt: 'x', feature }));
+    const lasted = (provider) => sent.filter((a) => a.provider === provider).map((a) => a.lasted);
+    return { claude: lasted('anthropic'), backup: lasted('foundry') };
+  };
+
+  it("the three-minute attempt is Claude's alone: the backup of a task that reads and judges keeps its minute", async () => {
+    expect(await hangs('forgeGrading')).toEqual({ claude: [180_000], backup: [60_000, 60_000, 60_000] });
+  });
+
+  // A whole long text does not fit a chat reply's minute (tasks.js LONG_WRITING).
+  it.each([
+    ['forgeDrafting', [120_000, 98_000]],
+    ['listenAndLearn', [120_000, 98_000]],
+    ['podcastScript', [120_000, 58_000]],
+  ])('%s: the backup of a long text gets two minutes, and a second attempt in what is left', async (task, backup) => {
+    expect(await hangs(task)).toEqual({ claude: [180_000], backup });
+  });
+
+  it('no task gives its backup less than the ordinary minute', () => {
+    for (const task of TASK_NAMES) {
+      expect(AI_TASKS[task].backupAttemptTimeoutMs ?? 60_000, task).toBeGreaterThanOrEqual(60_000);
+    }
   });
 });
 
