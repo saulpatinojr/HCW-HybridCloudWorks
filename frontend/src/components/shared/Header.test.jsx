@@ -64,9 +64,9 @@ describe('the side bar', () => {
     renderAt(pathname);
     expect(hrefsIn('Main')).toEqual([
       '/',
-      '/#designs',
+      '/designs',
       '/education',
-      '/#articles',
+      '/articles',
       '/tools',
       '/about',
     ]);
@@ -82,6 +82,8 @@ describe('the side bar', () => {
   });
 
   it.each([
+    ['/designs', null, 'designs'],
+    ['/articles', null, 'articles'],
     ['/azure', 'azure', 'designs'],
     ['/azure/architecture-designs/hub', 'azure', 'designs'],
     ['/terraform/modules', 'terraform', 'designs'],

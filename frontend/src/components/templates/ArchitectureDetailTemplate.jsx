@@ -10,7 +10,7 @@ import { useDesignDetails } from '@/hooks/useDesignDetails';
 import { useLinkedPart } from '@/hooks/useLinkedPart';
 import { useResolvedHotspots } from '@/hooks/useResolvedHotspots';
 import ContextSidebar from '@/components/layout/ContextSidebar';
-import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
+import { PROVIDER_LABELS as PROVIDER_DISPLAY_NAMES } from '@/lib/providerRegistry';
 import ShareVia from '@/components/shared/ShareVia';
 import MiniLandingFrame from '@/components/shared/MiniLandingFrame';
 import DesignDiagram from '@/components/widgets/DesignDiagram';

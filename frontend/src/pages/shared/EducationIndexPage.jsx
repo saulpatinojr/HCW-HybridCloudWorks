@@ -43,6 +43,7 @@ import { deriveStatus, isIsoDate, useToday } from '@/lib/certStatus';
 import { routes, staticRoutes } from '@/lib/routeFactory';
 import { providerName } from '@/components/labs/labsWords';
 import { labsForProvider, labsPath, providersWithLabs } from '@/data/labs/catalogue';
+import { PROVIDERS } from '@/lib/providerRegistry';
 
 import * as ansible from '@/data/ansible/education';
 import * as aws from '@/data/aws/certifications';
@@ -55,25 +56,36 @@ import * as terraform from '@/data/terraform/certifications';
 import * as vmware from '@/data/vmware/education';
 
 /**
- * The nine catalogues, in the order `VALID_PROVIDERS` lists them so this page
- * and the router agree. `name` matches `displayName` in ProviderContext; it is
- * repeated rather than imported because `useProviderConfig` reads the provider
- * from route context, and this page is outside any provider's route. Docker is
- * the one exception: its `displayName` is "Docker Containers" only so its hub
- * is not titled "Docker Hub", which is Docker's own registry; a tile has no
- * "Hub" after it, so it is plain "Docker" here (#778).
+ * The nine catalogues, in the order and under the full names of the one
+ * provider list (lib/providerRegistry.js), so this page, the home page and
+ * the router agree. Docker is plain "Docker" here; its hub's `displayName`
+ * in ProviderContext is "Docker Containers" only so that hub is not titled
+ * "Docker Hub", which is Docker's own registry (#778).
  */
-export const PROVIDER_CATALOGUES = Object.freeze([
-  { provider: 'azure', name: 'Microsoft Azure', catalogue: azure },
-  { provider: 'aws', name: 'Amazon Web Services', catalogue: aws },
-  { provider: 'gcp', name: 'Google Cloud', catalogue: gcp },
-  { provider: 'github', name: 'GitHub', catalogue: hub },
-  { provider: 'terraform', name: 'HashiCorp Terraform', catalogue: terraform },
-  { provider: 'finops', name: 'FinOps Foundation', catalogue: finops },
-  { provider: 'vmware', name: 'VMware by Broadcom', catalogue: vmware },
-  { provider: 'ansible', name: 'Red Hat Ansible', catalogue: ansible },
-  { provider: 'docker', name: 'Docker', catalogue: docker },
-]);
+const CATALOGUES = Object.freeze({
+  ansible,
+  aws,
+  azure,
+  docker,
+  finops,
+  gcp,
+  github: hub,
+  terraform,
+  vmware,
+});
+
+/**
+ * One entry for each provider that has a catalogue, in the list's order. A
+ * provider added to the list before its catalogue is written is left out,
+ * so the page has no tile for it and does not break.
+ */
+export function cataloguesFor(providers, catalogues = CATALOGUES) {
+  return providers
+    .filter(({ id }) => catalogues[id])
+    .map(({ id, name }) => ({ provider: id, name, catalogue: catalogues[id] }));
+}
+
+export const PROVIDER_CATALOGUES = Object.freeze(cataloguesFor(PROVIDERS));
 
 /**
  * The four tiers, lowest first, and every vendor level-word that lands on each.

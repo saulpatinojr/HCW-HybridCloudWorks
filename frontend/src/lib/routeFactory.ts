@@ -7,6 +7,8 @@
  * @module routeFactory
  */
 
+import { PROVIDER_IDS } from './providerRegistry';
+
 /**
  * Supported cloud provider types
  */
@@ -130,18 +132,7 @@ export const CODE_PAGE_PROVIDERS: readonly ProviderType[] = [
  * Validates that a provider is supported
  */
 function isValidProvider(provider: string): provider is ProviderType {
-  const validProviders: ProviderType[] = [
-    'aws',
-    'azure',
-    'gcp',
-    'github',
-    'terraform',
-    'finops',
-    'vmware',
-    'ansible',
-    'docker',
-  ];
-  return validProviders.includes(provider as ProviderType);
+  return (PROVIDER_IDS as readonly string[]).includes(provider);
 }
 
 /**
@@ -289,6 +280,9 @@ export const staticRoutes = {
   labs: '/education/labs',
   // The Tools page: the list of every tool that works today.
   tools: '/tools',
+  // Every design and every article, across providers.
+  designs: '/designs',
+  articles: '/articles',
   comparison: '/tools/comparison',
   // AddOn panes (ADR 0035): one entry per row of data/addons/catalogue.js,
   // `/tools/<id>` with the id camel-cased; the catalogue test holds them to

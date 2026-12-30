@@ -72,6 +72,22 @@ const NEVER_PRERENDER = [
 
 const isParameterised = (path) => path.includes(':') || path.includes('*');
 
+/**
+ * Routes that are built only when the build has something to put on them,
+ * with a manifest that fills each. `/articles` is built with the articles
+ * the content manifest names (lib/articlesPage.js); without one it would be
+ * a page that only says "loading", which the build refuses.
+ */
+const BUILT_WHEN_FILLED = [
+  {
+    path: '/articles',
+    manifest: {
+      routes: ['/azure/blog/example-article'],
+      data: { 'article:example-article': { title: 'Example article' } },
+    },
+  },
+];
+
 describe('pre-render coverage', () => {
   const prerendered = new Set(routes());
 
@@ -86,6 +102,7 @@ describe('pre-render coverage', () => {
     const missing = declaredAbsolutePaths()
       .filter((path) => !isParameterised(path))
       .filter((path) => !NEVER_PRERENDER.some(({ prefix }) => path.startsWith(prefix)))
+      .filter((path) => !BUILT_WHEN_FILLED.some((route) => route.path === path))
       .filter((path) => !prerendered.has(path));
 
     expect(
@@ -94,6 +111,14 @@ describe('pre-render coverage', () => {
         'which has a generic title and no canonical. Add them to STANDALONE_ROUTES in ' +
         'scripts/prerender-entry.jsx, or exclude them deliberately in NEVER_PRERENDER here.'
     ).toEqual([]);
+  });
+
+  it('builds a page that needs content exactly when the build has that content', () => {
+    for (const { path, manifest } of BUILT_WHEN_FILLED) {
+      expect(declaredAbsolutePaths(), path).toContain(path);
+      expect(routes(manifest), path).toContain(path);
+      expect(routes(), `${path} with no manifest`).not.toContain(path);
+    }
   });
 
   it('builds every page the deploy checks by name', () => {

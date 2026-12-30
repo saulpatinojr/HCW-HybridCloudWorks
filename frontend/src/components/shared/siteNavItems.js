@@ -17,13 +17,14 @@ function under(pathname, prefix) {
  * the menu never moves under a reader's hand; a provider's own pages are in
  * its hub menu.
  *
- * Designs and Articles open the home page at that part, because the site has
- * no page of its own for either across providers.
+ * Designs and Articles each open a page of their own, which lists every
+ * design or every article across providers. Until 2026-12-30 they opened the
+ * home page at that part.
  */
 export const SITE_PLACES = Object.freeze([
-  { id: 'designs', label: 'Designs', path: `${staticRoutes.home}#designs` },
+  { id: 'designs', label: 'Designs', path: staticRoutes.designs },
   { id: 'learn', label: 'Learn', path: staticRoutes.education },
-  { id: 'articles', label: 'Articles', path: `${staticRoutes.home}#articles` },
+  { id: 'articles', label: 'Articles', path: staticRoutes.articles },
   { id: 'tools', label: 'Tools', path: staticRoutes.tools },
   { id: 'about', label: 'About', path: staticRoutes.about },
 ]);
@@ -42,6 +43,14 @@ const PROVIDER_PAGE_PLACES = Object.freeze({
   tools: 'tools',
 });
 
+/** The places with a page of their own outside any provider, by that page's address. */
+const OWN_PAGE_PLACES = Object.freeze([
+  [staticRoutes.designs, 'designs'],
+  [staticRoutes.education, 'learn'],
+  [staticRoutes.articles, 'articles'],
+  [staticRoutes.tools, 'tools'],
+]);
+
 /**
  * The place that holds an address, or null (the home page, a legal page).
  * A provider's landing page, designs, frameworks, code and modules are all
@@ -52,8 +61,8 @@ export function placeFor(pathname, provider) {
     const page = pathname.split('/')[2] ?? '';
     return Object.hasOwn(PROVIDER_PAGE_PLACES, page) ? PROVIDER_PAGE_PLACES[page] : 'designs';
   }
-  if (under(pathname, staticRoutes.education)) return 'learn';
-  if (under(pathname, staticRoutes.tools)) return 'tools';
+  const place = OWN_PAGE_PLACES.find(([path]) => under(pathname, path));
+  if (place) return place[1];
   const about = [staticRoutes.about, staticRoutes.speaking, staticRoutes.certifications];
   return about.some((path) => under(pathname, path)) ? 'about' : null;
 }

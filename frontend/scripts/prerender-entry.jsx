@@ -23,6 +23,7 @@ import { ALL_MICROCREDENTIALS as awsMicrocredentials } from '@/pages/aws/educati
 import { architecturesByProvider } from '@/data/architectures';
 import { availableLabs, labPanePath, labsPath, providersWithLabs } from '@/data/labs/catalogue';
 import { addonPanePath, addons } from '@/data/addons/catalogue';
+import { hasBuiltArticles } from '@/lib/articlesPage';
 
 /**
  * Sections that exist under every provider, as declared by App.jsx's
@@ -94,6 +95,10 @@ const STANDALONE_ROUTES = [
   // The certification list (it was the last section of `/about` until
   // 2026-12-26). Built in its loading state; the list is read in the browser.
   '/certifications',
+  // Every design, across providers. Built with the designs kept in the
+  // repository; the published ones are read in the browser. The page of
+  // every article is added in `routes()` below.
+  '/designs',
   '/finops/focus',
   '/terraform/modules',
   '/terraform/tools',
@@ -210,6 +215,25 @@ const ADDON_ROUTES = addons.map(addonPanePath);
  * content and a soft 404 to a crawler.
  */
 
+/**
+ * The page of every article, `/articles`. It is built with the articles the
+ * manifest names (src/lib/articlesPage.js). NONE WHILE THERE ARE NONE, as
+ * with the interview list above: with no manifest, or one that has no
+ * article with a title, the page would hold nothing but "loading", which the
+ * build refuses as a shell. So the route is listed exactly when the build
+ * has a row to put on the page, and a build with no manifest still goes
+ * through.
+ *
+ * WHAT A VISITOR GETS WHILE IT IS NOT BUILT. The menu's Articles link still
+ * works, because it is drawn in the browser. A direct visit to `/articles`
+ * (typed, or a reload) has no built page to answer it, so the host answers
+ * with the app's empty shell and a not-found status, and the page is then
+ * drawn in the browser like any other.
+ */
+function articlesRoute(manifest) {
+  return hasBuiltArticles(manifest) ? ['/articles'] : [];
+}
+
 /** Every path the site pre-renders: the static routes, the provider routes, the catalogue-driven add-on pages and the content routes from the manifest. */
 export function routes(manifest = null) {
   return [
@@ -220,6 +244,7 @@ export function routes(manifest = null) {
       ...PROVIDER_SECTIONS.map((section) => `/${provider}/${section}`),
     ]),
     ...STANDALONE_ROUTES,
+    ...articlesRoute(manifest),
     ...AZURE_CERT_ROUTES,
     ...AWS_CERT_ROUTES,
     ...ARCHITECTURE_ROUTES,

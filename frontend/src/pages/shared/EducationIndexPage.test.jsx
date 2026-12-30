@@ -23,6 +23,7 @@ import EducationIndexPage, {
   AVAILABLE_STATUS_WORD,
   LEVEL_TIERS,
   PROVIDER_CATALOGUES,
+  cataloguesFor,
   availableCertifications,
   buildEquivalenceRows,
   countByStatus,
@@ -444,5 +445,29 @@ describe('the derivation, on data the catalogues do not happen to contain', () =
       expect(earliest <= catalogue.DATA_AS_OF).toBe(true);
     }
     expect(earliestDataAsOf([{ catalogue: { DATA_AS_OF: 'not-a-date' } }])).toBeUndefined();
+  });
+});
+
+describe('a provider with no catalogue yet', () => {
+  it('gets no tile, and the providers that have one keep theirs, in order', () => {
+    const catalogue = { certifications: [], DATA_AS_OF: '2026-01-01' };
+    const providers = [
+      { id: 'example-one', name: 'Example One' },
+      { id: 'example-new', name: 'Example New' },
+      { id: 'example-two', name: 'Example Two' },
+    ];
+    const entries = cataloguesFor(providers, {
+      'example-one': catalogue,
+      'example-two': catalogue,
+    });
+    expect(entries.map((entry) => entry.provider)).toEqual(['example-one', 'example-two']);
+    // What the page does with an entry still works for each of them.
+    for (const entry of entries) {
+      expect(summarizeCatalogue(entry, '2026-01-01').total).toBe(0);
+    }
+  });
+
+  it('is no provider today: every provider the site serves has its catalogue', () => {
+    expect(PROVIDER_CATALOGUES.map((entry) => entry.provider)).toEqual(VALID_PROVIDERS);
   });
 });

@@ -45,12 +45,12 @@
  * at the frame's desktop width (see the test for the numbers).
  */
 
+import { PROVIDER_GROUPS, PROVIDERS } from '@/lib/providerRegistry';
+
 /** The three kinds of provider, as the descriptions name them. */
-export const PROVIDER_TYPES = Object.freeze({
-  cloud: 'Cloud Provider',
-  framework: 'Framework Provider',
-  service: 'Service Provider',
-});
+export const PROVIDER_TYPES = Object.freeze(
+  Object.fromEntries(PROVIDER_GROUPS.map((group) => [group.id, group.label]))
+);
 
 /** What the frame says before anyone has pointed at a provider. */
 export const PROVIDER_GUIDE_DEFAULT =
@@ -59,99 +59,75 @@ export const PROVIDER_GUIDE_DEFAULT =
 /** The longest a description may be and still fit four lines at desktop width. */
 export const DESCRIPTION_MAX_CHARS = 320;
 
-export const PROVIDER_GUIDE = Object.freeze([
-  Object.freeze({
-    provider: 'azure',
-    label: 'Azure',
-    name: 'Microsoft Azure',
-    type: 'cloud',
-    row: 1,
+/** Each provider's website and what the frame says about it, by provider. */
+const GUIDE_TEXT = Object.freeze({
+  azure: Object.freeze({
     website: 'https://azure.microsoft.com',
     description:
       'Microsoft Azure is our reference enterprise cloud provider. Design and deploy hub-and-spoke landing zones, validate two-tier secure application topologies, and download production Terraform modules aligned to Microsoft’s Cloud Adoption Framework and Azure Verified Modules.',
   }),
-  Object.freeze({
-    provider: 'aws',
-    label: 'AWS',
-    name: 'Amazon Web Services',
-    type: 'cloud',
-    row: 1,
+  aws: Object.freeze({
     website: 'https://aws.amazon.com',
     description:
       'As a premier hyperscale cloud provider, Amazon Web Services powers resilient architectures. Explore reference designs for multi-region disaster recovery, serverless event-driven APIs, and Transit Gateway networks, backed by role-based AWS certification paths.',
   }),
-  Object.freeze({
-    provider: 'gcp',
-    label: 'GCP',
-    name: 'Google Cloud',
-    type: 'cloud',
-    row: 1,
+  gcp: Object.freeze({
     website: 'https://cloud.google.com',
     description:
       'Google Cloud is the cloud provider for data and modern app platforms. Explore blueprints for BigQuery analytics lakes, Cloud Run microservices, global HTTPS load balancing, and BeyondCorp zero-trust perimeters, supported by Google Cloud learning paths.',
   }),
-  Object.freeze({
-    provider: 'vmware',
-    label: 'VMware',
-    name: 'VMware by Broadcom',
-    type: 'cloud',
-    row: 1,
+  vmware: Object.freeze({
     website: 'https://www.vmware.com',
     description:
       'Private and hybrid architectures find their cloud provider in VMware by Broadcom. Explore VMware Cloud Foundation designs across vSphere, vSAN, and NSX, discover migration patterns into public hyperscalers, and advance through certification tracks.',
   }),
-  Object.freeze({
-    provider: 'github',
-    label: 'GitHub',
-    name: 'GitHub',
-    type: 'framework',
-    row: 2,
+  github: Object.freeze({
     website: 'https://github.com',
     description:
       'GitHub serves as our framework provider for secure multi-cloud delivery. Study production GitHub CI/CD workflows for infrastructure deployment, and master OpenID Connect (OIDC) cloud federation to eliminate static keys.',
   }),
-  Object.freeze({
-    provider: 'finops',
-    label: 'FinOps',
-    name: 'FinOps Foundation',
-    type: 'framework',
-    row: 2,
+  finops: Object.freeze({
     website: 'https://www.finops.org',
     description:
       'The FinOps Foundation is the framework provider shaping multi-cloud cost governance. Implement FOCUS 1.4 billing data normalization, eliminate cloud cost traps across Azure, AWS, and GCP, and build organizational maturity with unit economic allocation models.',
   }),
-  Object.freeze({
-    provider: 'terraform',
-    label: 'Terraform',
-    name: 'Terraform',
-    type: 'service',
-    row: 2,
+  terraform: Object.freeze({
     // www.terraform.io redirects here, and this is the canonical URL it names.
     website: 'https://developer.hashicorp.com/terraform',
     description:
       'HashiCorp Terraform is the service provider for declarative multi-cloud infrastructure. Generate enterprise landing zones using official verified modules, examine modular state structures, and practice automated syntax validation inside browser labs.',
   }),
-  Object.freeze({
-    provider: 'docker',
-    label: 'Docker',
-    name: 'Docker',
-    type: 'service',
-    row: 2,
+  docker: Object.freeze({
     website: 'https://www.docker.com',
     description:
       'Docker operates as the service provider packaging our container toolchains. Learn multi-stage image builds, inspect the container image that powers every browser lab workspace, and use Docker Sandboxes to run coding agents safely against your landing zone locally.',
   }),
-  Object.freeze({
-    provider: 'ansible',
-    label: 'Ansible',
-    name: 'Red Hat Ansible',
-    type: 'service',
-    row: 2,
+  ansible: Object.freeze({
     website: 'https://www.ansible.com',
     description:
       'Red Hat Ansible is the service provider behind automated system configuration and host hardening. Explore production playbooks for enterprise Linux security baselines, and syntax-check a real playbook in a browser-based lab.',
   }),
-]);
+});
+
+/** The row of the strip each group stands in: the clouds above, the rest below. */
+const ROW_OF_GROUP = Object.freeze({ cloud: 1, framework: 2, service: 2 });
+
+/**
+ * One entry per provider. Which providers, their order, their names and
+ * their type come from the one provider list (lib/providerRegistry.js).
+ */
+export const PROVIDER_GUIDE = Object.freeze(
+  PROVIDERS.map(({ id, tileLabel, stripName, group }) =>
+    Object.freeze({
+      provider: id,
+      label: tileLabel,
+      name: stripName,
+      type: group,
+      row: ROW_OF_GROUP[group],
+      ...GUIDE_TEXT[id],
+    })
+  )
+);
 
 /** The strip's two rows, each in display order. */
 export const PROVIDER_GUIDE_ROWS = Object.freeze(

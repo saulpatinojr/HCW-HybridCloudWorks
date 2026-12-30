@@ -2,7 +2,7 @@ import React from 'react';
 import { useParams } from 'react-router';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentList } from '@/lib/publicApi';
-import { isProviderDoc, toBlueprint } from '@/pages/shared/architecture/blueprintModel';
+import { providerBlueprints } from '@/pages/shared/architecture/blueprintModel';
 import DesignGallery from '@/pages/shared/architecture/DesignGallery';
 import { staticBlueprints } from './architecture-blueprints';
 
@@ -18,19 +18,14 @@ export default function ArchitecturePage() {
     () => fetchPublicContentList({ type: 'architecture', limit: 250 }),
     'architecture:content'
   );
-  const current = (contentDocs || [])
-    .filter((doc) => isProviderDoc(doc, provider))
-    .map(toBlueprint);
+  const current = providerBlueprints(contentDocs, provider);
 
   // The older collection is read only when the current one has nothing for this page.
   const { data: legacyDocs } = usePublicData(
     () => fetchPublicContentList({ type: 'architecture', limit: 250, source: 'blogs' }),
     !contentLoading && current.length === 0 ? 'architecture:legacy' : ''
   );
-  const published =
-    current.length > 0
-      ? current
-      : (legacyDocs || []).filter((doc) => isProviderDoc(doc, provider)).map(toBlueprint);
+  const published = current.length > 0 ? current : providerBlueprints(legacyDocs, provider);
 
   return (
     <DesignGallery

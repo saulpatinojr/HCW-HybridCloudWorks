@@ -21,15 +21,15 @@ describe('searchIndex', () => {
       (item) => item.category === SEARCH_CATEGORIES.PROVIDERS
     );
     expect(providers.map((p) => p.title)).toEqual([
-      'AWS',
       'Azure',
+      'AWS',
       'Google Cloud (GCP)',
       'VMware',
-      'Terraform',
-      'Ansible',
-      'Docker',
       'GitHub',
       'FinOps',
+      'Terraform',
+      'Docker',
+      'Ansible',
     ]);
   });
 
