@@ -378,6 +378,63 @@ A successful run prints a `nobody@<container id>:/workspace$` prompt, and
 `lab-image/README.md` in the repository has the digest-pinned form, what
 works offline, and the smoke test.
 
+## Saying what a lab needs (the lab dry run)
+
+A lab's steps are written in the website
+([`frontend/src/data/labs/catalogue.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/data/labs/catalogue.js)),
+and its programs and files are somewhere else: in the lab image, and in a
+folder of the repository that the workspace copies in when it starts. A step
+can therefore name a file or a program the workspace does not have. The lab
+dry run is the pair of tests that stops that. It reads files only; it starts
+no workspace.
+
+Every lab the site lists as available has one entry in
+[`frontend/src/data/labs/labNeeds.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/data/labs/labNeeds.js),
+keyed by the lab's id. To add or change one:
+
+1. List `tools`: every program a step runs in a terminal (the first word of
+   each command in a `bash` block, such as `terraform` or `ansible-playbook`).
+2. List `providers`: each Terraform plug-in the lab's samples need from the
+   image's offline copy (the provider mirror), with its version rule, for
+   example `hashicorp/azurerm` and `~> 5.0`. Write an empty list when the lab
+   needs none.
+3. List `files`: every file or folder a step names that must be in the lab's
+   folder when the workspace opens. `*` stands for one folder name, as in
+   `roles/*/tasks/main.yml`.
+4. Add the other lists only where the lab has them: `env` (variables a step
+   reads), `made` (files the learner brings or a step creates), `imagePaths`
+   (folders in the image a step points at), `contains` (text a step tells the
+   learner to find or change), `modules` (Terraform modules a sample needs
+   from the image's offline copies) and `providersAbsent` (a plug-in a step
+   relies on the mirror not having).
+5. Run both tests. In bash, from the repository's top folder:
+   `(cd frontend && npx vitest run src/data/labs) && (cd scripts && npx vitest run lab-dry-run.test.mjs)`.
+   Both end with `passed`. A failure is one sentence that names the lab and
+   the missing thing, for example `a step names "site.yml", which is not in
+   lab-host/ansible/ in this repository`.
+
+What each test checks:
+
+| Test | Reads | Fails when |
+| --- | --- | --- |
+| `frontend/src/data/labs/labNeeds.test.js` | the steps of every available lab | a step runs a program, reads a variable, or names a file, folder or plug-in that the lab's entry does not list; an available lab has no entry |
+| `scripts/lab-dry-run.test.mjs` | the entry, `lab-image/` and the lab's folder | a listed program is not in the image's tool list; a plug-in or module is not in the image's offline copies at a version that fits; a file is not in the lab's folder; the lab's id is missing from one of the nine places that list it |
+
+What the dry run does not read. A program named only in a sentence is not
+seen. Nor is a command written as inline code with a space in it, such as
+"run `terraform fmt`": only the commands in a `bash` block are read, so put
+every command a learner types in one. A step's fenced blocks may be `bash`
+(commands) or `hcl` (Terraform text to type into a file); any other kind
+fails the test, because its commands would not be read.
+
+What the dry run cannot tell you. It does not run the image, so it cannot
+prove a program really starts, that `terraform init` really works with no
+network, or that a workspace opens on the right folder. A workspace also
+copies its folder from the commit its image was built from (`image_tag` in
+the workspace template), so a file added today reaches learners only after
+the next image is published and pinned. A lab goes back to available only
+once someone has also run every step in a real workspace.
+
 ## Related
 
 - [ADR 0032](../decisions/0032-learner-labs-platform.md): the decisions this

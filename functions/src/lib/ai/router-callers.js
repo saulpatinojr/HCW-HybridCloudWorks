@@ -31,6 +31,7 @@ import {
   postToClaude,
 } from './claude-messages.js';
 import { asKeyRefusal, geminiAnswer } from './gemini-answer.js';
+import { usableAnswer } from './answer-check.js';
 
 export function recordUsage(usageOut, provider, model, promptTokens, completionTokens) {
   if (!Array.isArray(usageOut)) return;
@@ -121,6 +122,10 @@ export function recordClaudeUsage(usageOut, model, { promptTokens, completionTok
  * developer set locally (header: MICROSOFT FOUNDRY). The URL is read when
  * the table is built, so a router built without FOUNDRY_ENDPOINT carries a
  * row it can never be routed to — availability is KEY_ENV's job.
+ *
+ * The answer is judged like every provider's (answer-check.js): one cut off
+ * at the length limit, withheld by a filter or empty is not used, and the
+ * router asks the next provider.
  */
 export function openAiCompatibleTable(ctx) {
   return {
@@ -174,8 +179,14 @@ async function callOpenAiCompatible(ctx, provider, args) {
   const usage = data?.usage || {};
   recordUsage(usageOut, provider, selectedModel, usage.prompt_tokens, usage.completion_tokens);
   logUsage(ctx, provider, usage, selectedModel, purpose);
-  const text = data?.choices?.[0]?.message?.content || '';
-  return spec.clean ? spec.clean(text) : text;
+  // Judged after usage is noted: a cut-off or filtered answer is billed too.
+  const choice = data?.choices?.[0];
+  const text = choice?.message?.content || '';
+  return usableAnswer(provider, {
+    reason: choice?.finish_reason,
+    text: spec.clean ? spec.clean(text) : text,
+    allowCutOff: args.allowCutOff,
+  });
 }
 
 /**

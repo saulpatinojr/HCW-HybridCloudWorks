@@ -14,6 +14,7 @@
  */
 
 import { isPriced as modelIsPriced } from './model-tables.js';
+import { ATTEMPT_FAILURES } from './attempt-facts.js';
 
 export const USAGE_CONTAINER = 'ai_usage';
 
@@ -112,6 +113,31 @@ function optionalFields({ estimatedTokens, unpriced, selection, product, timedOu
   };
 }
 
+/** A whole number of at least `least`, or nothing. */
+const wholeNumber = (value, least) => (Number.isInteger(value) && value >= least ? value : null);
+
+/** One of the four words an attempt's failure may be recorded as, or nothing. */
+const failureWord = (value) => (ATTEMPT_FAILURES.includes(value) ? value : null);
+
+/**
+ * What the router knows about the attempt behind a row (attempt-facts.js):
+ * its time, its place in the task's chain, whether it was a backup, why the
+ * step before it failed and why it failed itself. Each is written only when
+ * it says something, and a reason only when it is one of the fixed words, so
+ * a row from before 2026-12-30, or from a caller that names its provider
+ * itself, simply has none of them.
+ */
+function attemptFields({ elapsedMs, chainPosition, fallback, fallbackReason, failure }) {
+  const fields = {
+    elapsedMs: wholeNumber(elapsedMs, 0),
+    chainPosition: wholeNumber(chainPosition, 1),
+    fallback: fallback === true ? true : null,
+    fallbackReason: failureWord(fallbackReason),
+    failure: failureWord(failure),
+  };
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== null));
+}
+
 /**
  * Write one usage row.
  *
@@ -151,6 +177,15 @@ function optionalFields({ estimatedTokens, unpriced, selection, product, timedOu
  *   service that is billed or limited by time and not by tokens
  * @param {number} [record.webSearches] web searches Claude made in this call,
  *   already inside `costUsd` ($10 per 1,000); absent when it made none
+ * @param {number} [record.elapsedMs] how long the provider's step took, in
+ *   milliseconds, its retries included (the router's chain calls only)
+ * @param {number} [record.chainPosition] the step of the task's chain that
+ *   made this row: 1 is the first provider
+ * @param {boolean} [record.fallback] true when a backup made this row
+ * @param {string} [record.fallbackReason] why the step before it failed:
+ *   `timeout`, `refused`, `cut-off` or `error` (attempt-facts.js)
+ * @param {string} [record.failure] the same four words, on the row of an
+ *   attempt that failed and was billed all the same; absent on an answer
  * @returns {Promise<object|null>} the row written, or null if the write failed
  */
 export async function recordAiUsage(
@@ -170,6 +205,7 @@ export async function recordAiUsage(
     product,
     audioSeconds,
     webSearches,
+    ...attempt
   }
 ) {
   // Everything is inside the try, including building the row. Pricing it calls
@@ -198,6 +234,7 @@ export async function recordAiUsage(
           : ai.getCostEstimate(provider, model, inTokens, outTokens),
       source: source || USAGE_SOURCES.admin,
       ...optionalFields({ estimatedTokens, unpriced: isUnpriced, selection, product, timedOut, webSearches, audioSeconds }),
+      ...attemptFields(attempt),
       timestamp: now().toISOString(),
     };
 

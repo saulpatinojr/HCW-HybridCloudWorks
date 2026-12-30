@@ -24,6 +24,13 @@ This project has not cut a tagged release; entries are grouped under
   provider, with a choice of provider and then of kind, and `/articles` shows every published article, newest first, with a
   choice of provider. Both read the same lists the provider pages read. When the published list cannot be read the page says so
   and stays usable, and an empty list is said plainly. Works against the server that is live today; no server change.
+- **Labs: a test that checks each available lab can be followed.** A lab's steps are written in the website and its files and
+  programs are in the lab image, and nothing compared the two. Each available lab now has a short list of what it needs (the
+  programs its steps run, the Terraform plug-ins its samples use and the files its steps name), and two tests hold that list
+  to the steps on one side and to the lab image and the lab's folder on the other. A step that names a missing file or program
+  now fails the checks with a sentence that names the lab and the thing. The three available labs pass. The test reads files
+  and starts no workspace, so a lab still goes back to available only after its steps are run in a real one. How to write a
+  lab's list is in `docs/architecture/labs-host.md`, "Saying what a lab needs".
 - **Cert tracker: your exam dates and voucher deadlines on the Calendar and in Telegram.** A date you put on the Cert tracker
   now shows on the Calendar, and Telegram tells you about it twice: ahead of time (an exam a week before, the day to book by
   three weeks, a voucher running out thirty days) and on the day. A portal to check is said on its day and then weekly until you
@@ -369,6 +376,21 @@ This project has not cut a tagged release; entries are grouped under
   the next server deploy until that has run.
 
 ### Fixed
+
+- **AI: a backup provider's cut-off answer is no longer used as if it were whole.** When an AI answer stops at its length
+  limit, is withheld by a filter or comes back empty, the site is meant to throw it away and ask the next provider. That was
+  checked for Claude and Gemini only. Microsoft Foundry, OpenAI and NVIDIA share one piece of code, and it used whatever came
+  back, so a shortened draft or summary could be saved with no error. Foundry is the backup for 15 tasks and the only provider
+  for the Second Brain assistant and the Document reader. Now one check, with one small table of each provider's stop reasons,
+  covers every provider wherever it sits in a task's order. A refused answer moves on to the next provider as any other failure
+  does; with none left, the screen gets a clear error, and the public Explain button answers "Something went wrong. Please
+  try again." as it did for an empty answer. No provider, task, backup step or setting was removed, and the Test and
+  Playground buttons still take a short answer. Each usage row the router writes also gains five optional facts: how long the
+  provider took, its place in the task's order, whether a backup wrote it, why the step before it failed, and, on the row of an
+  attempt that failed and was billed anyway, why it failed. A reason is one of four fixed words (`timeout`, `refused`,
+  `cut-off`, `error`), never text. Older rows read as before and the Usage tab shows what
+  it showed; a page for these facts is a later step. Server code: it is live after the next server deploy
+  (ADR 0055, item 5).
 
 - **Site: planned tools are labelled, and no link opens an empty section.** The FinOps and GitHub tools pages showed eight
   tools that are not built, with usage figures nobody measured and buttons that did nothing. Both pages are gone; the eight are
