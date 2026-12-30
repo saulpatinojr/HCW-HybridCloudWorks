@@ -63,7 +63,7 @@ describe('Well-Architected pillar sets', () => {
   // (lib/frameworkComparison.js). A set without both is not shown there, so
   // a set added here without them fails this test, not the page.
   it('says where each set was read and the day that page was checked', () => {
-    for (const provider of ASSESSABLE_PROVIDERS) {
+    for (const provider of [...ASSESSABLE_PROVIDERS, 'finops']) {
       const { sourceUrl, checkedOn } = getFramework(provider);
       expect(sourceUrl, `${provider} sourceUrl`).toMatch(/^https:\/\/[^\s/]+\.[a-z]+\/\S*$/);
       expect(new URL(sourceUrl).protocol, provider).toBe('https:');
@@ -82,8 +82,9 @@ describe('Well-Architected pillar sets', () => {
       aws: 'docs.aws.amazon.com',
       azure: 'learn.microsoft.com',
       gcp: 'docs.cloud.google.com',
+      finops: 'www.finops.org',
     };
-    for (const provider of ASSESSABLE_PROVIDERS) {
+    for (const provider of Object.keys(hosts)) {
       const framework = getFramework(provider);
       for (const address of [
         framework.sourceUrl,

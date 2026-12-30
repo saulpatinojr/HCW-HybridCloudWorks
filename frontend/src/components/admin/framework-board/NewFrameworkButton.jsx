@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -66,7 +67,13 @@ function useNewFramework(navigate) {
     setBusy(false);
   };
 
-  return { form, set, busy, error, existingId, submit };
+  /** What the last try said is not shown again when the box is opened afresh. */
+  const forget = () => {
+    setError('');
+    setExistingId('');
+  };
+
+  return { form, set, busy, error, existingId, submit, forget };
 }
 
 /** What went wrong, or that a piece with this title is already there, with the way to it. */
@@ -92,11 +99,15 @@ function Outcome({ error, existingId, onOpen }) {
 export default function NewFrameworkButton() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const { form, set, busy, error, existingId, submit } = useNewFramework(navigate);
+  const { form, set, busy, error, existingId, submit, forget } = useNewFramework(navigate);
+  const openBox = () => {
+    forget();
+    setOpen(true);
+  };
 
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)} className="gap-1">
+      <Button size="sm" onClick={openBox} className="gap-1">
         <Plus className="h-4 w-4" aria-hidden="true" />
         {WORDS.newFramework}
       </Button>
@@ -106,6 +117,10 @@ export default function NewFrameworkButton() {
           <form onSubmit={submit} className="space-y-4">
             <DialogHeader>
               <DialogTitle>{WORDS.newFramework}</DialogTitle>
+              {/* What the box asks for, in the labels' own words, for a screen reader. */}
+              <DialogDescription className="sr-only">
+                {WORDS.title}, {WORDS.provider}, {WORDS.structure}
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-1">
               <Label htmlFor="new-framework-title">{WORDS.title}</Label>

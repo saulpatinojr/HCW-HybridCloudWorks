@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { HelmetProvider } from 'react-helmet-async';
 import { WELL_ARCHITECTED } from '@/config/wellArchitectedPillars';
 import { comparedFrameworks } from '@/lib/frameworkComparison';
@@ -39,7 +39,11 @@ describe('the Frameworks page', () => {
     for (const provider of ['azure', 'aws', 'gcp']) {
       const filed = WELL_ARCHITECTED[provider];
       const inColumn = within(column(provider));
-      expect(inColumn.getByRole('link', { name: /^Source/ })).toHaveAttribute(
+      // Each Source link says which framework it is the source of, so the
+      // three are not three links all called "Source". (The test's reader
+      // drops the space before the hidden words; a browser keeps it.)
+      const sourceName = new RegExp(`^Source ?${filed.frameworkName} \\(opens in a new tab\\)$`);
+      expect(inColumn.getByRole('link', { name: sourceName })).toHaveAttribute(
         'href',
         filed.sourceUrl
       );
@@ -47,7 +51,7 @@ describe('the Frameworks page', () => {
       expect(day).toHaveAttribute('datetime', filed.checkedOn);
       expect(day).toHaveTextContent(filed.checkedOn);
       expect(column(provider)).toHaveTextContent(
-        `Source (opens in a new tab), checked on ${filed.checkedOn}`
+        `Source ${filed.frameworkName} (opens in a new tab), checked on ${filed.checkedOn}`
       );
     }
   });
@@ -67,6 +71,29 @@ describe('the Frameworks page', () => {
     expect(screen.queryByTestId('framework-aws')).not.toBeInTheDocument();
     expect(screen.getAllByRole('article')).toHaveLength(2);
     expect(document.body.textContent).not.toMatch(/\d\s*(of|\/)\s*\d|%/);
+  });
+
+  it('names each column and its list by the framework’s name alone', () => {
+    renderPage();
+    for (const provider of ['azure', 'aws', 'gcp']) {
+      const { frameworkName } = WELL_ARCHITECTED[provider];
+      expect(screen.getByRole('article', { name: frameworkName })).toBe(column(provider));
+      expect(within(column(provider)).getByRole('list', { name: frameworkName })).toBeTruthy();
+      // The heading's link still says it opens a new tab, once.
+      expect(within(column(provider)).getByRole('heading', { level: 3 })).toHaveTextContent(
+        new RegExp(`^${frameworkName} \\(opens in a new tab\\)$`)
+      );
+    }
+  });
+
+  it('describes itself to a search engine and to a shared link in the same words', async () => {
+    renderPage();
+    const names = ['azure', 'aws', 'gcp'].map((p) => WELL_ARCHITECTED[p].frameworkName);
+    const expected = `Pillars: ${names.join(', ')}.`;
+    await waitFor(() =>
+      expect(document.head.querySelector('meta[name="description"]')?.content).toBe(expected)
+    );
+    expect(document.head.querySelector('meta[property="og:description"]')?.content).toBe(expected);
   });
 
   it('says so when there is nothing to show', () => {

@@ -178,12 +178,16 @@ export const WELL_ARCHITECTED = {
 /**
  * What a FinOps design is held against. It is not a cloud's framework, so it is
  * not in the list above: its four domains are what a FinOps practice does, and
- * its 22 capabilities are the lines. Read off finops.org on 2026-12-28.
+ * its 22 capabilities are the lines. Read off finops.org on 2026-12-28; the
+ * four domains, their names and their order were held to the Foundation's
+ * "FinOps Domains" page again on the day below.
  */
 const FINOPS_FRAMEWORK = {
   provider: 'finops',
   frameworkName: 'FinOps Framework',
   frameworkUrl: 'https://www.finops.org/framework/',
+  sourceUrl: 'https://www.finops.org/framework/domains/',
+  checkedOn: '2026-12-30',
   pillars: [
     pillar(
       'understandUsageCost',

@@ -61,16 +61,6 @@ export const FRAMEWORK_STRUCTURES = Object.freeze([
   'maturity',
 ]);
 
-/** What one part may say it is, in its optional `kind`. */
-export const FRAMEWORK_PART_KINDS = Object.freeze([
-  'pillar',
-  'domain',
-  'capability',
-  'principle',
-  'stage',
-  'level',
-]);
-
 /**
  * A stored value as a list: a list as it is, text as one entry per non-empty
  * line. Anything else (an object, a number, nothing) holds no parts; it is
@@ -159,25 +149,7 @@ export function normalizePart(entry, index = 0) {
     details: firstOf(part, ['details', 'implementation', 'guidance']),
     recommendation: firstOf(part, ['recommendation', 'architectureRecommendation']),
     sources: textList(firstOf(part, ['sources', 'sourceUrls', 'references'])),
-    ...optionalPartKeys(part),
   };
-}
-
-const filledText = (value) => (typeof value === 'string' && value.trim() ? value.trim() : '');
-
-/**
- * A part's three optional keys, each only when the record sets it: what the
- * part is (`kind`, one of FRAMEWORK_PART_KINDS), the part it sits under
- * (`parentId`) and the vendor pillar it is (`refId`). A part without them
- * reads exactly as it did before they existed.
- */
-function optionalPartKeys(part) {
-  const keys = {};
-  if (FRAMEWORK_PART_KINDS.includes(part.kind)) keys.kind = part.kind;
-  for (const name of ['parentId', 'refId']) {
-    if (filledText(part[name])) keys[name] = filledText(part[name]);
-  }
-  return keys;
 }
 
 /**

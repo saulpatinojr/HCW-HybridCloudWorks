@@ -1,8 +1,8 @@
 /**
  * content-typed-updates.js — the check a content update goes through for
  * the type of document it changes (ADR 0040, D5): an interview's fields are
- * run through the interview schema, and a framework's optional fields
- * through framework-fields.js. Split out of content-update-validation.js,
+ * run through the interview schema, and a framework's `structure` through
+ * framework-fields.js. Split out of content-update-validation.js,
  * which re-exports it.
  */
 import { checkInterviewFields } from "../interviews/sibling-modules.js";
@@ -26,9 +26,8 @@ export const INTERVIEW_UPDATE_FIELDS = Object.freeze([
  * The type-aware check (ADR 0040, D5): on a document of type `interview`,
  * every interview field the update names is run through the interview
  * schema (lib/interviews/schema.js, the jobs slice's) and replaced by its
- * checked form. On a document of type `framework`, the optional fields that
- * say how it is organised are checked (framework-fields.js) and stored as
- * sent. Any other type, or an update naming none of those fields, passes
+ * checked form. On a document of type `framework`, the optional `structure`
+ * is checked (framework-fields.js) and stored as sent. Any other type, or an update naming none of those fields, passes
  * through untouched. The generic rules above have already run.
  *
  * @param {string} type - the stored document's `type`
@@ -48,7 +47,7 @@ export async function validateTypedUpdates(type, updates = {}) {
   return withCheckedFields(updates, fields, checked.value);
 }
 
-/** A framework's updates as sent, once its optional fields have passed their check. */
+/** A framework's updates as sent, once its `structure` has passed its check. */
 function checkedFrameworkUpdates(updates) {
   const problem = frameworkFieldProblem(updates);
   if (problem) throw new ContentValidationError(problem);

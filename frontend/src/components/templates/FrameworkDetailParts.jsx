@@ -30,17 +30,9 @@ const PARTS_TAB_LABELS = Object.freeze({
 /** The name of the tab that holds the parts, for a structure ('' when the record names none). */
 export const partsTabLabel = (structure) => PARTS_TAB_LABELS[structure] ?? PARTS_TAB_LABELS.pillars;
 
-/** The framework's parts, one card each; a line saying none are there yet when empty. */
+/** The framework's parts, one card each. Nothing when there are none: the page then has no parts tab. */
 export function PillarCards({ parts }) {
-  if (parts.length === 0) {
-    return (
-      <Card className="bg-card">
-        <CardContent className="pt-6">
-          <p className="text-ink-2">Framework pillars are coming soon.</p>
-        </CardContent>
-      </Card>
-    );
-  }
+  if (parts.length === 0) return null;
   return (
     <div className="grid md:grid-cols-2 gap-4">
       {parts.map((part, index) => (

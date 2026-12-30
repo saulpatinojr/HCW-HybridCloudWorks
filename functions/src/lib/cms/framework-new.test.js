@@ -59,22 +59,37 @@ describe('the record the New framework button sends', () => {
     expect(doc.Live).toBeUndefined();
   });
 
-  // The list of writable fields (content-writable-fields.js) is report-only:
-  // a field it does not name is stored, and one audit row says so. Until
-  // `structure` is added to that list it is the one field this create
-  // reports; once it is, there is no row. Either way nothing else is
-  // reported, and no row carries the title.
-  it('reports at most `structure` as outside the writable list', async () => {
+  // Every field the button sends is on the list of writable fields
+  // (content-writable-fields.js), so the create writes the piece and no
+  // "field outside the list" row.
+  it('reports nothing as outside the writable list', async () => {
     const store = { queryDocs: vi.fn(async () => []), upsertDoc: vi.fn(async (_c, doc) => doc) };
     await handlerWith(store)(request(newFramework), context);
-    const reported = store.upsertDoc.mock.calls
-      .filter(([container]) => container !== 'content')
-      .map(([, row]) => JSON.stringify(row));
-    expect(reported.length).toBeLessThanOrEqual(1);
-    for (const row of reported) {
-      expect(row).toContain('structure');
-      expect(row).not.toContain('Example Readiness Framework');
+    expect(store.upsertDoc).toHaveBeenCalledTimes(1);
+    expect(store.upsertDoc.mock.calls[0][0]).toBe('content');
+  });
+
+  it('is refused, with nothing read or written, when its structure is not one the site knows', async () => {
+    for (const structure of ['matrix', 'Pillars', '', 7]) {
+      const store = { queryDocs: vi.fn(async () => []), upsertDoc: vi.fn() };
+      const res = await handlerWith(store)(request({ ...newFramework, structure }), context);
+      expect(res.status, String(structure)).toBe(400);
+      expect(JSON.parse(res.body)).toEqual({
+        success: false,
+        error: 'structure must be one of: pillars, lifecycle, domains, layers, perspectives, maturity',
+      });
+      expect(store.queryDocs).not.toHaveBeenCalled();
+      expect(store.upsertDoc).not.toHaveBeenCalled();
     }
+  });
+
+  it('leaves `structure` alone on a piece that is not a framework', async () => {
+    const store = { queryDocs: vi.fn(async () => []), upsertDoc: vi.fn(async (_c, doc) => doc) };
+    const res = await handlerWith(store)(
+      request({ type: 'blog', Title: 'Example article with a long title', structure: 'matrix' }),
+      context
+    );
+    expect(res.status).toBe(200);
   });
 
   it('names no field the server sets itself, so the create drops nothing from it', () => {

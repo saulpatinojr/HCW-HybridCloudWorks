@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, ExternalLink, Code, Loader2, BookOpen } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Loader2 } from 'lucide-react';
 import ContextSidebar from '@/components/layout/ContextSidebar';
 import ListenToArticle from '@/components/shared/ListenToArticle';
 import ShareVia from '@/components/shared/ShareVia';
@@ -23,14 +23,17 @@ import {
 } from '@/lib/frameworkShape';
 import { PillarCards, SourcedScores, partsTabLabel } from './FrameworkDetailParts';
 
+/** The tab row's columns, by how many tabs the record fills (written out so the classes are built). */
+const TAB_COLUMNS = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' };
+
 /**
  * Detail page template for framework entries.
  * Resolution (slug lookup, content then legacy blogs, published-only) is
  * folded into GET public/content/{slugOrId}; the type check stays client-side
  * so a blog sharing the slug can't render as a framework.
  * Tabs: Overview | Pillars | Implementation (CLI + IaC) | Resources (docs).
- * The Implementation tab is there only when the record has a command or
- * code, and the Pillars tab is named for the record's `structure`.
+ * The Pillars tab is there only when the record has parts and is named for
+ * its `structure`; the Implementation tab only when it has a command or code.
  */
 export default function FrameworkDetailTemplate({ provider = 'aws' }) {
   const { slug } = useParams();
@@ -82,8 +85,11 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
   // The parts tab is named for how the record says it is organised; a record
   // that does not say keeps "Pillars".
   const partsTab = partsTabLabel(structureOf({ structure: framework.structure }));
-  // With no command and no code there is nothing to put on the tab.
+  // A tab is there only when the record has something to put on it: parts
+  // for the parts tab, a command or code for Implementation.
+  const hasParts = parts.length > 0;
   const hasImplementation = Boolean(framework.commandExample || code);
+  const tabColumns = TAB_COLUMNS[2 + Number(hasParts) + Number(hasImplementation)];
 
   return (
     <div className="page-shell">
@@ -135,16 +141,6 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
               </a>
             </Button>
           )}
-          {code && (
-            <Button variant="outline">
-              <Code className="h-4 w-4 mr-2" />
-              View IaC Example
-            </Button>
-          )}
-          <Button variant="outline">
-            <BookOpen className="h-4 w-4 mr-2" />
-            Assessment Checklist
-          </Button>
         </div>
       </div>
 
@@ -154,9 +150,9 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
 
       {/* Content Tabs */}
       <Tabs defaultValue="overview" className="mb-12">
-        <TabsList className={`grid w-full ${hasImplementation ? 'grid-cols-4' : 'grid-cols-3'}`}>
+        <TabsList className={`grid w-full ${tabColumns}`}>
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="pillars">{partsTab}</TabsTrigger>
+          {hasParts && <TabsTrigger value="pillars">{partsTab}</TabsTrigger>}
           {hasImplementation && <TabsTrigger value="implementation">Implementation</TabsTrigger>}
           <TabsTrigger value="resources">Resources</TabsTrigger>
         </TabsList>
@@ -172,38 +168,10 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
                   value={framework.overviewHtml || framework.postContent || framework.blogDraft}
                 />
               ) : (
-                <div className="space-y-4">
-                  <h2 className="type-section-title">Framework Overview</h2>
-                  <p className="text-ink-2">{framework.summary || framework.description}</p>
-                  <div className="grid md:grid-cols-2 gap-4 mt-6">
-                    <Card className="bg-card">
-                      <CardHeader>
-                        <CardTitle className="text-base">What It Covers</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <ul className="list-disc space-y-2 pl-6 text-ink-2">
-                          <li>Architecture design principles</li>
-                          <li>Operational best practices</li>
-                          <li>Security and compliance guidance</li>
-                          <li>Cost optimization strategies</li>
-                        </ul>
-                      </CardContent>
-                    </Card>
-                    <Card className="bg-card">
-                      <CardHeader>
-                        <CardTitle className="text-base">Target Audience</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <ul className="list-disc space-y-2 pl-6 text-ink-2">
-                          <li>Cloud architects</li>
-                          <li>Solution engineers</li>
-                          <li>DevOps / platform teams</li>
-                          <li>Technical leadership</li>
-                        </ul>
-                      </CardContent>
-                    </Card>
-                  </div>
-                </div>
+                // No body: the summary and nothing else. Two cards of
+                // bullets used to stand here, the same eight lines for every
+                // framework, which nobody had written about this one.
+                <p className="text-ink-2">{framework.summary || framework.description}</p>
               )}
             </div>
 

@@ -64,6 +64,7 @@ import {
   validateTaxonomyFieldsWithStore,
 } from "./taxonomy-fields.js";
 import { planFieldCheck, recordFieldCheck } from "./content-field-list.js";
+import { frameworkFieldProblem } from "./framework-fields.js";
 
 const json = (status, body) => ({
   status,
@@ -168,6 +169,14 @@ export async function createContentDocument({
   if (!interviewAllowed) {
     data = { ...data };
     for (const key of INTERVIEW_PRIVATE_BLOCKS) delete data[key];
+  }
+  // A framework's `structure` is held to the same list on a create as on a
+  // save (framework-fields.js). Before anything is read: it is the caller's
+  // mistake and costs no query.
+  const frameworkProblem =
+    normalizedType === "framework" ? frameworkFieldProblem(data) : "";
+  if (frameworkProblem) {
+    return { status: 400, body: { success: false, error: frameworkProblem } };
   }
 
   // Before the dedup read: a bad classification is the caller's mistake and

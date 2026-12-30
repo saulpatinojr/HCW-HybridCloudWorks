@@ -10,7 +10,7 @@ import React from 'react';
  *   id: string, label: string, value: string,
  *   onChange: (value: string) => void,
  *   options: ReadonlyArray<{ value: string, label: string }>,
- *   emptyLabel: string, required?: boolean, describedBy?: string,
+ *   emptyLabel: string, required?: boolean,
  * }} props
  */
 export default function FrameworkChoice({
@@ -21,7 +21,6 @@ export default function FrameworkChoice({
   options,
   emptyLabel,
   required = false,
-  describedBy,
 }) {
   return (
     <div>
@@ -32,7 +31,6 @@ export default function FrameworkChoice({
         id={id}
         value={value}
         required={required}
-        aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
         className="site-field mt-1"
       >

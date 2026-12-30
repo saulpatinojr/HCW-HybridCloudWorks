@@ -9,11 +9,21 @@
  * (functions/src/lib/cms/framework-new.test.js) runs that same record
  * through the create.
  *
- * A SECOND TRY DOES NOT MAKE A SECOND RECORD. The button is disabled while
- * the request is out. If the answer was lost and the owner tries again, the
- * server finds the first record by its title (its duplicate check, within
- * seven days) and refuses with that record's id, which the box then offers
- * to open.
+ * ONE PRESS MAKES ONE RECORD. The button is disabled while the request is
+ * out, so a second press sends nothing.
+ *
+ * A SECOND TRY AFTER A LOST ANSWER IS CAUGHT FOR MOST TITLES, NOT ALL. If
+ * the answer never arrived and the owner tries again, the server's duplicate
+ * check (functions/src/lib/cms/content-dedup.js) looks for a piece with the
+ * same title made within seven days, and refuses with that piece's id, which
+ * the box then offers to open. Two limits of that check, which this file
+ * does not change:
+ *   - it compares titles only when the title, cut down to its letters and
+ *     digits, is eight characters or more. A short title ("TOGAF",
+ *     "ITIL 4") is not compared, so a second try with one makes a second
+ *     draft, to be deleted by hand;
+ *   - it looks across every type of piece, not frameworks alone, so the
+ *     piece it finds may be an article with the same title.
  */
 import { ADMIN_ROUTES } from '@/config/admin';
 import { postJSON } from '@/lib/api';

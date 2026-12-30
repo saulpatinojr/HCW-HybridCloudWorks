@@ -37,6 +37,8 @@ export const FRAMEWORKS_COMPARE_WORDS = Object.freeze({
   source: 'Source',
   checkedOn: 'checked on',
   none: 'Nothing has been published yet.',
+  // Read by a screen reader after a link to a vendor's page; not shown.
+  newTab: '(opens in a new tab)',
 });
 
 /** The search result's line: the word "Pillars" and the vendors' own framework names. */
@@ -45,12 +47,18 @@ const metaDescription = (sets) =>
 
 const OUT_LINK = 'text-link hover:underline';
 
-/** A link to a vendor's page. It opens in a new tab and says so to a screen reader. */
-function OutLink({ href, children }) {
+/**
+ * A link to a vendor's page. It opens in a new tab and says so to a screen
+ * reader; `about` is read before that, for a link whose own words ("Source")
+ * are the same in every column.
+ */
+function OutLink({ href, about = '', children }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={OUT_LINK}>
       {children}
-      <span className="sr-only"> (opens in a new tab)</span>
+      <span className="sr-only">
+        {about && ` ${about}`} {FRAMEWORKS_COMPARE_WORDS.newTab}
+      </span>
     </a>
   );
 }
@@ -62,15 +70,19 @@ function Named({ href, children }) {
 
 /** One vendor's framework: its name, its pillars in its own order, and where they were read. */
 function FrameworkColumn({ set }) {
-  const headingId = `framework-${set.provider}`;
+  // The name alone names the column and its list. The heading holds a link,
+  // whose hidden "(opens in a new tab)" is not part of the framework's name.
+  const headingId = `framework-${set.provider}-name`;
   return (
     <article
       aria-labelledby={headingId}
       data-testid={`framework-${set.provider}`}
       className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-6"
     >
-      <h3 id={headingId} className="type-card-title m-0 text-ink">
-        <Named href={set.frameworkUrl}>{set.frameworkName}</Named>
+      <h3 className="type-card-title m-0 text-ink">
+        <Named href={set.frameworkUrl}>
+          <span id={headingId}>{set.frameworkName}</span>
+        </Named>
       </h3>
       <ul aria-labelledby={headingId} className="m-0 mt-4 list-none space-y-2 p-0 text-ink">
         {set.pillars.map((pillar) => (
@@ -80,7 +92,7 @@ function FrameworkColumn({ set }) {
         ))}
       </ul>
       <p className="m-0 mt-auto pt-6 text-ink-2">
-        <OutLink href={set.sourceUrl}>
+        <OutLink href={set.sourceUrl} about={set.frameworkName}>
           <ExternalLink aria-hidden="true" className="mr-1 inline size-4 align-text-bottom" />
           {FRAMEWORKS_COMPARE_WORDS.source}
         </OutLink>
@@ -102,6 +114,7 @@ export default function FrameworksComparePage({ sets = comparedFrameworks() }) {
         {sets.length > 0 && <meta name="description" content={metaDescription(sets)} />}
         <link rel="canonical" href={`${SITE}${FRAMEWORKS_COMPARE_PATH}`} />
         <meta property="og:title" content={FRAMEWORKS_COMPARE_WORDS.metaTitle} />
+        {sets.length > 0 && <meta property="og:description" content={metaDescription(sets)} />}
       </Helmet>
       <PageIntro title={FRAMEWORKS_COMPARE_WORDS.title} />
       {sets.length === 0 ? (

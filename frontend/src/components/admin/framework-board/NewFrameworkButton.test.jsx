@@ -155,6 +155,35 @@ describe('creating a framework', () => {
     expect(mockPost).toHaveBeenCalledTimes(2);
   });
 
+  it('does not show the last try’s outcome again when the box is opened afresh', async () => {
+    mockPost.mockRejectedValue(
+      Object.assign(new Error('Duplicate content detected'), {
+        status: 409,
+        existingId: 'first-id',
+      })
+    );
+    openBox();
+    fill();
+    press();
+    expect(await screen.findByRole('button', { name: 'Open it' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'New framework' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open it' })).not.toBeInTheDocument();
+    // What was typed is kept.
+    expect(screen.getByLabelText('Title')).toHaveValue(newFramework.title);
+  });
+
+  it('describes the box to a screen reader in the labels’ own words', () => {
+    openBox();
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      'Title, Cloud provider, Structure'
+    );
+  });
+
   it('treats an answer with no record id as a failure, not as created', async () => {
     mockPost.mockResolvedValue({ success: true });
     openBox();
