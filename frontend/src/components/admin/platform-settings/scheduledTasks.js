@@ -40,7 +40,7 @@ export const SCHEDULE_GROUPS = Object.freeze([
     label: 'Function App',
     clock: 'UTC',
     explain:
-      'Timers inside the site’s own back end, the Function App func-site-prod-cus-01 (resource group rg-web-site-prod-cus). Each one fires on schedule but does its work only while its switch is on (the enabled_timers list in Terraform); switched off, it stops at once. They report problems through Azure alerts, Telegram and the Health page, not through GitHub, so the daily Claude session does not pick them up. The link opens the code that sets the schedule.',
+      'Timers inside the site’s own back end, the Function App func-site-prod-cus-01 (resource group rg-web-site-prod-cus). Each one fires on schedule but does its work only while its switch is on; switched off, it stops at once. Some have their switch on Integrations, Setup, and the others are in the enabled_timers list in Terraform. They report problems through Azure alerts, Telegram and the Health page, not through GitHub, so the daily Claude session does not pick them up. The link opens the code that sets the schedule.',
   },
   {
     id: 'lab-host',

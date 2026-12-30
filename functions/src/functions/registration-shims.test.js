@@ -149,6 +149,7 @@ const EXPECTED_SHIM_FILES = [
   "secret-activation-http.js",
   "security-findings-http.js",
   "session-catalog-http.js",
+  "setup-http.js",
   "social-caption-http.js",
   "speaking-intake-http.js",
   "streamyard-http.js",

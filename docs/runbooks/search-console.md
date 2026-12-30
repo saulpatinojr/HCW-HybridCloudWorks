@@ -322,9 +322,9 @@ not checked against a bill. No step creates a key.
 
 ## Turning it off
 
-Remove `"SYNC_SEARCH_CONSOLE"` from `enabled_timers` in the
-[workspace variables](https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables)
-and apply. The page keeps showing the last run. To cut Google's trust
+Turn off **Ask Google how the site is doing** on
+[Integrations → Setup](https://hybridcloudworks.com/admin/integrations?tab=setup),
+under **Switches**. That choice wins over `enabled_timers` in Terraform. The page keeps showing the last run. To cut Google's trust
 completely, remove the service account from the property in
 [Users and permissions](https://search.google.com/search-console/users?resource_id=sc-domain%3Ahybridcloudworks.com).
 

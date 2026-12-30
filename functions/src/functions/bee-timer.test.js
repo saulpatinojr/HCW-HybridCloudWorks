@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const timers = new Map();
 vi.mock('@azure/functions', () => ({ app: { http: () => {}, timer: (name, options) => timers.set(name, options) } }));
+// The owner's switch (timers/timer-switches.js): nothing chosen, so the flag decides.
+const readDoc = vi.fn(async () => null);
+vi.mock('../lib/cosmos-client.js', async (original) => ({ ...(await original()), readDoc: (...args) => readDoc(...args) }));
 const collectVoiceNotes = vi.fn();
 vi.mock('../lib/bee/collector.js', async (original) => ({ ...(await original()), collectVoiceNotes: (...args) => collectVoiceNotes(...args) }));
 await import('./bee-http.js');
@@ -47,6 +50,19 @@ describe('collectBeeNotes', () => {
   ])('asks Bee nothing while %s', async (_name, changes) => {
     await fire(changes);
     expect(collectVoiceNotes).not.toHaveBeenCalled();
+  });
+
+  it('follows the switch in Admin in place of the flag, and never past the master switch', async () => {
+    const choose = (on) => readDoc.mockResolvedValue({ id: 'timer_switches', switches: { COLLECT_BEE_NOTES: { on } } });
+    choose(false);
+    await fire();
+    expect(collectVoiceNotes).not.toHaveBeenCalled();
+    choose(true);
+    await fire({ FEATURE_FLAG_SCHEDULERS: 'false' });
+    expect(collectVoiceNotes).not.toHaveBeenCalled();
+    await fire({ FEATURE_FLAG_SCHEDULERS: 'true', FEATURE_FLAG_COLLECT_BEE_NOTES: 'false' });
+    expect(collectVoiceNotes).toHaveBeenCalledTimes(1);
+    readDoc.mockResolvedValue(null);
   });
 
   it('logs a run that did not finish by its code', async () => {

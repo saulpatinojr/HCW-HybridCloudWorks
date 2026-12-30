@@ -6,16 +6,21 @@
  * inside schedulers.js until the pricing refresh timer (#613) needed the same
  * gate from a second file; jobs-sweeper.js and cosmos-export.js each carry a
  * private copy of the boolean, and this is the one the skip log belongs to.
+ *
+ * A few timers can also be switched from Admin. For those the owner's choice
+ * stands in place of the flag (timer-switches.js, `timerIsOn`), and every
+ * timer asks there.
  */
 
-const masterDisabled = (env) => env.FEATURE_FLAG_SCHEDULERS === 'false';
+/** The master switch: while it is off no timer does its work, whatever else says so. */
+export const timersHeld = (env = process.env) => env.FEATURE_FLAG_SCHEDULERS === 'false';
 
 /**
  * @param {string} name - env var suffix, e.g. 'PUBLISH_SCHEDULED_CONTENT'
  * @param {NodeJS.ProcessEnv} [env]
  */
 export const timerEnabled = (name, env = process.env) =>
-  !masterDisabled(env) && env[`FEATURE_FLAG_${name}`] === 'true';
+  !timersHeld(env) && env[`FEATURE_FLAG_${name}`] === 'true';
 
 /**
  * Timers that have already logged a flag-disabled skip in this process.

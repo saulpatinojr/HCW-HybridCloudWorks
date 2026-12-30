@@ -94,6 +94,8 @@ export const ADMIN_CONFIG_LEAVE_OUT = Object.freeze({
     secret_state: REASONS.workingState,
     // The "Activate now" switch (secret-activation/store.js): a restored site starts with it off.
     secret_activation: REASONS.workingState,
+    // Which timers are switched on in Admin (timers/timer-switches.js): a restored site starts from their flags.
+    timer_switches: REASONS.workingState,
     // Coder's last answers to the status token (labs/coder-status.js).
     coder_status_token: REASONS.workingState,
     // Reports the lab host and the lab checks write about themselves.

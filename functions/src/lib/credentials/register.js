@@ -228,7 +228,7 @@ const KEY_VAULT_METADATA = Object.freeze({
     lifetimeDays: HAND_ROTATION_DAYS,
     // The catalogue's own warning, which a rotation must not miss.
     rotate:
-      "Revoke and reissue it in BotFather, paste it on Integrations → Keys, then re-run scripts/cutover/04-telegram-webhook.ps1: a new token invalidates the webhook.",
+      "Revoke and reissue it in BotFather, paste it on Integrations → Keys, then press Connect on Integrations → Setup, on the card Messages to you: a new token makes Telegram forget where this site listens.",
   },
   "TELEGRAM-CHAT-ID": {
     issuer: "Telegram",

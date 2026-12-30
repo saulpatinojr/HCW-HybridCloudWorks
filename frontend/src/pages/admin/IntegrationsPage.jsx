@@ -10,6 +10,9 @@
  *
  *   Overview  every service on one grid, broken and not-configured first, with
  *             Test all (one service at a time) and when each was last tested
+ *   Setup     everything Admin needs connected, with a button each: the two
+ *             calendars, the newsletter, the Telegram bot and the assistant's
+ *             sign-ins, then one paste for each key and the timers' switches
  *   Services  one group at a time; each card has its test, its docs link,
  *             what it is for and where it is used, and the names and lights
  *             of the keys it uses
@@ -48,6 +51,7 @@ import { useSearchParams } from 'react-router';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import IntegrationsOverview from '@/components/admin/integrations/IntegrationsOverview';
 import IntegrationsDirectory from '@/components/admin/integrations/IntegrationsDirectory';
+import IntegrationsSetup from '@/components/admin/integrations/IntegrationsSetup';
 import IntegrationsServices from '@/components/admin/integrations/IntegrationsServices';
 import IntegrationsKeys from '@/components/admin/integrations/IntegrationsKeys';
 import IntegrationsCredentials from '@/components/admin/integrations/IntegrationsCredentials';
@@ -60,6 +64,7 @@ import { navItemById } from '@/config/adminNav';
 const HELP = [
   'Keys are kept in Azure Key Vault. You can save one here, and nobody can read it back.',
   'Overview lists every service, with the ones in trouble first. Press Test all to test every service that is safe to test, one after another.',
+  'Setup is where you connect things. Press Connect and sign in, or paste a key. It also has the switches for what the site does by itself.',
   'Services has a card for each one: what it does for the site, where it is used, what data goes in or out, and what its key can reach. Press the beaker to test it.',
   'Keys is where you save them. Filter the list, open a key with its arrow, and paste a new one to replace the old one. To disconnect a service, replace its key or revoke it at the service.',
   'Credentials lists every key and password, with its age and when it runs out. Overdue is red. When you replace one the site can’t read, record the date here and its Telegram reminder moves too.',
@@ -97,6 +102,7 @@ export default function IntegrationsPage() {
         {activeTab === 'overview' && (
           <IntegrationsOverview tests={tests} onOpenService={openService} />
         )}
+        {activeTab === 'setup' && <IntegrationsSetup tests={tests} />}
         {activeTab === 'directory' && <IntegrationsDirectory tests={tests} />}
         {activeTab === 'services' && (
           <IntegrationsServices

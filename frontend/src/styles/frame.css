@@ -308,9 +308,10 @@
 
 /*
  * The admin portal's frame. The fill is what says "this is Admin", so the
- * phone's bar and tabs carry it too, not the side bar alone.
+ * phone's bar and tabs carry it too, not the side bar alone. The Setup tab's
+ * picture of what is joined to the site is the one panel inside a page that has it.
  */
-[data-admin] :is(.site-nav, .site-bar, .admin-gate-side) {
+[data-admin] :is(.site-nav, .site-bar, .admin-gate-side, .setup-hub) {
   --logo-cloud: #ffffff;
   --logo-data: #93a6ec;
   background: var(--rail);

@@ -56,7 +56,7 @@ function AppId({ clientId, busy, onSave }) {
 }
 
 /** The code to type at Microsoft, and the wait for it. */
-function SignInCode({ waiting, step, onEnded }) {
+export function SignInCode({ waiting, step, onEnded }) {
   const { code } = waiting;
   useEffect(() => {
     let timer = null;
