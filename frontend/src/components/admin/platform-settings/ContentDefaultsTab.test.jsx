@@ -40,13 +40,17 @@ const renderTab = () =>
   );
 
 beforeEach(() => {
-  getJSON.mockReset().mockResolvedValue({
-    success: true,
-    setting: 'default-heroes',
-    value: { heroes: {} },
-    exists: false,
-    stored: null,
-    updatedAt: null,
+  // The tab reads two settings; each is answered with its own empty shape.
+  getJSON.mockReset().mockImplementation(async (route) => {
+    const home = route === settingRoute('home-featured');
+    return {
+      success: true,
+      setting: home ? 'home-featured' : 'default-heroes',
+      value: home ? { designs: [], tools: [] } : { heroes: {} },
+      exists: false,
+      stored: null,
+      updatedAt: null,
+    };
   });
   sendJSON.mockReset().mockImplementation(async (_route, _method, body) => ({
     success: true,
@@ -206,11 +210,12 @@ describe('DefaultCoversCard', () => {
 });
 
 describe('the Content defaults tab', () => {
-  it('loads only its own setting', async () => {
+  it('loads only its own two settings: the covers and the home page', async () => {
     renderTab();
     await screen.findByText('Default covers');
-    expect(getJSON).toHaveBeenCalledTimes(1);
-    expect(getJSON).toHaveBeenCalledWith(settingRoute('default-heroes'));
+    expect(getJSON.mock.calls.map(([route]) => route).sort()).toEqual(
+      [settingRoute('default-heroes'), settingRoute('home-featured')].sort()
+    );
   });
 
   it('PUTs the bundled defaults to the default-heroes route', async () => {
@@ -240,13 +245,21 @@ describe('the Content defaults tab', () => {
   });
 
   it('shows a failed load with a retry, and no form to save over the document', async () => {
-    getJSON.mockRejectedValueOnce(new Error('HTTP 500'));
+    // The covers' first read fails; the home page card on the same tab loads.
+    const loaded = getJSON.getMockImplementation();
+    let coversReads = 0;
+    getJSON.mockImplementation(async (route) => {
+      if (route !== settingRoute('default-heroes')) return loaded(route);
+      coversReads += 1;
+      if (coversReads === 1) throw new Error('HTTP 500');
+      return loaded(route);
+    });
     renderTab();
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Default covers: HTTP 500');
     expect(screen.queryByLabelText('Azure')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Retry/ }));
     expect(await screen.findByLabelText('Azure')).toBeTruthy();
-    expect(getJSON).toHaveBeenCalledTimes(2);
+    expect(coversReads).toBe(2);
   });
 });

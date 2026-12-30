@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { architecturesByProvider } from '../architectures';
 import { parseDrawioFile } from '@/lib/drawio/parseDrawio';
 import { DRAWN_DESIGNS, designDiagram } from './index';
+import { SIZED_DIAGRAMS, diagramPicture } from './sizes';
 
 // The three files of a design, in public/diagrams/<provider>/.
 const FOLDER = join(process.cwd(), 'public', 'diagrams');
@@ -22,6 +23,24 @@ describe('designDiagram', () => {
     expect(designDiagram('azure', 'no-such-design')).toBeNull();
     expect(designDiagram('constructor', 'name')).toBeNull();
   });
+});
+
+describe('the small list of picture sizes (sizes.js)', () => {
+  it('has a row for every drawn design and for nothing else', () => {
+    expect([...SIZED_DIAGRAMS].sort()).toEqual(
+      DRAWN_DESIGNS.map(({ provider, slug }) => `${provider}/${slug}`).sort()
+    );
+    expect(diagramPicture('azure', 'no-such-design')).toBeNull();
+    expect(diagramPicture('constructor', 'name')).toBeNull();
+  });
+
+  it.each(DRAWN_DESIGNS)(
+    'gives $provider/$slug its picture at the size its data file states',
+    ({ provider, slug }) => {
+      const { picture, width, height } = designDiagram(provider, slug);
+      expect(diagramPicture(provider, slug)).toEqual({ src: picture, width, height });
+    }
+  );
 });
 
 describe.each(DRAWN_DESIGNS)('the diagram of $provider/$slug', ({ provider, slug }) => {
