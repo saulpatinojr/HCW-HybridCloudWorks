@@ -315,7 +315,18 @@ Two things to know when editing it:
   ever created with `'true'`. On a push to `main` every row is created and
   relevant, as before.
 
-`scripts/ci-workflow-steps.test.mjs` runs the five detect steps and the build
+Every detect step runs one script,
+[`scripts/ci-what-changed.sh`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-what-changed.sh),
+since 2026-12-30 (until then the same shell was pasted into each of the
+eleven steps). A step gives it three settings in its `env:` block: `FILTER`
+(the pattern for the paths the job cares about), `BASE_SHA` (the commit to
+compare with) and `WORKFLOW_SELF_TRIGGER` (whether a change to `ci.yml` alone
+counts). The script writes `relevant=true` or `relevant=false` for the later
+steps. Its two arguments are only the sentences the step prints in its log.
+To change which files run a job, edit that step's `FILTER`; to change how the
+question is answered, edit the script, once.
+
+`scripts/ci-workflow-steps.test.mjs` runs the eleven detect steps and the build
 step with bash (where `jq` and `yq` exist; always on GitHub Actions) and
 checks the matrix for a docs-only change (the scripts row alone), a frontend
 change and a push, against the same answer worked out in JavaScript
