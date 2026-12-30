@@ -1083,8 +1083,10 @@ const OTHER_ENTRIES = [
       'Obsidian sets it when a remote vault is created, so a new password means a new remote vault. Then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_obsidian_password" and re-run bootstrap.sh.',
   },
   // Optional. Starts one of Claude's scheduled tasks when Koda has left it a
-  // message (the doorbell). Anthropic states no expiry, so the 180-day rule:
-  // https://platform.claude.com/docs/en/api/claude-code/routines-fire
+  // message (the doorbell). Anthropic states no expiry
+  // (https://platform.claude.com/docs/en/api/claude-code/routines-fire). No
+  // reminder, like the four above: it can start one task and nothing else, and
+  // a reminder for a key that was never set would be due at once.
   {
     id: "lab-agent-notes-claude-bell-key",
     name: "vault_agent_notes_claude_bell_key",
@@ -1093,7 +1095,7 @@ const OTHER_ENTRIES = [
       "The agents’ notes on the lab host: the doorbell, which starts one of Claude’s scheduled tasks when Koda has left it a message",
     issuer: "Anthropic (claude.ai → scheduled tasks → the task’s API trigger)",
     renewal: "hand",
-    lifetimeDays: HAND_ROTATION_DAYS,
+    lifetimeDays: null,
     rotate:
       'Open the task at https://claude.ai/code/routines, choose Edit and press Regenerate beside its API token, then (PowerShell, token on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_claude_bell_key" and re-run bootstrap.sh. The old token stops working at once.',
   },

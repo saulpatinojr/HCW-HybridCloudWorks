@@ -210,8 +210,6 @@ describe('the issue’s list', () => {
         // owner on 2026-12-20. Its expiry is not recorded: the 180-day rule.
         'gh-networkeyes-dockerhub-personal-token',
         'lab-coder-github-oauth-secret',
-        // The doorbell of the agents' notes (ADR 0032): Anthropic states no expiry; the 180-day rule.
-        'lab-agent-notes-claude-bell-key',
         'azure-swa-deployment-token',
         'lab-agent-certificate',
         'lab-vault-tls-certificate',
