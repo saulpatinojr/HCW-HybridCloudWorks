@@ -825,7 +825,9 @@ This project has not cut a tagged release; entries are grouped under
   Cloudflare ranges, the lab pins, the version floors, the Azure module pins, the Learn catalogue and the content manifest) each
   carried their own copy of the same two steps: check that the App is configured, then get its token. They now call one shared
   step, `.github/actions/app-token`. Nothing about who opens the pull request, which secret is read, or what the pull request
-  looks like has changed. The lab image workflow keeps its copy for now, and a test names it as the one exception.
+  looks like has changed. The lab image workflow keeps its copy for now, and a test names it as the one exception. A small
+  check, `app-token-proof.yml`, runs on any pull request that changes the shared step and shows, with a made-up value and no
+  credential, that a hidden value still reaches the job that asked for it.
 
 - **Code scanning: a merge analyses only the languages it changed.** Code scanning (CodeQL) has three jobs, one for each
   language: JavaScript and TypeScript, the workflow files, and Python. Every merge used to analyse all three again, minutes

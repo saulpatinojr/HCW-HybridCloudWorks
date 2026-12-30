@@ -1,0 +1,51 @@
+# A stand-in for .github/actions/app-token, with no credential in it.
+#
+# WHY IT EXISTS. The real action mints the App's token, hides it from the log
+# (`::add-mask::`), and hands it to the calling job as the action's output.
+# Six jobs then decide what to do from that output. If a hidden value did not
+# travel out of an action, those jobs would skip their work and end green,
+# with no pull request and no error. The real action cannot be run on a pull
+# request to find out, because it needs the App's private key.
+#
+# So this one has the same shape and uses a made-up value: its first step
+# writes `armed=true`, its second makes a random value, hides it, and writes
+# it to its output, and the two outputs are mapped exactly as the real
+# action maps them. .github/workflows/app-token-proof.yml calls it on a pull
+# request that changes either action and checks what arrives.
+#
+# KEEP IT after the pull request that added it: it guards every later edit of
+# the real action. scripts/app-token-action.test.mjs fails when the two
+# actions' outputs stop matching, and when this one starts to read an input
+# or a secret.
+
+name: App token proof
+description: The shape of .github/actions/app-token with a made-up value in place of the token. Reads no input and no secret.
+
+outputs:
+  armed:
+    description: "'true', written by the first step."
+    value: ${{ steps.app.outputs.armed }}
+  token:
+    description: A random value of 40 characters, hidden from the log before it is written.
+    value: ${{ steps.token.outputs.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Is the App configured?
+      id: app
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "armed=true" >> "$GITHUB_OUTPUT"
+
+    - name: Mint an App installation token
+      id: token
+      shell: bash
+      run: |
+        set -euo pipefail
+        # 20 random bytes as 40 hexadecimal characters. Not a credential.
+        token=$(head -c 20 /dev/urandom | od -An -tx1 | tr -d ' \n')
+        # Masked BEFORE it is written anywhere, including to GITHUB_OUTPUT.
+        echo "::add-mask::${token}"
+        echo "token=${token}" >> "$GITHUB_OUTPUT"
