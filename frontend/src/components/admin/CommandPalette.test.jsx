@@ -106,6 +106,9 @@ describe('filterPages', () => {
     expect(found('creative')).toContain('Blogs');
     expect(found('creative')).toContain('Prompt library');
     expect(found('ai prompt library')).toEqual(['Prompt library']);
+    // The tag shows "Creative, was Pipeline"; the word "was" is not searched.
+    expect(found('was')).toEqual([]);
+    expect(found('was pipeline')).toEqual([]);
     // A Page that never moved is not found under a Blade it was never in.
     expect(found('pipeline')).not.toContain('Labs');
   });
@@ -296,8 +299,10 @@ describe('CommandPalette', () => {
     expect(options().map((o) => o.textContent)).not.toContainEqual(
       expect.stringMatching(/^Publish(?![a-z])/)
     );
-    expect(options().map((o) => o.textContent)).toContainEqual(
-      expect.stringMatching(/^PublishedNewsletter hub → PublishedTab$/)
+    await waitFor(() =>
+      expect(options().map((o) => o.textContent)).toContainEqual(
+        expect.stringMatching(/^PublishedNewsletter hub → PublishedTab$/)
+      )
     );
     await waitFor(() => expect(listContentItems).toHaveBeenCalledTimes(1));
   });
@@ -325,23 +330,45 @@ describe('CommandPalette', () => {
 
 /**
  * Tabs and settings by name (2026-12-30). The index they come from is tested
- * in config/adminSearchIndex.test.js; these are the palette showing it.
+ * in config/adminSearchIndex.test.js; these are the palette showing it. The
+ * palette loads the index when it first opens, so each test waits for a Tab
+ * or a setting to appear before it reads the list.
  */
 describe('Tabs and settings in the palette', () => {
   /** What every option says, in order: its name, where it is, and its kind. */
   const texts = () => options().map((o) => o.textContent);
+  /** Open the palette as `role` and wait until the index has loaded. */
+  async function openLoaded(role) {
+    renderPalette(role);
+    pressShortcut();
+    await screen.findByRole('dialog');
+    // Health is every role's Page, so its Checks Tab shows the index is in.
+    type('checks');
+    await screen.findByRole('option', { name: /Health → Checks/ });
+    type('');
+  }
 
-  it('lists no Tab or setting until something is typed', async () => {
+  it('lists no Tab or setting until two characters are typed', async () => {
+    await openLoaded();
+    expect(texts().some((text) => /(Tab|Setting)$/.test(text))).toBe(false);
+    type('d');
+    expect(texts().some((text) => /(Tab|Setting)$/.test(text))).toBe(false);
+    type('dn');
+    expect(texts()).toContain('DNSNetworking → DNSTab');
+  });
+
+  it('loads the index when the palette opens, and still lists Pages before it arrives', async () => {
     renderPalette();
     pressShortcut();
     await screen.findByRole('dialog');
-    expect(texts().some((text) => /(Tab|Setting)$/.test(text))).toBe(false);
+    type('dns');
+    // The Page is there at once; the Tab follows when the index has loaded.
+    expect(texts()[0]).toMatch(/^Networking/);
+    expect(await screen.findByRole('option', { name: /Networking → DNS/ })).toBeInTheDocument();
   });
 
   it('finds a Tab by its name, says the Page it is on, and opens the Page on that Tab', async () => {
-    renderPalette();
-    pressShortcut();
-    await screen.findByRole('dialog');
+    await openLoaded();
     type('dns');
     // Networking's own sentence names DNS, so the Page is listed first.
     expect(texts()).toEqual([expect.stringMatching(/^Networking/), 'DNSNetworking → DNSTab']);
@@ -352,9 +379,7 @@ describe('Tabs and settings in the palette', () => {
   });
 
   it('finds a setting by its name and opens the Tab that holds it', async () => {
-    renderPalette();
-    pressShortcut();
-    await screen.findByRole('dialog');
+    await openLoaded();
     type('podcast voices');
     expect(texts()).toEqual(['Podcast voicesPlatform settings → AudioSetting']);
     expect(screen.queryByRole('status')).not.toHaveTextContent('No page');
@@ -363,26 +388,36 @@ describe('Tabs and settings in the palette', () => {
     expect(screen.getByTestId('address')).toHaveTextContent('/admin/platform-settings?tab=audio');
   });
 
-  it('puts Pages first, then Tabs and settings, and the arrows reach them', async () => {
-    renderPalette();
-    pressShortcut();
-    await screen.findByRole('dialog');
-    type('reminders');
-    const shown = texts();
-    // Platform settings names reminders in its sentence, so the Page leads.
-    expect(shown[0]).toMatch(/^Platform settings/);
-    expect(shown).toContain('RemindersPlatform settings → RemindersTab');
-    const tabRow = options().find((o) => o.textContent.endsWith('RemindersTab'));
-    const steps = options().indexOf(tabRow);
-    for (let step = 0; step < steps; step += 1) fireEvent.keyDown(input(), { key: 'ArrowDown' });
-    expect(tabRow).toHaveAttribute('aria-selected', 'true');
-    expect(input()).toHaveAttribute('aria-activedescendant', tabRow.id);
+  it('puts Pages first, then Tabs and settings, and the arrows reach them and keep them in view', async () => {
+    // jsdom has no scrollIntoView; the palette calls it only where it exists.
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      await openLoaded();
+      type('reminders');
+      const shown = texts();
+      // Platform settings names reminders in its sentence, so the Page leads.
+      expect(shown[0]).toMatch(/^Platform settings/);
+      expect(shown).toContain('RemindersPlatform settings → RemindersTab');
+      const tabRow = options().find((o) => o.textContent.endsWith('RemindersTab'));
+      const steps = options().indexOf(tabRow);
+      expect(steps).toBeGreaterThan(0);
+      scrolled.mockClear();
+      for (let step = 0; step < steps; step += 1) {
+        fireEvent.keyDown(input(), { key: 'ArrowDown' });
+      }
+      expect(tabRow).toHaveAttribute('aria-selected', 'true');
+      expect(input()).toHaveAttribute('aria-activedescendant', tabRow.id);
+      // The highlighted row is asked to come into view, moving the list only as far as needed.
+      expect(scrolled).toHaveBeenLastCalledWith({ block: 'nearest' });
+      expect(scrolled.mock.contexts.at(-1)).toBe(tabRow);
+    } finally {
+      delete Element.prototype.scrollIntoView;
+    }
   });
 
   it('offers a viewer no Tab or setting of a Page a viewer cannot open', async () => {
-    renderPalette('viewer');
-    pressShortcut();
-    await screen.findByRole('dialog');
+    await openLoaded('viewer');
     // Health is a viewer's Page, so its Tabs are offered.
     type('checks');
     expect(texts()).toEqual(['ChecksHealth → ChecksTab']);
@@ -391,5 +426,22 @@ describe('Tabs and settings in the palette', () => {
       type(query);
       expect(screen.queryAllByRole('option'), query).toEqual([]);
     }
+  });
+
+  it('keeps the name of a Tab the Calendar hides from an editor out of the editor’s search', async () => {
+    await openLoaded('editor');
+    type('calendars');
+    // "Your other calendars" is the owner's Tab. The Calendar's other Tabs are an editor's.
+    expect(screen.queryAllByRole('option')).toEqual([]);
+    type('waiting for');
+    expect(texts()).toContain('Waiting for a dateCalendar → Waiting for a dateTab');
+  });
+
+  it('offers the owner that Tab, once', async () => {
+    await openLoaded('super_admin');
+    type('calendars');
+    expect(texts().filter((text) => text.includes('Your other calendars'))).toEqual([
+      'Your other calendarsCalendar → Your other calendarsTab',
+    ]);
   });
 });

@@ -8,6 +8,7 @@ import {
   UNPLACED_TAB_FOLDERS,
   entryPlace,
   filterEntries,
+  findEntries,
   searchEntriesFor,
 } from './adminSearchIndex';
 import { SETTINGS_INDEX } from '@/components/admin/platform-settings/settingsIndex';
@@ -27,7 +28,7 @@ const pagesFor = (role, capabilities) =>
 
 /** What a search for `query` finds for `role`, as "kind: name @ place". */
 const found = (query, role = 'super_admin') =>
-  filterEntries(query, searchEntriesFor(pagesFor(role))).map(
+  filterEntries(query, searchEntriesFor(pagesFor(role), role)).map(
     (entry) => `${entry.kind}: ${entry.label} @ ${entryPlace(entry)}`
   );
 
@@ -117,9 +118,20 @@ describe('the settings in the search', () => {
 });
 
 describe('searching Tabs and settings by name', () => {
-  it('finds nothing until something is typed', () => {
+  it('finds nothing until two characters are typed, the content search’s own floor', () => {
     expect(filterEntries('', TAB_ENTRIES)).toEqual([]);
     expect(filterEntries('   ', TAB_ENTRIES)).toEqual([]);
+    // One letter, padded or not, would match most of the list.
+    expect(filterEntries('d', TAB_ENTRIES)).toEqual([]);
+    expect(filterEntries('  d  ', TAB_ENTRIES)).toEqual([]);
+    expect(filterEntries('dn', TAB_ENTRIES).map((entry) => entry.label)).toEqual(['DNS']);
+  });
+
+  it('hands the palette each match with the place it is on', () => {
+    expect(
+      findEntries('dns', pagesFor('super_admin'), 'super_admin').map((e) => [e.label, e.place])
+    ).toEqual([['DNS', 'Networking → DNS']]);
+    expect(findEntries('dns', pagesFor('viewer'), 'viewer')).toEqual([]);
   });
 
   it('finds a Tab by its name, with the Page it is on', () => {
@@ -170,14 +182,14 @@ describe('cut to the role', () => {
       ['super_admin', { brain: true }],
     ]) {
       const pages = pagesFor(role, capabilities);
-      const entries = searchEntriesFor(pages);
+      const entries = searchEntriesFor(pages, role);
       expect(entries.length, role).toBeGreaterThan(0);
       for (const entry of entries) expect(pages, `${role}: ${entry.label}`).toContain(entry.page);
     }
   });
 
   it('offers a viewer Health’s Tabs and nothing of a Page above the viewer', () => {
-    const viewer = searchEntriesFor(pagesFor('viewer'));
+    const viewer = searchEntriesFor(pagesFor('viewer'), 'viewer');
     expect(new Set(viewer.map((entry) => entry.page.id))).toEqual(new Set(['health']));
     expect(found('dns', 'viewer')).toEqual([]);
     expect(found('voices', 'viewer')).toEqual([]);
@@ -186,10 +198,49 @@ describe('cut to the role', () => {
 
   it('keeps the owner’s own Pages’ Tabs from an editor', () => {
     expect(navItemById('agent-vault').minRole).toBe('super_admin');
-    const editor = searchEntriesFor(pagesFor('editor')).map((entry) => entry.page.id);
+    const editor = searchEntriesFor(pagesFor('editor'), 'editor').map((entry) => entry.page.id);
     expect(editor).not.toContain('agent-vault');
     expect(editor).not.toContain('cert-tracker');
-    const owner = searchEntriesFor(NAV_ITEMS).map((entry) => entry.page.id);
+    const owner = searchEntriesFor(NAV_ITEMS, 'super_admin').map((entry) => entry.page.id);
     expect(owner).toContain('agent-vault');
+  });
+
+  /**
+   * A Page may hide one of its Tabs below a role (the Calendar hides the
+   * owner's other calendars from everyone but the owner). The Tab's name is
+   * then not offered below that role either: a name in the search would tell
+   * an editor about a Tab the Page itself never shows them.
+   */
+  it('keeps a Tab its Page hides below a role out of that role’s search', () => {
+    // An editor is shown the Calendar, so only the Tab's own role keeps it out.
+    expect(pagesFor('editor').map((page) => page.id)).toContain('calendar');
+    expect(found('calendars', 'editor')).toEqual([]);
+    expect(found('calendars', 'publisher')).toEqual([]);
+    expect(found('calendars', 'super_admin')).toEqual([
+      'tab: Your other calendars @ Calendar → Your other calendars',
+    ]);
+    // The Calendar's other Tabs are an editor's.
+    expect(found('waiting', 'editor')).toEqual([
+      'tab: Waiting for a date @ Calendar → Waiting for a date',
+    ]);
+  });
+
+  it('reads a missing or unknown role as meeting no Tab’s role, never as more', () => {
+    const limited = TAB_ENTRIES.filter((entry) => entry.minRole);
+    expect(limited.length).toBeGreaterThan(0);
+    for (const role of [null, undefined, 'owner']) {
+      const offered = searchEntriesFor(NAV_ITEMS, role);
+      for (const entry of limited) expect(offered, `${role}: ${entry.label}`).not.toContain(entry);
+    }
+  });
+
+  it('carries every role a tabs.js names, so a Tab limited there is limited here', () => {
+    for (const file of TAB_FILES) {
+      const indexed = PAGE_TABS.find((entry) => entry.folder === file.folder);
+      expect(
+        indexed.tabs.map((tab) => [tab.id, tab.minRole]),
+        file.folder
+      ).toEqual(file.tabs.map((tab) => [tab.id, tab.minRole]));
+    }
   });
 });

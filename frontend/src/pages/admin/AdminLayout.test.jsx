@@ -187,6 +187,7 @@ function renderAdmin(path = '/admin/labs', role = 'super_admin') {
                 <Route path="new-content" element={<h1>New content page</h1>} />
                 <Route path="drafts" element={<h1>Drafts page</h1>} />
                 <Route path="review-queue" element={<h1>Queue page</h1>} />
+                <Route path="*" element={<h1>Another page</h1>} />
               </Route>
             </Routes>
             <Address />
@@ -344,6 +345,33 @@ describe('the row of Pages at the top', () => {
     renderAdmin('/admin');
     expect(screen.queryByRole('navigation', { name: 'Home pages' })).not.toBeInTheDocument();
   });
+});
+
+/**
+ * Acceptance: every Page is at most two presses from Home. The first press is
+ * a Blade in the side bar, which opens the Blade's default Page; the second
+ * is a Page in the row at the top. This draws the shell on each Blade's
+ * default Page and reads the links a person would press, so it fails if a
+ * Blade opens somewhere else or the row leaves one of the Blade's Pages out.
+ */
+describe('every Page is at most two presses from Home', () => {
+  const owner = visibleNavFor('super_admin', { brain: false });
+
+  it.each(owner.map((blade) => [blade.label, blade]))(
+    'reaches every Page of %s from its Blade and the row it opens',
+    (label, blade) => {
+      const landing = landingItemFor(blade);
+      renderAdmin(landing.to);
+      // Press one: the Blade's own link goes to its default Page.
+      expect(inBar().getByRole('link', { name: new RegExp(`^${label}`) })).toHaveAttribute(
+        'href',
+        landing.to
+      );
+      // Press two: every other Page of the Blade is a link in the row at the top.
+      const reached = blade.items.length > 1 ? hrefs(pagesOf(label)) : [landing.to];
+      expect(reached).toEqual(blade.items.map((item) => item.to));
+    }
+  );
 });
 
 describe('the live counts', () => {

@@ -123,9 +123,14 @@ to Creative, and the Prompt library from Creative to AI.
 
 Every Page is at most two presses from Home: a Blade, then a Page in the row
 at the top (on a phone: **Menu**, then the Page). A test in
-[`adminNav.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminNav.test.js)
-holds that for every role, and holds every Page's id and address to a
-written-out list, so a regrouping can never change one.
+[`AdminLayout.test.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/AdminLayout.test.jsx)
+draws the menu as the owner sees it and checks, Blade by Blade, that the Blade
+opens its default Page and that the row there has every Page of the Blade.
+Other roles are shown fewer Pages by the same code; the test does not draw the
+menu for each of them. A second test, in
+[`adminNav.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminNav.test.js),
+holds every Page's id and address to a written-out list, so a regrouping can
+never change one.
 
 ### What the search finds
 
@@ -135,17 +140,22 @@ four kinds of thing:
 - **Pages**, by name, by the sentence under their title, by their Blade, and by
   the Blade a Page was under before it moved. Typing "pipeline" still finds
   Drafts.
-- **Tabs**, by name. Each result says the Page it is on ("Networking → DNS")
-  and opens the Page on that Tab.
+- **Tabs**, by name: every Tab listed in a Page's `tabs.js`. Each result says
+  the Page it is on ("Networking → DNS") and opens the Page on that Tab.
 - **Settings**, by name, from the same list **Platform settings → All
   settings** shows. Each result says the Page and Tab that hold the setting and
   opens it there.
 - **Content**, by title, as before.
 
-Tabs and settings appear once something is typed. A result is offered only
-when its Page is one the signed-in role can open. Nothing is listed twice for
-the search: it reads every Page's own `tabs.js` and the settings list
-([`adminSearchIndex.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminSearchIndex.js)).
+Tabs and settings appear once two characters are typed. A result is offered
+only when its Page is one the signed-in role can open. A Tab that its Page
+shows only from a certain role up (the Calendar's **Your other calendars** is
+the owner's) says so in its `tabs.js` with `minRole`; the Page and the search
+both read it, so the Tab's name is never shown to a role that cannot open it.
+Nothing is listed twice for the search: it reads every Page's own `tabs.js`
+and the settings list
+([`adminSearchIndex.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminSearchIndex.js)),
+which the browser loads the first time the search is opened.
 
 ### Adding a Page or a Tab
 
@@ -167,6 +177,8 @@ the search: it reads every Page's own `tabs.js` and the settings list
   no other change, as long as the `tabs.js` exports the Page's route under a
   name ending in `_PATH`, or is in a folder named for the Page's id; a test,
   `adminSearchIndex.test.js`, fails when it can place a `tabs.js` on no Page.
+  A Tab the Page hides below a role carries `minRole` in its `tabs.js`, and
+  the Page filters on that, never on a list of its own.
 - **A setting** that should be found by name is a row in
   [`settingsIndex.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/platform-settings/settingsIndex.js),
   with the address of the Tab it is edited on. The same row is shown on

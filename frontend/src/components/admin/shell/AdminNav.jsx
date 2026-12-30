@@ -100,7 +100,11 @@ export default function AdminNav({
       </Link>
       <ul>
         {groups.map((group, index) => {
-          const { to } = landingItemFor(group);
+          // A Blade with no Page to open is not drawn; the registry drops an
+          // empty Blade before it gets here, so this is only a guard.
+          const landing = landingItemFor(group);
+          if (!landing) return null;
+          const { to } = landing;
           const count = bladeCount(group, counts);
           return (
             <li key={group.id} className={index < PHONE_TABS ? undefined : 'hidden md:block'}>

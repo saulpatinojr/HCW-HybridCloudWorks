@@ -93,8 +93,11 @@ export default function CalendarPage() {
   const owner = role === null || satisfiesRole(role, 'super_admin');
   const outlook = useOutlook(authReady && owner);
 
-  const may = { alerts: canUseAlerts, outside: owner };
-  const tabs = TABS.filter(({ id }) => may[id] !== false);
+  // Each tab names the lowest role it is shown to (calendar/tabs.js), which the
+  // search reads too. A role the page was not told is left to the server.
+  const tabs = TABS.filter(
+    ({ minRole }) => !minRole || role === null || satisfiesRole(role, minRole)
+  );
   const requested = resolveTab(searchParams.get('tab'), hash);
   const active = tabs.some(({ id }) => id === requested) ? requested : 'calendar';
   // Leaves a `#alerts` behind, so the address says the tab that is open.

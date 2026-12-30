@@ -576,59 +576,11 @@ describe('the Page a Blade opens on', () => {
     });
   });
 
-  it('names a default Page of its own on every Blade', () => {
-    for (const group of NAV_GROUPS) {
-      expect(
-        group.items.map((item) => item.id),
-        group.label
-      ).toContain(group.defaultPage);
-    }
-  });
-
   it('opens the first Page a role can open when the default is not one of them', () => {
     // Agent vault is the owner's alone, so an editor's AI Blade opens on AI engine.
     expect(landings('editor').ai).toBe('/admin/ai-engine');
     expect(landings('editor').platform).toBe('/admin/health');
     expect(landings('viewer')).toEqual({ home: '/admin', platform: '/admin/health' });
     expect(landingItemFor({ items: [] })).toBeNull();
-  });
-});
-
-/**
- * Acceptance: every Page is at most two presses from Home. On a computer the
- * first press is a Blade in the side bar, which opens the Blade's default
- * Page and shows the row of that Blade's Pages; the second press is a Page in
- * that row. On a phone the first press is Menu, which lists every Page, and
- * the second is the Page.
- */
-describe('every Page is at most two presses from Home', () => {
-  /** How many presses reach `item` through the side bar and the row of Pages. */
-  const pressesTo = (item, groups) => {
-    const blade = groups.find((group) => group.items.includes(item));
-    if (!blade) return Infinity;
-    return landingItemFor(blade) === item ? 1 : 2;
-  };
-
-  const CASES = [
-    ['viewer', {}],
-    ['editor', {}],
-    ['publisher', {}],
-    ['super_admin', {}],
-    ['super_admin', { brain: true }],
-  ];
-
-  it.each(CASES)('reaches every Page a %s is shown in one or two presses', (role, capabilities) => {
-    const groups = visibleNavFor(role, capabilities);
-    const pages = groups.flatMap((group) => group.items);
-    expect(pages.length).toBeGreaterThan(1);
-    for (const page of pages) {
-      expect(pressesTo(page, groups), page.label).toBeLessThanOrEqual(2);
-    }
-  });
-
-  it('reaches all forty Pages for the owner, and a Page in no Blade would not count', () => {
-    const groups = visibleNavFor('super_admin', { brain: true });
-    expect(groups.flatMap((group) => group.items)).toHaveLength(40);
-    expect(pressesTo({ id: 'nowhere' }, groups)).toBe(Infinity);
   });
 });

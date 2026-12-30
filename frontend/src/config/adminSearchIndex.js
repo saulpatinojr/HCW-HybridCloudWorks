@@ -20,9 +20,16 @@
  *
  * CUT TO THE ROLE. Every entry carries its Page, and the palette asks only
  * for the Pages the signed-in role is shown, so a Tab or a setting of a Page
- * the role cannot open is never offered.
+ * the role cannot open is never offered. A Tab that its Page hides below a
+ * role says so in its `tabs.js` (`minRole`, as the Calendar's owner-only Tab
+ * does), and is left out here below that role too, with any setting on it.
+ *
+ * LOADED WHEN THE SEARCH FIRST OPENS. The palette imports this file with a
+ * dynamic `import()`, so the tab lists are not part of the shell every admin
+ * Page loads.
  */
-import { NAV_ITEMS, navItemById } from './adminNav';
+import { NAV_ITEMS, navItemById, satisfiesRole } from './adminNav';
+import { wordsOf } from '@/lib/searchWords';
 import { SETTINGS_INDEX } from '@/components/admin/platform-settings/settingsIndex';
 
 /** Every Page's `tabs.js`, by its file path. */
@@ -79,8 +86,9 @@ export const UNPLACED_TAB_FOLDERS = Object.freeze(
 );
 
 /**
- * Every Page that has Tabs, with them: `{ page, folder, tabs: [{ id, label, to }] }`.
- * `to` is the address that opens the Page on that Tab.
+ * Every Page that has Tabs, with them: `{ page, folder, tabs: [{ id, label, to, minRole }] }`.
+ * `to` is the address that opens the Page on that Tab; `minRole` is the lowest
+ * role the Page shows the Tab to, or undefined for a Tab every role is shown.
  */
 export const PAGE_TABS = Object.freeze(
   TAB_FILES.filter(({ page, module }) => page && Array.isArray(module.TABS)).map(
@@ -91,6 +99,7 @@ export const PAGE_TABS = Object.freeze(
         id: tab.id,
         label: tab.label,
         to: tabAddress(module, page, tab.id),
+        minRole: tab.minRole,
       })),
     })
   )
@@ -104,6 +113,7 @@ const tabEntry = (page, tab) => ({
   page,
   tabLabel: tab.label,
   to: tab.to,
+  minRole: tab.minRole,
 });
 
 /** Every Tab of every Page, as search entries. */
@@ -111,10 +121,10 @@ export const TAB_ENTRIES = Object.freeze(
   PAGE_TABS.flatMap(({ page, tabs }) => tabs.map((tab) => tabEntry(page, tab)))
 );
 
-/** The label of the Tab `tabId` on `page`, or '' when the Page has no such Tab. */
-function tabLabelOn(page, tabId) {
+/** The Tab `tabId` on `page`, or undefined when the Page has no such Tab. */
+function tabOn(page, tabId) {
   const tabs = PAGE_TABS.find((entry) => entry.page === page)?.tabs ?? [];
-  return tabs.find((tab) => tab.id === tabId)?.label ?? '';
+  return tabs.find((tab) => tab.id === tabId);
 }
 
 /**
@@ -126,14 +136,17 @@ function settingEntry(row) {
   const [route, query = ''] = row.href.split('?');
   const page = pageAt(route);
   const tabId = new URLSearchParams(query).get('tab') ?? '';
+  const tab = page ? tabOn(page, tabId) : undefined;
   return {
     id: `setting-${row.id}`,
     kind: 'setting',
     label: row.label,
     page,
     tabId,
-    tabLabel: page ? tabLabelOn(page, tabId) : '',
+    tabLabel: tab?.label ?? '',
     to: row.href,
+    // A setting on a Tab its Page hides below a role is hidden with it.
+    minRole: tab?.minRole,
   };
 }
 
@@ -149,10 +162,16 @@ export const SETTING_ENTRIES = Object.freeze(
   ALL_SETTING_ENTRIES.filter((entry) => entry.page && entry.label !== entry.tabLabel)
 );
 
-/** The Tabs and settings on the Pages in `pages` (the ones a role is shown). */
-export function searchEntriesFor(pages) {
+/**
+ * The Tabs and settings `role` may be offered: those on the Pages in `pages`
+ * (the ones the role is shown), without a Tab its Page hides below that role.
+ * A missing or unknown role satisfies no `minRole`, so it is never shown more.
+ */
+export function searchEntriesFor(pages, role) {
   const shown = new Set(pages);
-  return [...TAB_ENTRIES, ...SETTING_ENTRIES].filter((entry) => shown.has(entry.page));
+  return [...TAB_ENTRIES, ...SETTING_ENTRIES].filter(
+    (entry) => shown.has(entry.page) && (!entry.minRole || satisfiesRole(role, entry.minRole))
+  );
 }
 
 /** Where an entry is, in words: "Platform settings → Audio", or the Page alone. */
@@ -160,26 +179,37 @@ export function entryPlace(entry) {
   return entry.tabLabel ? `${entry.page.label} → ${entry.tabLabel}` : entry.page.label;
 }
 
-/** The words typed, lower case. */
-const wordsOf = (query) =>
-  String(query || '')
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean);
+/**
+ * How many characters must be typed before Tabs and settings are listed: two,
+ * the same floor the content search has, so one letter does not fill the list.
+ */
+export const ENTRY_SEARCH_MIN_LENGTH = 2;
 
 /**
  * The entries that carry every word typed. A word may be in the entry's own
  * name or in its Page's or Tab's, so "cost alerts" finds the Alerts Tab on
  * Cost; but at least one word must be in the entry's own name, so typing a
- * Page's name alone lists the Page and not every Tab on it. Nothing typed
- * finds nothing: the palette opens on the Pages.
+ * Page's name alone lists the Page and not every Tab on it. Fewer than
+ * ENTRY_SEARCH_MIN_LENGTH characters find nothing: the palette opens on the
+ * Pages.
  */
 export function filterEntries(query, entries) {
+  if (String(query || '').trim().length < ENTRY_SEARCH_MIN_LENGTH) return [];
   const words = wordsOf(query);
-  if (words.length === 0) return [];
   return entries.filter((entry) => {
     const own = entry.label.toLowerCase();
     const all = `${own} ${entryPlace(entry)}`.toLowerCase();
     return words.every((word) => all.includes(word)) && words.some((word) => own.includes(word));
   });
+}
+
+/**
+ * What a search for `query` offers `role`, ready for the palette to draw:
+ * each matching Tab or setting with `place`, the Page and Tab it is on.
+ */
+export function findEntries(query, pages, role) {
+  return filterEntries(query, searchEntriesFor(pages, role)).map((entry) => ({
+    ...entry,
+    place: entryPlace(entry),
+  }));
 }
