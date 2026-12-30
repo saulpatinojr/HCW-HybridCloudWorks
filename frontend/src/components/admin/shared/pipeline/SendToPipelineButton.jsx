@@ -3,7 +3,8 @@
  * (#1886). Asks for a working title, creates the draft through the Drafts
  * route with the record attached, and opens it on the Drafts page, where the
  * usual Pipeline takes over: write, Send for review, approve, schedule,
- * publish.
+ * publish. A Page may suggest the title and give an outline (`body`) for the
+ * draft to open with; without them the draft is blank.
  *
  * One draft per click: the button is disabled while the request is in flight,
  * so a double click cannot create two.
@@ -31,6 +32,8 @@ import { draftPath, startDraftFor } from './pipelineHandoff';
  *   label?: string,
  *   ariaLabel?: string,
  *   tags?: string[],
+ *   suggestedTitle?: string,
+ *   body?: string,
  *   size?: string,
  *   variant?: string,
  *   onCreated?: (id: string) => void,
@@ -42,13 +45,15 @@ export default function SendToPipelineButton({
   label = 'Draft a piece',
   ariaLabel,
   tags = [],
+  suggestedTitle = '',
+  body = '',
   size = 'sm',
   variant = 'outline',
   onCreated,
 }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(suggestedTitle);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -58,9 +63,9 @@ export default function SendToPipelineButton({
     setBusy(true);
     setError('');
     try {
-      const id = await startDraftFor({ originRef, title, tags });
+      const id = await startDraftFor({ originRef, title, tags, body });
       setOpen(false);
-      setTitle('');
+      setTitle(suggestedTitle);
       onCreated?.(id);
       navigate(draftPath(id));
     } catch (err) {

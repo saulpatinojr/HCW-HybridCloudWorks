@@ -46,6 +46,8 @@ const PROVIDER_PAGE_PLACES = Object.freeze({
 /** The places with a page of their own outside any provider, by that page's address. */
 const OWN_PAGE_PLACES = Object.freeze([
   [staticRoutes.designs, 'designs'],
+  // Frameworks are things to build from, as a provider's own are below.
+  [staticRoutes.frameworks, 'designs'],
   [staticRoutes.education, 'learn'],
   [staticRoutes.articles, 'articles'],
   [staticRoutes.tools, 'tools'],

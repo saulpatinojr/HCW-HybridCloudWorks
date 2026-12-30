@@ -80,6 +80,12 @@ export const WRITABLE_FIELD_GROUPS = Object.freeze([
     ],
   ),
   group(
+    "relations",
+    BOTH,
+    "What the piece covers: a list of references to records other Pages hold (relation-rules.js). The shared relations field on the review page saves it; a save and a create each clean it and check who may name which source (relations-save.js).",
+    ["relations"],
+  ),
+  group(
     "body",
     BOTH,
     "The four names a body is stored under (content-quality.js normalizeContentBodyFields); the create payload sends three, and the save's version row reads blogDraft and content.",
@@ -197,6 +203,7 @@ export const WRITABLE_FIELD_GROUPS = Object.freeze([
       "patterns",
       "architectureRecommendation",
       "maturityScores",
+      "structure",
     ],
   ),
   group(

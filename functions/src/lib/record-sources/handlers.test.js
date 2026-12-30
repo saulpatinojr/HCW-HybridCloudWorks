@@ -168,7 +168,7 @@ describe('GET cms/records/{source}', () => {
     const store = fakeStore();
     const signedIn = guardAs('editor');
     const handlers = createRecordSourceHandlers({ guard: signedIn, store });
-    for (const source of ['labs', 'Speaking', 'constructor', undefined]) {
+    for (const source of ['workshops', 'Speaking', 'constructor', undefined]) {
       const response = await handlers.listRecords(request({ source }), context());
       expect(response.status, String(source)).toBe(404);
       expect(parse(response).code).toBe('UNKNOWN_SOURCE');
@@ -178,7 +178,7 @@ describe('GET cms/records/{source}', () => {
 
     // Someone below every source's role is refused, not told which names exist.
     const refused = createRecordSourceHandlers({ guard: guardAs('viewer'), store });
-    expect((await refused.listRecords(request({ source: 'labs' }), context())).status).toBe(403);
+    expect((await refused.listRecords(request({ source: 'workshops' }), context())).status).toBe(403);
   });
 
   it('answers 400 with its own sentence for an option that is not usable', async () => {
@@ -715,7 +715,7 @@ describe('an agent key on GET cms/records/{source}', () => {
   it('is refused a name that is not a source, as a route it may not call', async () => {
     const { guard, store, audits } = keyed({});
     const handlers = createRecordSourceHandlers({ guard, store });
-    const response = await handlers.listRecords(request({ source: 'labs', key: SECRET }), context());
+    const response = await handlers.listRecords(request({ source: 'workshops', key: SECRET }), context());
     expect(response.status).toBe(403);
     expect(audits[0]).toMatchObject({ reason: 'route-not-allowed' });
   });

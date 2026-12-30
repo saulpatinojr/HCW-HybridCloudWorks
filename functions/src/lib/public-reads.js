@@ -103,13 +103,17 @@ export {
 /**
  * @param {object} deps
  * @param {{ queryDocs: Function, readDoc: Function }} deps.store
+ * @param {(store: object, doc: object) => Promise<object[]>} [deps.publicRelationsOf]
+ *   what a published piece covers, as a visitor may be told it
+ *   (cms/relations-public.js). The route's registration hands it in; with
+ *   none, a piece is answered without `relations`.
  */
-export function createPublicReadHandlers({ store }) {
+export function createPublicReadHandlers({ store, publicRelationsOf }) {
   return {
     listContent: (request, context) => listContent(store, request, context),
     listInterviews: (request, context) => listInterviews(store, request, context),
     getInterview: (request, context) => getInterview(store, request, context),
-    getContent: (request, context) => getContent(store, request, context),
+    getContent: (request, context) => getContent(store, request, context, publicRelationsOf),
     getCuratedImage: (request, context) => getCuratedImage(store, request, context),
     getCuratedImages: (request, context) => getCuratedImages(store, request, context),
     getSnapshot: (request, context) => getSnapshot(store, request, context),

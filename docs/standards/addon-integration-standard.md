@@ -90,7 +90,8 @@ Row shape:
 | `status` | `'available'` or `'coming'`. `coming` requires `comingSince` (`YYYY-MM-DD`) and `comingReason` (visitor copy). |
 | `capabilities` | Subset of `ADDON_CAPABILITIES`; what the page grants the pane (section 8). |
 | `docsUrl` | An https URL: the add-on's page on the documentation site, `https://docs.hybridcloudworks.com/addons/<folder>/`, not its repository README (since 2026-12-21, when the add-ons' documentation moved there). |
-| `articleSlugs` | Same `{ provider, slug, title }` shape as the labs catalogue; may be empty. |
+| `resources` | The pages about the tool that its page on the site links to, as `{ label, url }` (the labs catalogue's shape): its page and its user guide on the documentation site, and the page of its App (the full edition of the same tool). It includes `docsUrl`. Each `label` is the linked page's own first heading, copied and not reworded; the test reads the page's source under `docs/` and fails when the page is gone or its heading has changed. May be empty. |
+| `articleSlugs` | Same `{ provider, slug, title }` shape as the labs catalogue; may be empty. Every entry must be an article the site has a page for today. |
 
 Fixed lists exported beside the rows: `ADDON_FIELDS`, `ADDON_STATUSES`,
 `ADDON_PROVIDERS`, `ADDON_CAPABILITIES = ['navigate', 'downloads', 'popups', 'clipboard', 'clipboard-write', 'fullscreen']`,
@@ -118,13 +119,27 @@ Complete example row:
   status: 'available',
   capabilities: ['navigate', 'downloads'], // ADR 0035 decision 9, confirmed 2026-10-10
   docsUrl: 'https://docs.hybridcloudworks.com/addons/migrate-orchestrator/',
+  resources: [
+    { label: 'MigrateOrchestrator add-on', url: 'https://docs.hybridcloudworks.com/addons/migrate-orchestrator/' },
+    { label: 'Migration Explorer: user guide', url: 'https://docs.hybridcloudworks.com/addons/migrate-orchestrator/user-guide/' },
+    { label: 'MigrateOrchestrator App', url: 'https://docs.hybridcloudworks.com/apps/migrate-orchestrator/' },
+  ],
   articleSlugs: [],
 }
 ```
 
 The visitor-copy rule from `public-copy.test.js` applies to `title`, `menuLabel`,
-`summary`, `comingReason` and `articleSlugs[].title` only; `origin`, `panePath`,
-`healthPath` and `docsUrl` legitimately contain `api`.
+`summary`, `comingReason`, `resources[].label` and `articleSlugs[].title` only;
+`origin`, `panePath`, `healthPath`, `docsUrl` and `resources[].url` legitimately
+contain `api`.
+
+The page at `/tools/<id>` lists where to read on under the heading "Resources":
+the row's `resources`, then one link for each hub in `providers`, then each
+entry of `articleSlugs` that is published
+(`addonRelatedLinks` in `frontend/src/data/addons/related.js`). A row with none
+of the three draws no section. `resources` is not among the fields an add-on's
+integration guide is compared on (`scripts/addons/check-guide-drift.mjs`), so a
+guide need not paste it.
 
 ## 5. Routing contract
 

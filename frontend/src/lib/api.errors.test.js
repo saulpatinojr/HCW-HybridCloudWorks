@@ -69,6 +69,23 @@ describe('a failed call surfaces the cause, not only the label', () => {
   });
 });
 
+describe('a refusal that asks which record is meant (#2436)', () => {
+  const REFUSAL = { error: 'Two entries fit', code: 'CHOOSE_CERTIFICATION' };
+
+  it('keeps the entries to choose from on the error', async () => {
+    const certifications = [{ id: 'cert-example-1', name: 'Example Cloud Associate' }];
+    fetch.mockResolvedValue(failing({ ...REFUSAL, certifications }));
+    const error = await postJSON('x', {}).catch((err) => err);
+    expect(error.certifications).toEqual(certifications);
+  });
+
+  it('adds nothing when the answer holds no list', async () => {
+    fetch.mockResolvedValue(failing({ ...REFUSAL, certifications: 'none' }));
+    const error = await postJSON('x', {}).catch((err) => err);
+    expect(error).not.toHaveProperty('certifications');
+  });
+});
+
 describe('a failure names its reference, not the cause, since #945', () => {
   it('appends the correlation id the API sent beside its safe sentence, and attaches it', async () => {
     fetch.mockResolvedValue(

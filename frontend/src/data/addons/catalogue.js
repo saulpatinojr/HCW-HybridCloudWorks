@@ -38,10 +38,21 @@
  * for the admin card. The two lists differ on purpose.
  *
  * EVERY COPY FIELD IS VISITOR COPY. `title`, `menuLabel`, `summary`,
- * `comingReason` and `articleSlugs[].title` render on public pages and name
- * nothing behind the site; public-copy.test.js scans this directory.
- * `origin`, `panePath`, `healthPath` and `docsUrl` are addresses, not copy,
- * and legitimately contain `api`.
+ * `comingReason`, `resources[].label` and `articleSlugs[].title` render on
+ * public pages and name nothing behind the site; public-copy.test.js scans
+ * this directory. `origin`, `panePath`, `healthPath`, `docsUrl` and
+ * `resources[].url` are addresses, not copy, and legitimately contain `api`.
+ *
+ * WHERE A TOOL PAGE LINKS ONWARD. `resources` is the row's own list of
+ * pages about the tool: its page and its user guide on the documentation
+ * site, and the page of its App (the full edition of the same tool, which
+ * a visitor runs on their own estate). Each `label` is that page's own
+ * heading, copied and never reworded; catalogue.test.js reads the page's
+ * source under `docs/` and fails when the page is gone or its heading has
+ * changed. `providers` names the hubs, and `articleSlugs` the articles; the
+ * tool page draws all three as one list (related.js beside this file).
+ * This file stays free of imports, because the add-on repositories load it
+ * as it is (scripts/addons/guide-drift-site.mjs).
  */
 /**
  * Where the tools live: `/tools/<id>`, global rather than under a provider
@@ -63,6 +74,7 @@ export const ADDON_FIELDS = Object.freeze([
   'status',
   'capabilities',
   'docsUrl',
+  'resources',
   'articleSlugs',
 ]);
 
@@ -109,6 +121,9 @@ export const SITE_ORIGINS = Object.freeze([
   'https://www.hybridcloudworks.com',
 ]);
 
+/** A link a visitor can follow: `url` is a site path or an https address (the labs catalogue's shape). */
+const resource = (label, url) => Object.freeze({ label, url });
+
 export const addons = Object.freeze([
   Object.freeze({
     id: 'migration',
@@ -126,6 +141,20 @@ export const addons = Object.freeze([
     // the accepted-risk row in TODO.md applies. The pane keeps its "Copy report" control as the fallback.
     capabilities: Object.freeze(['navigate', 'downloads']),
     docsUrl: 'https://docs.hybridcloudworks.com/addons/migrate-orchestrator/',
+    resources: Object.freeze([
+      resource(
+        'MigrateOrchestrator add-on',
+        'https://docs.hybridcloudworks.com/addons/migrate-orchestrator/'
+      ),
+      resource(
+        'Migration Explorer: user guide',
+        'https://docs.hybridcloudworks.com/addons/migrate-orchestrator/user-guide/'
+      ),
+      resource(
+        'MigrateOrchestrator App',
+        'https://docs.hybridcloudworks.com/apps/migrate-orchestrator/'
+      ),
+    ]),
     articleSlugs: Object.freeze([]),
   }),
   Object.freeze({
@@ -141,6 +170,11 @@ export const addons = Object.freeze([
     status: 'available',
     capabilities: Object.freeze(['downloads', 'clipboard-write']),
     docsUrl: 'https://docs.hybridcloudworks.com/addons/networkeyes/',
+    resources: Object.freeze([
+      resource('NetworkEyes add-on', 'https://docs.hybridcloudworks.com/addons/networkeyes/'),
+      resource('User guide', 'https://docs.hybridcloudworks.com/addons/networkeyes/user-guide/'),
+      resource('NetworkEyes App', 'https://docs.hybridcloudworks.com/apps/networkeyes/'),
+    ]),
     articleSlugs: Object.freeze([]),
   }),
   Object.freeze({
@@ -156,6 +190,11 @@ export const addons = Object.freeze([
     status: 'available',
     capabilities: Object.freeze(['downloads', 'clipboard-write']),
     docsUrl: 'https://docs.hybridcloudworks.com/addons/cloud-assessor/',
+    resources: Object.freeze([
+      resource('Cloud Assessor add-on', 'https://docs.hybridcloudworks.com/addons/cloud-assessor/'),
+      resource('User guide', 'https://docs.hybridcloudworks.com/addons/cloud-assessor/user-guide/'),
+      resource('Cloud Assessor App', 'https://docs.hybridcloudworks.com/apps/cloud-assessor/'),
+    ]),
     articleSlugs: Object.freeze([]),
   }),
   Object.freeze({
@@ -174,6 +213,11 @@ export const addons = Object.freeze([
     // and the sample files (`downloads`) and copies the report (`clipboard-write`), and never posts a `navigate` message.
     capabilities: Object.freeze(['downloads', 'clipboard-write']),
     docsUrl: 'https://docs.hybridcloudworks.com/addons/cloud-crawler/',
+    resources: Object.freeze([
+      resource('Cloud Crawler add-on', 'https://docs.hybridcloudworks.com/addons/cloud-crawler/'),
+      resource('User guide', 'https://docs.hybridcloudworks.com/addons/cloud-crawler/user-guide/'),
+      resource('Cloud Crawler App', 'https://docs.hybridcloudworks.com/apps/cloud-crawler/'),
+    ]),
     articleSlugs: Object.freeze([]),
   }),
 ]);

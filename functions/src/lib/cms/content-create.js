@@ -64,6 +64,8 @@ import {
   validateTaxonomyFieldsWithStore,
 } from "./taxonomy-fields.js";
 import { planFieldCheck, recordFieldCheck } from "./content-field-list.js";
+import { relationsForCreate } from "./relations-save.js";
+import { frameworkFieldProblem } from "./framework-fields.js";
 
 const json = (status, body) => ({
   status,
@@ -108,6 +110,35 @@ const INTERVIEW_PRIVATE_BLOCKS = Object.freeze([
   "transcription",
 ]);
 
+/** True when the data asks for an interview, by its type or its publish target. */
+function asksForInterview(data, normalizedType) {
+  const target = String(data.publishTarget || "")
+    .trim()
+    .toLowerCase();
+  return normalizedType === "interview" || target === "interview";
+}
+
+/**
+ * The 400 body for a create whose type rules it out, or null:
+ *
+ *   - an interview from any caller but the interview route (ADR 0040, D9);
+ *   - a framework whose `structure` is not one the site knows, held to the
+ *     same list as on a save (framework-fields.js).
+ */
+function refusalForType(data, normalizedType, interviewAllowed) {
+  if (asksForInterview(data, normalizedType) && !interviewAllowed) {
+    return {
+      success: false,
+      code: "USE_INTERVIEW_ROUTE",
+      error:
+        "An interview is created through POST cms/interviews, which records the guest's consent.",
+    };
+  }
+  const problem =
+    normalizedType === "framework" ? frameworkFieldProblem(data) : "";
+  return problem ? { success: false, error: problem } : null;
+}
+
 /**
  * The write path itself, separated from the HTTP shape so a second caller
  * (createContentFromRecording, #180) persists through the same dedup, quality
@@ -149,22 +180,10 @@ export async function createContentDocument({
   const normalizedType = SUPPORTED_PUBLISH_TARGETS.has(requestedType)
     ? requestedType
     : "blog";
-  const asksForInterview =
-    normalizedType === "interview" ||
-    String(data.publishTarget || "")
-      .trim()
-      .toLowerCase() === "interview";
-  if (asksForInterview && !interviewAllowed) {
-    return {
-      status: 400,
-      body: {
-        success: false,
-        code: "USE_INTERVIEW_ROUTE",
-        error:
-          "An interview is created through POST cms/interviews, which records the guest's consent.",
-      },
-    };
-  }
+  // What the type asked for rules out, before anything is read: it is the
+  // caller's mistake and costs no query.
+  const typeRefusal = refusalForType(data, normalizedType, interviewAllowed);
+  if (typeRefusal) return { status: 400, body: typeRefusal };
   if (!interviewAllowed) {
     data = { ...data };
     for (const key of INTERVIEW_PRIVATE_BLOCKS) delete data[key];
@@ -371,6 +390,27 @@ function refuseOrPlanCreate(data, auth, context, env) {
   return { refusal: fieldCheck.refusal, fieldCheck };
 }
 
+/** The create route as the agent key table spells it, for a denial row. */
+const CREATE_ROUTE = Object.freeze({ method: "POST", route: "createContentItem" });
+
+/**
+ * Create a piece once what it covers has been checked (relations-save.js):
+ * the create's own answer, or the answer refusing the list. Data that names
+ * no `relations` goes straight to the create.
+ */
+async function createWithCheckedRelations(deps, args) {
+  const related = await relationsForCreate(deps, {
+    user: args.user,
+    data: args.data,
+    where: CREATE_ROUTE,
+  });
+  if (related.refusal) {
+    const { status, error } = related.refusal;
+    return { status, body: { success: false, error } };
+  }
+  return createContentDocument({ ...args, data: related.data });
+}
+
 export function createContentCreateHandler({
   guard,
   store,
@@ -380,6 +420,8 @@ export function createContentCreateHandler({
   // Read for the field list's mode (content-field-list.js): report-only
   // unless the setting says enforce.
   env = process.env,
+  // Where an agent key refused a relation source is written down.
+  auditDenial = null,
 }) {
   return async function createContentItem(request, context) {
     const auth = await guard.requireRole(request, "editor");
@@ -421,7 +463,7 @@ export function createContentCreateHandler({
         });
       }
 
-      const result = await createContentDocument({
+      const result = await createWithCheckedRelations({ store, auditDenial }, {
         store,
         user,
         data,

@@ -96,6 +96,7 @@ The website reads the new fields only when the server sends them, and sends a ne
 ## Related decisions and references
 
 - [ADR 0034](0034-ai-model-selection.md) (how a model is chosen), whose "source grounding is Gemini only" and public-route default this replaces
+- [ADR 0062](0062-ai-presets-and-undo.md) (presets, task groups and undo: a later change of strategy is one action and needs no rule like decision 6)
 - [ADR 0051](0051-deep-review.md) (Deep review), whose model choice this replaces
 - [ADR 0053](0053-draft-writer.md) (Draft writer), whose reference search now uses Claude
 - [ADR 0039](0039-cost-page.md) (the Cost page)

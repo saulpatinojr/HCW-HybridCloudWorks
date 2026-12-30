@@ -5,6 +5,9 @@
  * over REST and over MCP, and no key, whatever its switches, can use the
  * owner's captures window. Made-up ids only.
  */
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { memoryStore as brainStore } from '../../../test/brain-store.js';
 import { memoryStore } from '../../../test/memory-store.js';
@@ -20,6 +23,7 @@ import { createBrainRepository } from '../brain/repository.js';
 import { createSourceService } from '../brain/sources.js';
 import { createCaptureHandlers } from './handlers.js';
 import { sourceNoteId } from './decide.js';
+import { createNewsCounter } from './news-signals.js';
 import { createCaptureRouter } from './router.js';
 import { hashIndexId } from './same-words.js';
 import { createCaptureWindowHandlers } from './window.js';
@@ -39,37 +43,38 @@ const asking = (query = '', params = {}, body = {}) => ({
   json: async () => body,
 });
 
-describe('a stored candidate and the readings of the Second Brain', () => {
-  async function workspace() {
-    const { store, batch } = brainStore();
-    store.incrementIf = async () => {
-      throw Object.assign(new Error('not found'), { code: 404 });
-    };
-    const repo = createBrainRepository(store, OWNER, batch);
-    const note = {
-      id: 'note-1',
-      type: 'note',
-      title: 'Example zebrafinch note',
-      body: 'Example text.',
-      tags: [],
-      links: [],
-      collections: [],
-      urls: [],
-      archived: false,
-      inbox: false,
-    };
-    await repo.commit(note, { mutationId: 'mutation-0001' });
-    const captures = createCaptureHandlers({ store, env: ENV });
-    const sent = JSON.parse((await captures.submit(asking('', {}, CAPTURE), context, { user: { agent: 'koda' } })).body);
-    const id = `candidate_${sent.receiptId}`;
-    expect(await store.readDoc(RECORDS, id, OWNER)).toMatchObject({ text: CAPTURE.text });
-    const indexer = createBrainIndexer(repo);
-    await indexer.start();
-    while (await indexer.step());
-    return { id, store, ctx: { repo, env: ENV, sources: createSourceService(repo), indexer } };
-  }
-  const idsOf = (items) => items.map((item) => item.id);
+/** A Second Brain with one note and one stored candidate, indexed. */
+async function workspace() {
+  const { store, batch } = brainStore();
+  store.incrementIf = async () => {
+    throw Object.assign(new Error('not found'), { code: 404 });
+  };
+  const repo = createBrainRepository(store, OWNER, batch);
+  const note = {
+    id: 'note-1',
+    type: 'note',
+    title: 'Example zebrafinch note',
+    body: 'Example text.',
+    tags: [],
+    links: [],
+    collections: [],
+    urls: [],
+    archived: false,
+    inbox: false,
+  };
+  await repo.commit(note, { mutationId: 'mutation-0001' });
+  const captures = createCaptureHandlers({ store, env: ENV });
+  const sent = JSON.parse((await captures.submit(asking('', {}, CAPTURE), context, { user: { agent: 'koda' } })).body);
+  const id = `candidate_${sent.receiptId}`;
+  expect(await store.readDoc(RECORDS, id, OWNER)).toMatchObject({ text: CAPTURE.text });
+  const indexer = createBrainIndexer(repo);
+  await indexer.start();
+  while (await indexer.step());
+  return { id, store, ctx: { repo, env: ENV, sources: createSourceService(repo), indexer } };
+}
+const idsOf = (items) => items.map((item) => item.id);
 
+describe('a stored candidate and the readings of the Second Brain', () => {
   it('is in none of them, while the note beside it is in each', async () => {
     const { id, store, ctx } = await workspace();
     expect(idsOf((await actions.list(ctx, asking())).items)).toEqual(['note-1']);
@@ -111,6 +116,40 @@ describe('a stored candidate and the readings of the Second Brain', () => {
     const index = await store.readDoc(RECORDS, hashIndexId(hash), OWNER);
     expect(index).toMatchObject({ type: 'capture-index', noteId });
     await expect(actions.get(ctx, asking('', { id: index.id }))).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('the news count and the rest of the site', () => {
+  it('its records are in no reading of the Second Brain', async () => {
+    const { store, ctx } = await workspace();
+    const count = createNewsCounter({ createDoc: store.createDoc, ownerId: OWNER });
+    await count([{ url: 'https://news.example/zebrafinch', title: 'Example zebrafinch Terraform news' }]);
+    const [signal] = [...store.docs.values()].filter((doc) => doc.type === 'news-signal');
+    expect(signal.ownerId).toBe(OWNER);
+    expect(JSON.stringify(signal)).not.toMatch(/zebrafinch/i);
+    await ctx.indexer.start();
+    while (await ctx.indexer.step());
+    expect(idsOf((await actions.list(ctx, asking())).items)).toEqual(['note-1']);
+    expect(idsOf((await actions.search(ctx, asking('', {}, { q: 'devops' }))).items)).toEqual([]);
+    expect(idsOf((await actions.graph(ctx, asking())).nodes)).toEqual(['note-1']);
+    expect(idsOf((await actions.syncPull(ctx, asking('cursor=0'))).items)).toEqual(['note-1']);
+    expect(await store.readDoc(SEARCH, signal.id, OWNER)).toBeNull();
+    await expect(actions.get(ctx, asking('', { id: signal.id }))).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('is read by the owner\'s captures window and written by the RSS ingest, and by nothing else', () => {
+    const src = fileURLToPath(new URL('../..', import.meta.url));
+    const sources = readdirSync(src, { recursive: true })
+      .map((name) => String(name).replace(/\\/g, '/'))
+      .filter((name) => name.endsWith('.js') && !name.endsWith('.test.js'))
+      .map((name) => ({ name, text: readFileSync(join(src, name), 'utf8') }));
+    const importersOf = (module) => sources.filter(({ text }) => text.includes(`/${module}.js'`)).map(({ name }) => name).sort();
+    expect(importersOf('signals-read')).toEqual(['lib/brain-capture/window.js']);
+    expect(importersOf('news-signals')).toEqual([
+      'functions/rss-jobs.js',
+      'lib/brain-capture/shadow-rules.js',
+      'lib/brain-capture/signals-read.js',
+    ]);
   });
 });
 

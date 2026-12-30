@@ -14,6 +14,11 @@
  * decides what may be listed and by whom. recordSources.test.js fails when
  * the two differ, so add a source on the server first and then here.
  *
+ * SOURCES THAT ARE NEWER THAN THE SERVER MAY BE. `designs` and `labs` were
+ * added after the others. A server from before them answers "no record
+ * source has that name", and the picker then says the list could not be
+ * read; every other source in the same pull-down still works.
+ *
  * A SOURCE WHOSE ROWS CARRY NO LINK. Most records have a web address (a
  * talk's slides, a certification's verify page, a live piece's own page). A
  * stored recording has none: its audio is not kept, so its row is a title
@@ -89,16 +94,52 @@ export const RECORD_SOURCES = Object.freeze([
     fields: Object.freeze([]),
     hasLink: false,
   }),
+  // The reference designs kept in the repository, one row for each
+  // provider's design: a title, the design's page on the site, and the
+  // provider as its technology. A design written in the admin and published
+  // is a live piece and is picked from `content`.
+  Object.freeze({
+    id: 'designs',
+    page: 'live-pages',
+    label: 'Built-in designs',
+    fields: Object.freeze([]),
+    hasLink: true,
+  }),
+  // The labs a visitor can open today: a title, the lab's page on the site,
+  // and the provider hubs it is listed under. A lab that is not open yet is
+  // not a row.
+  Object.freeze({
+    id: 'labs',
+    page: 'labs',
+    label: 'Labs',
+    fields: Object.freeze([]),
+    hasLink: true,
+  }),
 ]);
 
 /**
+ * Sources whose rows carry a link but that the link fields on other Pages
+ * do not offer yet. The built-in designs and the labs were added for a
+ * piece's related records (lib/relations.js), which names its own sources.
+ * The link pickers that are built from the list below (a link row in an
+ * application, for one) were written and worded for talks, certifications
+ * and live pieces, and a server from before these two sources cannot list
+ * them. Offering them there is a decision for those Pages: take a name off
+ * this list to do it.
+ */
+export const NOT_FOR_LINK_FIELDS_YET = Object.freeze(['designs', 'labs']);
+
+/**
  * The sources a link field can be filled from: every source whose rows can
- * carry a web address, in the list's order. A list of sources that is built
- * from the whole list reads this one, so a source with no link is left out
- * of it by what the source says about itself, not by its name.
+ * carry a web address, in the list's order, but for the ones named above. A
+ * list of sources that is built from the whole list reads this one, so a
+ * source with no link is left out of it by what the source says about
+ * itself, not by its name.
  */
 export const LINK_RECORD_SOURCE_IDS = Object.freeze(
-  RECORD_SOURCES.filter((source) => source.hasLink).map((source) => source.id)
+  RECORD_SOURCES.filter(
+    (source) => source.hasLink && !NOT_FOR_LINK_FIELDS_YET.includes(source.id)
+  ).map((source) => source.id)
 );
 
 /** The entry for an id, or null. */

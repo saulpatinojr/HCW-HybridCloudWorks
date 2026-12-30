@@ -20,7 +20,9 @@ import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeadi
 import EmptyState from '@/components/admin/shared/EmptyState';
 import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import { aiEngine } from '@/lib/aiEngine';
+import GroupOrderEditor from './GroupOrderEditor';
 import TaskChainEditor from './TaskChainEditor';
+import { groupedTasks } from './taskGroups';
 import useSelection from './useSelection';
 import {
   chainProvidersFor,
@@ -188,7 +190,7 @@ function PlannedTaskRow({ task, resolved }) {
       data-task={task}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="type-card-title">{resolved.label}</h3>
+        <h4 className="type-card-title">{resolved.label}</h4>
         <span className={`${BADGE} border-border text-muted-foreground`}>planned</span>
       </div>
       <p className="text-sm text-muted-foreground">{resolved.description}</p>
@@ -406,6 +408,36 @@ function TaskRow({ task, resolved, selection, providers, availability, catalog, 
 }
 
 /**
+ * One group of tasks: its heading, what the work is, the one-order shortcut
+ * for the whole group, then every task of it as before.
+ */
+function TaskGroup({ group, selection, providers, availability, saving, onSave, children }) {
+  const headingId = `task-group-${group.id}`;
+  return (
+    <section className="min-w-0 space-y-3" aria-labelledby={headingId} data-task-group={group.id}>
+      <div className="min-w-0">
+        <h3 id={headingId} className="type-card-title">
+          {group.label}{' '}
+          <span className="text-sm font-normal text-muted-foreground">
+            · {group.rows.length} task{group.rows.length === 1 ? '' : 's'}
+          </span>
+        </h3>
+        <p className="text-sm text-muted-foreground last:mb-0">{group.about}</p>
+      </div>
+      <GroupOrderEditor
+        group={group}
+        selection={selection}
+        providers={providers}
+        availability={availability}
+        saving={saving}
+        onSave={onSave}
+      />
+      {children}
+    </section>
+  );
+}
+
+/**
  * @param {{ providers: Array<{id: string, name?: string}>, catalog: object|null, onOpenCatalog?: () => void }} props
  */
 export default function TasksTab({ providers = [], catalog = null, onOpenCatalog }) {
@@ -442,7 +474,8 @@ export default function TasksTab({ providers = [], catalog = null, onOpenCatalog
       />
     );
   } else {
-    rows = tasks.map(([task, resolved]) =>
+    const availability = state.effective?.availability || {};
+    const row = ([task, resolved]) =>
       resolved.planned ? (
         <PlannedTaskRow key={task} task={task} resolved={resolved} />
       ) : (
@@ -452,13 +485,26 @@ export default function TasksTab({ providers = [], catalog = null, onOpenCatalog
           resolved={resolved}
           selection={state.selection}
           providers={cards}
-          availability={state.effective?.availability || {}}
+          availability={availability}
           catalog={catalog}
           saving={saving}
           onSave={save}
         />
-      )
-    );
+      );
+    // Every task the server sent, under the heading for what it is for.
+    rows = groupedTasks(state.effective?.tasks).map((group) => (
+      <TaskGroup
+        key={`${group.id}:${stamp}`}
+        group={group}
+        selection={state.selection}
+        providers={cards}
+        availability={availability}
+        saving={saving}
+        onSave={save}
+      >
+        {group.rows.map(row)}
+      </TaskGroup>
+    ));
   }
 
   return (
@@ -504,9 +550,12 @@ export default function TasksTab({ providers = [], catalog = null, onOpenCatalog
           or switched off never serves, and the public tasks never reach a trial tier, whatever the
           list says. The audio and image tasks are chosen here too: the Priority list is a chat
           list, so they default to Recommended. ElevenLabs, Plaud and Replicate have no switch: a
-          stored key is what makes one work.
+          stored key is what makes one work. The tasks are grouped by what they are for; a group’s
+          “Set one order” writes the same chain for each of its tasks in one save, and every task
+          can still be set by itself. To switch everything at once, or to undo a change, open the
+          Presets tab.
         </CardHeading>
-        <CardContent className="space-y-4">{rows}</CardContent>
+        <CardContent className="space-y-8">{rows}</CardContent>
       </Card>
     </div>
   );

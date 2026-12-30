@@ -13,7 +13,9 @@
  * with the same reference), so the box stays the one place a record's
  * pieces are started and listed. `renderNote(pieces)` adds a line of the
  * Page's own above the list, given what the list read (the Recording hub's
- * link to a draft made before the list existed).
+ * link to a draft made before the list existed). `draft` is what "Draft a
+ * piece" opens with, `{ suggestedTitle, body }`, when the Page has an outline
+ * for it (the Cert tracker's "how I passed").
  */
 import React from 'react';
 import PipelinePieces, { usePipelinePieces } from './PipelinePieces';
@@ -25,6 +27,7 @@ import SendToPipelineButton from './SendToPipelineButton';
  *   recordLabel: string,
  *   intro: string,
  *   emptyText: string,
+ *   draft?: { suggestedTitle?: string, body?: string },
  *   actions?: React.ReactNode,
  *   renderNote?: (pieces: ReturnType<typeof usePipelinePieces>) => React.ReactNode,
  * }} props
@@ -34,6 +37,7 @@ export default function RecordPipeline({
   recordLabel,
   intro,
   emptyText,
+  draft,
   actions,
   renderNote,
 }) {
@@ -51,6 +55,7 @@ export default function RecordPipeline({
             originRef={originRef}
             recordLabel={recordLabel}
             ariaLabel={`Draft a piece for ${recordLabel}`}
+            {...draft}
           />
           {actions}
         </div>

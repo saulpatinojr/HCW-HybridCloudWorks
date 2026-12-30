@@ -48,6 +48,7 @@ import {
 } from './gallery/listing-other-records.js';
 import { createAiFeatureHandlers } from './admin-integrations/ai-features.js';
 import { createAiRoutingHandlers } from './admin-integrations/ai-routing.js';
+import { createAiPresetHandlers } from './admin-integrations/ai-presets.js';
 import { createAiTaskHandlers } from './admin-integrations/ai-tasks.js';
 import { createConfigCollectionHandlers } from './admin-integrations/config-collections.js';
 import { createIntegrationSettingsHandlers } from './admin-integrations/integration-settings.js';
@@ -293,6 +294,7 @@ export function createAdminIntegrationHandlers({
     ...createIntegrationSettingsHandlers(ctx),
     ...createAiFeatureHandlers(ctx),
     ...createAiRoutingHandlers(ctx),
+    ...createAiPresetHandlers(ctx),
     ...createAiTaskHandlers(ctx),
     listImages: (request, context) => listImages(ctx, request, context),
     getCuratedImage: (request, context) => getCuratedImage(ctx, request, context),

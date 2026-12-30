@@ -154,7 +154,7 @@ const noLinkReason = (row) => (recordLink(row) ? '' : 'without a link');
 function pickRule(needsLink, blockedReason) {
   if (!needsLink) return blockedReason;
   if (!blockedReason) return noLinkReason;
-  return (row) => noLinkReason(row) || blockedReason(row);
+  return (row, source) => noLinkReason(row) || blockedReason(row, source);
 }
 
 /**
@@ -231,7 +231,8 @@ function SourcePicker({ sources, rule, preferredTechnology, fields, detailField,
       <RecordSourceSwitch sources={sources} value={source} onChange={setSource} />
       <RecordPicker
         source={source}
-        blockedReason={rule}
+        // The form's rule is also told which source the row is from.
+        blockedReason={rule ? (row) => rule(row, source) : undefined}
         preferredTechnology={preferredTechnology}
         fields={fields}
         detailField={detailField}
@@ -248,7 +249,7 @@ function SourcePicker({ sources, rule, preferredTechnology, fields, detailField,
  * @param {string} props.label the button's full name and the dialog's heading, such as "Pick a live piece"
  * @param {(row: object, source: string) => void} props.onPick called with the row that was pressed, `{ id, title, date, url, technology }`, and the id of the source it came from
  * @param {boolean} [props.needsLink] the field is a link: only a row with a link can be picked
- * @param {(row: object) => string} [props.blockedReason] a further rule of the form's own (RecordPicker's `blockedReason`): why a row cannot be picked, in a few words, or '' when it can. With `needsLink` it is asked only about rows that have a link
+ * @param {(row: object, source: string) => string} [props.blockedReason] a further rule of the form's own (RecordPicker's `blockedReason`): why a row cannot be picked, in a few words, or '' when it can. It is also given the id of the source the row is from, for a form that picks from several. With `needsLink` it is asked only about rows that have a link
  * @param {string|string[]} [props.preferredTechnology] a technology to start the picker's filter on, or several in order of preference: the first one the chosen source names is used (RecordPicker's `preferredTechnology`)
  * @param {string[]} [props.fields] extra fields each row is to carry, by name (RecordPicker's `fields`); none when not given, and the request is then the one it always was
  * @param {string} [props.detailField] one extra field to show on each row under its title (RecordPicker's `detailField`); none when not given

@@ -19,6 +19,7 @@
  */
 import { httpRoute } from "../lib/auth/http-route.js";
 import { getDefaultGuard } from "../lib/auth/default-guard.js";
+import { writeDenialAudit } from "../lib/auth/denial-audit.js";
 import {
   queryDocs,
   readDoc,
@@ -56,6 +57,8 @@ const createHandler = () =>
     guard: getDefaultGuard(),
     // readDoc: the content taxonomy, when the body names a kind or idea origin.
     store: { queryDocs, upsertDoc, readDoc },
+    // An agent key that names a related record it may not read is written down.
+    auditDenial: writeDenialAudit,
   });
 
 httpRoute("cmsListContent", {
@@ -92,6 +95,8 @@ httpRoute("updateContentItem", {
     createContentUpdateHandler({
       guard: getDefaultGuard(),
       store: { readDoc, patchDoc, upsertDoc },
+      // An agent key that names a related record it may not read is written down.
+      auditDenial: writeDenialAudit,
     })(request, context),
 });
 

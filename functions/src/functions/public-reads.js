@@ -8,10 +8,14 @@
 import { httpRoute } from '../lib/auth/http-route.js';
 import { queryDocs, readDoc } from '../lib/cosmos-client.js';
 import { createPublicReadHandlers } from '../lib/public-reads.js';
+import { publicRelationsOf } from '../lib/cms/relations-public.js';
 import { createPublicPricingHandlers } from '../lib/cloud-tools/public-pricing.js';
 import { createPublicPriceChangesHandlers } from '../lib/cloud-tools/public-price-changes.js';
 
-const handlers = () => createPublicReadHandlers({ store: { queryDocs, readDoc } });
+// publicRelationsOf: what a published piece covers, held to the related
+// records that are themselves public.
+const handlers = () =>
+  createPublicReadHandlers({ store: { queryDocs, readDoc }, publicRelationsOf });
 const pricing = () => createPublicPricingHandlers({ store: { readDoc } });
 const priceChanges = () => createPublicPriceChangesHandlers({ store: { readDoc } });
 

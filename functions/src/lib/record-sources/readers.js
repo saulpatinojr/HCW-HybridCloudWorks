@@ -1,7 +1,8 @@
 /**
  * readers.js — how each record source (sources.js) is read from the database.
  *
- * A reader says six things:
+ * A reader says six things (a reader of records kept as code says `docs`
+ * in place of the first two; see "A SOURCE GETS ITS READER", way 1):
  *
  *   container    the database container the records live in
  *   listQuery    the query that lists them: 500 records at most, in no
@@ -50,6 +51,26 @@
  *                      list of technologies is then empty. It has no extra
  *                      field, and must never get one that carries the
  *                      transcript or a part of it
+ *
+ *    Two more are written here and read from no database at all: `designs`
+ *    and `labs`, the built-in reference designs and the labs, which are
+ *    kept as code in the website's half of the repository. A reader of this
+ *    kind names `docs`, a function that answers the records, in place of
+ *    `container` and `listQuery`; list.js calls it and sends no query. The
+ *    records are the short list a script writes (cms/built-in-records.js):
+ *
+ *      designs         one row for each built-in design: its title, the
+ *                      address of its page on the site, and its provider as
+ *                      the technology. No date. The picker's list leaves out
+ *                      a built-in design whose page a published design now
+ *                      stands on (`offered`, a rule a reader may name for
+ *                      the picker's list alone; `designsNotPublishedOver`
+ *                      below says how the two are told apart)
+ *      labs            one row for each lab that is open (`available`). A
+ *                      lab that is not open yet is refused by the reader's
+ *                      rule, so it is never offered and never named as a
+ *                      row. The technologies are the provider hubs the lab
+ *                      is listed under. No date
  *
  * 2. Taken from the evidence import (ambassador/import-readers.js
  *    IMPORT_READERS), for a source the import already files from. Talks,
@@ -129,11 +150,15 @@ import { studyGuideLink } from '../admin-crud/cert-values.js';
 import { PICKABLE_RECORDINGS_QUERY, recordingSummary } from '../admin-integrations/recording-picks.js';
 import {
   IMPORT_READERS,
+  LIVE_CONTENT_QUERY,
   LIVE_CONTENT_QUERY_WITH_SUMMARY,
+  isLiveContent,
   certificationCode,
   certificationTechnology,
   talkTechnologies,
 } from '../ambassador/import-readers.js';
+import { BUILT_IN_DESIGNS, BUILT_IN_LABS } from '../cms/built-in-records.js';
+import { pieceAddress, siteAddress } from '../cms/piece-address.js';
 import { plainText } from '../newsletter/section-text.js';
 import { RECORD_SOURCE_IDS } from './sources.js';
 
@@ -155,11 +180,61 @@ function technologyOfRow(named) {
  * header of this file says how they are read. Talks, certifications and
  * live pieces are read through the import's readers.
  */
+/** A built-in record's page as a whole web address, or null when it has no path. */
+const pageOf = (entry) => siteAddress(entry.path) || null;
+
+/**
+ * The built-in designs a picker offers: the rows given, without any whose
+ * page a published design now stands on. A design written in the admin and
+ * published at a built-in design's address is laid over it on the site, so
+ * the two are one page; it is picked from the live pieces, and offering the
+ * built-in one as well would put the same page in two lists. Told apart by
+ * address: a live piece whose address (cms/piece-address.js) is the built-in
+ * design's page. One read of the live pieces. When that read fails every
+ * row is offered: a design shown twice is better than a picker that cannot
+ * be used. Only the picker's list is narrowed. A relation that already
+ * names such a built-in design is still named (list.js readRecordRows).
+ */
+async function designsNotPublishedOver(store, rows) {
+  try {
+    const live = await store.queryDocs('content', LIVE_CONTENT_QUERY, []);
+    const taken = new Set((live || []).filter(isLiveContent).map(pieceAddress).filter(Boolean));
+    return rows.filter((row) => !taken.has(row.url));
+  } catch {
+    return rows;
+  }
+}
+
+/** Whether a lab is open to visitors today. A lab that is not is never a row. */
+export const isOpenLab = (lab) => lab?.status === 'available';
+
 const OWN_READERS = Object.freeze({
   recordings: Object.freeze({
     container: 'recordings',
     listQuery: PICKABLE_RECORDINGS_QUERY,
     toRow: (doc) => ({ ...recordingSummary(doc), url: null, technology: '' }),
+  }),
+  designs: Object.freeze({
+    docs: () => BUILT_IN_DESIGNS,
+    offered: designsNotPublishedOver,
+    toRow: (design) => ({
+      id: design.id,
+      title: design.title,
+      date: null,
+      url: pageOf(design),
+      technology: design.provider,
+    }),
+  }),
+  labs: Object.freeze({
+    docs: () => BUILT_IN_LABS,
+    accepts: isOpenLab,
+    toRow: (lab) => ({
+      id: lab.id,
+      title: lab.title,
+      date: null,
+      url: pageOf(lab),
+      ...technologyOfRow([...lab.providers]),
+    }),
   }),
 });
 
@@ -228,14 +303,19 @@ function readableFields(fields) {
   return Object.freeze(Object.fromEntries(named.filter(([, read]) => typeof read === 'function')));
 }
 
+/** Whether a reader says where its records come from: a database query, or a function that answers them. */
+const namesItsRecords = (reader) =>
+  typeof reader?.docs === 'function' ||
+  (typeof reader?.container === 'string' && typeof reader?.listQuery === 'string');
+
 /** A reader written for a source, checked and frozen; null when a part is missing. */
 function ownReader(reader) {
-  const complete =
-    typeof reader?.container === 'string' &&
-    typeof reader?.listQuery === 'string' &&
-    typeof reader?.toRow === 'function';
-  if (!complete) return null;
+  if (!namesItsRecords(reader) || typeof reader.toRow !== 'function') return null;
   return Object.freeze({
+    // A reader of records kept as code names `docs` and no container.
+    ...(typeof reader.docs === 'function' ? { docs: reader.docs } : {}),
+    // A rule for the picker's list alone, over the rows already read.
+    ...(typeof reader.offered === 'function' ? { offered: reader.offered } : {}),
     container: reader.container,
     listQuery: reader.listQuery,
     accepts: typeof reader.accepts === 'function' ? reader.accepts : null,

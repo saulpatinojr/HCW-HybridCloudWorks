@@ -28,6 +28,8 @@ export const MCP_OAUTH_CALLBACK_PATH = `${AI_ENGINE_PATH}/oauth/callback`;
 export const TABS = Object.freeze([
   { id: 'services', label: 'AI services' },
   { id: 'routing', label: 'Tasks' },
+  // Named sets of the Tasks tab's choices, with a preview and an undo.
+  { id: 'presets', label: 'Presets' },
   { id: 'mcp', label: 'MCP servers' },
   { id: 'playground', label: 'Playground' },
   { id: 'usage', label: 'Usage & cost' },
@@ -48,6 +50,9 @@ export const MOVED_TABS = Object.freeze({
   'site-services': 'routing',
   routes: 'routing',
   tasks: 'routing',
+  preset: 'presets',
+  undo: 'presets',
+  history: 'presets',
   providers: 'services',
   features: 'services',
   priority: 'services',

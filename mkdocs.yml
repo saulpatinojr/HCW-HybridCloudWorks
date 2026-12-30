@@ -226,6 +226,7 @@ nav:
           - 0059 Activate a saved key: decisions/0059-activate-a-saved-key.md
           - 0060 Writing guidelines: decisions/0060-writing-guidelines.md
           - 0061 Timers the owner can switch: decisions/0061-timers-the-owner-can-switch.md
+          - 0062 AI presets, task groups and undo: decisions/0062-ai-presets-and-undo.md
       - Runbooks:
           - Deployment: runbooks/deployment-runbook.md
           - Admin sign-in rollback: runbooks/admin-signin-rollback.md
@@ -270,6 +271,7 @@ nav:
           - "Calendar: talks, exams, vouchers and what goes live": runbooks/calendar.md
           - "Your other calendars: Outlook, and work through a feed": runbooks/outlook-calendar.md
           - "Bookings: Microsoft Bookings on your site and Calendar": runbooks/work-bookings.md
+          - "Cert tracker: vouchers, exams and what a pass does": runbooks/cert-tracker.md
           - "Retiring certifications: where the dates come from": runbooks/retiring-certifications.md
           - Calendar Alerts: runbooks/calendar-alerts.md
           - AI Engine models and costs: runbooks/ai-engine-model-review.md
@@ -311,7 +313,7 @@ nav:
           - Second Brain: architecture/second-brain.md
           - Second Brain validation: architecture/second-brain-validation.md
           - Agentic AI job contract (proposal): architecture/agentic-ai-job-contract.md
-          - Certification Tracker (proposal): architecture/cert-tracker.md
+          - Certification Tracker: architecture/cert-tracker.md
           - App-to-AddOn program:
               - architecture/app-to-addon/README.md
               - Migration: architecture/app-to-addon/migration.md

@@ -6,6 +6,7 @@
  */
 import React from 'react';
 import RecordPipeline from '@/components/admin/shared/pipeline/RecordPipeline';
+import RelatedPieces from '@/components/admin/shared/RelatedPieces';
 
 /** The nav id this Page sends work under (functions/src/lib/page-links/origin-pages.js). */
 export const SPEAKING_PAGE = 'speaking';
@@ -35,11 +36,21 @@ export default function TalkPipeline({ editor }) {
     );
   }
   return (
-    <RecordPipeline
-      originRef={talkRef(editor.editingId)}
-      recordLabel={talkLabel(editor)}
-      intro="Pieces started for this talk, such as its recap or write-up. Each one is written, reviewed, scheduled and published in the Pipeline."
-      emptyText="Nothing started for this talk yet."
-    />
+    <div className="space-y-3">
+      <RecordPipeline
+        originRef={talkRef(editor.editingId)}
+        recordLabel={talkLabel(editor)}
+        intro="Pieces started for this talk, such as its recap or write-up. Each one is written, reviewed, scheduled and published in the Pipeline."
+        emptyText="Nothing started for this talk yet."
+      />
+      {/* The other direction: the published pieces that name this talk as
+          something they cover, wherever they were started. */}
+      <RelatedPieces
+        source="speaking"
+        id={String(editor.editingId)}
+        intro="Published pieces that name this talk under Related records on their review page."
+        emptyText="No live piece names this talk yet."
+      />
+    </div>
   );
 }
