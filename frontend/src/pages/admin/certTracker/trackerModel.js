@@ -269,6 +269,18 @@ export const hasPortalCheck = (row) =>
   list(row.vouchers).some((v) => v.status === 'live' && isDayText(v.portalCheckDate));
 
 /**
+ * The live vouchers of an open row whose last day has passed. The server
+ * raises no deadline for a day that is gone, so without this the row would
+ * only say "No date yet". The status is the owner's to set, never set here.
+ */
+export const lapsedVouchers = (row, today) =>
+  isOpen(row) && isDayText(today)
+    ? list(row.vouchers).filter(
+        (v) => v.status === 'live' && isDayText(v.expires) && v.expires < today
+      )
+    : [];
+
+/**
  * The list order (the server's compareRows): the nearest dated deadline
  * first; rows with none after them, those with a portal check first, then
  * by name. A row with only a portal check is never sorted among dated ones.

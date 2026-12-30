@@ -130,6 +130,16 @@ describe('CertTrackerPage', () => {
     expect(getJSON).toHaveBeenCalledWith('cms/cert-tracker?limit=200');
   });
 
+  it('says when a voucher still marked live has expired', async () => {
+    const lapsed = summary({
+      nearestDeadline: null,
+      vouchers: [{ id: 'v1', status: 'live', expires: '2026-02-20', source: { kind: 'other' } }],
+    });
+    getJSON.mockResolvedValue({ ...LIST, items: [lapsed] });
+    renderPage();
+    expect(await screen.findByText(/A voucher expired 2026-02-20/)).toBeInTheDocument();
+  });
+
   it('opens one record from ?tracker=', async () => {
     renderPage({ at: `/admin/cert-tracker?tracker=${ID}` });
     expect(
@@ -167,7 +177,10 @@ describe('CertTrackerPage', () => {
       )
     );
     expect(await screen.findByRole('article', { name: 'Example New Cert' })).toBeInTheDocument();
-    expect(screen.getByTestId('where').textContent).toContain(`tracker=${ID2}`);
+    // The router moves the address a moment after the record shows, so wait for it.
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toContain(`tracker=${ID2}`)
+    );
   });
 
   it("shows the server's sentence when it refuses a code-shaped hint, and keeps the form", async () => {

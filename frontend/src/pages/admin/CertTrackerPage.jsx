@@ -160,7 +160,7 @@ function TabList({ tab, tracker, selectedId, onSelect }) {
   if (tab === 'vouchers') return <VoucherList {...props} />;
   if (tab === 'passed') return <PassedList {...props} />;
   if (tab === 'closed') return <ClosedList {...props} />;
-  return <QueueList {...props} />;
+  return <QueueList {...props} today={tracker.today} />;
 }
 
 function Pane({ mode, form, setForm, tracker, today, onSubmit, onCancel, onEdit, onDelete }) {

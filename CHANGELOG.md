@@ -132,8 +132,9 @@ This project has not cut a tagged release; entries are grouped under
   a vendor's form asks for, voucher cards that say *where* a code is and have no box for the code, and a box for one-line
   study sparks. **Download calendar file** saves the hard deadlines as an `.ics` file on the owner's own computer, with
   no voucher location or notes in it. The Dashboard gains a small box with the next three deadlines and a line for due
-  portal checks, for the owner only. `?tracker=<id>` opens one record. Until the T2 server deploy, the Page says the
-  server is not deployed yet and the Dashboard box is not drawn. Mark as passed, Record a fail and the reminders are T4.
+  portal checks, for the owner only. `?tracker=<id>` opens one record. A voucher still marked live after its
+  last day is named in the Queue, so it does not drop out of sight. The server it needs has been live since the deploy of
+  2026-12-30. Mark as passed, Record a fail, the Calendar and the Telegram reminders are T4.
 - **Cert Tracker: the server side (T2)** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)).
   The owner-only routes behind the coming Cert Tracker Page, built to the
   [design note](docs/architecture/cert-tracker.md): one record per certification being worked on, its vouchers (each

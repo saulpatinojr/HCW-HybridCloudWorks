@@ -18,6 +18,7 @@ import {
   daysWords,
   deadlineTone,
   hasPortalCheck,
+  lapsedVouchers,
   passedRows,
   queueRows,
   sourceLine,
@@ -68,7 +69,19 @@ function RecordRow({ row, selectedId, onSelect, children }) {
   );
 }
 
-export function QueueList({ items, selectedId, onSelect }) {
+/** Shown while a voucher past its last day is still marked live. */
+function LapsedNote({ vouchers }) {
+  if (vouchers.length === 0) return null;
+  return (
+    <span className="mt-1 block text-xs text-warn">
+      {vouchers.length === 1
+        ? `A voucher expired ${vouchers[0].expires}. Edit the record to mark it used or expired.`
+        : `${vouchers.length} vouchers have expired. Edit the record to mark each used or expired.`}
+    </span>
+  );
+}
+
+export function QueueList({ items, today, selectedId, onSelect }) {
   const rows = queueRows(items);
   if (rows.length === 0) {
     return (
@@ -88,6 +101,7 @@ export function QueueList({ items, selectedId, onSelect }) {
               {hasPortalCheck(row) ? 'No date: see Portal checks' : 'No date yet'}
             </span>
           )}
+          <LapsedNote vouchers={lapsedVouchers(row, today)} />
         </RecordRow>
       ))}
     </ul>

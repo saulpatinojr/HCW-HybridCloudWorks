@@ -12,6 +12,7 @@ import {
   emptyVoucher,
   formFromItem,
   isDirty,
+  lapsedVouchers,
   payloadFromForm,
   portalCheckRows,
   queueRows,
@@ -120,6 +121,28 @@ describe('the Queue', () => {
     ]);
     // Dated first however far away; then the portal check, ahead of a record with nothing.
     expect(rows.map((r) => r.id)).toEqual(['dated', 'portal', 'plain']);
+  });
+});
+
+describe('lapsedVouchers', () => {
+  const withVoucher = (status, over) => row({ status, vouchers: [voucher(over)] });
+
+  it('finds a live voucher whose last day has passed on an open record', () => {
+    expect(lapsedVouchers(withVoucher('holding', { expires: '2026-02-28' }), TODAY)).toHaveLength(
+      1
+    );
+  });
+
+  it('is quiet on the last day itself, and for a used voucher or a closed record', () => {
+    expect(lapsedVouchers(withVoucher('holding', { expires: '2026-03-01' }), TODAY)).toEqual([]);
+    expect(
+      lapsedVouchers(withVoucher('holding', { expires: '2026-02-28', status: 'used' }), TODAY)
+    ).toEqual([]);
+    expect(lapsedVouchers(withVoucher('passed', { expires: '2026-02-28' }), TODAY)).toEqual([]);
+  });
+
+  it("says nothing until the server's day is known", () => {
+    expect(lapsedVouchers(withVoucher('holding', { expires: '2026-02-28' }), null)).toEqual([]);
   });
 });
 
