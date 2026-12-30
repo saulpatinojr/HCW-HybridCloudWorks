@@ -63,6 +63,7 @@ import {
   TaxonomyFieldError,
   validateTaxonomyFieldsWithStore,
 } from "./taxonomy-fields.js";
+import { planFieldCheck, recordFieldCheck } from "./content-field-list.js";
 
 const json = (status, body) => ({
   status,
@@ -350,12 +351,35 @@ function refuseCreate(data, role) {
     : null;
 }
 
+/**
+ * What refuses a create before anything is read: the route's own refusals
+ * (refuseCreate), then the list of writable fields
+ * (content-writable-fields.js) when it is enforced. Report-only by default:
+ * a field outside the list is noted in `fieldCheck` and recorded by the
+ * handler once the piece has been created.
+ */
+function refuseOrPlanCreate(data, auth, context, env) {
+  const refusal = refuseCreate(data, auth.role);
+  if (refusal) return { refusal, fieldCheck: null };
+  const fieldCheck = planFieldCheck({
+    route: "create",
+    sent: data,
+    user: auth.user,
+    context,
+    env,
+  });
+  return { refusal: fieldCheck.refusal, fieldCheck };
+}
+
 export function createContentCreateHandler({
   guard,
   store,
   critiqueDraft = nullCritique,
   now = () => new Date(),
   uuid = randomUUID,
+  // Read for the field list's mode (content-field-list.js): report-only
+  // unless the setting says enforce.
+  env = process.env,
 }) {
   return async function createContentItem(request, context) {
     const auth = await guard.requireRole(request, "editor");
@@ -380,7 +404,7 @@ export function createContentCreateHandler({
         Object.entries(sent).filter(([key]) => key.toLowerCase() !== "sourcerecordingid"),
       );
 
-      const refusal = refuseCreate(data, auth.role);
+      const { refusal, fieldCheck } = refuseOrPlanCreate(data, auth, context, env);
       if (refusal) return refusal;
 
       // Where the piece came from (#1886): checked against the record it
@@ -408,6 +432,9 @@ export function createContentCreateHandler({
         now,
         uuid,
       });
+      if (result.status === 200) {
+        await recordFieldCheck(fieldCheck, { user, store, context, now });
+      }
       return json(result.status, result.body);
     } catch (error) {
       return errorResponse(
