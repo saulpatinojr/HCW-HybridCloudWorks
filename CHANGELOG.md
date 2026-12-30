@@ -765,6 +765,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Drafts: the AI writer now uses the model Forge Studio drafts with.** **Start from a web link** and **Improve this draft** are
+  written by Claude Sonnet 5.6 and no longer by the small Microsoft Foundry model, whose draft of the same page came out stiff
+  with the same writing guidelines. Your story answers and the Second Brain notes you tick go to Claude and to no other AI
+  service, and there is no backup: if Claude cannot write, Drafts says so and your draft stays as it was. A draft costs about ten
+  cents by estimate, up from one or two. The Second Brain and the Document reader stay on Microsoft Foundry. Live after the next
+  server deploy ([ADR 0053](docs/decisions/0053-draft-writer.md), amendment of 2026-12-30).
 - **AWS Machine Learning Engineer exam (MLA-C02): checked with AWS two weeks early** ([#2435](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2435)). The Learn page keeps showing "Beta" until January 13, 2027 and drops it on January 14, the day AWS gives for the full release, so the date check has nothing to fail on that day. The exam's study guide is now linked. A beta exam whose release day the vendor has published can now be stored ahead of that day, as retiring and coming exams already could.
 - **Admin: the whole portal is 10% smaller.** Every admin page, menu, pop-up, table and chart is drawn at 90%, as if the
   browser were zoomed out one step, so more fits on the screen. The public site keeps its size. On a phone, buttons stay

@@ -26,7 +26,8 @@ each model is the newest available or wins every benchmark.
 | Deep review, source check, web research | Claude Sonnet 5.6 only | It searches the web and opens the pages itself. No backup can do that ([ADR 0055](../decisions/0055-claude-first-and-ai-costs.md)). |
 | Inspector, critique, grading, calibration, Forge drafts and studio help, study, podcast and interview writing | Claude Sonnet 5.6, then Foundry GPT-5 mini | Reads or writes a whole piece. |
 | Captions, alt text, Telegram replies, talk estimates, document notes | Claude Haiku 5.5, then Foundry GPT-5 mini | Short answers at the lowest Claude price. |
-| Second Brain, Draft writer, Document reader | Foundry GPT-5 mini only | Private material; no saved setting can move it. |
+| Second Brain, Document reader | Foundry GPT-5 mini only | Private material; no saved setting can move it. |
+| Draft writer | Claude Sonnet 5.6 only | Writes a whole article from the owner's private answers and notes, so one provider sees them; no saved setting can move it ([ADR 0053](../decisions/0053-draft-writer.md)). |
 | Public explanations | Claude Haiku 5.5, then OpenAI GPT-5 nano | Cached and limited per visitor; Foundry and the NVIDIA trial tier are kept off public pages. |
 | Listen & Learn speech | Gemini 3.8 Flash TTS | Current long-form multi-speaker model; Flash-Lite is the cheaper Custom option. |
 | Podcast voice | ElevenLabs v3 | Product is restricted to the existing ElevenLabs dialogue adapter. |

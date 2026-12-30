@@ -47,7 +47,7 @@ const steps = (chain) => chain.map((c) => `${c.provider}:${c.model ?? '-'}`);
 const providersOf = (chain) => chain.map((c) => c.provider);
 
 describe('Second Brain private provider policy', () => {
-  it.each(['brainAssistant', 'draftWriter', 'documentScan'])('%s stays on Microsoft Foundry whatever is saved', (task) => {
+  it.each(['brainAssistant', 'documentScan'])('%s stays on Microsoft Foundry whatever is saved', (task) => {
     const chain = ALL.map((provider) => ({ provider, model: null }));
     const entries = [
       { mode: 'global' },
@@ -463,9 +463,9 @@ describe('the policy locks, in both directions (ADR 0034 §6)', () => {
     expect(old.rejected[0]).toMatchObject({ provider: 'anthropic', code: 'capability' });
   });
 
-  it('the private tasks are served by Foundry alone, whatever is stored and in every mode', () => {
+  it('the Second Brain and the Document reader are served by Foundry alone, whatever is stored and in every mode', () => {
     const everyone = [...KNOWN_PROVIDERS].map((provider) => ({ provider, model: null }));
-    for (const task of ['brainAssistant', 'draftWriter', 'documentScan']) {
+    for (const task of ['brainAssistant', 'documentScan']) {
       for (const entry of [
         { mode: 'global' },
         { mode: 'recommended' },
