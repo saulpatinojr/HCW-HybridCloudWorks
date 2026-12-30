@@ -54,7 +54,9 @@ $harnessDirectories = @('.agents', '.claude', 'hooks', 'tooling', '.agentic')
 # that runs on the owner's own computer, not in Azure, and takes queued AI jobs
 # from the site. Like vps-agent, it carries only source and tests; its
 # instructions are docs/runbooks/agentic-ai-worker.md.
-$allowedDirectories = @('.azure', '.github', '.qlty', '.ruff_cache', '.vscode', 'agentic-worker', 'docs', 'edge', 'frontend', 'functions', 'infra', 'infra-lab', 'lab-host', 'lab-image', 'node_modules', 'obsidian-plugin', 'scripts', 'site', 'vps-agent') + $harnessDirectories
+# `changelog.d` holds the changelog entries that have merged and are not yet
+# gathered into CHANGELOG.md, one small file each (its README.md says how).
+$allowedDirectories = @('.azure', '.github', '.qlty', '.ruff_cache', '.vscode', 'agentic-worker', 'changelog.d', 'docs', 'edge', 'frontend', 'functions', 'infra', 'infra-lab', 'lab-host', 'lab-image', 'node_modules', 'obsidian-plugin', 'scripts', 'site', 'vps-agent') + $harnessDirectories
 
 # The engineering plan documents are companions to the approved architecture and
 # are referenced from README.md and from each other; they stay at the root.
@@ -243,6 +245,12 @@ foreach ($markdownFile in $markdownFiles) {
     # 2026-09-01, relocated from .claude/skills/ which Copilot cannot read).
     $relativePath.StartsWith('.github/skills/', [System.StringComparison]::OrdinalIgnoreCase) -or
     $relativePath -eq '.github/pull_request_template.md' -or
+    # changelog.d/ holds changelog entries waiting to be gathered into
+    # CHANGELOG.md, one file each, and the README that says how to add one.
+    # They are part of CHANGELOG.md, which is allowed above, kept as separate
+    # files so that two pull requests never edit the same lines.
+    # scripts/changelog-gather.mjs checks what each file may hold.
+    $relativePath.StartsWith('changelog.d/', [System.StringComparison]::Ordinal) -or
     # Tooling-adjacent documentation, allowed by the same README clause that
     # keeps Markdown "next to that tooling": GitHub renders CONTRIBUTING,
     # SECURITY, SUPPORT and CODE_OF_CONDUCT from .github/ as the repository's
