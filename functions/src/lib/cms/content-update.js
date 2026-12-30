@@ -104,6 +104,26 @@ function parseUpdateBody(body) {
 }
 
 /**
+ * The parsed body held to the list of writable fields
+ * (content-writable-fields.js): the 400 an enforced list answers with, as
+ * `error`, or the parsed body with its `fieldCheck`. Report-only by default:
+ * a field outside the list is noted here and recorded once the save has
+ * succeeded, at the end of the handler.
+ */
+function parseCheckedUpdateBody(body, { user, context, env }) {
+  const parsed = parseUpdateBody(body);
+  if (parsed.error) return parsed;
+  const fieldCheck = planFieldCheck({
+    route: "update",
+    sent: parsed.sentUpdates,
+    user,
+    context,
+    env,
+  });
+  return fieldCheck.refusal ? { error: fieldCheck.refusal } : { ...parsed, fieldCheck };
+}
+
+/**
  * kind / ideaOrigin against the saved taxonomy (ADR 0033 §4), written onto
  * `normalizedUpdates`. The current record is passed so a disabled id it
  * already carries survives an edit of other fields; moving onto a disabled
@@ -183,21 +203,12 @@ export function createContentUpdateHandler({
     const { user } = auth;
 
     try {
-      const parsed = parseUpdateBody(await request.json().catch(() => null));
+      const parsed = parseCheckedUpdateBody(
+        await request.json().catch(() => null),
+        { user, context, env },
+      );
       if (parsed.error) return parsed.error;
-      const { contentId, normalizedUpdates } = parsed;
-
-      // The list of writable fields (content-writable-fields.js). Report-only
-      // by default: a field outside it is noted here and recorded once the
-      // save has succeeded, at the end of this handler.
-      const fieldCheck = planFieldCheck({
-        route: "update",
-        sent: parsed.sentUpdates,
-        user,
-        context,
-        env,
-      });
-      if (fieldCheck.refusal) return fieldCheck.refusal;
+      const { contentId, normalizedUpdates, fieldCheck } = parsed;
 
       const target = await readUpdateTarget(
         store,

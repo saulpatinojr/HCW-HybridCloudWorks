@@ -360,6 +360,26 @@ function refuseCreate(data, role) {
     : null;
 }
 
+/**
+ * What refuses a create before anything is read: the route's own refusals
+ * (refuseCreate), then the list of writable fields
+ * (content-writable-fields.js) when it is enforced. Report-only by default:
+ * a field outside the list is noted in `fieldCheck` and recorded by the
+ * handler once the piece has been created.
+ */
+function refuseOrPlanCreate(data, auth, context, env) {
+  const refusal = refuseCreate(data, auth.role);
+  if (refusal) return { refusal, fieldCheck: null };
+  const fieldCheck = planFieldCheck({
+    route: "create",
+    sent: data,
+    user: auth.user,
+    context,
+    env,
+  });
+  return { refusal: fieldCheck.refusal, fieldCheck };
+}
+
 export function createContentCreateHandler({
   guard,
   store,
@@ -393,20 +413,8 @@ export function createContentCreateHandler({
         Object.entries(sent).filter(([key]) => key.toLowerCase() !== "sourcerecordingid"),
       );
 
-      const refusal = refuseCreate(data, auth.role);
+      const { refusal, fieldCheck } = refuseOrPlanCreate(data, auth, context, env);
       if (refusal) return refusal;
-
-      // The list of writable fields (content-writable-fields.js). Report-only
-      // by default: a field outside it is noted here and recorded below,
-      // once the piece has been created.
-      const fieldCheck = planFieldCheck({
-        route: "create",
-        sent: data,
-        user,
-        context,
-        env,
-      });
-      if (fieldCheck.refusal) return fieldCheck.refusal;
 
       // Where the piece came from (#1886): checked against the record it
       // names before anything else is read or written.
