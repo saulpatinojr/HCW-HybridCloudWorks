@@ -1186,7 +1186,7 @@ describe("the owner's Outlook connection routes", () => {
 describe("the owner's Microsoft Bookings routes", () => {
   const VERBS = {
     "cms/work-bookings": ["GET", "PUT"],
-    "cms/work-bookings/check": ["POST"],
+    "cms/work-bookings/{action}": ["POST"],
   };
 
   it("registers exactly these, and none is public", () => {

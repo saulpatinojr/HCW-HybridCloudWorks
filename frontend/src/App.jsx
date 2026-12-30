@@ -195,6 +195,9 @@ const AdminRecordingHubPage = lazyPage(() => import('@/pages/admin/RecordingHubP
 const AdminAIEnginePage = lazyPage(() => import('@/pages/admin/AIEnginePage'));
 const AdminServiceDocsPage = lazyPage(() => import('@/pages/admin/ServiceDocsPage'));
 const AdminMcpOAuthCallbackPage = lazyPage(() => import('@/pages/admin/McpOAuthCallbackPage'));
+const AdminCalendarOAuthCallbackPage = lazyPage(
+  () => import('@/pages/admin/CalendarOAuthCallbackPage')
+);
 const AdminForgeStudioPage = lazyPage(() => import('@/pages/admin/ForgeStudioPage'));
 const AdminLinkiePage = lazyPage(() => import('@/pages/admin/LinkiePage'));
 const AdminMailingListPage = lazyPage(() => import('@/pages/admin/MailingListPage'));
@@ -571,6 +574,11 @@ function App() {
                 <Route path="publish" element={<AdminPublishedPage />} />
                 <Route path="live-pages" element={<AdminLivePagesPage />} />
                 <Route path="calendar" element={<AdminCalendarPage />} />
+                {/* Microsoft's sign-in for the business account returns here. */}
+                <Route
+                  path="calendar/oauth/callback"
+                  element={<AdminCalendarOAuthCallbackPage />}
+                />
                 <Route path="frameworks" element={<AdminFrameworksPage />} />
                 <Route path="blogs" element={<AdminBlogsPage />} />
                 <Route path="coder-corner" element={<AdminCoderCornerPage />} />

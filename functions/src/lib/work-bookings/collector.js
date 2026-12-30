@@ -15,8 +15,8 @@
  * role (OWNER_ONLY_SOURCES).
  */
 import { item, text } from '../calendar/items.js';
-import { readMeetings } from './microsoft.js';
-import { CONTAINER, isComplete, readSettings } from './settings.js';
+import { meetingsOf } from './connection.js';
+import { CONTAINER, readSettings } from './settings.js';
 
 export const BOOKINGS_ROLE = 'super_admin';
 /** Where the settings are: the Calendar's "Your other calendars" tab. */
@@ -38,10 +38,10 @@ function instantOf(when) {
   return Number.isNaN(at) ? null : new Date(at).toISOString();
 }
 
-/** The first person invited who is not the owner. */
-function guestOf({ attendees }, mailbox) {
+/** The first person invited who is not the owner; `owner` has the owner's own addresses. */
+function guestOf({ attendees }, owner) {
   const people = Array.isArray(attendees) ? attendees.map((one) => one?.emailAddress || {}) : [];
-  const guest = people.find(({ address }) => plain(address) !== plain(mailbox));
+  const guest = people.find(({ address }) => !owner.includes(plain(address)));
   return text(guest?.name || guest?.address) || null;
 }
 
@@ -51,10 +51,10 @@ function linkOf({ webLink }) {
   return url?.protocol === 'https:' && OUTLOOK_HOSTS.includes(url.hostname) ? url.href : null;
 }
 
-function bookingItem(meeting, mailbox) {
+function bookingItem(meeting, owner) {
   const start = instantOf(meeting.start);
   if (!start || typeof meeting.id !== 'string') return null;
-  const guest = guestOf(meeting, mailbox);
+  const guest = guestOf(meeting, owner);
   const name = text(meeting.subject);
   // Bookings may already have put the guest in the title.
   const title = guest && !plain(name).includes(plain(guest)) ? `${name}: ${guest}` : name;
@@ -73,14 +73,15 @@ function bookingItem(meeting, mailbox) {
   });
 }
 
-/** The bookings in the window; none while the owner has not switched this on. */
-export async function collectBookings({ store, from, to, read = readMeetings }) {
+/** The bookings in the window; none while the owner has not connected an account and switched this on. */
+export async function collectBookings({ store, from, to, read = meetingsOf }) {
   const settings = await readSettings(store);
-  if (!settings.enabled || !isComplete(settings)) return [];
-  const { mailbox, names } = settings;
-  const meetings = await read({ mailbox, from, to });
+  if (!settings.enabled || settings.status === 'off' || settings.names.length === 0) return [];
+  // The address typed and the one signed in with can be two names of one account.
+  const owner = [settings.mailbox, settings.account].map(plain);
+  const meetings = await read({ store, settings, from, to });
   return meetings
-    .filter((meeting) => isBooking(meeting, names))
-    .map((meeting) => bookingItem(meeting, mailbox))
+    .filter((meeting) => isBooking(meeting, settings.names))
+    .map((meeting) => bookingItem(meeting, owner))
     .filter(Boolean);
 }

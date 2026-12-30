@@ -2,12 +2,16 @@
  * work-bookings/settings.js: the one document this feature keeps,
  * `admin_config/work_bookings`.
  *
- *   enabled   whether the Calendar reads the bookings
- *   mailbox   the address whose calendar Microsoft Bookings writes to
- *   names     the names of the owner's meeting types, as Bookings shows them
+ *   readable    enabled, mailbox (the business account's address), names (the
+ *               meeting types, as Bookings shows them), clientId, status
+ *               (off, connected or signed-out), account, connectedAt
+ *   write-only  refreshToken, accessToken, accessExpiresAt, renewedAt,
+ *               pending (a sign-in under way), told
  *
- * No password, key or token: the site signs in to Microsoft as itself
- * (microsoft.js). No booking is ever kept here or anywhere else.
+ * The tokens are kept the way the owner's Outlook sign-in is, and for the
+ * same reasons (outlook-calendar/store.js): in the private database, never in
+ * an answer, a log or an audit row, and left out of the yearly archive. No
+ * booking is ever kept here or anywhere else.
  */
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { isLostWriteRace } from '../cosmos-precondition.js';
@@ -21,7 +25,9 @@ export const MAX_NAMES = 20;
 export const NAME_MAX = 120;
 const TRIES = 4;
 
-const EMAIL = /^[^\s@<>,;"/?#]{1,64}@[^\s@<>,;"/?#]+\.[^\s@<>,;"/?#]{2,}$/;
+/** The part after the @ also names the directory to sign in to, so it is a plain domain name. */
+const EMAIL = /^[^\s@<>,;"/?#]{1,64}@([a-z0-9-]+\.)+[a-z]{2,}$/i;
+const GUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export class BookingsInputError extends AuthoredError {
   constructor(message) {
@@ -42,6 +48,17 @@ const empty = () => ({
   enabled: false,
   mailbox: '',
   names: [...FIRST_NAMES],
+  clientId: '',
+  status: 'off',
+});
+
+/** The fields that sign in, all cleared at once. */
+export const SIGNED_OUT = Object.freeze({
+  refreshToken: undefined,
+  accessToken: undefined,
+  accessExpiresAt: undefined,
+  renewedAt: undefined,
+  pending: undefined,
 });
 
 export async function readSettings(store) {
@@ -62,6 +79,14 @@ function cleanMailbox(value) {
   return address;
 }
 
+function cleanClientId(value) {
+  const id = typeof value === 'string' ? value.trim() : '';
+  if (id && !GUID.test(id)) {
+    throw new BookingsInputError('The application id is 32 letters and numbers in five groups, like 00000000-0000-0000-0000-000000000001.');
+  }
+  return id.toLowerCase();
+}
+
 /** The names without blanks or doubles, in the order they were typed. */
 function cleanNames(value) {
   if (!Array.isArray(value) || value.some((name) => typeof name !== 'string')) {
@@ -74,7 +99,7 @@ function cleanNames(value) {
   return names;
 }
 
-const CLEAN = Object.freeze({ enabled: cleanEnabled, mailbox: cleanMailbox, names: cleanNames });
+const CLEAN = Object.freeze({ enabled: cleanEnabled, mailbox: cleanMailbox, clientId: cleanClientId, names: cleanNames });
 
 /** The settings a save names, each checked. */
 export function parseSettings(body) {
@@ -85,28 +110,47 @@ export function parseSettings(body) {
   return Object.fromEntries(Object.entries(body).map(([key, value]) => [key, CLEAN[key](value)]));
 }
 
-/** Whether the settings say enough to read a calendar and know a booking on it. */
-export const isComplete = ({ mailbox, names }) => Boolean(mailbox) && names.length > 0;
+/** A field set to undefined is taken out of the document. */
+const without = (doc) => Object.fromEntries(Object.entries(doc).filter(([, value]) => value !== undefined));
 
-async function write(store, current, next) {
-  const { _etag: etag, ...doc } = next;
-  if (!current._etag) return (await store.createDoc(CONTAINER, doc)) ?? doc;
+async function write(store, next) {
+  const { _etag: etag, ...doc } = without(next);
+  if (!etag) return (await store.createDoc(CONTAINER, doc)) ?? doc;
   return store.replaceDocIfMatch(CONTAINER, { ...doc, _etag: etag }, { partitionKey: ADMIN_CONFIG_PARTITION });
 }
 
-/** Save `settings` over what is stored now; written again from a fresh read when somebody else wrote first. */
-export async function saveSettings(store, settings) {
+/**
+ * Read the document, let `change` say what is different, and write it only
+ * if nobody wrote in between; otherwise start again from what they wrote.
+ * `change` may answer null to leave it as it is.
+ */
+export async function changeSettings(store, change) {
   for (let attempt = 0; attempt < TRIES; attempt += 1) {
     const current = await readSettings(store);
-    const next = { ...current, ...settings };
-    if (next.enabled && !isComplete(next)) {
-      throw new BookingsInputError('Type the calendar’s address and at least one meeting name before you switch this on.');
-    }
+    const updates = change(current);
+    if (!updates) return current;
     try {
-      return { ...empty(), ...(await write(store, current, next)) };
+      return { ...empty(), ...(await write(store, { ...current, ...updates })) };
     } catch (error) {
       if (!isLostWriteRace(error)) throw error;
     }
   }
   throw new BookingsBusyError();
+}
+
+/** Save what the owner typed or switched. */
+export function saveSettings(store, settings) {
+  return changeSettings(store, (current) => {
+    const next = { ...current, ...settings };
+    if (current.status === 'connected' && (next.mailbox !== current.mailbox || next.clientId !== current.clientId)) {
+      throw new BookingsInputError('Disconnect the business account before you change its address or application id.');
+    }
+    if (settings.enabled && next.status === 'off') {
+      throw new BookingsInputError('Connect your business account before you switch this on.');
+    }
+    if (next.enabled && next.names.length === 0) {
+      throw new BookingsInputError('Type at least one meeting name, or switch this off first.');
+    }
+    return settings;
+  });
 }
