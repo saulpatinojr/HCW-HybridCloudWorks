@@ -38,9 +38,16 @@ on:
 permissions:
   contents: read # the checkout, nothing more
 
+# A new push to a pull request cancels that pull request's older build, which
+# nobody needs any more. A run on `main` (a merge or a manual run) is never
+# cancelled, so a deploy is never cut off half-way. Runs on `main` share one
+# group and so go one at a time; when several merges arrive during a deploy,
+# GitHub keeps only the newest one waiting, and that one publishes everything
+# merged before it. Until 2026-12-30 nothing was cancelled, so every push to
+# a pull request ran its build to the end.
 concurrency:
   group: docs-pages-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:

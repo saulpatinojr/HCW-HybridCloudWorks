@@ -510,3 +510,59 @@ pressed **Cancel workflow**, or GitHub stopped the run. Open the run and
 press **Re-run all jobs**.
 [`scripts/ci-workflow-steps.test.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-workflow-steps.test.mjs)
 holds the block.
+
+### The same rule in three more workflows (2026-12-30)
+
+Three other workflows also run on pushes to `main` and had the old rule (one
+group for every push, a newer run cancels the older one). They now have the
+rule above:
+
+- [`iac-validate.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/workflows/iac-validate.yml),
+  which holds two of the five required checks (`fmt, validate, tflint` and
+  `Trivy IaC misconfiguration scan`). It runs on a push to `main` only when
+  the merge changed `infra/` or `infra-lab/` (25 such runs in the 30 days to
+  2026-12-30), so two Terraform merges close together were needed to lose a
+  run. Its block is the `CI` block with `iac-` in front, and
+  [`scripts/iac-workflow-steps.test.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/iac-workflow-steps.test.mjs)
+  holds it.
+- [`design-terraform.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/workflows/design-terraform.yml)
+  and
+  [`second-brain-plugin.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/workflows/second-brain-plugin.yml),
+  neither of which is a required check. No test holds their blocks.
+
+On a pull request nothing changes in any of the three: the required checks
+report as before, under the same names, and a newer push still cancels the
+older run.
+
+The docs site workflow
+([`docs-pages.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/workflows/docs-pages.yml),
+not a required check) went the other way. It never cancelled anything, so
+every push to a pull request ran its build to the end. A newer push to a pull
+request now cancels that pull request's older build. A run on `main` is still
+never cancelled, because it is a deploy; runs there go one at a time, and
+GitHub keeps only the newest one waiting, which publishes everything merged
+before it.
+
+The other workflows that run on both a pull request and a push were read the
+same day and left alone: `repository-policy.yml` and `publish-lab-image.yml`
+already cancel only on a pull request, and `dependency-review.yml` does not
+run on a push. `codeql.yml` is not covered here.
+
+Two things the workflow audit of 2026-12-30 suggested were checked and not
+changed:
+
+- **The docs build still runs on a pull request that only changes
+  `CHANGELOG.md`.** The changelog is a page of the docs site
+  ([`scripts/docs/hooks.py`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/docs/hooks.py)
+  copies it in at build time), and it held 171 links into `docs/` that day.
+  The build is the only thing that checks those links before a merge. Without
+  it, a wrong link in a changelog entry would be found by the deploy on
+  `main`, which would fail and leave the published site as it was. The
+  redaction step stays in that workflow too: it takes about a second, and on
+  a manual run it is the last check before the site is published.
+- **The lab image still builds on a pull request that changes
+  `frontend/src/lib/landingZone/`.** The image check
+  ([`lab-image/sandbox-check.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-image/sandbox-check.mjs))
+  loads the Landing Zone Builder's code from that folder and validates what it
+  writes inside the image, so a change there can make the image fail. Seven
+  merged pull requests touched the folder in the 30 days to 2026-12-30.
