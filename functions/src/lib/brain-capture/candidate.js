@@ -6,8 +6,8 @@
  * an idea the owner said, a saved web address, a short note. The key that
  * sends it can only store it and later ask what became of it. It cannot
  * create a note, set a tag, publish, or read the brain back; the router
- * (a later step of the same issue) decides whether the candidate becomes a
- * note, waits as a proposed area, or is dropped.
+ * (router.js, run as a job by route-job.js) decides whether the candidate
+ * becomes a note, waits as a proposed area, or is dropped.
  *
  * The candidate is kept in the brain's own container, under the owner's
  * partition, as a document of type `candidate` whose id starts with
@@ -62,6 +62,7 @@ export const DECISION_REASONS = Object.freeze([
   'middle-confidence',
   'not-useful',
   'rescued',
+  'held-for-owner',
 ]);
 
 /** Why a candidate was not stored at all: the owner said it is not for the brain. */
@@ -134,7 +135,10 @@ function webAddress(value) {
   }
   if (!['http:', 'https:'].includes(parsed.protocol)) refuse('url must be an http or https address of at most 2000 characters.');
   if (parsed.username || parsed.password) refuse('url must not carry a user name or password.');
-  return parsed.toString();
+  // Checked again once written out: percent-encoding can make an address longer than the one sent.
+  const written = parsed.toString();
+  if (written.length > 2000) refuse('url must be an http or https address of at most 2000 characters.');
+  return written;
 }
 
 /** The capture time: given, or now; never more than a day ahead of now. */

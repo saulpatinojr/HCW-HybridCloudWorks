@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Second Brain: a router decides what happens to each capture an agent sends** ([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476),
+  Part A, slice one, steps 2 and 3). Until now a capture was stored and stayed `received`. A background job now reads its words
+  against the vault's 14 topic tags, whole words only. Two or more words for one tag: it becomes a private note in the Inbox, which
+  says where it came from. One word, or no tag at all: it is held and makes no note. Fewer than three words: it is dropped, and its
+  text is kept so it can be rescued. A repeat is added to the note that exists and never makes a second one, and an archived or full
+  note is never written to. It makes no AI call, publishes nothing, handles at most 240 captures an hour and has a pause switch.
+  **Keep the switch on each agent key off for now:** held and dropped captures cannot be seen in the portal until step 4 is built.
+  Server code: live only after the next server deploy.
 - **Site: a Designs page and an Articles page, each listing everything across providers.** **Designs** and **Articles** in the
   menu used to open the home page part-way down. Each now opens a page of its own: `/designs` shows every design under its
   provider, with a choice of provider and then of kind, and `/articles` shows every published article, newest first, with a

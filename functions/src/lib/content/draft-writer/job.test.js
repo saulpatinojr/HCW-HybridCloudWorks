@@ -4,6 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { runWriteDraftJob, parseWriteDraftPayload } from './job.js';
+import { readNotes } from './notes.js';
 
 const NOW = new Date('2026-12-25T12:00:00Z');
 const now = () => NOW;
@@ -180,6 +181,22 @@ describe('the personal voice', () => {
     const { prompt } = ai.generateJsonResponse.mock.calls[0][0];
     expect(prompt).toContain('Words of n1');
     expect(prompt).not.toContain('Words of n2');
+  });
+
+  it('refuses a picked note that holds text an AI wrote, because notes reach the model as the author’s own words', async () => {
+    const store = storeOf(draft({ ...WRITE, noteIds: ['n1', 'n2'] }));
+    const content = store.readDoc.getMockImplementation();
+    let archived = false;
+    store.readDoc.mockImplementation(async (container, id, key) => {
+      if (container !== 'brain_records') return content(container, id, key);
+      const capture = { authorship: 'owner-words', ...(id === 'n2' && { containsAiWritten: true }) };
+      return { id, type: 'note', title: `Note ${id}`, body: `Words of ${id}`, archived: archived && id === 'n2', properties: { capture } };
+    });
+    const env = { BRAIN_ENABLED: 'true', BRAIN_AI_ENABLED: 'true', BRAIN_OWNER_OID: 'owner-1' };
+    await expect(readNotes(['n1', 'n2'], { store, env })).rejects.toThrow('text an AI wrote');
+    // Archived, it is left out as any archived note is, and the rest are read.
+    archived = true;
+    expect(await readNotes(['n1', 'n2'], { store, env })).toEqual([{ title: 'Note n1', body: 'Words of n1' }]);
   });
 });
 

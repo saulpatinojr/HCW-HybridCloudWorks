@@ -9,7 +9,7 @@ import {
   validateCandidate,
 } from './candidate.js';
 import { createCandidateStore } from './candidate-store.js';
-import { createCaptureHandlers } from './handlers.js';
+import { HAND_OVER_AGAIN_AFTER_MS, captureQuotaKey, createCaptureHandlers } from './handlers.js';
 
 // Placeholder ids only: this repository is public.
 const OWNER = '00000000-0000-0000-0000-000000000001';
@@ -82,6 +82,31 @@ describe('POST brain/candidates', () => {
     expect(again.body.receiptId).toBe(first.body.receiptId);
     expect(store.createDoc.mock.calls.filter(([container]) => container === RECORDS)).toHaveLength(1);
     expect(queueRouting).toHaveBeenCalledTimes(1);
+  });
+
+  it('hands a capture to the router once more when it is sent again and nothing decided it, counted against the hour', async () => {
+    const queueRouting = vi.fn();
+    let clock = NOW.getTime();
+    const { store, handlers } = setup({ queueRouting, now: () => new Date(clock) });
+    const sent = parse(await handlers.submit(post(IDEA), context, KODA));
+    clock += HAND_OVER_AGAIN_AFTER_MS;
+    const again = parse(await handlers.submit(post(IDEA), context, KODA));
+    expect(again).toMatchObject({ status: 200, body: { duplicate: true, status: 'received' } });
+    expect(queueRouting).toHaveBeenCalledTimes(2);
+    expect((await store.readDoc('submission_quota', captureQuotaKey('koda'))).count).toBe(2);
+
+    // Over the hour's limit it is still answered, and not handed over.
+    const counter = await store.readDoc('submission_quota', captureQuotaKey('koda'));
+    await store.upsertDoc('submission_quota', { ...counter, count: CANDIDATES_PER_HOUR });
+    expect((await handlers.submit(post(IDEA), context, KODA)).status).toBe(200);
+    expect(queueRouting).toHaveBeenCalledTimes(2);
+
+    // Once decided it is never handed over again.
+    const id = `candidate_${sent.body.receiptId}`;
+    await store.upsertDoc(RECORDS, { ...(await store.readDoc(RECORDS, id, OWNER)), status: 'proposed' });
+    await store.upsertDoc('submission_quota', { ...counter, count: 1 });
+    await handlers.submit(post(IDEA), context, KODA);
+    expect(queueRouting).toHaveBeenCalledTimes(2);
   });
 
   it('obeys "not for the brain", as a flag or in the words, and stores and counts nothing', async () => {

@@ -72,10 +72,17 @@ function checkRecordHead(input) {
   if (!ID.test(input.id || ''))
     fail(400, 'INVALID', 'A stable item id is required.');
   if (
-    ['state', 'indexing', 'sync-status', 'bee-state', 'bee-settings'].includes(
+    [
+      'state',
+      'indexing',
+      'sync-status',
+      'bee-state',
+      'bee-settings',
+      'capture-router',
+    ].includes(input.id) ||
+    /^(ref|revision|mutation|event|provenance|beemark|candidate|capturehash)_/.test(
       input.id,
-    ) ||
-    /^(ref|revision|mutation|event|provenance|beemark|candidate)_/.test(input.id)
+    )
   )
     fail(400, 'INVALID', 'That item id is reserved for workspace metadata.');
   if (!TYPES.includes(input.type)) fail(400, 'INVALID', 'Unknown item type.');

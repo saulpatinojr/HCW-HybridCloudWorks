@@ -17,6 +17,9 @@ import { RECORDS, SEARCH } from '../brain/model.js';
 import { createBrainRepository } from '../brain/repository.js';
 import { createSourceService } from '../brain/sources.js';
 import { createCaptureHandlers } from './handlers.js';
+import { sourceNoteId } from './decide.js';
+import { createCaptureRouter } from './router.js';
+import { hashIndexId } from './same-words.js';
 
 const OWNER = '00000000-0000-0000-0000-000000000001';
 const ENV = {
@@ -76,6 +79,35 @@ describe('a stored candidate and the readings of the Second Brain', () => {
     expect(await store.readDoc(SEARCH, id, OWNER)).toBeNull();
     // And it cannot be opened by its id.
     await expect(actions.get(ctx, asking('', { id }))).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('becomes one ordinary note once the router admits it, and the router\'s own records stay out of every reading', async () => {
+    const { store, ctx } = await workspace();
+    const captures = createCaptureHandlers({ store, env: ENV });
+    const text = 'Terraform modules and GitHub Actions for an example zebrafinch landing zone.';
+    const send = async (sourceId) =>
+      JSON.parse((await captures.submit(asking('', {}, { ...CAPTURE, text, sourceId }), context, { user: { agent: 'koda' } })).body);
+    const router = createCaptureRouter({ store, repo: ctx.repo, sources: ctx.sources, ownerId: OWNER });
+    const noteId = sourceNoteId('koda', 'msg-0002');
+
+    const first = await send('msg-0002');
+    expect(await router.route(`candidate_${first.receiptId}`)).toEqual({ outcome: 'admitted' });
+    // The same words from another source join that note, through the real repository's version check.
+    const again = await send('msg-0003');
+    expect(await router.route(`candidate_${again.receiptId}`)).toEqual({ outcome: 'admitted' });
+
+    const saved = await ctx.repo.read(noteId);
+    expect(saved).toMatchObject({ type: 'note', inbox: true, version: 2, tags: ['capture', 'topic/devops'] });
+    expect(saved.properties.capture.receipts).toEqual([first.receiptId, again.receiptId]);
+
+    const both = ['note-1', noteId].sort();
+    expect(idsOf((await actions.list(ctx, asking())).items).sort()).toEqual(both);
+    expect(idsOf((await actions.search(ctx, asking('', {}, { q: 'zebrafinch' }))).items).sort()).toEqual(both);
+    expect(idsOf((await actions.graph(ctx, asking())).nodes).sort()).toEqual(both);
+    const hash = (await store.readDoc(RECORDS, `candidate_${first.receiptId}`, OWNER)).contentHash;
+    const index = await store.readDoc(RECORDS, hashIndexId(hash), OWNER);
+    expect(index).toMatchObject({ type: 'capture-index', noteId });
+    await expect(actions.get(ctx, asking('', { id: index.id }))).rejects.toMatchObject({ status: 404 });
   });
 });
 

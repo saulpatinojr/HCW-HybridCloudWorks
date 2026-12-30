@@ -239,9 +239,10 @@ function passesSignalOn(worker) {
   return false;
 }
 
-/** Every job type the registry must hold, today twenty-eight plus noop. */
+/** Every job type the registry must hold, today twenty-nine plus noop. */
 const EXPECTED_TYPES = [
   'batch-inspect',
+  'brain-route-capture',
   'build-newsletter-issue',
   'content-archive-container',
   'content-archive-dry-run',
@@ -275,6 +276,7 @@ const EXPECTED_TYPES = [
 /** Every module that registers them; lib/jobs.js registers noop itself. */
 const EXPECTED_MODULES = [
   'functions/article-audio-jobs.js',
+  'functions/brain-capture-jobs.js',
   'functions/cloud-tools-jobs.js',
   'functions/content-archive-http.js',
   'functions/cosmos-export.js',
