@@ -95,7 +95,7 @@ function ReferencePreview({ item, backlinks, onSelect, onClose, onCapture }) {
   );
 }
 
-export function WorkspaceUnavailable({ access }) {
+export function WorkspaceUnavailable({ access, title = 'Second Brain' }) {
   const [error, setError] = useState('');
   const needsRenewal =
     access.errorStatus === 401 && access.wwwAuthenticate?.error === 'invalid_token';
@@ -108,7 +108,7 @@ export function WorkspaceUnavailable({ access }) {
   }
   return (
     <div className="rounded-xl border p-4 md:p-6">
-      <h1 className="type-page-title">Second Brain</h1>
+      <h1 className="type-page-title">{title}</h1>
       <p className="mt-3">
         This private workspace is unavailable for this account or has not been enabled.
       </p>

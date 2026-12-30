@@ -10,7 +10,7 @@ to the place where it is changed. An editor can open it.
 |---|---|---|
 | **Diagrams** | Two prompts: the wide diagram on the page of an architecture design, and the tall chart inside an article | In the code, `frontend/src/data/diagramPrompts.js` |
 | **Pictures in a style** | The style packs that are installed, by name and version, and the prompt of every image set in use | Admin > Image Prompts |
-| **Writing** | The prompt every forged draft is written with, and your rules under it | Admin > Forge Studio, on the Voice tab |
+| **Writing** | The prompt every forged draft is written with, and your rules under it | Admin > Forge Studio, on the Voice tab. The [writing guidelines](writing-guidelines.md) that go in front of it are changed there too |
 | **Built into the site** | Every job the site gives an AI, with what it does and where | The words are in the code. The model for each is in Admin > AI Engine, on the Tasks tab |
 
 The page only reads. It keeps no copy of a prompt, so it is never behind the

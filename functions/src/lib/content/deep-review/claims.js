@@ -134,6 +134,7 @@ export async function extractClaims({ ai, text, signal, usageOut }) {
     systemPrompt: CLAIMS_SYSTEM_PROMPT,
     purpose: 'analysis',
     feature: 'deepReview',
+    writesWords: false,
     signal,
     usageOut,
   });

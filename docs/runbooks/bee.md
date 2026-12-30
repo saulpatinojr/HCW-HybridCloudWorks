@@ -6,9 +6,10 @@ collector on and off, and what to do when it stops. The decision behind it is
 
 ## What you see
 
-- **[Second Brain → Bee](https://hybridcloudworks.com/admin/second-brain)**:
-  the hold words, how the last run went, **Collect now**, the conversations
-  that wait for you, and the voice notes a hold word stopped.
+- **[Creative → Bee](https://hybridcloudworks.com/admin/bee)** in the Admin
+  menu: the hold words, how the last run went, **Collect now**, the
+  conversations that wait for you, and the voice notes a hold word stopped. The
+  **Bee** button inside Second Brain shows the same.
 - **Second Brain → Inbox**: each new voice note, tagged `bee` and `voice-note`.
   A conversation you keep lands there too, tagged `bee` and `conversation`.
 - **[The Bee card on Integrations](https://hybridcloudworks.com/admin/integrations?tab=services&group=content)**,
@@ -39,7 +40,7 @@ collector on and off, and what to do when it stops. The decision behind it is
    [Integrations → Keys](https://hybridcloudworks.com/admin/integrations?tab=keys)
    as **Bee: token**, then press **Test** on the Bee card. It should answer
    **Connected to Bee.**
-4. Open **Second Brain → Bee** and save your hold words: every employer and
+4. Open **Creative → Bee** and save your hold words: every employer and
    client whose name must stay out. Nothing is collected before that.
 5. Press **Collect now** and look at the Inbox.
 6. When that looks right, turn the timer on: add `"COLLECT_BEE_NOTES"` to

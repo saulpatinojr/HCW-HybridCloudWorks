@@ -34,6 +34,7 @@ import "./health-http.js";
 import "./alerts-http.js";
 import "./image-prompts-http.js";
 import "./style-packs-http.js";
+import "./writing-guidelines-http.js";
 import "./inspect-jobs.js";
 import "./forge-jobs.js";
 import "./jobs-sweeper.js";

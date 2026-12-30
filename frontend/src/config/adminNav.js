@@ -40,6 +40,7 @@
  */
 import { ADMIN_ROLES } from '@/config/admin-v2';
 import {
+  AudioLines,
   Brain,
   BrainCircuit,
   Activity,
@@ -204,7 +205,8 @@ export function roleLabel(role) {
  *   Frameworks         editor     cms/content (cms-content.js), updateContentItem (cms/content-update.js)
  *   Coder Corner       editor     the same routes as Frameworks
  *   Forge Studio       editor     getForgeConfig (content/forge-studio/config.js), cms/forge/queue (…/queue.js),
- *                                 cms/forge/assist (…/workspace.js)
+ *                                 cms/forge/assist (…/workspace.js); cms/writing-guidelines is read by editor and
+ *                                 changed by publisher (writing-guidelines/handlers.js)
  *   AI engine          editor     cms/config/{collection} (admin-integrations/config-collections.js), cms/ai-features,
  *                                 cms/ai-routing (admin-integrations/ai-features.js, ai-routing.js); the MCP OAuth
  *                                 routes are super_admin (ai/mcp-oauth-handlers.js); the agent key tabs moved to
@@ -261,6 +263,14 @@ const ITEMS = [
     Brain,
     'Second Brain',
     'Your private notes, connected content, projects, and research.',
+    { minRole: 'editor', requiresBrain: true },
+  ],
+  [
+    'creative',
+    '/admin/bee',
+    AudioLines,
+    'Bee',
+    'What your Bee recorded: voice notes to collect, and conversations to keep or dismiss. Private: not shown on the site.',
     { minRole: 'editor', requiresBrain: true },
   ],
   [

@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Your writing guidelines: three files decide how everything the site writes sounds.** Open **Admin, Forge Studio, Voice &
+  profile** to read, edit, upload or download `voice.md`, `tone.md` and `content-guidelines.md`, each by itself, and to go back
+  to an earlier version. A change is used within a minute, with no deploy. The drafts, rewrites, social captions, podcast and
+  Listen & Learn scripts, the Deep review and your agents all read them, and the card lists every writing tool with the reason
+  when one doesn't. The files are private: they are kept on the server and are not in this public code. Social captions and the
+  AI actions in Forge Studio had no voice of yours before. It works after the next server deploy. Until you add the files the
+  site writes as before, except that those AI actions, and the Content Inspector when it writes only a title and a summary, now
+  use the voice your drafts already had. More: [Writing guidelines](docs/content/writing-guidelines.md) (ADR 0060).
 - **Integrations, Keys: find a key, see its details, and use a new one at once.** The list can be filtered by type, vendor,
   service and status, and the colored lights are buttons that do the same. Each key shows its name, status and last check,
   and an arrow opens the rest. **Test connection** runs the service's test from here. The Agent Vault's three lab-host keys
@@ -52,6 +60,8 @@ This project has not cut a tagged release; entries are grouped under
   keeps the employers and clients you name out, and nothing is collected until you have saved one. The site only ever reads
   from Bee. A note from Bee stays hidden from Obsidian and the agents while it is in the Inbox, and can be deleted for good
   (ADR 0058).
+- **Bee has its own entry in the Creative menu.** It opens the voice notes, conversations and hold words in one press, right
+  under Second Brain, and only for the account that can open Second Brain. The Bee button inside Second Brain still works.
 - **Agent Vault: the server half of an admin page for the agents' notes.** The site's server can now read the notes Muse Koda
   and Claude Duet share on the lab host, write in the `From Owner` folder, and pause an agent or stop its writing. Only the
   owner's role may use it, every agent key is refused, and no note is kept on the site. It stays closed until the owner has

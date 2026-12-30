@@ -51,6 +51,10 @@ export const ADMIN_CONFIG_KEEP = Object.freeze({
     // The writing tool's voice profile and prompts (content/forge-studio/config.js).
     'forge_profile',
     'forge_prompts',
+    // The owner's voice.md, tone.md and content-guidelines.md, with their earlier versions (writing-guidelines/files.js).
+    'writing_guideline_voice',
+    'writing_guideline_tone',
+    'writing_guideline_content',
     // Running totals of the writing tool (content/forge.js): numbers only.
     'forge_stats',
     // The owner's calendar alerts (calendar-alerts/model.js).

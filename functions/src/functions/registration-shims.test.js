@@ -156,6 +156,7 @@ const EXPECTED_SHIM_FILES = [
   "visitor-session-sweep.js",
   "work-bookings-http.js",
   "write-draft-jobs.js",
+  "writing-guidelines-http.js",
 ];
 
 const allFiles = fs.readdirSync(here);
