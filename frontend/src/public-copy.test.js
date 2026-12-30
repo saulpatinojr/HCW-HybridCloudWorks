@@ -85,7 +85,6 @@ const BACKEND_TERMS = Object.freeze({
  */
 const SUBJECT_MATTER = Object.freeze({
   'pages/azure/EducationPage.jsx': ['ai', 'pipeline'],
-  'pages/azure/LandingPage.jsx': ['ai'],
   'components/architecture/PlanDrawing.jsx': ['stores'],
   'pages/azure/architecture-blueprints.js': ['stores'],
   'pages/github/BlogPage.jsx': ['pipeline'],
@@ -94,7 +93,6 @@ const SUBJECT_MATTER = Object.freeze({
   'pages/github/WorkflowsPage.jsx': ['pipeline'],
   'pages/submissions/RosettaStoneSubmissionPage.jsx': ['stores'],
   'pages/terraform/EducationPage.jsx': ['pipeline'],
-  'pages/terraform/LandingPage.jsx': ['pipeline'],
   'pages/tools/pricingPages.js': ['stores'],
   'components/labs/SandboxSection.jsx': ['ai'],
   // Owner decision 2026-12-05 (#666): a disclosed referral line on the labs

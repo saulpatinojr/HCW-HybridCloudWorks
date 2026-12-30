@@ -10,7 +10,10 @@ import { Link } from 'react-router';
 import { routes } from '@/lib/routeFactory';
 import EpisodeCover from '@/components/podcast/EpisodeCover';
 import useAudioEpisodes from '@/hooks/useAudioEpisodes';
+import { publishedCount } from '@/data/publishedRoutes';
+import { useToday } from '@/lib/certStatus';
 import { cn } from '@/lib/utils';
+import { frameworkGuides, pathStops } from './hubFigures';
 
 /** A card is a link when it opens something, and plain otherwise. */
 function HubCard({ to, className, children }) {
@@ -94,22 +97,25 @@ export function EpisodeList({ provider }) {
 }
 
 /**
- * Certification or learning tracks as a path, in the order they are taken.
- * `linkFor(cert)` says where a stop opens; a track marked `isBeta` says so.
+ * Certifications as a path, in the order they are taken. A hub names the
+ * stops by their catalogue ids and nothing else: the code, title, level,
+ * preparation time, topics and status of each are read from the provider's
+ * catalogue, so a hub cannot show an exam the catalogue does not have, or a
+ * status the catalogue's dates have moved past. `linkFor(stop)` says where a
+ * stop opens.
  */
-export function CertPath({ certs, linkFor }) {
+export function CertPath({ catalogue, ids, linkFor }) {
+  const today = useToday(catalogue.DATA_AS_OF);
   return (
     <ol className="hub-path">
-      {certs.map((cert) => (
-        <li key={cert.title}>
-          <Link to={linkFor(cert)}>
-            <h3 className="type-card-title">{cert.title}</h3>
+      {pathStops(catalogue.certifications, ids, today).map((stop) => (
+        <li key={stop.code}>
+          <Link to={linkFor(stop)}>
+            <h3 className="type-card-title">{stop.title}</h3>
             <p>
-              {[cert.code, cert.difficulty, cert.duration, cert.isBeta && 'in beta']
-                .filter(Boolean)
-                .join(', ')}
+              {[stop.code, stop.level, stop.prepTime, stop.statusWord].filter(Boolean).join(', ')}
             </p>
-            <p className="text-sm">{cert.skills.join(', ')}</p>
+            <p className="text-sm">{stop.topics.join(', ')}</p>
           </Link>
         </li>
       ))}
@@ -146,12 +152,17 @@ export function designsSection(provider, title, cards, { action = 'All designs',
   };
 }
 
-/** The frameworks behind the designs. */
-export function frameworksSection(provider, guides) {
+/**
+ * The framework behind the designs, from the pillar list. The link to the
+ * provider's frameworks page is there only when that page has something
+ * published.
+ */
+export function frameworksSection(provider) {
+  const published = publishedCount(provider, 'frameworks') > 0;
   return {
     title: 'Frameworks',
-    action: { label: 'All frameworks', to: routes.frameworks(provider) },
-    content: <GuideCards guides={guides} />,
+    action: published ? { label: 'All frameworks', to: routes.frameworks(provider) } : undefined,
+    content: <GuideCards guides={frameworkGuides(provider)} />,
   };
 }
 
@@ -164,12 +175,16 @@ export function episodesSection(provider, title) {
   };
 }
 
-/** The certification path. */
-export function certTracksSection(provider, path) {
+/**
+ * The certification path. A stop opens the provider's certifications page
+ * unless the hub gives a `linkFor` of its own.
+ */
+export function certTracksSection(provider, { catalogue, ids, linkFor }) {
+  const to = routes.education(provider);
   return {
     title: 'Certification path',
-    action: { label: 'All certifications', to: routes.education(provider) },
-    content: <CertPath {...path} />,
+    action: { label: 'All certifications', to },
+    content: <CertPath catalogue={catalogue} ids={ids} linkFor={linkFor ?? (() => to)} />,
   };
 }
 
@@ -178,14 +193,5 @@ export function quickLinksSection(guides) {
   return {
     title: 'Most used resources',
     content: <GuideCards guides={guides} columns={2} />,
-  };
-}
-
-/** The learning path on the tooling pages: every stop opens the provider's learning hub. */
-export function learningTracksSection(provider, certs) {
-  return {
-    title: 'Certification and learning path',
-    action: { label: 'Learning hub', to: routes.education(provider) },
-    content: <CertPath certs={certs} linkFor={() => routes.education(provider)} />,
   };
 }

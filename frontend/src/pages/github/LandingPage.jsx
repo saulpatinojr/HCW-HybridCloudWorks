@@ -3,7 +3,9 @@ import { routes } from '@/lib/routeFactory';
 import ArticleList from '@/components/shared/ArticleList';
 import GithubArt, { GithubSquares } from '@/components/landing/art/GithubArt';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
-import { CertPath, DesignCards, GuideCards } from '@/pages/shared/landing/LandingSections';
+import { DesignCards, GuideCards, certTracksSection } from '@/pages/shared/landing/LandingSections';
+import { useHubStats } from '@/pages/shared/landing/hubFigures';
+import * as catalogue from '@/data/github/certifications';
 import { useCoderCornerData } from '@/hooks/useCoderCornerData';
 
 /*
@@ -48,32 +50,8 @@ const PRACTICES = [
   },
 ];
 
-const LEARNING = [
-  {
-    code: 'GH-FOUND',
-    title: 'GitHub Foundations',
-    difficulty: 'Beginner',
-    duration: '4 weeks',
-    skills: ['Git', 'Repos', 'PRs'],
-    to: routes.education('github'),
-  },
-  {
-    code: 'GH-ACTIONS',
-    title: 'GitHub Actions CI/CD',
-    difficulty: 'Intermediate',
-    duration: '6 weeks',
-    skills: ['Workflows', 'Runners', 'Secrets'],
-    to: routes.workflows('github'),
-  },
-  {
-    code: 'GHAS',
-    title: 'GitHub Advanced Security',
-    difficulty: 'Advanced',
-    duration: '8 weeks',
-    skills: ['CodeQL', 'Dependabot', 'SBOM'],
-    to: routes.education('github'),
-  },
-];
+/** The stops of the certification path, by their ids in the GitHub catalogue. */
+export const CERT_PATH = ['gh-900', 'gh-200', 'gh-500'];
 
 function CoderCornerPanel() {
   const { items, loading, error } = useCoderCornerData('github');
@@ -106,6 +84,7 @@ function CoderCornerPanel() {
 }
 
 export default function GitHubLandingPage() {
+  const stats = useHubStats({ provider: 'github', catalogue });
   return (
     <ProviderLandingTemplate
       provider="github"
@@ -117,11 +96,7 @@ export default function GitHubLandingPage() {
         under: <GithubSquares />,
         cta: { label: 'Browse Workflows', to: routes.workflows('github') },
         also: { label: 'Open the code', to: routes.code('github') },
-        stats: [
-          { value: '50', suffix: '+', label: 'Template Workflows' },
-          { value: '5', label: 'Languages Covered' },
-          { value: '3', label: 'Learning Tracks' },
-        ],
+        stats,
       }}
       sections={[
         {
@@ -138,11 +113,7 @@ export default function GitHubLandingPage() {
           title: 'Engineering practices',
           content: <GuideCards guides={PRACTICES} />,
         },
-        {
-          title: 'Learning tracks',
-          action: { label: 'Learning hub', to: routes.education('github') },
-          content: <CertPath certs={LEARNING} linkFor={(track) => track.to} />,
-        },
+        certTracksSection('github', { catalogue, ids: CERT_PATH }),
       ]}
     />
   );

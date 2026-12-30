@@ -355,6 +355,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Provider hubs: the figures, exam codes and framework cards come from the catalogues.** The nine hub pages had numbers and
+  course codes typed into them, and several were wrong: "2+ Reference Designs" on hubs with six and seven designs, three
+  "Validated Designs" on VMware where there are none, "40+ Ready-to-Use Modules", and the codes "GH-FOUND" and "TF-MULTI",
+  which are not exams. Each figure is now counted from the site's own lists (designs, certifications that can be booked today,
+  browser labs, framework pillars), shown exactly, and left out when it counts nothing. A certification path shows only rows
+  of that provider's catalogue, so AI-103 no longer says "in beta". The framework card reads the pillar list, the "All
+  frameworks" link shows only when a framework is published, cards that named a design with no page are gone, and the Azure
+  opening says Terraform, not Bicep. A test fails if a number or an unknown code is typed into a hub again. Website only:
+  live with the merge.
 - **"Book time with me" shows once its link is published.** The link was in the published copy of the Speaking page, and the
   part of the site that reads that copy dropped it, so the button never appeared. The same part now also passes on the
   Sessionize speaker id that is saved in Admin. Website only: live with the merge.

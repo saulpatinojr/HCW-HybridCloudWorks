@@ -38,6 +38,7 @@ import { Link } from 'react-router';
 import CatalogueFreshness from '@/components/education/CatalogueFreshness';
 import PageIntro from '@/components/shared/PageIntro';
 import SectionHeading from '@/components/education/SectionHeading';
+import { AVAILABLE_STATUS_WORD, availableCertifications } from '@/lib/certAvailability';
 import { deriveStatus, isIsoDate, useToday } from '@/lib/certStatus';
 import { routes, staticRoutes } from '@/lib/routeFactory';
 import { providerName } from '@/components/labs/labsWords';
@@ -118,21 +119,9 @@ export const LEVEL_TIERS = Object.freeze([
   },
 ]);
 
-/**
- * Statuses that mean "you can book this exam today", in the order a reader
- * should meet them. `expiring` is here on purpose: a published retirement date
- * does not close the exam, and leaving those rows out would have hidden seven
- * exams that can still be sat (AWS DVA-C02 and SAP-C02 among them).
- *
- * The map's value is the word printed beside the code, or null when the row
- * needs no qualifier. A word rather than a colour, so nothing on this page is
- * signalled by colour alone.
- */
-export const AVAILABLE_STATUS_WORD = Object.freeze({
-  active: null,
-  expiring: 'retiring',
-  beta: 'beta',
-});
+// The rule for "can be booked today" is in lib/certAvailability, which the
+// provider hubs read too; both names are still exported from here.
+export { AVAILABLE_STATUS_WORD, availableCertifications };
 
 /** At most this many codes in one table cell before the rest become a link. */
 const CELL_LIMIT = 6;
@@ -141,17 +130,6 @@ const CELL_LIMIT = 6;
 export function tierForLevel(level) {
   const found = LEVEL_TIERS.find((row) => row.levels.includes(level));
   return found ? found.tier : null;
-}
-
-/**
- * The rows of a catalogue a person could book today, `featured` first and
- * otherwise in catalogue order. Stable: `sort` is only ever asked about the
- * featured flag, so equal rows keep the order the maintainer put them in.
- */
-export function availableCertifications(certifications = [], today) {
-  return [...certifications]
-    .filter((cert) => AVAILABLE_STATUS_WORD[deriveStatus(cert, today)] !== undefined)
-    .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
 }
 
 /** How many rows sit at each derived status, for the line under a tile. */
