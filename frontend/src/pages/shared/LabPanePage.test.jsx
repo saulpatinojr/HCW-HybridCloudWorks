@@ -14,7 +14,16 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { HelmetProvider } from 'react-helmet-async';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { CODER_ORIGIN, coderSignInUrl, labById, labs } from '@/data/labs/catalogue';
+import {
+  CODER_ORIGIN,
+  LAB_ACCESS_RULE,
+  availableLabs,
+  coderSignInUrl,
+  labById,
+  labDurationLabel,
+  labs,
+} from '@/data/labs/catalogue';
+import DefenderWslSimulator from '@/components/labs/DefenderWslSimulator';
 import { PUBLISHED_ROUTES } from '@/data/publishedRoutes';
 import { SIGNED_IN_KEY, SIGN_IN_PENDING_KEY, markSignedIn } from '@/components/labs/labSignIn';
 
@@ -249,7 +258,8 @@ describe('LabPanePage sign-in', () => {
   it('displays pre-flight trust pills and privacy disclosure in the sign-in step (#Audit P2-2)', async () => {
     renderPane();
     const trustPills = await screen.findByTestId('lab-preflight-trust');
-    expect(trustPills).toHaveTextContent('15-Min Scenarios');
+    expect(trustPills).toHaveTextContent(labDurationLabel());
+    expect(trustPills).not.toHaveTextContent('15-Min');
     expect(trustPills).toHaveTextContent('Browser Terminal');
     expect(trustPills).toHaveTextContent('Zero Cloud Account Required');
 
@@ -258,7 +268,10 @@ describe('LabPanePage sign-in', () => {
     expect(privacy).toHaveTextContent('read:user scope');
 
     const guarantees = screen.getByTestId('lab-trust-guarantees');
-    expect(guarantees).toHaveTextContent('15-Min Scenarios');
+    expect(guarantees).toHaveTextContent(labDurationLabel());
+    expect(guarantees).not.toHaveTextContent('15-Min');
+    // Who can open a workspace, said in the step before the sign-in button.
+    expect(screen.getByTestId('lab-sign-in')).toHaveTextContent(LAB_ACCESS_RULE);
     expect(guarantees).toHaveTextContent('No repository write access');
   });
 
@@ -314,14 +327,53 @@ describe('LabPanePage, the pane', () => {
     );
   });
 
-  it.each(labs.map((lab) => [lab.id]))('tells the launcher %s, and nothing else', async (id) => {
-    renderPane(id);
-    await screen.findByTestId('lab-pane');
-    const url = new URL(document.querySelector('iframe').src);
-    expect(url.origin).toBe(CODER_ORIGIN);
-    expect(url.pathname).toBe('/_hcw/lab/');
-    expect([...url.searchParams]).toEqual([['lab', id]]);
+  it.each(availableLabs.map((lab) => [lab.id]))(
+    'tells the launcher %s, and nothing else',
+    async (id) => {
+      renderPane(id);
+      await screen.findByTestId('lab-pane');
+      const url = new URL(document.querySelector('iframe').src);
+      expect(url.origin).toBe(CODER_ORIGIN);
+      expect(url.pathname).toBe('/_hcw/lab/');
+      expect([...url.searchParams]).toEqual([['lab', id]]);
+    }
+  );
+
+  const heldBack = labs.filter((lab) => lab.status === 'coming');
+
+  it('has held-back labs, so the cases below are exercised', () => {
+    expect(heldBack.length).toBeGreaterThan(0);
   });
+
+  it.each(heldBack.map((lab) => [lab.id, lab]))(
+    'opens no workspace for %s while it is held back: its title, the reason and a way back',
+    async (id, lab) => {
+      const { container } = renderPane(id, lab.providers[0]);
+      const coming = await screen.findByTestId('lab-coming');
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(lab.title);
+      expect(screen.getByTestId('lab-status')).toHaveTextContent('Coming soon');
+      expect(coming).toHaveTextContent(lab.comingReason);
+      // The labs index, which the site always builds; this provider's own
+      // list may have no lab left on it.
+      expect(within(coming).getByRole('link', { name: 'Back to labs' })).toHaveAttribute(
+        'href',
+        '/education/labs'
+      );
+      // No steps, no sign-in, no frame, and no read of the lab host.
+      expect(screen.queryByTestId('lab-sign-in')).toBeNull();
+      expect(screen.queryByTestId('lab-pane')).toBeNull();
+      expect(screen.queryByTestId('lab-preflight-card')).toBeNull();
+      expect(container.querySelector('iframe')).toBeNull();
+      expect(fetchCoderStatus).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
+          'content',
+          'noindex'
+        )
+      );
+      expect(visibleWords(container)).not.toMatch(BEHIND_THE_SITE);
+    }
+  );
 
   it('sandboxes the frame to scripts, its own origin, forms and popups, and nothing more', async () => {
     renderPane();
@@ -724,18 +776,12 @@ describe('LabPanePage, the lab itself (ADR 0033 §4)', () => {
     );
   });
 
-  it('frames the WSL2 Container walkthrough (#1082) with MiniLandingFrame and clean visitor copy', async () => {
-    const { container } = renderPane('wsl-containers-walkthrough', 'azure');
-    await screen.findByTestId('lab-sign-in');
-    expect(screen.getByTestId('mini-landing-frame')).toBeInTheDocument();
-    expect(screen.queryByTestId('defender-wsl-simulator')).toBeNull();
-    expect(visibleWords(container)).not.toMatch(BEHIND_THE_SITE);
-  });
-
-  it('frames the Defender for Endpoint WSL2 walkthrough (#1083) with MiniLandingFrame and the interactive simulator', async () => {
-    const { container } = renderPane('defender-wsl-plugin-walkthrough', 'azure');
-    await screen.findByTestId('lab-sign-in');
-    expect(screen.getByTestId('mini-landing-frame')).toBeInTheDocument();
+  // The WSL2 Container (#1082) and Defender for Endpoint WSL2 (#1083) labs
+  // are held back since 2026-12-30, so their pages show neither the landing
+  // frame nor the simulator (the held-back cases above). The simulator is
+  // still checked here, on its own, so it works the day its lab returns.
+  it('keeps the Defender for Endpoint WSL2 simulator (#1083) working while its lab is held back', () => {
+    const { container } = render(<DefenderWslSimulator />);
     const sim = screen.getByTestId('defender-wsl-simulator');
     expect(sim).toHaveTextContent('1.0.2604.1');
 

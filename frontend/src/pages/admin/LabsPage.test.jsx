@@ -17,7 +17,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LabsPage from './LabsPage';
-import { DIFFICULTY_LABELS, labs } from '@/data/labs/catalogue';
+import { DIFFICULTY_LABELS, availableLabs, labs } from '@/data/labs/catalogue';
 
 const postJSON = vi.fn();
 const getJSON = vi.fn();
@@ -177,7 +177,10 @@ describe('the Catalogue tab (ADR 0033)', () => {
       expect(row).toHaveTextContent(DIFFICULTY_LABELS[lab.difficulty]);
       expect(row).toHaveTextContent(`${lab.estimatedMinutes} min`);
       expect(row).toHaveTextContent(String(lab.steps.length));
-      expect(within(row).getByText('Available')).toBeInTheDocument();
+      // A held-back lab says so, in words.
+      expect(
+        within(row).getByText(lab.status === 'available' ? 'Available' : 'Not yet listed')
+      ).toBeInTheDocument();
       expect(within(row).getByRole('link', { name: /Public page/ })).toHaveAttribute(
         'href',
         `/${lab.providers[0]}/education/labs/${lab.id}`
@@ -334,7 +337,8 @@ describe('the Concepts panel on the Dashboard (ADR 0033)', () => {
     expect(desktop).toHaveTextContent('1 of 5 workspaces running');
 
     const lab = within(panel).getByRole('heading', { name: 'Lab' }).closest('[data-concept]');
-    expect(lab).toHaveTextContent(`${labs.length} listed`);
+    // Only the labs the public pages list are counted.
+    expect(lab).toHaveTextContent(`${availableLabs.length} listed`);
     expect(within(lab).getByRole('link', { name: 'Catalogue tab' })).toHaveAttribute(
       'href',
       '/admin/labs?tab=catalogue'

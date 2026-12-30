@@ -8,7 +8,7 @@
  */
 
 import { ALL_TIER_PROVIDERS } from './providerTiers';
-import { availableLabs, labPanePath, labsPath } from './labs/catalogue';
+import { availableLabs, labPanePath, labsPath, providersWithLabs } from './labs/catalogue';
 import { addonPanePath, availableAddons } from './addons/catalogue';
 import { certifications as azureCertifications } from './azure/certifications';
 import { deriveStatus } from '../lib/certStatus';
@@ -23,6 +23,9 @@ export const SEARCH_CATEGORIES = Object.freeze({
 });
 
 const CURATED_AZURE_CERT_SLUGS = new Set(['az-104', 'az-305']);
+
+/** The providers whose labs page lists at least one lab. */
+const LAB_PROVIDER_IDS = new Set(providersWithLabs());
 
 const PROVIDER_SECTION_ITEMS = ALL_TIER_PROVIDERS.flatMap((provider) => {
   const { id, name, fullName } = provider;
@@ -59,7 +62,12 @@ const PROVIDER_SECTION_ITEMS = ALL_TIER_PROVIDERS.flatMap((provider) => {
       badge: name,
       keywords: [...baseKeywords, 'learn', 'education', 'training', 'certifications', 'courses'],
     },
-    {
+  ];
+
+  // Only for a provider that lists a lab: the labs page of a provider with
+  // none is not a page the site builds, so a search result must not lead there.
+  if (LAB_PROVIDER_IDS.has(id)) {
+    items.push({
       id: `section-${id}-labs`,
       title: `${name} Browser Labs`,
       subtitle: `Interactive browser container labs and hands-on exercises for ${name}`,
@@ -68,8 +76,8 @@ const PROVIDER_SECTION_ITEMS = ALL_TIER_PROVIDERS.flatMap((provider) => {
       icon: 'terminal',
       badge: `${name} Labs`,
       keywords: [...baseKeywords, 'labs', 'browser labs', 'hands-on', 'workspace', 'sandbox'],
-    },
-  ];
+    });
+  }
 
   if (['azure', 'aws', 'gcp', 'vmware', 'finops'].includes(id)) {
     items.push(

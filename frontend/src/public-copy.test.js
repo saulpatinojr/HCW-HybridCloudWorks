@@ -272,7 +272,7 @@ describe('the scan itself', () => {
     "Lab workspaces aren't available right now.",
     'Sign in with GitHub to open your lab workspace',
     "Finish signing in with GitHub in the new tab. Your workspace opens here when you're done; if it doesn't, choose I've already signed in.",
-    'Lab workspaces are for members of the HybridCloudWorks organization on GitHub.',
+    'Browser workspaces open only for invited learners: a GitHub account that has been added to the labs. Anyone can run a lab on their own machine with Docker.',
     // The Coder credit on the labs page (owner request 2026-09-28; the owner
     // confirmed Coder may be named there), and the intro's Arc sentence.
     ', the open-source platform for self-hosted development environments. Every lab workspace is a Coder workspace built from our lab template.',

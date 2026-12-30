@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { labDurationLabel } from '@/data/labs/catalogue';
 import LabPreflightCard, { PREFLIGHT_TOOLS } from './LabPreflightCard';
 
 describe('LabPreflightCard (Audit P2-2)', () => {
@@ -12,7 +13,9 @@ describe('LabPreflightCard (Audit P2-2)', () => {
     ).toBeInTheDocument();
 
     const trustPills = screen.getByTestId('lab-preflight-trust');
-    expect(trustPills).toHaveTextContent('15-Min Scenarios');
+    // The listed labs' own length, not a number typed into the card.
+    expect(screen.getByTestId('lab-preflight-duration')).toHaveTextContent(labDurationLabel());
+    expect(trustPills).not.toHaveTextContent('15-Min');
     expect(trustPills).toHaveTextContent('Browser Terminal');
     expect(trustPills).toHaveTextContent('Zero Cloud Account Required');
   });
@@ -29,6 +32,19 @@ describe('LabPreflightCard (Audit P2-2)', () => {
       expect(screen.getByText(tool.cmd)).toBeInTheDocument();
       expect(screen.getByText(tool.role)).toBeInTheDocument();
     }
+  });
+
+  it('lists only commands the lab image carries', () => {
+    // lab-image/Dockerfile installs no tflint, no ansible-lint and no docker.
+    expect(PREFLIGHT_TOOLS.map((tool) => tool.cmd)).toEqual([
+      'terraform',
+      'ansible-playbook',
+      'az',
+    ]);
+    render(<LabPreflightCard />);
+    expect(screen.getByTestId('lab-preflight-card')).not.toHaveTextContent(
+      /tflint|ansible-lint|Initialized providers/
+    );
   });
 
   it('renders explicit read:user identity scope guarantee and privacy disclosure', () => {

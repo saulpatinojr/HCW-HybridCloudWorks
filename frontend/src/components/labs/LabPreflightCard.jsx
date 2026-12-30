@@ -1,23 +1,23 @@
 import React from 'react';
 import { Clock, Terminal, Laptop, CheckCircle2 } from 'lucide-react';
+import { labDurationLabel } from '@/data/labs/catalogue';
 import LabTerminalTranscript from './LabTerminalTranscript';
 
 /**
- * Pre-Flight Toolchain specifications.
+ * Pre-Flight Toolchain specifications: only commands the lab image carries
+ * (lab-image/Dockerfile and lab-image/versions.env) and a listed lab uses.
  */
 export const PREFLIGHT_TOOLS = Object.freeze(
   [
     ['Terraform 1.12+', 'terraform', 'IaC Synthesis & Plan Validation'],
-    ['tflint', 'tflint', 'AVM Rules & Security Linting'],
-    ['ansible-lint', 'ansible-lint', 'Playbook Syntax & Hardening'],
-    ['Docker', 'docker', 'Multi-Stage Container Runtime'],
+    ['Ansible', 'ansible-playbook', 'Playbook Syntax Check'],
     ['Azure CLI', 'az', 'Enterprise Cloud Management'],
   ].map(([name, cmd, role]) => ({ name, cmd, role }))
 );
 
 /**
  * Hybrid Lab Pre-Flight Card (Audit P2-2).
- * Displays time commitment (~15 mins), pre-installed toolchains, terminal simulator
+ * Displays time commitment (worked out from the listed labs), pre-installed toolchains, terminal simulator
  * preview, and explicit read:user identity scope guarantees before launching a lab.
  *
  * @param {object} props
@@ -26,6 +26,7 @@ export const PREFLIGHT_TOOLS = Object.freeze(
  */
 export default function LabPreflightCard({ compact = false, headingLevel = 'h2' }) {
   const Heading = headingLevel;
+  const duration = labDurationLabel();
 
   return (
     <section
@@ -51,10 +52,12 @@ export default function LabPreflightCard({ compact = false, headingLevel = 'h2' 
         className="flex flex-wrap items-center gap-3 py-1"
         aria-label="Pre-flight trust specifications"
       >
-        <span className="inline-flex items-center gap-2 rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft">
-          <Clock className="size-4" aria-hidden="true" />
-          15-Min Scenarios
-        </span>
+        {duration ? (
+          <span className="inline-flex items-center gap-2 rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft">
+            <Clock className="size-4" aria-hidden="true" />
+            <span data-testid="lab-preflight-duration">{duration}</span>
+          </span>
+        ) : null}
         <span className="inline-flex items-center gap-2 rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft">
           <Terminal className="size-4" aria-hidden="true" />
           Browser Terminal

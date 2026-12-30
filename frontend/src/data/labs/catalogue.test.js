@@ -22,6 +22,7 @@ import {
   CODER_GITHUB_SIGN_IN_PATH,
   CODER_ORIGIN,
   DIFFICULTY_LABELS,
+  LAB_ACCESS_RULE,
   LAB_DIFFICULTIES,
   LAB_FIELDS,
   LAB_LAUNCHER_PATH,
@@ -36,6 +37,7 @@ import {
   availableLabs,
   coderSignInUrl,
   labById,
+  labDurationLabel,
   labLauncherUrl,
   labPanePath,
   labs,
@@ -239,7 +241,62 @@ describe('lab catalogue', () => {
 describe('the lists the pages derive', () => {
   it('lists only available labs publicly', () => {
     expect(availableLabs.every((lab) => lab.status === 'available')).toBe(true);
-    expect(availableLabs.length).toBe(labs.length);
+    expect(availableLabs.map((lab) => lab.id)).toEqual([
+      'landing-zone-builder-output',
+      'terraform-validate-walkthrough',
+      'ansible-syntax-check-walkthrough',
+    ]);
+  });
+
+  it('holds back the six labs whose steps the workspace cannot follow, with a date and a reason', () => {
+    // Checked against lab-image/ and the workspace template on 2026-12-30:
+    // each named files, folders or commands the workspace does not have.
+    const held = labs.filter((lab) => lab.status === 'coming');
+    expect(held.map((lab) => lab.id)).toEqual([
+      'wsl-containers-walkthrough',
+      'defender-wsl-plugin-walkthrough',
+      'aws-transit-gateway-walkthrough',
+      'gcp-shared-vpc-walkthrough',
+      'vmware-hcx-migration-walkthrough',
+      'docker-sandbox-agent-walkthrough',
+    ]);
+    for (const lab of held) {
+      expect(lab.comingSince).toBe('2026-12-30');
+      // One sentence a visitor reads on the lab's own address.
+      expect(lab.comingReason).toMatch(/^[A-Z][^.]*\.$/);
+    }
+  });
+
+  it('gives a listed lab no command its workspace lacks', () => {
+    // The lab image carries no unzip, and a lab folder is copied in without
+    // its git history (lab-image/Dockerfile and lab-image/bootloaders), so a
+    // step that runs either cannot be followed.
+    for (const lab of availableLabs) {
+      const text = lab.steps.map((entry) => entry.body).join('\n');
+      expect(text, `${lab.id} runs unzip`).not.toMatch(/\bunzip\b/);
+      expect(text, `${lab.id} runs git checkout`).not.toMatch(/git checkout/);
+    }
+  });
+
+  it('states one access rule, the same line on every lab', () => {
+    const lines = labs.map((lab) => lab.prerequisites.filter((line) => /GitHub/.test(line)));
+    for (const found of lines) expect(found).toHaveLength(1);
+    expect(new Set(lines.flat()).size).toBe(1);
+    expect(lines[0][0]).toMatch(/invited/);
+    expect(LAB_ACCESS_RULE).toMatch(/invited/);
+    // Neither sentence names the organisation or the team behind the invitation.
+    expect(`${LAB_ACCESS_RULE} ${lines[0][0]}`).not.toMatch(/HybridCloudWorks|lab-learners/);
+  });
+
+  it('works the labs’ length out from the rows it lists', () => {
+    const minutes = availableLabs.map((lab) => lab.estimatedMinutes);
+    expect(labDurationLabel()).toBe(
+      `${Math.min(...minutes)} to ${Math.max(...minutes)} minutes each`
+    );
+    expect(labDurationLabel([{ estimatedMinutes: 20 }, { estimatedMinutes: 20 }])).toBe(
+      '20 minutes each'
+    );
+    expect(labDurationLabel([])).toBeNull();
   });
 
   it('filters by provider, and groups the index by it', () => {
@@ -247,52 +304,23 @@ describe('the lists the pages derive', () => {
       'landing-zone-builder-output',
       'terraform-validate-walkthrough',
     ]);
-    expect(labsForProvider('azure').map((lab) => lab.id)).toEqual([
-      'landing-zone-builder-output',
-      'wsl-containers-walkthrough',
-      'defender-wsl-plugin-walkthrough',
-    ]);
-    expect(labsForProvider('aws').map((lab) => lab.id)).toEqual([
-      'aws-transit-gateway-walkthrough',
-    ]);
-    expect(labsForProvider('gcp').map((lab) => lab.id)).toEqual(['gcp-shared-vpc-walkthrough']);
-    expect(labsForProvider('vmware').map((lab) => lab.id)).toEqual([
-      'vmware-hcx-migration-walkthrough',
-    ]);
+    expect(labsForProvider('azure').map((lab) => lab.id)).toEqual(['landing-zone-builder-output']);
     expect(labsForProvider('ansible').map((lab) => lab.id)).toEqual([
       'ansible-syntax-check-walkthrough',
     ]);
-    expect(labsForProvider('docker').map((lab) => lab.id)).toEqual([
-      'docker-sandbox-agent-walkthrough',
-    ]);
+    // A provider whose only lab is held back lists none.
+    for (const provider of ['aws', 'gcp', 'vmware', 'docker']) {
+      expect(labsForProvider(provider)).toEqual([]);
+    }
     // The index prints each lab once, under its home provider.
     expect(
       labsByProvider().map((group) => [group.provider, group.labs.map((lab) => lab.id)])
     ).toEqual([
-      [
-        'azure',
-        [
-          'landing-zone-builder-output',
-          'wsl-containers-walkthrough',
-          'defender-wsl-plugin-walkthrough',
-        ],
-      ],
-      ['aws', ['aws-transit-gateway-walkthrough']],
-      ['gcp', ['gcp-shared-vpc-walkthrough']],
-      ['vmware', ['vmware-hcx-migration-walkthrough']],
+      ['azure', ['landing-zone-builder-output']],
       ['terraform', ['terraform-validate-walkthrough']],
       ['ansible', ['ansible-syntax-check-walkthrough']],
-      ['docker', ['docker-sandbox-agent-walkthrough']],
     ]);
-    expect(providersWithLabs()).toEqual([
-      'azure',
-      'aws',
-      'gcp',
-      'vmware',
-      'terraform',
-      'ansible',
-      'docker',
-    ]);
+    expect(providersWithLabs()).toEqual(['azure', 'terraform', 'ansible']);
   });
 
   it('names only the files the Landing Zone Builder really downloads (#1590)', () => {
@@ -301,7 +329,8 @@ describe('the lists the pages derive', () => {
     const text = labById('landing-zone-builder-output')
       .steps.map((s) => s.body)
       .join('\n');
-    expect(text).toContain(`unzip ${ZIP_NAME} `);
+    // python3's zipfile, because the lab image carries no unzip.
+    expect(text).toContain(`python3 -m zipfile -e ${ZIP_NAME} `);
     const emitted = emitFiles(DEFAULT_STATE).map((f) => f.path);
     const named = [...text.matchAll(/`([\w.-]+\.(?:tf|tfvars\.example|md))`/g)].map(([, n]) => n);
     expect(named.length).toBeGreaterThan(0);

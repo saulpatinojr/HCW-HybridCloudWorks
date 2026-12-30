@@ -106,7 +106,13 @@
  * reporting `unavailable` all show one sentence, never the error. The lab
  * host's own answer for a stopped Coder is the same sentence.
  *
- * PRE-RENDER. One page per catalogue row, like the Azure certification
+ * A LAB THAT IS HELD BACK. A catalogue row whose `status` is `coming` is not
+ * listed and has no pre-built page, but its address can still be reached (an
+ * old link, a bookmark). It then shows the lab's title, "Coming soon" and the
+ * row's `comingReason`, with a link to the labs list: no steps, no sign-in
+ * and no workspace, and it reads nothing from the lab host.
+ *
+ * PRE-RENDER. One page per available catalogue row, like the Azure certification
  * pages (scripts/prerender-entry.jsx). The first render reads no storage and
  * no clock: the status read starts in an effect, and the sign-in record is
  * read through `useSyncExternalStore`, whose server snapshot is "not signed
@@ -135,6 +141,7 @@ import LabFacts from '@/components/labs/LabFacts';
 import LabSteps from '@/components/labs/LabSteps';
 import WorkspaceStatusBadge from '@/components/labs/WorkspaceStatusBadge';
 import MiniLandingFrame from '@/components/shared/MiniLandingFrame';
+import NoIndex from '@/components/shared/NoIndex';
 import { markSignInStarted, readSignedInAt, subscribeSignedIn } from '@/components/labs/labSignIn';
 import { providerName } from '@/components/labs/labsWords';
 import { usePublicData } from '@/hooks/usePublicData';
@@ -271,6 +278,7 @@ export default function LabPanePage({ turnstile = DEFAULT_TURNSTILE } = {}) {
   const { labId, provider = null } = useParams();
   const lab = labById(labId);
   if (!lab) return <Navigate to={labsPath(provider)} replace />;
+  if (lab.status !== 'available') return <ComingLab key={lab.id} lab={lab} />;
   return (
     <LabPane
       key={`${provider ?? ''}/${lab.id}`}
@@ -278,6 +286,51 @@ export default function LabPanePage({ turnstile = DEFAULT_TURNSTILE } = {}) {
       provider={provider}
       turnstile={turnstile}
     />
+  );
+}
+
+/** A lab that is held back: its title and the reason, and nothing to open. */
+function ComingLab({ lab }) {
+  return (
+    <>
+      <Helmet>
+        <title>{`${lab.title} — Browser labs | Hybrid Cloud Works`}</title>
+      </Helmet>
+      <NoIndex />
+      <div className="page-shell relative z-10 flex flex-col gap-8">
+        <header className="flex flex-col gap-3">
+          <p className="flex flex-wrap gap-x-2 text-xs text-ink-2">
+            <Link to={staticRoutes.education} className="underline-offset-4 hover:underline">
+              Learn any cloud
+            </Link>
+            <span aria-hidden="true">/</span>
+            <Link to={staticRoutes.labs} className="underline-offset-4 hover:underline">
+              Labs
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span>{lab.title}</span>
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="type-page-title text-ink">{lab.title}</h1>
+            <span
+              data-testid="lab-status"
+              className="rounded-full border border-border px-3 py-0.5 text-xs font-semibold text-ink-2"
+            >
+              Coming soon
+            </span>
+          </div>
+        </header>
+        <section
+          data-testid="lab-coming"
+          className="glass rounded-xl p-6 flex flex-col gap-3 page-text"
+        >
+          <p className="font-semibold text-ink">{lab.comingReason}</p>
+          <Link to={staticRoutes.labs} className={`${SECONDARY} self-start`}>
+            Back to labs
+          </Link>
+        </section>
+      </div>
+    </>
   );
 }
 

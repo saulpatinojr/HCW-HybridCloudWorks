@@ -163,7 +163,7 @@ describe('a hub’s own menu', () => {
     ],
     [
       '/aws',
-      ['Overview', 'News', 'Blogs', 'Architecture', 'Podcast', 'Frameworks', 'Learn', 'Labs'],
+      ['Overview', 'News', 'Blogs', 'Architecture', 'Podcast', 'Frameworks', 'Learn'],
       [
         '/aws',
         '/aws/news',
@@ -172,12 +172,11 @@ describe('a hub’s own menu', () => {
         '/aws/audio',
         '/aws/frameworks',
         '/aws/education',
-        '/aws/education/labs',
       ],
     ],
     [
       '/gcp',
-      ['Overview', 'News', 'Blogs', 'Architecture', 'Podcast', 'Frameworks', 'Learn', 'Labs'],
+      ['Overview', 'News', 'Blogs', 'Architecture', 'Podcast', 'Frameworks', 'Learn'],
       [
         '/gcp',
         '/gcp/news',
@@ -186,12 +185,11 @@ describe('a hub’s own menu', () => {
         '/gcp/audio',
         '/gcp/frameworks',
         '/gcp/education',
-        '/gcp/education/labs',
       ],
     ],
     [
       '/vmware',
-      ['Overview', 'News', 'Blogs', 'Architecture', 'Podcast', 'Frameworks', 'Learn', 'Labs'],
+      ['Overview', 'News', 'Blogs', 'Architecture', 'Podcast', 'Frameworks', 'Learn'],
       [
         '/vmware',
         '/vmware/news',
@@ -200,10 +198,10 @@ describe('a hub’s own menu', () => {
         '/vmware/audio',
         '/vmware/frameworks',
         '/vmware/education',
-        '/vmware/education/labs',
       ],
     ],
-    // FinOps and GitHub have no lab, so no Labs link (#1613).
+    // FinOps and GitHub have no lab, so no Labs link (#1613). Nor do AWS,
+    // Google Cloud, VMware and Docker while their one lab is held back.
     [
       '/finops',
       ['Overview', 'News', 'Blogs', 'Architecture', 'FOCUS', 'Frameworks', 'Learn'],
@@ -246,7 +244,7 @@ describe('a hub’s own menu', () => {
     ],
     [
       '/docker',
-      ['Overview', 'News', 'Blogs', 'Code', 'Sandboxes', 'Tools', 'Learn', 'Labs'],
+      ['Overview', 'News', 'Blogs', 'Code', 'Sandboxes', 'Tools', 'Learn'],
       [
         '/docker',
         '/docker/news',
@@ -255,7 +253,6 @@ describe('a hub’s own menu', () => {
         '/docker/sandboxes',
         '/docker/tools',
         '/docker/education',
-        '/docker/education/labs',
       ],
     ],
     [
@@ -304,7 +301,7 @@ describe('a hub’s own menu', () => {
 
   it('has providers without labs, so the hidden case above is exercised', () => {
     const without = VALID_PROVIDERS.filter((p) => !providersWithLabs().includes(p));
-    expect([...without].sort()).toEqual(['finops', 'github']);
+    expect([...without].sort()).toEqual(['aws', 'docker', 'finops', 'gcp', 'github', 'vmware']);
   });
 
   it('marks Labs and not Learn on a labs page, and the other way round', () => {
