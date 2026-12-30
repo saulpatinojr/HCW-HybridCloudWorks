@@ -355,6 +355,11 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **A new merge no longer cancels the `CI` run on the merge before it.** Every push to `main` shared one queue, so when two pull
+  requests merged close together the first one's tests were stopped: 134 of 450 runs on `main` in the 30 days to 2026-12-30
+  ended cancelled, which left those commits untested and made the server deploy refuse them. Each merged commit now gets a run
+  of its own. A new push to a pull request still cancels that pull request's older run. Why, and what it costs:
+  [required checks runbook](docs/runbooks/required-checks.md).
 - **"Book time with me" shows once its link is published.** The link was in the published copy of the Speaking page, and the
   part of the site that reads that copy dropped it, so the button never appeared. The same part now also passes on the
   Sessionize speaker id that is saved in Admin. Website only: live with the merge.

@@ -26,10 +26,12 @@
  *   at most WAIT_MINUTES; `CI` on `main` takes about ten minutes, so a deploy
  *   approved straight after a merge waits here and then goes ahead, without
  *   the owner having to start and approve it a second time.
- * - refuse: the run finished and is not green. `cancelled` usually means a
- *   newer push to `main` replaced it (`ci.yml` cancels the older run), so the
- *   fix is to start the deploy again, which picks up the new commit. Any
- *   other ending means `main` is red: fix it first.
+ * - refuse: the run finished and is not green. `cancelled` means someone, or
+ *   GitHub, stopped the run: since 2026-12-30 a newer push to `main` no
+ *   longer cancels it (`ci.yml` gives each commit on `main` a group of its
+ *   own). The fix is to re-run that CI run, or to start the deploy again when
+ *   `main` has moved on, which picks up the new commit. Any other ending
+ *   means `main` is red: fix it first.
  *
  * ## Fails closed
  *
@@ -115,8 +117,8 @@ export function decide(runs) {
     return {
       verdict: 'refuse',
       reason:
-        'the CI run on this commit was cancelled. That usually means a newer push to main replaced it. ' +
-        `${START_AGAIN} If nothing newer was merged, someone cancelled the CI run: re-run it first.`,
+        'the CI run on this commit was cancelled. A newer push to main does not cancel it, so someone, or GitHub, stopped it. ' +
+        `Re-run that CI run and wait for it to finish green. If main has moved on since, there is no need: ${START_AGAIN}`,
       url,
     };
   }
