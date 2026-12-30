@@ -11,6 +11,7 @@ import { RECORDS } from '../brain/model.js';
 import { JOBS_CONTAINER } from '../jobs.js';
 import { buildCandidateDocument, contentHash, receiptIdFor } from './candidate.js';
 import { ROUTE_JOB_TYPE } from './route-job.js';
+import { createNewsCounter } from './news-signals.js';
 import { ROUTER_SETTINGS_ID } from './router.js';
 import { LIST_LENGTH, SHOWN_CHARACTERS, WINDOW_DAYS } from './window-read.js';
 import { ROUTE_AGAIN_HOLD_MS, createCaptureWindowHandlers } from './window.js';
@@ -26,9 +27,9 @@ const PERSON = { oid: OWNER, tid: TENANT, name: 'Example Owner', scp: 'access_as
 
 const field = (doc, path) => path.split('.').reduce((value, key) => value?.[key], doc);
 
-/** What Cosmos would answer to the window's two shapes of query, read from the query's own words. */
+/** What Cosmos would answer to the window's shapes of query, read from the query's own words. */
 function answers({ query, parameters, docs }) {
-  const list = /^SELECT TOP (\d+) \* FROM c WHERE (.+) ORDER BY c\.([\w.]+) DESC$/.exec(query);
+  const list = /^SELECT TOP (\d+) (?:\*|[\w., ]+) FROM c WHERE (.+) ORDER BY c\.([\w.]+) DESC$/.exec(query);
   if (list) {
     const [, top, where, order] = list;
     return docs
@@ -165,7 +166,7 @@ describe('the captures window: what it shows', () => {
     expect(store.queryDocs.mock.calls.length).toBeGreaterThan(0);
     for (const [container, sql, parameters, options] of store.queryDocs.mock.calls) {
       expect(container).toBe(RECORDS);
-      expect(sql).toContain('c.ownerId = @owner AND c.type = "candidate"');
+      expect(sql).toMatch(/c\.ownerId = @owner AND c\.type = "(?:candidate|news-signal)"/);
       expect(parameters[0]).toEqual({ name: '@owner', value: OWNER });
       expect(options).toEqual({ partitionKey: OWNER });
     }
@@ -177,6 +178,71 @@ describe('the captures window: what it shows', () => {
     const [item] = (await call('overview')).body.lists.received.items;
     expect(item.cut).toBe(true);
     expect(item.text).toBe(`a${'😀'.repeat(SHOWN_CHARACTERS - 1)}`);
+  });
+});
+
+describe('what the news is about', () => {
+  const news = (site, title, day = NOW) => ({ url: `https://${site}/${encodeURIComponent(title)}`, title, publishedAt: day.toISOString() });
+  const newArea = { reason: 'new-area', proposedTerms: ['gardening'] };
+  const link = (store, site, day) =>
+    capture(store, {
+      status: 'proposed',
+      kind: 'saved-url',
+      url: `https://${site}/${day}`,
+      receivedAt: daysAgo(day),
+      capturedAt: daysAgo(day).toISOString(),
+      decision: newArea,
+    });
+
+  it('counts stories, sites and saved links for each tag in the last 14 days, busiest first', async () => {
+    const { store, call } = setup();
+    const count = createNewsCounter({ createDoc: store.createDoc, ownerId: OWNER, now: () => NOW });
+    await count([
+      news('one.example', 'Terraform example released'),
+      news('two.example', 'Terraform Example: released!'),
+      news('one.example', 'Another Terraform story', daysAgo(13)),
+      news('one.example', 'An old Terraform story', daysAgo(14)),
+      news('one.example', 'Kubernetes example'),
+      news('one.example', 'A story with no tag'),
+    ]);
+    await capture(store, {
+      status: 'proposed',
+      kind: 'saved-url',
+      url: 'https://three.example/k8s',
+      decision: { reason: 'middle-confidence', why: { 'topic/kubernetes': ['kubernetes'] } },
+    });
+    const { signals } = (await call('overview')).body;
+    expect(signals.newsDays).toBe(14);
+    expect(signals.tags).toEqual([
+      { tag: 'topic/devops', stories: 2, sites: 2, savedLinks: 0 },
+      { tag: 'topic/kubernetes', stories: 1, sites: 1, savedLinks: 1 },
+    ]);
+    expect(signals).toMatchObject({ cut: false, areas: [], moreAreas: false });
+    // Counts only: no word of a verdict on the news, whose numbers the owner has not chosen.
+    expect(Object.keys(signals.rules)).toEqual(['savedLinks', 'ownIdeas']);
+  });
+
+  it('names a new area that would have met a rule, and makes nothing of it', async () => {
+    const { store, repo, send, call } = setup();
+    for (const [site, day] of [['a.example', 30], ['a.example', 25], ['b.example', 12]]) await link(store, site, day);
+    expect((await call('overview')).body.signals.areas).toEqual([]);
+    await link(store, 'a.example', 9);
+    // An AI's words are not the owner's idea, however many days they come on.
+    for (const day of [1, 2, 3])
+      await capture(store, {
+        status: 'proposed',
+        authorship: 'ai-written',
+        capturedAt: daysAgo(day).toISOString(),
+        decision: { ...newArea, proposedTerms: ['beekeeping'] },
+      });
+    const writes = store.createDoc.mock.calls.length;
+    expect((await call('overview')).body.signals.areas).toEqual([
+      { topic: 'gardening', rule: 'saved-links', metAt: daysAgo(9).toISOString() },
+    ]);
+    expect(store.createDoc.mock.calls).toHaveLength(writes);
+    expect(repo.commit).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+    expect(store.audit).toEqual([]);
   });
 });
 

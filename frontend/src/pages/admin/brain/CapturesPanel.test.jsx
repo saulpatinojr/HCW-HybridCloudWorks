@@ -85,6 +85,21 @@ const some = {
     dropped: list(capture('cap_d', { status: 'dropped', reason: 'not-useful', text: 'Hm.' })),
   },
 };
+const signals = {
+  newsDays: 14,
+  tags: [
+    { tag: 'topic/devops', stories: 12, sites: 4, savedLinks: 0 },
+    { tag: 'topic/ai', stories: 1, sites: 1, savedLinks: 2 },
+  ],
+  cut: false,
+  areaDays: 90,
+  areas: [{ topic: 'garden', rule: 'saved-links', metAt: '2026-12-29T10:00:00Z' }],
+  moreAreas: false,
+  rules: {
+    savedLinks: { links: 4, sites: 2, days: 21 },
+    ownIdeas: { ideaDays: 3, days: 14 },
+  },
+};
 const mount = () => {
   const onOpen = vi.fn();
   render(<CapturesPanel onOpen={onOpen} />);
@@ -154,6 +169,38 @@ describe('the captures window', () => {
     // Nothing here can make a held capture a note.
     expect(proposed.queryAllByRole('button', { name: /admit|keep|save|rescue/i })).toEqual([]);
     expect(screen.getByText(/33% became notes \(1 of 3\), 1 held, 1 dropped/)).toBeInTheDocument();
+  });
+
+  it('shows what the news is about and the new areas, with nothing to press', async () => {
+    captureApi.overview.mockResolvedValue({ ...some, signals });
+    mount();
+    await screen.findByText('Admitted words.');
+    const news = section('In the news');
+    const [busiest, next] = news.getAllByRole('listitem');
+    expect(busiest).toHaveTextContent('topic/devops: 12 stories from 4 sites');
+    expect(next).toHaveTextContent('topic/ai: 1 story from 1 site, and 2 links you saved');
+    expect(news.getByText(/no note, tag or draft is made from it/)).toBeInTheDocument();
+    expect(news.getByText(/“garden”: at least 4 saved links from 2 or more sites/)).toBeVisible();
+    // The question mark beside the title is the only button.
+    expect(news.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('says so when nothing is counted and no new area met a rule', async () => {
+    captureApi.overview.mockResolvedValue({
+      ...some,
+      signals: { ...signals, tags: [], areas: [] },
+    });
+    mount();
+    await screen.findByText('Admitted words.');
+    const news = section('In the news');
+    expect(news.getByText(/Nothing was counted in these days/)).toBeInTheDocument();
+    expect(news.getByText(/no new area met your rules/)).toBeInTheDocument();
+  });
+
+  it('leaves the news out when the live server is older and does not send it', async () => {
+    mount();
+    await screen.findByText('Admitted words.');
+    expect(screen.queryByRole('region', { name: 'In the news' })).toBeNull();
   });
 
   it('pauses and resumes the router, and says which it is', async () => {

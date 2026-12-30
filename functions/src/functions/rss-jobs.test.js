@@ -1,12 +1,14 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 const fakes = vi.hoisted(() => ({
+  createDoc: vi.fn(),
   queryDocs: vi.fn(),
   upsertDoc: vi.fn(),
   readDoc: vi.fn(),
   parseURL: vi.fn(),
 }));
 vi.mock('../lib/cosmos-client.js', () => fakes);
-vi.mock('../lib/cms/content-dedup.js', () => ({
+vi.mock('../lib/cms/content-dedup.js', async (load) => ({
+  ...(await load()),
   findDuplicateContent: vi.fn(async () => ({ duplicate: false })),
   buildDedupFields: () => ({}),
 }));
@@ -59,6 +61,24 @@ it('scheduled RSS intake uses saved source enablement, limits, and image setting
       inspectTrigger: true,
     })
   );
+});
+it('counts the news for the Second Brain only when that is switched on, and says nothing of it in the result', async () => {
+  const worker = getJobType('sync-blog-source').worker;
+  const plain = [await runRssIngest({}), await worker({ sourceId: kiro.id }, { context: {} })];
+  expect(fakes.createDoc).not.toHaveBeenCalled();
+  vi.stubEnv('BRAIN_ENABLED', 'true');
+  vi.stubEnv('BRAIN_OWNER_OID', 'owner');
+  vi.stubEnv('BRAIN_OWNER_TENANT_ID', 'tenant');
+  fakes.parseURL.mockResolvedValue({ items: [{ title: 'New agents', link: 'https://kiro.dev/blog/agents' }] });
+  try {
+    expect([await runRssIngest({}), await worker({ sourceId: kiro.id }, { context: {} })]).toEqual(plain);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+  expect(fakes.createDoc).toHaveBeenCalledTimes(2);
+  const [container, record] = fakes.createDoc.mock.calls[0];
+  expect(container).toBe('brain_records');
+  expect(record).toMatchObject({ type: 'news-signal', ownerId: 'owner', site: 'kiro.dev', tags: ['topic/agents'] });
 });
 it('manual source jobs run the selected enabled source and refuse paused or missing sources', async () => {
   const worker = getJobType('sync-blog-source').worker;

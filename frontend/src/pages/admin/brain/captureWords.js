@@ -47,3 +47,20 @@ export function rateSentence({ windowDays, recent, before }) {
   if (!decided) return `Nothing was decided in the last ${windowDays} days. ${earlier}`;
   return `Last ${windowDays} days: ${admissionRate}% became notes (${counts.admitted} of ${decided}), ${counts.proposed} held, ${counts.dropped} dropped. ${earlier}`;
 }
+
+const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+
+/** One tag's counts: "12 stories from 4 sites, and 2 links you saved". */
+export function countWords({ stories, sites, savedLinks }) {
+  const news = `${many(stories, 'story', 'stories')} from ${many(sites, 'site', 'sites')}`;
+  const saved = many(savedLinks, 'link you saved', 'links you saved');
+  if (!savedLinks) return news;
+  return stories ? `${news}, and ${saved}` : saved;
+}
+
+/** Which of the owner's rules a new area would have met; the numbers are the server's. */
+export function areaWords(topic, rule, { savedLinks, ownIdeas }) {
+  return rule === 'saved-links'
+    ? `“${topic}”: at least ${savedLinks.links} saved links from ${savedLinks.sites} or more sites within ${savedLinks.days} days.`
+    : `“${topic}”: your own ideas on at least ${ownIdeas.ideaDays} different days within ${ownIdeas.days} days.`;
+}

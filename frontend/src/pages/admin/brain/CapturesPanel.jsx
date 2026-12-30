@@ -1,7 +1,7 @@
 /**
  * The captures window of the Second Brain (#2476): what agent keys sent, what
- * the router did with each one and why, how much of it became notes, and the
- * router's pause. It is for looking, not for filing: the only things to press
+ * the router did with each one and why, how much of it became notes, the
+ * router's pause, and what the news is about. It is for looking, not for filing: the only things to press
  * are pause, rescue and route again, and none of them makes a note.
  */
 import React, { useCallback, useEffect, useState } from 'react';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { captureApi } from '@/lib/brainApi';
 import CaptureList from './CaptureList';
 import ErrorNote from './ErrorNote';
+import NewsSignals from './NewsSignals';
 import { beeTime } from './beeParts';
 import { rateSentence } from './captureWords';
 
@@ -166,6 +167,7 @@ export default function CapturesPanel({ onOpen }) {
             onRescue={page.rescue}
             onRouteAgain={page.routeAgain}
           />
+          <NewsSignals signals={data.signals} />
         </>
       )}
     </div>
