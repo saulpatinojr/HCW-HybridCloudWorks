@@ -31,6 +31,7 @@ import PipelineStepper from '@/components/admin/PipelineStepper';
 import DeepReviewPanel from '@/components/admin/deep-review/DeepReviewPanel';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import PageHeader from '@/components/admin/shared/PageHeader';
+import RelationsEditor from '@/components/admin/shared/RelationsEditor';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import CutBadge from '@/components/admin/shared/CutBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
@@ -294,6 +295,9 @@ function ReviewContent({ blog, blogId, refresh, navigate, transitions, actions }
         boardError={boardError}
         actions={actions}
       />
+      {/* What the piece covers, for every board: saved on its own, like the
+          classification in the header. */}
+      <RelationsEditor contentId={blogId} relations={blog.relations} onSaved={refresh} />
       {!NOT_REVIEWED_TYPES.has(blog.type) && (
         // Reads the stored article, so Save on the board first; the board's
         // own unsaved edits are not visible here.
