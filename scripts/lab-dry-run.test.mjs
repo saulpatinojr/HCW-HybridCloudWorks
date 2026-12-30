@@ -1,7 +1,8 @@
 /**
- * The lab dry run (audit finding LAB-01): for every lab the site lists as
- * available, prove from this repository alone that what the lab asks a
- * learner to do can be done in the workspace it opens.
+ * The lab dry run: for every lab the site lists as available, prove from
+ * this repository alone that what the lab asks a learner to do can be done in
+ * the workspace it opens. (A review in December 2026 found labs whose steps
+ * named tools or files the lab image did not contain.)
  *
  * WHY. A lab's steps are written in the website's catalogue
  * (frontend/src/data/labs/catalogue.js). Its files and programs are
@@ -269,6 +270,19 @@ describe('the dry run fails when something a lab needs is gone', () => {
     const needs = { ...LAB_NEEDS[tfv], providers: LAB_NEEDS[tfv].providers.slice(0, 1) };
     expect(undeclaredProviderProblems(tfv, needs, labContent(tfv))).toEqual([
       `${tfv}: its folder asks for hashicorp/random "~> 3.6", which labNeeds.js does not list`,
+    ]);
+  });
+
+  it('a plug-in block the check cannot read, written version first', () => {
+    const file = 'lab-image/smoke/providers-only/main.tf';
+    const turned = TEXT[file].replace(
+      /( +)source  = "hashicorp\/random"\n +version = "~> 3\.6"/,
+      '$1version = "~> 3.6"\n$1source  = "hashicorp/random"'
+    );
+    expect(turned).not.toBe(TEXT[file]);
+    const content = labContent(tfv, tracked, { ...TEXT, [file]: turned });
+    expect(undeclaredProviderProblems(tfv, LAB_NEEDS[tfv], content)).toEqual([
+      `${tfv}: "main.tf" has a required_providers entry the check cannot read; write source first, then version (lab-image/smoke/providers-only/ in this repository)`,
     ]);
   });
 

@@ -549,7 +549,8 @@ jobs:
       # docs/standards/vault-samples/, so a change to any of them runs this row.
       # migrate-orchestrator-docs-guard.test.mjs reads docs/apps/migrate-orchestrator/,
       # so a change to those pages runs this row too.
-      # lab-dry-run.test.mjs (audit finding LAB-01) holds what each available
+      # lab-dry-run.test.mjs (a review in December 2026 found labs whose steps
+      # named tools or files the lab image did not contain) holds what each available
       # lab needs (frontend/src/data/labs/labNeeds.js) to the lab image and to
       # the lab's folder under lab-image/ or lab-host/, and reads the catalogue
       # and the catalogue test's list of lab ids, so a change to the list or to

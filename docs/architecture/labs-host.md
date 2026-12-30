@@ -420,6 +420,13 @@ What each test checks:
 | `frontend/src/data/labs/labNeeds.test.js` | the steps of every available lab | a step runs a program, reads a variable, or names a file, folder or plug-in that the lab's entry does not list; an available lab has no entry |
 | `scripts/lab-dry-run.test.mjs` | the entry, `lab-image/` and the lab's folder | a listed program is not in the image's tool list; a plug-in or module is not in the image's offline copies at a version that fits; a file is not in the lab's folder; the lab's id is missing from one of the nine places that list it |
 
+What the dry run does not read. A program named only in a sentence is not
+seen. Nor is a command written as inline code with a space in it, such as
+"run `terraform fmt`": only the commands in a `bash` block are read, so put
+every command a learner types in one. A step's fenced blocks may be `bash`
+(commands) or `hcl` (Terraform text to type into a file); any other kind
+fails the test, because its commands would not be read.
+
 What the dry run cannot tell you. It does not run the image, so it cannot
 prove a program really starts, that `terraform init` really works with no
 network, or that a workspace opens on the right folder. A workspace also

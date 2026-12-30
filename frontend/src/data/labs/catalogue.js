@@ -22,7 +22,7 @@
  *      the programs its steps run, the Terraform plug-ins its samples need
  *      and the files its steps name. `labNeeds.test.js` holds the steps to
  *      that entry, and scripts/lab-dry-run.test.mjs holds the entry to the
- *      lab image and to the lab's folder (the lab dry run, audit LAB-01).
+ *      lab image and to the lab's folder (the lab dry run).
  *
  * No new route, page or component: the provider list filters by
  * `providers`, the cross-provider index groups by it, the pane page renders

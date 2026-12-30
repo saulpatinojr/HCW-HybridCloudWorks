@@ -1,6 +1,8 @@
 /**
  * The lab dry run: can each available lab's steps be done in its workspace?
- * (audit finding LAB-01; used by scripts/lab-dry-run.test.mjs).
+ * Used by scripts/lab-dry-run.test.mjs. It exists because a review in
+ * December 2026 found labs whose steps named tools or files the lab image
+ * did not contain.
  *
  * Everything here works on text the test has already read, so each function
  * can be given a changed copy to prove that it fails when it should. Every
@@ -92,6 +94,17 @@ export function vendoredModules(versionsEnv) {
 export function requiredProviders(hcl) {
   const blocks = hcl.matchAll(/=\s*\{\s*source\s*=\s*"([^"]+)"\s*,?\s*version\s*=\s*"([^"]+)"\s*\}/g);
   return [...blocks].map(([, source, version]) => ({ source: source.toLowerCase(), version }));
+}
+
+/**
+ * How many `source = ` lines sit inside the file's `required_providers`
+ * blocks. requiredProviders reads a block only when `source` comes first and
+ * `version` second; this is the count it is held to, so a block written
+ * another way is reported and not passed over.
+ */
+export function providerSourceLines(hcl) {
+  const blocks = [...hcl.matchAll(/required_providers\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)];
+  return blocks.flatMap(([, body]) => [...body.matchAll(/\bsource\s*=/g)]).length;
 }
 
 /** The workspace template's lab map: `{ id: source }`, `''` for a lab with no source. */
@@ -225,11 +238,17 @@ export function undeclaredProviderProblems(id, needs, content) {
   const unread = terraform
     .filter((file) => content.read(file) === null)
     .map((file) => `${id}: "${file}" was not read, so the plug-ins it asks for cannot be checked (${content.where})`);
+  const unreadable = terraform
+    .filter((file) => {
+      const body = content.read(file) ?? '';
+      return providerSourceLines(body) !== requiredProviders(body).length;
+    })
+    .map((file) => `${id}: "${file}" has a required_providers entry the check cannot read; write source first, then version (${content.where})`);
   const undeclared = terraform
     .flatMap((file) => requiredProviders(content.read(file) ?? ''))
     .filter((found) => !declared.has(`${found.source} ${found.version}`))
     .map((found) => `${id}: its folder asks for ${found.source} "${found.version}", which labNeeds.js does not list`);
-  return [...unread, ...undeclared];
+  return [...unread, ...unreadable, ...undeclared];
 }
 
 const firstGroup = (text, pattern) => text.match(pattern)?.[1] ?? '';

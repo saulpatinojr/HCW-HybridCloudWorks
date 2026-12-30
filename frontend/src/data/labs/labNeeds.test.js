@@ -1,5 +1,7 @@
 /**
- * The steps' half of the lab dry run (audit finding LAB-01).
+ * The steps' half of the lab dry run. It exists because a review in December
+ * 2026 found labs whose steps named tools or files the lab image did not
+ * contain.
  *
  * `labNeeds.js` lists what each available lab needs from its workspace. This
  * test reads every step of every available lab and fails when a step runs a
@@ -11,8 +13,14 @@
  *
  * What it reads in a step: the lines of a ```bash block (the programs and the
  * `$VARIABLES`), and every piece of inline code that looks like a file, a
- * folder or a plug-in address. What it cannot read: a program named only in a
- * sentence, and a file with an ending it does not know (FILE_ENDINGS below).
+ * folder or a plug-in address. A fenced block in any language but the ones in
+ * FENCE_LANGUAGES fails, so commands cannot hide in one it does not read.
+ *
+ * What it cannot read:
+ *   - a program named only in a sentence;
+ *   - a command written as inline code with a space in it, such as "run
+ *     `terraform fmt`": only commands in a ```bash block are read;
+ *   - a file with an ending it does not know (FILE_ENDINGS below).
  */
 import { describe, it, expect } from 'vitest';
 import { availableLabs, labs } from './catalogue';
@@ -26,6 +34,23 @@ const ALWAYS_THERE = new Set(['/dev/null']);
 
 /** The endings that make a piece of inline code a file name. */
 const FILE_ENDINGS = /\.(tf|tfvars|example|hcl|md|yml|yaml|cfg|ini|json|toml|txt|zip|sh|py|j2)$/;
+
+/**
+ * The languages a fenced block in a step may have: `bash` for commands, which
+ * this test reads, and `hcl` for Terraform text the learner types into a file.
+ * Anything else (`sh`, `shell`, `console`, a fence with no language) is refused,
+ * because its commands would not be read.
+ */
+const FENCE_LANGUAGES = new Set(['bash', 'hcl']);
+
+/** The language of every fenced block, `''` for a fence with none. */
+function fenceLanguages(text) {
+  const fences = text.split('\n').filter((line) => line.trimStart().startsWith('```'));
+  return fences.filter((_, index) => index % 2 === 0).map((line) => line.trim().slice(3));
+}
+
+const refusedFences = (lab) =>
+  fenceLanguages(stepText(lab)).filter((language) => !FENCE_LANGUAGES.has(language));
 
 const stepText = (lab) => lab.steps.map((entry) => entry.body).join('\n');
 
@@ -77,8 +102,14 @@ function looksLikePath(token) {
   return token.includes('/') || FILE_ENDINGS.test(token);
 }
 
-/** Is a step's token covered by a listed path? A listed path that ends with the token covers it. */
-const covers = (listed, token) => listed === token || listed.endsWith(`/${token}`);
+/**
+ * Is a step's token covered by a listed path? The same path covers it. A
+ * listed path that ends with it covers it only when the token is itself a
+ * path (`meta/argument_specs.yml`): a bare file name (`main.yml`) says nothing
+ * about which folder, so it must be listed as written.
+ */
+const covers = (listed, token) =>
+  listed === token || (token.includes('/') && listed.endsWith(`/${token}`));
 
 function uncoveredPaths(lab, needs) {
   const listed = [
@@ -94,10 +125,20 @@ function uncoveredPaths(lab, needs) {
     .filter((token) => !listed.some((entry) => covers(entry, token)));
 }
 
+/** The Terraform sample a lab sends the runner, or `''` for another kind of lab. */
+const terraformSample = (lab) =>
+  lab.validation.jobType === 'terraform-validate' ? lab.validation.samplePayload : '';
+
+/**
+ * How many `source = ` lines the sample has. Each must be read as a plug-in
+ * or a module below; one written another way (version first, a third
+ * argument) would otherwise be passed over without a word.
+ */
+const sourceLines = (sample) => [...sample.matchAll(/^\s*source\s*=/gm)].length;
+
 /** The plug-ins and modules a lab's Terraform sample asks for. */
 function sampleSources(lab, pattern) {
-  if (lab.validation.jobType !== 'terraform-validate') return [];
-  return [...lab.validation.samplePayload.matchAll(pattern)].map(([, source, version]) => ({
+  return [...terraformSample(lab).matchAll(pattern)].map(([, source, version]) => ({
     source,
     version,
   }));
@@ -153,6 +194,10 @@ describe('the steps name nothing the list does not have', () => {
     );
   });
 
+  it.each(rows)('%s writes its commands in a block this test reads', (id, lab) => {
+    expect(refusedFences(lab), `${id}: fenced blocks in a language that is not read`).toEqual([]);
+  });
+
   it.each(rows)('%s names only files, folders and plug-ins it lists', (id, lab, needs) => {
     expect(uncoveredPaths(lab, needs), `${id}: named in a step, missing from labNeeds.js`).toEqual(
       []
@@ -166,6 +211,9 @@ describe('the steps name nothing the list does not have', () => {
     expect(sampleSources(lab, MODULE_BLOCK), `${id}: modules in its sample`).toEqual(
       (needs.modules ?? []).map(({ source, version }) => ({ source, version }))
     );
+    const read =
+      sampleSources(lab, PROVIDER_BLOCK).length + sampleSources(lab, MODULE_BLOCK).length;
+    expect(sourceLines(terraformSample(lab)), `${id}: source lines in its sample`).toBe(read);
   });
 });
 
@@ -188,6 +236,40 @@ describe('the reader fails when a step names something new', () => {
       'group_vars/',
       'hashicorp/aws',
     ]);
+  });
+
+  it('a command in a block that is not bash', () => {
+    const changed = withStep('```sh\nansible-lint site.yml\n```');
+    // The program is not seen, which is the hole; the fence is what fails.
+    expect(stepPrograms(changed)).not.toContain('ansible-lint');
+    expect(refusedFences(changed)).toEqual(['sh']);
+    expect(refusedFences(withStep('```\nunzip x.zip\n```'))).toEqual(['']);
+    expect(refusedFences(withStep('```console\n$ ls\n```'))).toEqual(['console']);
+  });
+
+  it('a bare file name that exists only in a deeper folder', () => {
+    // `roles/*/tasks/main.yml` is listed; "open `main.yml`" does not say where.
+    expect(uncoveredPaths(withStep('Open `main.yml`.'), needs)).toEqual(['main.yml']);
+    expect(uncoveredPaths(withStep('Open `tasks/main.yml`.'), needs)).toEqual([]);
+  });
+
+  it('a plug-in block written version first', () => {
+    const sample = [
+      'terraform {',
+      '  required_providers {',
+      '    aws = {',
+      '      version = "~> 6.0"',
+      '      source  = "hashicorp/aws"',
+      '    }',
+      '  }',
+      '}',
+    ].join('\n');
+    const changed = {
+      ...lab,
+      validation: { jobType: 'terraform-validate', samplePayload: sample },
+    };
+    expect(sampleSources(changed, PROVIDER_BLOCK)).toEqual([]);
+    expect(sourceLines(terraformSample(changed))).toBe(1);
   });
 
   it('a file taken off the list', () => {

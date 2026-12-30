@@ -1,6 +1,7 @@
 /**
  * What each available lab needs from its workspace, written down so a test
- * can check it (audit finding LAB-01).
+ * can check it. A review in December 2026 found labs whose steps named tools
+ * or files the lab image did not contain; this list is what stops that.
  *
  * A lab's steps live in `catalogue.js` and its files live somewhere else: in
  * the lab image (`lab-image/`) or in a folder of this repository that the
