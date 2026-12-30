@@ -97,6 +97,31 @@ describe('the Designs page', () => {
     expect(live.read.mock.calls.map(([options]) => options.source)).toEqual([undefined, 'blogs']);
   });
 
+  it('shows a design that is both built in and published as one card', async () => {
+    const [builtInAws] = BLUEPRINTS_BY_PROVIDER.aws;
+    const copy = { cloudProvider: 'aws', slug: builtInAws.slug, title: 'Example published copy' };
+    open(async ({ source }) => (source ? [] : [copy]));
+    const section = screen.getByRole('region', { name: 'AWS' });
+    expect(await within(section).findByRole('heading', { name: copy.title })).toBeInTheDocument();
+    const address = `/aws/architecture-designs/${builtInAws.slug}`;
+    expect(
+      within(section)
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('href') === address)
+    ).toHaveLength(1);
+    expect(within(section).getAllByRole('heading', { level: 3 })).toHaveLength(
+      BLUEPRINTS_BY_PROVIDER.aws.length
+    );
+  });
+
+  it('leaves out a published design that names no provider', async () => {
+    const unfiled = { slug: 'example-unfiled', title: 'Example design that names no provider' };
+    const azure = { ...PUBLISHED, cloudProvider: 'azure', slug: 'example-published-azure' };
+    open(async ({ source }) => (source ? [] : [unfiled, PUBLISHED, azure]));
+    expect(await screen.findAllByRole('heading', { name: PUBLISHED.title })).toHaveLength(2);
+    expect(screen.queryByRole('heading', { name: unfiled.title })).toBeNull();
+  });
+
   it('does not read the older collection once AWS and Azure each have a current design', async () => {
     const azure = { ...PUBLISHED, cloudProvider: 'azure', slug: 'example-published-azure' };
     open(async ({ source }) => (source ? [] : [PUBLISHED, azure]));

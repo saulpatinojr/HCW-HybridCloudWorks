@@ -6,7 +6,7 @@
  * repository (`staticBlueprints`, gathered in data/blueprintCatalogue.js)
  * and the published ones the content API returns. Each provider's published
  * designs are read with the same function its own page uses, so a design
- * has the same kind, level and link on both pages and none is left out:
+ * has the same kind, level and link on both pages:
  *
  *   - AWS and Azure: `providerBlueprints`, and the older collection when
  *     the current one has nothing for that provider;
@@ -14,10 +14,16 @@
  *     kinds (./architecture/galleryPages);
  *   - VMware: `vmwareDesignItems`.
  *
- * One thing follows from that. The AWS, Azure, Google Cloud and FinOps
- * pages each show a published design that names no provider, so this list
- * shows it under each of the four as well, each time linking to that
- * provider's address for it.
+ * TWO RULES OF THIS PAGE'S OWN, because it is one page for every provider
+ * and the same design must not be on it more than once. Both are applied
+ * around the shared functions, and the provider pages are as they were.
+ *
+ *   - A published design that names no provider is left out. The AWS,
+ *     Azure, Google Cloud and FinOps pages each show such a design as
+ *     their own, so here it would stand under four providers. It stays on
+ *     those pages.
+ *   - Within one provider, a design that is both published and built in is
+ *     one card (`oncePerAddress`).
  */
 import { BLUEPRINTS_BY_PROVIDER } from '@/data/blueprintCatalogue';
 import { PROVIDER_IDS, providerLabel } from '@/lib/providerRegistry';
@@ -31,19 +37,31 @@ import { GALLERY_PAGES } from '@/pages/shared/architecture/galleryPages';
 /** The providers whose page reads the older collection when the current one has nothing for it. */
 export const OLDER_COLLECTION_PROVIDERS = Object.freeze(['aws', 'azure']);
 
-/** A reader for a provider whose page falls back to the older collection. */
+/** Whether a published document names a provider, in the fields the provider pages read. */
+function namesProvider(doc = {}) {
+  return Boolean(doc.cloudProvider || doc['Cloud Provider']);
+}
+
+/** The documents that name a provider: the only ones this page lists. */
+const named = (docs) => (docs || []).filter(namesProvider);
+
+/**
+ * A reader for a provider whose page falls back to the older collection.
+ * Which collection is read is decided the page's way, on everything the
+ * page would show; the designs that name no provider are left out after.
+ */
 const withOlder =
   (provider) =>
   ({ current, older }) => {
-    const now = providerBlueprints(current, provider);
-    return now.length > 0 ? now : providerBlueprints(older, provider);
+    const collection = providerBlueprints(current, provider).length > 0 ? current : older;
+    return providerBlueprints(named(collection), provider);
   };
 
 /** A reader for a provider whose page is the shared gallery. */
 const gallery =
   (provider) =>
   ({ current }) =>
-    galleryBlueprints(current, provider, GALLERY_PAGES[provider]);
+    galleryBlueprints(named(current), provider, GALLERY_PAGES[provider]);
 
 /**
  * How each provider's own designs page reads its published designs. A
@@ -69,7 +87,10 @@ export function needsOlderCollection(current) {
   );
 }
 
-/** One provider's published designs, as its own page shows them. */
+/**
+ * One provider's published designs, as its own page shows them, without the
+ * ones that name no provider (see the top of this file).
+ */
 export function publishedDesigns(provider, { current = [], older = [] } = {}) {
   const read = PUBLISHED_READERS[provider];
   return read ? read({ current, older }) : [];
@@ -81,14 +102,33 @@ export function builtInDesigns(provider, byProvider = BLUEPRINTS_BY_PROVIDER) {
 }
 
 /**
+ * One provider's designs with each address once. A design's address is its
+ * slug under the provider, so two with one slug open the same page. The
+ * first is kept, which is the published one: the provider's own page lists
+ * it before the built-in one, and both of its cards link to that one
+ * address. A design with no slug has no address to match and is kept.
+ */
+export function oncePerAddress(designs) {
+  const seen = new Set();
+  return designs.filter((design) => {
+    if (!design.slug) return true;
+    if (seen.has(design.slug)) return false;
+    seen.add(design.slug);
+    return true;
+  });
+}
+
+/**
  * Every design, provider by provider in the site's one order, and within a
- * provider as its own page orders them: published first, then built in.
+ * provider as its own page orders them: published first, then built in,
+ * each address once.
  */
 export function allDesigns(docs = {}, byProvider = BLUEPRINTS_BY_PROVIDER) {
   return PROVIDER_IDS.flatMap((provider) =>
-    [...publishedDesigns(provider, docs), ...builtInDesigns(provider, byProvider)].map(
-      (design) => ({ ...design, provider })
-    )
+    oncePerAddress([
+      ...publishedDesigns(provider, docs),
+      ...builtInDesigns(provider, byProvider),
+    ]).map((design) => ({ ...design, provider }))
   );
 }
 

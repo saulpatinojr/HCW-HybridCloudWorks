@@ -60,8 +60,8 @@ function ProviderDesigns({ group }) {
       <div className="hub-cards hub-cards-designs" data-columns="3">
         {group.designs.map((design, place) => (
           <DesignCard
-            // A provider's page may list one design twice (published and built
-            // in), so its place is part of the key.
+            // A design with no address has only its title to go by, and two
+            // may share one, so its place is part of the key.
             key={`${design.slug || design.title}/${place}`}
             design={design}
             diagram={diagramFor(design)}

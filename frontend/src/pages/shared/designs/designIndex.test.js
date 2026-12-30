@@ -17,6 +17,7 @@ import {
   OLDER_COLLECTION_PROVIDERS,
   allDesigns,
   builtInDesigns,
+  oncePerAddress,
   categoriesOf,
   designsByProvider,
   needsOlderCollection,
@@ -114,14 +115,29 @@ describe('publishedDesigns reads each provider the way its own page does', () =>
     ]);
   });
 
-  it('a design that names no provider is on the four pages that show it, and so here', () => {
+  it('a design that names no provider stays on the four pages that show it, and is not here', () => {
     const current = [NO_PROVIDER_DOC];
-    for (const provider of ['aws', 'azure', 'gcp', 'finops']) {
-      expect(publishedDesigns(provider, { current }).map((d) => d.slug)).toEqual([
-        'published-unfiled',
-      ]);
+    // The pages' own functions still return it, so the pages are unchanged.
+    expect(providerBlueprints(current, 'aws').map((d) => d.slug)).toEqual(['published-unfiled']);
+    expect(providerBlueprints(current, 'azure').map((d) => d.slug)).toEqual(['published-unfiled']);
+    for (const provider of ['gcp', 'finops']) {
+      expect(
+        galleryBlueprints(current, provider, GALLERY_PAGES[provider]).map((d) => d.slug)
+      ).toEqual(['published-unfiled']);
     }
-    expect(publishedDesigns('vmware', { current })).toEqual([]);
+    // On this page it would stand under four providers, so it is left out.
+    for (const provider of PROVIDER_IDS) {
+      expect(publishedDesigns(provider, { current }), provider).toEqual([]);
+    }
+    expect(allDesigns({ current }, {})).toEqual([]);
+  });
+
+  it('reads the collection the page reads, even when what fills it names no provider', () => {
+    // The AWS page shows the unfiled current design and so never reads the
+    // older collection; this page follows it and does not bring the older
+    // AWS design in.
+    const older = [{ cloudProvider: 'aws', slug: 'older-aws', title: 'Older AWS design' }];
+    expect(publishedDesigns('aws', { current: [NO_PROVIDER_DOC], older })).toEqual([]);
   });
 
   it('a provider with no designs page has no published design', () => {
@@ -158,11 +174,24 @@ describe('allDesigns', () => {
     ]);
   });
 
-  it('drops nothing: a design that is both published and built in is listed twice, as on its page', () => {
+  it('shows a design that is both published and built in once, as the published one', () => {
     const copy = { cloudProvider: 'aws', slug: 'example-aws', title: 'Published copy' };
     const azure = { cloudProvider: 'azure', slug: 'a', title: 'A' };
     const designs = allDesigns({ current: [copy, azure] }, BUILT_IN);
-    expect(designs.filter((design) => design.slug === 'example-aws')).toHaveLength(2);
+    expect(designs.filter((design) => design.slug === 'example-aws')).toEqual([
+      expect.objectContaining({ provider: 'aws', title: 'Published copy' }),
+    ]);
+  });
+
+  it('matches by address within a provider only: two providers may each have the slug', () => {
+    const both = {
+      aws: [{ slug: 'shared-name', title: 'The AWS one' }],
+      gcp: [{ slug: 'shared-name', title: 'The Google Cloud one' }],
+    };
+    expect(allDesigns({}, both).map((design) => design.title)).toEqual([
+      'The AWS one',
+      'The Google Cloud one',
+    ]);
   });
 
   it('keeps a published design that has no address, as a card with no link', () => {
@@ -178,6 +207,24 @@ describe('allDesigns', () => {
     const total = Object.values(BLUEPRINTS_BY_PROVIDER).reduce((sum, list) => sum + list.length, 0);
     expect(allDesigns()).toHaveLength(total);
     expect(total).toBeGreaterThan(0);
+  });
+});
+
+describe('oncePerAddress', () => {
+  it('keeps the first design for an address, and every design that has none', () => {
+    const designs = [
+      { slug: 'a', title: 'First' },
+      { title: 'No address' },
+      { slug: 'a', title: 'Second' },
+      { title: 'No address' },
+      { slug: 'b', title: 'Other' },
+    ];
+    expect(oncePerAddress(designs).map((design) => design.title)).toEqual([
+      'First',
+      'No address',
+      'No address',
+      'Other',
+    ]);
   });
 });
 
