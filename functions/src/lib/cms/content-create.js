@@ -195,6 +195,13 @@ export async function createContentDocument({
     // And for the article's audio (ADR 0056): made for this article, or not at all.
     articleAudio: _articleAudio,
     listenAudio: _listenAudio,
+    // When a piece is published and that it is taken down belong to the
+    // schedule and delete routes (SCHEDULE_AND_DELETE_FIELDS); a new piece
+    // starts with neither, whoever creates it.
+    scheduledPublishDate: _scheduledPublishDate,
+    scheduledPublishCompletedAt: _scheduledPublishCompletedAt,
+    softDeletedAt: _softDeletedAt,
+    softDeleteExpiresAt: _softDeleteExpiresAt,
     ...rest
   } = data;
 

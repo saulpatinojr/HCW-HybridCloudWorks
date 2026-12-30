@@ -12,7 +12,9 @@ import { defaultTaxonomy } from "./taxonomy.js";
 import {
   PIECE_ADDRESS_FIELDS,
   PIECE_ADDRESS_REASON,
+  SCHEDULE_AND_DELETE_FIELDS,
 } from "./content-update-validation.js";
+import { AGENT_USER } from "../agent-content/keys.js";
 
 const context = { log: vi.fn(), error: vi.fn() };
 
@@ -599,5 +601,54 @@ describe("createContentItem and the Deep review (ADR 0051)", () => {
     // Nor audio this article never had (ADR 0056).
     expect(store.upsertDoc.mock.calls[0][1]).not.toHaveProperty("articleAudio");
     expect(store.upsertDoc.mock.calls[0][1]).not.toHaveProperty("listenAudio");
+  });
+});
+
+describe("createContentItem and the schedule and soft-delete fields", () => {
+  const guardFor = (user, role) => ({
+    requireRole: vi.fn(async () => ({ user, role, error: null })),
+  });
+  const PERSON = { oid: "oid-1", preferred_username: "editor@hcw.dev" };
+
+  it.each(
+    [
+      ["an editor", guardFor(PERSON, "editor")],
+      ["a publisher", guardFor(PERSON, "publisher")],
+      ["an agent key", guardFor(AGENT_USER, "editor")],
+    ].flatMap(([who, guard]) => SCHEDULE_AND_DELETE_FIELDS.map((field) => [field, who, guard])),
+  )("creates the piece without %s when %s sends it", async (field, _who, guard) => {
+    const store = makeStore();
+    const handler = createContentCreateHandler({ guard, store, ...fixed });
+    const res = await handler(
+      makeRequest({
+        data: { Title: "T", contentStatus: "approved", [field]: "2020-01-01T00:00:00.000Z" },
+        forceQualityBypass: true,
+      }),
+      context,
+    );
+    expect(res.status).toBe(200);
+    const doc = store.upsertDoc.mock.calls[0][1];
+    expect(doc).toMatchObject({ Title: "T", contentStatus: "approved" });
+    for (const name of SCHEDULE_AND_DELETE_FIELDS) expect(doc).not.toHaveProperty(name);
+  });
+
+  it("drops all four at once and keeps the rest of the piece as sent", async () => {
+    const store = makeStore();
+    const handler = createContentCreateHandler({ guard: guardFor(AGENT_USER, "editor"), store, ...fixed });
+    const res = await handler(
+      makeRequest({
+        data: {
+          Title: "T",
+          summary: "Kept",
+          publishedDate: "2026-08-06",
+          ...Object.fromEntries(SCHEDULE_AND_DELETE_FIELDS.map((field) => [field, null])),
+        },
+      }),
+      context,
+    );
+    expect(res.status).toBe(200);
+    const doc = store.upsertDoc.mock.calls[0][1];
+    expect(doc).toMatchObject({ Title: "T", publishedDate: "2026-08-06", contentStatus: "draft" });
+    for (const name of SCHEDULE_AND_DELETE_FIELDS) expect(doc).not.toHaveProperty(name);
   });
 });
