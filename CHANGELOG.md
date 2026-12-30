@@ -829,7 +829,8 @@ This project has not cut a tagged release; entries are grouped under
   a red `main` stays red on every merge until it is fixed. A merge whose changes cannot be worked out also runs everything.
   Once a day, at 03:47 UTC, the whole workflow runs on the newest commit of `main` with nothing skipped, so anything a
   merge's run missed is found within a day; **Run workflow** starts the same full run by hand. One failed nightly run is
-  reported by the workflow health check, and only a green full run clears it, not a green run on a merge. The test coverage
+  reported by the workflow health check, and only a green full run clears it, not a green run on a merge. The server deploy
+  also refuses while the newest full run is a failed one. The test coverage
   upload now happens only when both the frontend and the functions report were made, so a half report is never sent. The
   workflow audit first estimated about 5,600 runner minutes a month saved, and a merge's result in about 5 minutes where it
   took 11 to 14. The real saving is smaller: about a third of merges land while the run before them is still going (99 of

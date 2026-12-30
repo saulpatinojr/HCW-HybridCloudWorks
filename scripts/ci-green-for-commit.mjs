@@ -30,9 +30,32 @@
  * skipped it, and reading this one commit's run is still enough.
  *
  * The nightly full run of `ci.yml`, and one started by hand, are not push
- * runs, so they are not read: the request asks for `event=push`, and the
- * answer is filtered to push runs again below. A nightly run on the same
- * commit, green or red, therefore never changes this answer.
+ * runs, so that read leaves them out: the request asks for `event=push`, and
+ * the answer is filtered to push runs again below.
+ *
+ * ## The full runs are read too, on their own
+ *
+ * A push run that is green cannot see one thing: a file a test reads that no
+ * path filter names. Only a run of every job finds that, and `ci.yml` has
+ * one each night (and one whenever someone presses Run workflow on `main`).
+ * So before the push run is read, the newest full run of `ci.yml` on `main`
+ * that reached a verdict is read as well, whatever commit it ran on:
+ *
+ * - it succeeded: go on to the push run.
+ * - it failed (`failure`, `timed_out`, `startup_failure`): refuse. Something
+ *   on `main` fails when every job runs, and a later merge's short run does
+ *   not show whether that was fixed. Fix `main`, then press Run workflow on
+ *   `ci.yml` on `main` and wait for it to finish green; that green full run
+ *   is newer than the failed one and clears this.
+ * - it reached no verdict (still going, cancelled, skipped): it is stepped
+ *   over and the one before it decides. A cancelled run says nothing either
+ *   way, the same reasoning as the workflow health check's.
+ * - there is none yet: go on, and say so. The first deploy after the nightly
+ *   run was added comes before the first night.
+ *
+ * Which events are full runs, and which endings are a pass or a failure,
+ * come from the workflow health check (lib/workflow-health-assess.mjs), so
+ * the two cannot disagree about what a full run is.
  *
  * ## What each answer means
  *
@@ -68,9 +91,15 @@
  */
 
 import './lib/require-new-node.mjs';
+import { FAILING_CONCLUSIONS, PASSING_CONCLUSIONS, ruleFor } from './lib/workflow-health-assess.mjs';
 
 const API = 'https://api.github.com';
 export const CI_WORKFLOW = 'ci.yml';
+/** The events whose runs of `ci.yml` run every job: the health check's own list for this workflow. */
+export const FULL_RUN_EVENTS = ruleFor(`.github/workflows/${CI_WORKFLOW}`).fullRunEvents;
+/** How to clear a failed full run. */
+export const CLEAR_FULL_RUN =
+  'Fix main first. Then open the CI workflow, press Run workflow on main (a full run of every job) and wait for it to finish green; after that, start the deploy again.';
 /** How long a deploy waits for a `CI` run that is still going. */
 export const WAIT_MINUTES = 15;
 /** How often it asks again while waiting. */
@@ -146,6 +175,28 @@ export function decide(runs) {
 }
 
 /**
+ * What the full runs of `ci.yml` on `main` say about deploying: the newest
+ * one that reached a verdict decides. A run that is still going, or ended
+ * without a verdict (cancelled, skipped and the like), is stepped over. With
+ * no decided full run at all the answer is green, and the reason says so.
+ *
+ * @param {Array<object>} runs the `schedule` and `workflow_dispatch` runs of `ci.yml` on `main`
+ * @returns {{verdict: 'green'|'refuse', reason: string, url: string}}
+ */
+export function decideFullRuns(runs) {
+  const decided = (run) => run?.status === 'completed' && (PASSING_CONCLUSIONS.has(run.conclusion) || FAILING_CONCLUSIONS.has(run.conclusion));
+  const newest = newestRun((runs || []).filter(decided));
+  if (!newest) return { verdict: 'green', reason: 'no full run of CI on main has finished with a result yet, so there is none to hold the deploy back', url: '' };
+  const url = typeof newest.html_url === 'string' ? newest.html_url : '';
+  if (PASSING_CONCLUSIONS.has(newest.conclusion)) return { verdict: 'green', reason: 'the newest full run of CI on main finished green', url };
+  return {
+    verdict: 'refuse',
+    reason: `the newest full run of CI on main (every job, run nightly or by hand) ended "${newest.conclusion}", and no full run since has been green. A green run on a merge does not clear this, because it skips jobs. ${CLEAR_FULL_RUN}`,
+    url,
+  };
+}
+
+/**
  * Why this cannot run, or null when it can. The commit must be a full
  * 40-character id, so nothing else can be put into the request's address.
  *
@@ -177,6 +228,32 @@ export async function listCiRuns({ token, repository, sha, fetchImpl = fetch }) 
   // GitHub filters by the commit; hold it to that here too, so a filter it
   // ignored can never let another commit's green run stand in for this one.
   return body.workflow_runs.filter((run) => run?.head_sha === sha && run?.event === 'push' && run?.head_branch === 'main');
+}
+
+/**
+ * The full runs of `ci.yml` on `main`: one request for each event in
+ * FULL_RUN_EVENTS, newest first, whatever commit they ran on. No `status`
+ * filter is sent (it has lagged behind a real run before, #1564); the runs
+ * are sorted out by `decideFullRuns`.
+ *
+ * @param {{token: string, repository: string, fetchImpl?: typeof fetch}} input
+ * @returns {Promise<Array<object>>}
+ */
+export async function listFullRuns({ token, repository, fetchImpl = fetch }) {
+  const found = [];
+  for (const event of FULL_RUN_EVENTS) {
+    const url = `${API}/repos/${repository}/actions/workflows/${CI_WORKFLOW}/runs?event=${event}&branch=main&per_page=20`;
+    const response = await fetchImpl(url, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`GitHub answered ${response.status} when the full runs of CI on main were read. The token needs actions: read.`);
+    const body = await response.json();
+    if (!Array.isArray(body?.workflow_runs)) throw new Error('GitHub answered without a list of workflow runs when the full runs of CI on main were read.');
+    // Held to the event and the branch again here, as the push runs are.
+    found.push(...body.workflow_runs.filter((run) => run?.event === event && run?.head_branch === 'main'));
+  }
+  return found;
 }
 
 /**
@@ -230,6 +307,14 @@ async function main() {
     return 1;
   }
   const { GITHUB_TOKEN: token, GITHUB_REPOSITORY: repository, GITHUB_SHA: sha } = process.env;
+  // First the full runs: a red one refuses at once, without waiting for the push run.
+  const full = decideFullRuns(await listFullRuns({ token, repository }));
+  const fullWhere = full.url ? ` ${full.url}` : '';
+  if (full.verdict !== 'green') {
+    console.error(`::error::Refusing to deploy: ${full.reason}${fullWhere}`);
+    return 1;
+  }
+  console.log(`Full runs: ${full.reason}.${fullWhere}`);
   console.log(`Reading the CI run on ${sha.slice(0, 8)}, the commit this deploy will put live.`);
   const answer = await waitForGreen({
     list: () => listCiRuns({ token, repository, sha }),

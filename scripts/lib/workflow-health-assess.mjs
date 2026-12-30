@@ -174,12 +174,17 @@ function scheduledFailing(workflow, defaultBranch) {
   const clears = (r) => r.head_branch === defaultBranch && (rule.fullRunEvents === null || rule.fullRunEvents.includes(r.event));
   if (successes.some((r) => clears(r) && r.created_at > newestFailure.created_at)) return null;
 
-  const lastSuccess = successes.length
-    ? successes.reduce((a, b) => (a.created_at > b.created_at ? a : b)).created_at.slice(0, 10)
+  // The success named in the sentence is one that could have cleared the
+  // finding: for a workflow only a full run clears, a full run's, and it is
+  // called that, so the report never points at a merge's run as if it counted.
+  const counted = rule.fullRunEvents === null ? successes : successes.filter((r) => rule.fullRunEvents.includes(r.event));
+  const kind = rule.fullRunEvents === null ? 'success' : 'full-run success';
+  const lastSuccess = counted.length
+    ? counted.reduce((a, b) => (a.created_at > b.created_at ? a : b)).created_at.slice(0, 10)
     : null;
   const why =
     `${failed.length === 1 ? 'last scheduled run' : `last ${failed.length} scheduled runs`} failed (${failed.map((r) => r.created_at.slice(0, 10)).join(', ')}); ` +
-    (lastSuccess ? `last success ${lastSuccess}` : 'no success in the runs read') +
+    (lastSuccess ? `last ${kind} ${lastSuccess}` : `no ${kind} in the runs read`) +
     `; newest failed run ${newestFailure.html_url ?? '(the API gave no link)'}`;
   return { why, newestFailure };
 }

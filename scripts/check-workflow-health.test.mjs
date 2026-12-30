@@ -850,6 +850,18 @@ describe('a scheduled workflow that keeps failing (#1661)', () => {
       expect(assessWorkflow({ ...ci(TWO_FAILED_NIGHTS, [greenMerge]), path: '.github/workflows/weekly.yml' }, NOV10).verdict).toBe('healthy');
     });
 
+    it('names the last full-run success in its sentence, never a newer green run on a merge', () => {
+      const got = assessWorkflow(ci(TWO_FAILED_NIGHTS, [greenMerge]), NOV10);
+      expect(got.why).toContain('last full-run success 2026-11-08');
+      expect(got.why).not.toContain('last success');
+      // With no full run that ever succeeded, it says so, whatever the merges did.
+      const never = assessWorkflow(ci([nightly('failure', '10'), nightly('failure', '09')], [greenMerge]), NOV10);
+      expect(never.why).toContain('no full-run success in the runs read');
+      // Another workflow keeps its wording, and counts any success.
+      const other = assessWorkflow(wf([sched('failure', '2026-11-10T06:00:00Z'), sched('failure', '2026-11-03T06:00:00Z')], [sched('success', '2026-11-01T09:00:00Z', 'push'), sched('failure', '2026-11-10T06:00:00Z'), sched('failure', '2026-11-03T06:00:00Z')]), NOV10);
+      expect(other.why).toContain('last success 2026-11-01');
+    });
+
     it('one failed night is reported, where another workflow waits for the second', () => {
       const oneBadNight = [nightly('failure', '10'), nightly('success', '09')];
       expect(assessWorkflow(ci(oneBadNight, [greenMerge]), NOV10).verdict).toBe('failing');

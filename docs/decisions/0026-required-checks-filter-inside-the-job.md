@@ -405,6 +405,16 @@ are one row of a table in `scripts/lib/workflow-health-assess.mjs`. The
 nightly run also has a concurrency group of its own, so a run started by
 hand cannot cancel it.
 
+**A failed full run also stops the server deploy.** Reporting it was not
+enough: the deploy's check read push runs only, so a deploy could go ahead
+while the nightly run was red. `scripts/ci-green-for-commit.mjs` now also
+reads the newest full run of `ci.yml` on `main` that reached a result (a
+nightly run or one started by hand) and refuses when it failed, until a
+newer full run is green. A run that is still going or was cancelled is
+passed over; with no full run yet, the deploy goes on and says so; a read
+that fails refuses. It takes "full run", "pass" and "failure" from the
+health check's own lists.
+
 The numbers above are estimates from sampled runs. The repository is public,
 so the saving is waiting time and runner use, not a bill. The
 [required checks runbook](../runbooks/required-checks.md) has what to look

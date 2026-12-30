@@ -1311,9 +1311,10 @@ so it is recorded here, where every session reads it.
     `completed success`. (Since 2026-12-30 a merge's run covers the jobs
     for what the merge changed, and only when the run before it was green,
     so a green run still means every job is green back to the last run that
-    ran everything. The nightly full run is started by a schedule, not a
-    push, so neither this line nor the deploy's own check reads it; do not
-    start a deploy while the workflow-health issue names `ci.yml`.)
+    ran everything. This line does not read the nightly full run, but the
+    deploy's own step does: it refuses while the newest full run of
+    `ci.yml` on `main` is a failed one, until a full run is green again,
+    which **Run workflow** on `main` gives in 11 to 14 minutes.)
     `in_progress` or `queued` means wait. `cancelled`
     is unusual since 2026-12-30: a newer push no longer cancels the run on
     an older commit of `main` (each commit has its own run), so it means

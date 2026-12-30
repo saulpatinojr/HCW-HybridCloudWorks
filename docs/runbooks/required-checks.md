@@ -860,9 +860,11 @@ The run is also on the Scheduled tasks tab of the admin portal
 The server deploy checks, before it does anything, that `CI` is green on the
 commit it will deploy
 ([`ci-green-for-commit.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-green-for-commit.mjs)).
-It reads the run a push started for that exact commit, and nothing else: not
-a pull request's run, and not the nightly run or one started by hand, which
-are different kinds of run and are left out twice (in the request and again
+It reads two things, and refuses the deploy on either.
+
+**1. The run a push started for that exact commit.** Not a pull request's
+run, and not the nightly run or one started by hand, which are different
+kinds of run and are left out of this read twice (in the request and again
 in the script).
 
 A green run on a merge counts as green, as before, and it still means what
@@ -872,10 +874,32 @@ so a job an earlier merge broke cannot be hidden by a later merge that
 skipped it ("Why the earlier run has to be green", above). The one-line
 check in the working agreements reads the same run and means the same.
 
-What neither reads is the nightly run. If the nightly run is red while the
-merges' runs are green, a filter is missing a file (a test reads something
-no filter names): the deploy check passes, and the health check's issue is
-what says so. Do not start a deploy while that issue names `ci.yml`.
+**2. The newest full run of `ci.yml` on `main` that reached a result**
+(a nightly run, or one started with **Run workflow** on `main`), whatever
+commit it ran on. This closes the one thing a merge's run cannot show: a
+test that reads a file no filter names. If a nightly run is red while the
+merges' runs are green, that is what happened, and a later green run on a
+merge does not show it was fixed. The check's rule:
+
+- the newest full run with a result succeeded: go on;
+- it ended `failure`, `timed_out` or `startup_failure`: the deploy is
+  refused, with the run's link;
+- a run that is still going, or was cancelled or skipped, has no result: it
+  is passed over, and the one before it decides;
+- there is no full run with a result yet: go on, and the log says "no full
+  run of CI on main has finished with a result yet". (The first deploy after
+  this change comes before the first night.)
+- GitHub cannot be read: the deploy is refused. It never goes ahead on a
+  guess.
+
+To clear a refusal: fix `main` in a pull request, then press **Run
+workflow** on `main` on the
+[`CI` workflow's page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/ci.yml),
+wait for that full run to finish green (11 to 14 minutes), and start the
+deploy again. The next green nightly run clears it too. What counts as a
+full run, and which endings are a pass or a failure, are the health check's
+own lists, so the two agree. The one-line check in the working agreements
+reads only the push run; the deploy's own step is what enforces this one.
 
 ### The coverage upload
 
