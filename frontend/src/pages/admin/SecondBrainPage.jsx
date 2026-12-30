@@ -5,6 +5,7 @@ import ConfirmModal from '@/components/admin/ConfirmModal';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
 import AskPanel from './brain/AskPanel';
 import BeePanel from './brain/BeePanel';
+import CapturesPanel from './brain/CapturesPanel';
 import WorkspaceHome from './brain/WorkspaceHome';
 import { useLeaveGuard } from './brain/useLeaveGuard';
 import {
@@ -27,7 +28,7 @@ import {
   WorkspaceUnavailable,
 } from './brain/WorkspaceViews';
 
-const VIEWS = ['Home', 'Inbox', 'Bee', 'Library', 'Topics & Projects', 'Map', 'Ask'];
+const VIEWS = ['Home', 'Inbox', 'Bee', 'Captures', 'Library', 'Topics & Projects', 'Map', 'Ask'];
 
 const workspaceClass = (selection, view) =>
   selection && view !== 'Map'
@@ -53,12 +54,13 @@ function useFollowLinks(enabled, { open, openCapture }) {
   }, [enabled, location.key, params, open, openCapture]);
 }
 
-/** The views that list notes waiting to be filed or grouped: 'Bee', 'Inbox' and 'Topics & Projects'. */
+/** The views that list what came in or waits to be grouped: 'Bee', 'Captures', 'Inbox' and 'Topics & Projects'. */
 function NotesView({ view, page }) {
   const { notes, collections, open, newItem, busy } = page;
   if (view === 'Bee') {
     return <BeePanel onOpen={open} onSaved={() => notes.loadNotes().catch(page.reportError)} />;
   }
+  if (view === 'Captures') return <CapturesPanel onOpen={open} />;
   return (
     <CollectionsView
       view={view}

@@ -74,6 +74,7 @@ import "./publish-http.js";
 import "./publish-jobs.js";
 import "./brain-http.js";
 import "./brain-capture-jobs.js";
+import "./brain-capture-http.js";
 import "./record-sources-http.js";
 import "./recording-content-http.js";
 import "./reviewer-digest-http.js";
