@@ -46,6 +46,7 @@ import { PUBLISHING_ROLES } from "./content-status-transition.js";
 import {
   addressFieldNamedIn,
   PIECE_ADDRESS_REASON,
+  SCHEDULE_AND_DELETE_FIELDS,
 } from "./content-update-validation.js";
 import {
   originRefRefusalStatus,
@@ -195,6 +196,13 @@ export async function createContentDocument({
     // And for the article's audio (ADR 0056): made for this article, or not at all.
     articleAudio: _articleAudio,
     listenAudio: _listenAudio,
+    // When a piece is published and that it is taken down belong to the
+    // schedule and delete routes (SCHEDULE_AND_DELETE_FIELDS); a new piece
+    // starts with neither, whoever creates it.
+    scheduledPublishDate: _scheduledPublishDate,
+    scheduledPublishCompletedAt: _scheduledPublishCompletedAt,
+    softDeletedAt: _softDeletedAt,
+    softDeleteExpiresAt: _softDeleteExpiresAt,
     ...rest
   } = data;
 
@@ -297,7 +305,22 @@ export async function createContentDocument({
   // New doc with a fresh uuid — upsert can never overwrite (matches .add()).
   await store.upsertDoc("content", doc);
 
-  return { status: 200, body: { success: true, contentId: doc.id } };
+  return { status: 200, body: createdAnswer(doc.id, data) };
+}
+
+/**
+ * The answer to a create. A caller that sent a schedule or delete field is
+ * told it was left out (`ignoredFields`), so nobody takes a 200 to mean
+ * "scheduled". Only fields sent with a value are named: a copied document
+ * often carries them as null.
+ */
+function createdAnswer(contentId, data) {
+  const ignoredFields = SCHEDULE_AND_DELETE_FIELDS.filter(
+    (field) => Object.hasOwn(data, field) && data[field] != null,
+  );
+  const answer = { success: true, contentId };
+  if (ignoredFields.length > 0) answer.ignoredFields = ignoredFields;
+  return answer;
 }
 
 /**

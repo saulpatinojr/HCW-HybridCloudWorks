@@ -11,6 +11,8 @@ import {
   normalizeCurrentStatusForBlogOnly,
   normalizeProviderName,
   PIECE_ADDRESS_FIELDS,
+  SCHEDULE_AND_DELETE_FIELDS,
+  SCHEDULE_AND_DELETE_REASON,
 } from './content-update-validation.js';
 import { ADDRESS_FIELDS } from './piece-address.js';
 import { readFileSync } from 'node:fs';
@@ -138,7 +140,7 @@ describe('validateAndNormalizeUpdateContentItemUpdates', () => {
     const out = validateAndNormalizeUpdateContentItemUpdates({ fetchedAt: '2026-01-01' });
     expect(out.fetchedAt).toBeInstanceOf(Date);
     expect(() =>
-      validateAndNormalizeUpdateContentItemUpdates({ scheduledPublishDate: 'yesterdayish' })
+      validateAndNormalizeUpdateContentItemUpdates({ revisedDate: 'yesterdayish' })
     ).toThrow(/valid date/);
   });
 
@@ -422,6 +424,69 @@ describe("a piece's address fields have no writer on this route (#1993)", () => 
       const source = readFileSync(join(here, file), "utf8");
       expect(source, file).toContain(field);
       expect(source, file).not.toMatch(/validateAndNormalizeUpdateContentItemUpdates|postJSON\(["']updateContentItem/);
+    }
+  });
+});
+
+describe("the schedule and soft-delete fields belong to their own routes", () => {
+  it("names the four fields", () => {
+    expect([...SCHEDULE_AND_DELETE_FIELDS].sort()).toEqual([
+      "scheduledPublishCompletedAt",
+      "scheduledPublishDate",
+      "softDeleteExpiresAt",
+      "softDeletedAt",
+    ]);
+  });
+
+  it.each(SCHEDULE_AND_DELETE_FIELDS)("refuses %s on a save and says where to go", (field) => {
+    expect(FORBIDDEN_CONTENT_UPDATE_KEYS.has(field)).toBe(true);
+    expect(() =>
+      validateAndNormalizeUpdateContentItemUpdates({ [field]: "2020-01-01T00:00:00.000Z" }),
+    ).toThrow(`updates cannot modify protected field: ${field}. ${SCHEDULE_AND_DELETE_REASON}`);
+  });
+
+  it.each(SCHEDULE_AND_DELETE_FIELDS)("refuses %s as a null, an empty value or a dotted name too", (field) => {
+    expect(() => validateAndNormalizeUpdateContentItemUpdates({ [field]: null })).toThrow(
+      new RegExp(`protected field: ${field}`),
+    );
+    expect(() => validateAndNormalizeUpdateContentItemUpdates({ [field]: "" })).toThrow(
+      new RegExp(`protected field: ${field}`),
+    );
+    expect(() => validateAndNormalizeUpdateContentItemUpdates({ [`${field}.x`]: "y" })).toThrow(
+      /nested field with a dot/,
+    );
+  });
+
+  it.each(SCHEDULE_AND_DELETE_FIELDS)("refuses %s when its name is padded with spaces", (field) => {
+    expect(() =>
+      validateAndNormalizeUpdateContentItemUpdates({ [` ${field} `]: "2020-01-01T00:00:00.000Z" }),
+    ).toThrow(new RegExp(`protected field: ${field}`));
+  });
+
+  it("leaves the other date fields a save may set alone", () => {
+    expect(
+      validateAndNormalizeUpdateContentItemUpdates({ publishedDate: "2026-08-06" }),
+    ).toHaveProperty("publishedDate");
+  });
+
+  it("the fields' own writers patch the document directly and never call this validator", () => {
+    // The schedule routes, the publish timer, the delete and archive routes,
+    // the status transition and the clean-up timer. Were one of them to route
+    // through updateContentItem, the refusal above would stop it.
+    const here = dirname(fileURLToPath(import.meta.url));
+    const writers = [
+      ["../content-workflow/schedule.js", "scheduledPublishDate"],
+      ["../scheduled-publish.js", "scheduledPublishCompletedAt"],
+      ["../content-workflow.js", "softDeletedAt"],
+      ["../content-workflow.js", "softDeleteExpiresAt"],
+      ["content-status.js", "scheduledPublishDate"],
+      ["content-status.js", "softDeleteExpiresAt"],
+      ["../timers/content-cleanup.js", "softDeletedAt"],
+    ];
+    for (const [file, field] of writers) {
+      const source = readFileSync(join(here, file), "utf8");
+      expect(source, file).toContain(field);
+      expect(source, file).not.toMatch(/validateAndNormalizeUpdateContentItemUpdates|createContentDocument\(/);
     }
   });
 });
