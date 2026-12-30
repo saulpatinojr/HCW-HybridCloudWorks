@@ -290,6 +290,9 @@ function attachRefusalHints(error, errData) {
   if (typeof errData?.code === 'string') error.code = errData.code;
   // Which application a program has already (APPLICATION_EXISTS), so the page opens it.
   if (typeof errData?.applicationId === 'string') error.applicationId = errData.applicationId;
+  // Which piece a create found already there ("Duplicate content detected"),
+  // so the page can offer to open it and not make a second one.
+  if (typeof errData?.existingId === 'string') error.existingId = errData.existingId;
   // Why a chosen newsletter template cannot be used (TEMPLATE_UNUSABLE): the
   // refusal's sentence points at this field instead of repeating it (#2049).
   if (typeof errData?.templateProblem?.message === 'string') {

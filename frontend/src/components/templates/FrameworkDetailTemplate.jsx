@@ -15,15 +15,22 @@ import { ArrowLeft, ExternalLink, Code, Loader2, BookOpen } from 'lucide-react';
 import ContextSidebar from '@/components/layout/ContextSidebar';
 import ListenToArticle from '@/components/shared/ListenToArticle';
 import ShareVia from '@/components/shared/ShareVia';
-import { frameworkPartsOf, sourcedScoresOf } from '@/lib/frameworkShape';
-import { PillarCards, SourcedScores } from './FrameworkDetailParts';
+import {
+  frameworkCodeOf,
+  frameworkPartsOf,
+  sourcedScoresOf,
+  structureOf,
+} from '@/lib/frameworkShape';
+import { PillarCards, SourcedScores, partsTabLabel } from './FrameworkDetailParts';
 
 /**
  * Detail page template for framework entries.
  * Resolution (slug lookup, content then legacy blogs, published-only) is
  * folded into GET public/content/{slugOrId}; the type check stays client-side
  * so a blog sharing the slug can't render as a framework.
- * Tabs: Overview | Pillars | Implementation (CLI + IaC) | Resources (docs)
+ * Tabs: Overview | Pillars | Implementation (CLI + IaC) | Resources (docs).
+ * The Implementation tab is there only when the record has a command or
+ * code, and the Pillars tab is named for the record's `structure`.
  */
 export default function FrameworkDetailTemplate({ provider = 'aws' }) {
   const { slug } = useParams();
@@ -68,6 +75,15 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
   // list, and an empty list draws nothing.
   const parts = frameworkPartsOf(framework);
   const scores = sourcedScoresOf(framework, provider);
+  // The two fields are named here, and not only inside the helpers, because
+  // the server's list of public fields is held to what this file reads.
+  // The code the owner typed, or '' (the board's old filler text is not code).
+  const code = frameworkCodeOf({ terraformCode: framework.terraformCode });
+  // The parts tab is named for how the record says it is organised; a record
+  // that does not say keeps "Pillars".
+  const partsTab = partsTabLabel(structureOf({ structure: framework.structure }));
+  // With no command and no code there is nothing to put on the tab.
+  const hasImplementation = Boolean(framework.commandExample || code);
 
   return (
     <div className="page-shell">
@@ -119,10 +135,12 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
               </a>
             </Button>
           )}
-          <Button variant="outline">
-            <Code className="h-4 w-4 mr-2" />
-            View IaC Example
-          </Button>
+          {code && (
+            <Button variant="outline">
+              <Code className="h-4 w-4 mr-2" />
+              View IaC Example
+            </Button>
+          )}
           <Button variant="outline">
             <BookOpen className="h-4 w-4 mr-2" />
             Assessment Checklist
@@ -136,10 +154,10 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
 
       {/* Content Tabs */}
       <Tabs defaultValue="overview" className="mb-12">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className={`grid w-full ${hasImplementation ? 'grid-cols-4' : 'grid-cols-3'}`}>
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="pillars">Pillars</TabsTrigger>
-          <TabsTrigger value="implementation">Implementation</TabsTrigger>
+          <TabsTrigger value="pillars">{partsTab}</TabsTrigger>
+          {hasImplementation && <TabsTrigger value="implementation">Implementation</TabsTrigger>}
           <TabsTrigger value="resources">Resources</TabsTrigger>
         </TabsList>
 
@@ -233,19 +251,16 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
               </CardContent>
             </Card>
           )}
-          <Card className="bg-card">
-            <CardHeader>
-              <CardTitle className="text-base">IaC Example</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <CodeSample
-                label="Infrastructure as code example"
-                code={
-                  framework.terraformCode || '# An infrastructure-as-code example is coming soon.'
-                }
-              />
-            </CardContent>
-          </Card>
+          {code && (
+            <Card className="bg-card">
+              <CardHeader>
+                <CardTitle className="text-base">IaC Example</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CodeSample label="Infrastructure as code example" code={code} />
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         {/* ── RESOURCES ── */}

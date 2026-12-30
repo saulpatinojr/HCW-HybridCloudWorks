@@ -110,3 +110,54 @@ describe('parts on the framework page (FWK-01)', () => {
     expect(screen.getByText('Framework pillars are coming soon.')).toBeInTheDocument();
   });
 });
+
+describe('only what the record holds is shown (FWK-04, FWK-06)', () => {
+  const tabNames = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
+
+  it('has no Implementation tab and no code button when the record has no command and no code', async () => {
+    await renderPage(framework());
+    expect(tabNames()).toEqual(['Overview', 'Pillars', 'Resources']);
+    expect(screen.queryByRole('button', { name: /IaC/ })).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/coming soon/i);
+  });
+
+  it('reads the filler text the admin board used to save as no code', async () => {
+    await renderPage(framework({ terraformCode: '# IaC example' }));
+    expect(tabNames()).toEqual(['Overview', 'Pillars', 'Resources']);
+    expect(document.body.textContent).not.toContain('# IaC example');
+  });
+
+  it('shows the code the owner typed, and only that', async () => {
+    await renderPage(framework({ terraformCode: 'resource "example" "mine" {}' }));
+    expect(tabNames()).toEqual(['Overview', 'Pillars', 'Implementation', 'Resources']);
+    openTab('Implementation');
+    expect(screen.getByText('resource "example" "mine" {}')).toBeInTheDocument();
+    expect(screen.queryByText('CLI Command Reference')).not.toBeInTheDocument();
+  });
+
+  it('shows a command without making up code to go with it', async () => {
+    await renderPage(framework({ commandExample: 'example list --all' }));
+    openTab('Implementation');
+    expect(screen.getByText('CLI Command Reference')).toBeInTheDocument();
+    expect(screen.queryByText('IaC Example')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['pillars', 'Pillars'],
+    ['lifecycle', 'Stages'],
+    ['domains', 'Domains'],
+    ['layers', 'Layers'],
+    ['perspectives', 'Perspectives'],
+    ['maturity', 'Levels'],
+  ])('names the parts tab for a %s framework', async (structure, name) => {
+    await renderPage(framework({ structure }));
+    expect(tabNames()[1]).toBe(name);
+    openTab(name);
+    expect(screen.getByText('Discover')).toBeInTheDocument();
+  });
+
+  it('keeps "Pillars" for a record that does not say, or says something unknown', async () => {
+    await renderPage(framework({ structure: 'matrix' }));
+    expect(tabNames()[1]).toBe('Pillars');
+  });
+});

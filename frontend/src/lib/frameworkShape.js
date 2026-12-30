@@ -45,6 +45,33 @@ export const PART_BODY_KEYS = Object.freeze([
 export const MIN_FRAMEWORK_PARTS = 3;
 
 /**
+ * The optional field that says how a framework is organised. A record
+ * without it reads as before; a save may set it to one of
+ * FRAMEWORK_STRUCTURES and nothing else.
+ */
+export const FRAMEWORK_STRUCTURE_FIELD = 'structure';
+
+/** The ways a framework may be organised. */
+export const FRAMEWORK_STRUCTURES = Object.freeze([
+  'pillars',
+  'lifecycle',
+  'domains',
+  'layers',
+  'perspectives',
+  'maturity',
+]);
+
+/** What one part may say it is, in its optional `kind`. */
+export const FRAMEWORK_PART_KINDS = Object.freeze([
+  'pillar',
+  'domain',
+  'capability',
+  'principle',
+  'stage',
+  'level',
+]);
+
+/**
  * A stored value as a list: a list as it is, text as one entry per non-empty
  * line. Anything else (an object, a number, nothing) holds no parts; it is
  * not turned into text, which would make a part named "[object Object]".
@@ -132,7 +159,48 @@ export function normalizePart(entry, index = 0) {
     details: firstOf(part, ['details', 'implementation', 'guidance']),
     recommendation: firstOf(part, ['recommendation', 'architectureRecommendation']),
     sources: textList(firstOf(part, ['sources', 'sourceUrls', 'references'])),
+    ...optionalPartKeys(part),
   };
+}
+
+const filledText = (value) => (typeof value === 'string' && value.trim() ? value.trim() : '');
+
+/**
+ * A part's three optional keys, each only when the record sets it: what the
+ * part is (`kind`, one of FRAMEWORK_PART_KINDS), the part it sits under
+ * (`parentId`) and the vendor pillar it is (`refId`). A part without them
+ * reads exactly as it did before they existed.
+ */
+function optionalPartKeys(part) {
+  const keys = {};
+  if (FRAMEWORK_PART_KINDS.includes(part.kind)) keys.kind = part.kind;
+  for (const name of ['parentId', 'refId']) {
+    if (filledText(part[name])) keys[name] = filledText(part[name]);
+  }
+  return keys;
+}
+
+/**
+ * How a framework record says it is organised: one of FRAMEWORK_STRUCTURES,
+ * or '' when it does not say (every record written before the field
+ * existed) or says something this build does not know.
+ */
+export function structureOf(doc = {}) {
+  const value = doc?.[FRAMEWORK_STRUCTURE_FIELD];
+  return FRAMEWORK_STRUCTURES.includes(value) ? value : '';
+}
+
+/**
+ * The text the admin board used to put in the code box of every framework,
+ * and so stored on any framework saved from it. It was never the owner's
+ * code, so it reads as no code at all.
+ */
+export const OLD_CODE_PLACEHOLDER = '# IaC example';
+
+/** A framework's infrastructure code as the owner typed it; '' when there is none. */
+export function frameworkCodeOf(doc = {}) {
+  const code = typeof doc?.terraformCode === 'string' ? doc.terraformCode : '';
+  return code.trim() === '' || code.trim() === OLD_CODE_PLACEHOLDER ? '' : code;
 }
 
 /**

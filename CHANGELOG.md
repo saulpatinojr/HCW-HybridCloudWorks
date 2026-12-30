@@ -19,6 +19,30 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Frameworks: a page of the three clouds' pillars, a New framework button, and a framework that says how it is organised.**
+  Three things, all for the Frameworks area.
+  - **A new public page, `/frameworks`,** lists the pillars of the AWS, Azure and Google Cloud well-architected frameworks side
+    by side. Every name, link and date on it comes from one file (`frontend/src/config/wellArchitectedPillars.js`), which now
+    records for each vendor the page its pillars were read from and the day that page was checked (2026-12-30, each vendor's
+    own documentation opened that day). A vendor's set with no recorded source is not shown, and with none to show the page is
+    not built. The page gives no score, no ranking and no opinion, and does not line one vendor's pillars up with another's.
+    The AWS pillar names changed with it, to the capitals AWS's page uses today ("Operational excellence", "Performance
+    efficiency", "Cost optimization"); they also show on AWS design assessments.
+  - **New framework.** The admin Frameworks page has a **New framework** button. It asks for a title, a provider and, if
+    wanted, a structure, creates a draft through the usual create route and opens it on the board. No provider is chosen for
+    the owner: the board used to start every framework on AWS and offer four providers. It now offers every provider that has
+    a Frameworks page (VMware is the fifth), from the one provider list, and a save sends no provider until one is chosen. A
+    second press does not make a second framework.
+  - **Structure.** A framework may say how it is organised (`structure`: pillars, lifecycle, domains, layers, perspectives or
+    maturity). It is optional, the public page names its parts tab by it, and a framework without one reads as before. A part
+    may also say what it is (`kind`), which part it sits under (`parentId`) and which vendor pillar it is (`refId`); a save
+    checks all three, and the board has no boxes for them yet. No `parts` or `maturity` field was added: the parts and the
+    sourced scores from #2530 already store those. Links from a framework to designs and labs (`relations`) are separate work.
+  - **Nothing made up on the public pages.** The framework explorer no longer invents a "Problem Statement" part or fills an
+    empty summary with a sentence of its own, and a framework with no code has no code box: the board used to store the text
+    `# IaC example` for every framework, which is now read as no code and cleared by the next save.
+  The website parts work against the server that is live today. The server check of the new fields, and the public page's
+  tab name, are live only after the next server deploy; until then the tab is called "Pillars".
 - **Second Brain: a router decides what happens to each capture an agent sends** ([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476),
   Part A, slice one, steps 2 and 3). Until now a capture was stored and stayed `received`. A background job now reads its words
   against the vault's 14 topic tags, whole words only. Two or more words for one tag: it becomes a private note in the Inbox, which

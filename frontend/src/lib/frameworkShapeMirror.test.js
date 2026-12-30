@@ -41,6 +41,9 @@ describe("the server's framework shape and this build's copy", () => {
     expect([...browser.FRAMEWORK_PART_FIELDS]).toEqual([...server.FRAMEWORK_PART_FIELDS]);
     expect([...browser.PART_BODY_KEYS]).toEqual([...server.PART_BODY_KEYS]);
     expect(browser.MIN_FRAMEWORK_PARTS).toBe(server.MIN_FRAMEWORK_PARTS);
+    expect(browser.FRAMEWORK_STRUCTURE_FIELD).toBe(server.FRAMEWORK_STRUCTURE_FIELD);
+    expect([...browser.FRAMEWORK_STRUCTURES]).toEqual([...server.FRAMEWORK_STRUCTURES]);
+    expect([...browser.FRAMEWORK_PART_KINDS]).toEqual([...server.FRAMEWORK_PART_KINDS]);
   });
 
   it('the server file exports nothing the copy lacks', () => {

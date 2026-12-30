@@ -365,3 +365,71 @@ describe('scores on the board (FWK-02)', () => {
     expect(screen.queryByRole('button', { name: 'Add a score' })).not.toBeInTheDocument();
   });
 });
+
+describe('the provider, the structure and the code box choose nothing for the owner (FWK-04, FWK-07)', () => {
+  it('fills in no provider, and a save sends none', () => {
+    const onSave = renderBoard(framework());
+    expect(screen.getByLabelText('Cloud provider')).toHaveValue('');
+    expect(screen.getByLabelText('Cloud provider').options[0]).toHaveTextContent(
+      'Choose a provider'
+    );
+    save();
+    expect(sentBy(onSave)).not.toHaveProperty('cloudProvider');
+  });
+
+  it('shows the provider a record names, in the spelling the server stores', () => {
+    const onSave = renderBoard(framework({ cloudProvider: 'GCP' }));
+    expect(screen.getByLabelText('Cloud provider')).toHaveValue('Gcp');
+    save();
+    expect(sentBy(onSave).cloudProvider).toBe('Gcp');
+  });
+
+  it('offers VMware, which has a Frameworks page and was not on the old list of four', () => {
+    const onSave = renderBoard(framework());
+    type('Cloud provider', 'Vmware');
+    save();
+    expect(sentBy(onSave).cloudProvider).toBe('Vmware');
+  });
+
+  it('sends no structure until one is chosen, then the choice', () => {
+    const onSave = renderBoard(framework());
+    expect(screen.getByLabelText('Structure')).toHaveValue('');
+    save();
+    expect(sentBy(onSave)).not.toHaveProperty('structure');
+    type('Structure', 'lifecycle');
+    save();
+    expect(onSave.mock.calls.at(-1).at(0).structure).toBe('lifecycle');
+  });
+
+  it('keeps a stored structure, and clears it with a null when the owner unsets it', () => {
+    const onSave = renderBoard(framework({ structure: 'domains' }));
+    expect(screen.getByLabelText('Structure')).toHaveValue('domains');
+    save();
+    expect(sentBy(onSave).structure).toBe('domains');
+    type('Structure', '');
+    save();
+    expect(onSave.mock.calls.at(-1).at(0).structure).toBeNull();
+  });
+
+  it('starts the code box empty and stores no filler text', () => {
+    const onSave = renderBoard(framework());
+    openTab('IaC');
+    expect(screen.getByLabelText('Terraform code')).toHaveValue('');
+    save();
+    expect(sentBy(onSave).terraformCode).toBe('');
+  });
+
+  it('reads the filler text an older save stored as no code, so the next save clears it', () => {
+    const onSave = renderBoard(framework({ terraformCode: '# IaC example' }));
+    openTab('IaC');
+    expect(screen.getByLabelText('Terraform code')).toHaveValue('');
+    save();
+    expect(sentBy(onSave).terraformCode).toBe('');
+  });
+
+  it('keeps code the owner typed', () => {
+    const onSave = renderBoard(framework({ terraformCode: 'resource "example" "mine" {}' }));
+    save();
+    expect(sentBy(onSave).terraformCode).toBe('resource "example" "mine" {}');
+  });
+});

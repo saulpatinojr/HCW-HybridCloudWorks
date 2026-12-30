@@ -12,7 +12,10 @@
  *     list. Older records keep working, whichever field and shape they used.
  *   - WRITE: FRAMEWORK_PARTS_FIELD, a list of objects, each with a `label`
  *     and a `summary` (and, when there is any, `details`, `recommendation`
- *     and `sources`).
+ *     and `sources`). A part may also say what it is (`kind`), which part
+ *     it sits under (`parentId`, another part's `id`) and which vendor
+ *     pillar it is (`refId`); all three are optional, and a save checks
+ *     them (framework-fields.js).
  *
  * The publish check (publish-contracts.js) uses this file. The website keeps
  * a copy, frontend/src/lib/frameworkShape.js, used by the admin board and the
@@ -41,6 +44,33 @@ export const PART_BODY_KEYS = Object.freeze(['summary', 'description', 'details'
 
 /** How many parts a framework needs before it can be published. */
 export const MIN_FRAMEWORK_PARTS = 3;
+
+/**
+ * The optional field that says how a framework is organised. A record
+ * without it reads as before; a save may set it to one of
+ * FRAMEWORK_STRUCTURES and nothing else (framework-fields.js).
+ */
+export const FRAMEWORK_STRUCTURE_FIELD = 'structure';
+
+/** The ways a framework may be organised. */
+export const FRAMEWORK_STRUCTURES = Object.freeze([
+  'pillars',
+  'lifecycle',
+  'domains',
+  'layers',
+  'perspectives',
+  'maturity',
+]);
+
+/** What one part may say it is, in its optional `kind`. */
+export const FRAMEWORK_PART_KINDS = Object.freeze([
+  'pillar',
+  'domain',
+  'capability',
+  'principle',
+  'stage',
+  'level',
+]);
 
 /**
  * A stored value as a list: a list as it is, text as one entry per non-empty

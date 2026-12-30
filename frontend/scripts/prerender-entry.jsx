@@ -24,6 +24,7 @@ import { architecturesByProvider } from '@/data/architectures';
 import { availableLabs, labPanePath, labsPath, providersWithLabs } from '@/data/labs/catalogue';
 import { addonPanePath, addons } from '@/data/addons/catalogue';
 import { hasBuiltArticles } from '@/lib/articlesPage';
+import { comparisonRoutes } from '@/lib/frameworkComparison';
 
 /**
  * Sections that exist under every provider, as declared by App.jsx's
@@ -245,6 +246,10 @@ export function routes(manifest = null) {
     ]),
     ...STANDALONE_ROUTES,
     ...articlesRoute(manifest),
+    // The vendors' pillar sets side by side, `/frameworks`: built while the
+    // pillar file holds at least one set with its source and the day it was
+    // checked, and left out when it holds none (lib/frameworkComparison.js).
+    ...comparisonRoutes(),
     ...AZURE_CERT_ROUTES,
     ...AWS_CERT_ROUTES,
     ...ARCHITECTURE_ROUTES,

@@ -11,12 +11,16 @@ import {
   FRAMEWORK_PART_FIELDS,
   FRAMEWORK_PARTS_FIELD,
   FRAMEWORK_SCORES_FIELD,
+  FRAMEWORK_STRUCTURE_FIELD,
   firstPresent,
+  frameworkCodeOf,
   legacyScoreCountOf,
   partListOf,
   scoreRowsOf,
   storedPartsOf,
+  structureOf,
 } from '@/lib/frameworkShape';
+import { storedFrameworkProvider } from './frameworkChoices';
 
 /** Where the board reads parts from: the shared fields, then the intake form's own list. */
 const BOARD_PART_FIELDS = [...FRAMEWORK_PART_FIELDS, 'frameworkConceptSeeds'];
@@ -158,7 +162,6 @@ export function initialFrameworkForm(blog) {
     ...initialFormFrom(blog, {
       title: [['title', 'Title'], ''],
       summary: [['summary', 'Summary'], ''],
-      cloudProvider: [['cloudProvider', 'Cloud Provider'], 'AWS'],
       // The first word of the page address, `<topic>-<id>` (#1628). No fallback:
       // a form that never touches it sends no `topic`, so a save cannot clear a
       // topic the forge stored while the board was open. '' = pick automatically.
@@ -176,8 +179,19 @@ export function initialFrameworkForm(blog) {
       frameworkKnowledgePrompt: [['frameworkKnowledgePrompt'], ''],
       frameworkDiagramPrompt: [['frameworkDiagramPrompt'], ''],
       frameworkImagePrompt: [['frameworkImagePrompt'], ''],
-      terraformCode: [['terraformCode'], '# IaC example'],
     }),
+    // No provider is filled in. One the record names is held in the spelling
+    // the server stores (frameworkChoices.js).
+    cloudProvider: storedFrameworkProvider(
+      firstPresent(blog?.cloudProvider, blog?.['Cloud Provider'])
+    ),
+    // The code box starts empty. The text the board used to put there is
+    // read as no code, so the next save clears it (lib/frameworkShape.js).
+    terraformCode: frameworkCodeOf(blog),
+    // How the framework is organised: '' until the owner chooses, and
+    // whether the record already said (so clearing it can be saved).
+    [FRAMEWORK_STRUCTURE_FIELD]: structureOf(blog),
+    hadStructure: structureOf(blog) !== '',
     // The framework's parts, one row each (lib/frameworkShape.js).
     [FRAMEWORK_PARTS_FIELD]: folded.rows,
     // True once the editor changes a part.
@@ -197,6 +211,7 @@ export function initialFrameworkForm(blog) {
 
 /** What the form keeps for itself and a save never sends. */
 const FORM_NOTES = [
+  'hadStructure',
   'partsTouched',
   'scoresTouched',
   'legacyScoreCount',
@@ -235,6 +250,17 @@ const clearsKeyPillars = (form) =>
   form.hadKeyPillars && (form.partsTouched || form.keyPillarsCarried);
 
 /**
+ * How the framework is organised, as a save sends it: the choice; a null to
+ * clear one the record held; and nothing at all for a record that never had
+ * one, so an untouched box adds no field.
+ */
+function setStructure(payload, form) {
+  if (form[FRAMEWORK_STRUCTURE_FIELD]) return;
+  if (form.hadStructure) payload[FRAMEWORK_STRUCTURE_FIELD] = null;
+  else delete payload[FRAMEWORK_STRUCTURE_FIELD];
+}
+
+/**
  * What a save sends for a form: the record's fields in the agreed shape.
  *
  *   - Parts go to one field, as objects with a label and a summary. That is
@@ -243,6 +269,7 @@ const clearsKeyPillars = (form) =>
  *     (see clearsKeyPillars).
  *   - Scores are sent only when the editor changed them. A framework with no
  *     score stores none.
+ *   - A provider and a structure are sent only when one is chosen.
  */
 export function frameworkSavePayload(form) {
   const payload = {
@@ -252,6 +279,10 @@ export function frameworkSavePayload(form) {
   // The form's own notes are not fields of the record.
   for (const note of FORM_NOTES) delete payload[note];
   if (clearsKeyPillars(form)) payload.keyPillars = null;
+  // No provider chosen: none is sent, so a save writes no provider the owner
+  // did not pick (and the server refuses an empty one).
+  if (!payload.cloudProvider) delete payload.cloudProvider;
+  setStructure(payload, form);
   if (form.scoresTouched) {
     payload[FRAMEWORK_SCORES_FIELD] = savedScores(form[FRAMEWORK_SCORES_FIELD]);
   } else {
