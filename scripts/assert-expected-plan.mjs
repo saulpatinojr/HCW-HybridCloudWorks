@@ -410,13 +410,13 @@ export const DECLARED = [
   // - #1216's resource_providers on alert-kv-config-write. Applied in
   //   run-KZEnEksD78i8wtKr, whose plan tfc-plan-check.yml read as the four
   //   index additions declared (state held [], not null).
-  //   verify-alert-state.yml then read the rule OK, and closing its three
+  //   the weekly alert check then read the rule OK, and closing its three
   //   self-caused alerts opened no new one.
   // - ADR 0022 decision 6's four stateful rules (#1207): auto_mitigation_enabled
   //   false -> true and the mute to null, on both alert-lab-backup-missing
   //   rules, alert-lab-disk and alert-logs-capacity. Applied in
   //   run-qrsPoBGgTrAZyqwa, whose plan tfc-plan-check.yml read as all eight
-  //   declared. verify-alert-state.yml then read the four OK with
+  //   declared. the weekly alert check then read the four OK with
   //   autoMitigate true.
   // - #964's alert-timer-overdue query, its due time computed without
   //   bin_at(). Applied 2026-10-15 at 20:42Z, and read since with Resource
@@ -424,7 +424,7 @@ export const DECLARED = [
   //   infra/roles/alert-rule-reader.json, was never an entry here, because
   //   Terraform only reads that role.
   // - #970's alert-export-window-latency create, read OK by
-  //   verify-alert-state.yml.
+  //   the weekly alert check.
   // - #1729's daily cap, daily_quota_gb 0.25 -> 0.5, and the logs_daily_cap
   //   threshold it drives, 0.2 -> 0.4. Applied 2026-11-22 in
   //   run-KDU2GZ8ngCB55t67, which the owner confirmed; both entries deleted
@@ -522,7 +522,7 @@ export const DECLARED = [
   // #1053's five creates (github_alert_reader, its two federated credentials
   // and its two role assignments) applied in run-ytkeuXXK57G5NU4m on
   // 2026-10-11 and were deleted here too. tfc-plan-check.yml read that plan as
-  // those five beside the permanent diff, and verify-alert-state.yml's first
+  // those five beside the permanent diff, and the weekly alert check's first
   // run under the new identity read every rule in both groups.
   // #1089's ADDON_NETWORK_ASSESSMENT_URL and ADDON_CLOUD_ASSESSMENT_URL
   // applied in run-rK5qZUjro4G4K7rz on 2026-10-12 and were deleted here.
@@ -548,7 +548,7 @@ export const DECLARED = [
   //
   // #953 (LAB-7)'s alert-lab-ssh-login create applied in run-6uJYNGWLDxkdv5ZB
   // on 2026-10-16 and was deleted here. tfc-plan-check.yml read that run as
-  // the create beside the permanent diff, verify-alert-state.yml then read
+  // the create beside the permanent diff, the weekly alert check then read
   // the rule OK, and its fire test opened an alert at 00:01:44Z on
   // 2026-10-17.
   //

@@ -9,7 +9,7 @@
  * 2026-09-08: exit 2, **0 bytes captured**. So the job went red with a blank
  * step summary, in precisely the case an operator most needs to read why —
  * "the instrument could not look" rendered as "the instrument said nothing".
- * That is the same shape as verify-alert-state.yml's first run, which wrote
+ * That is the same shape as the alert check's first run, which wrote
  * only the summary and could not be diagnosed without a browser. Caught in
  * review on the PR that split this script out of #426.
  *

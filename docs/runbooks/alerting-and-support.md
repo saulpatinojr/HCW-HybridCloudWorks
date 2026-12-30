@@ -6,8 +6,8 @@ and (stated as plainly as the coverage itself) what nothing watches.
 **State:** the rules described here are declared in `infra/observability.tf`
 and `infra/lab-hybrid.tf` on `main`, in two resource groups and two
 subscriptions, and [The rules](#the-rules) below has a row for each one. Which
-of them the live tenant holds is read every Monday by the **Verify Alert Rule
-State** workflow, which takes its list from those files rather than from this
+of them the live tenant holds is read every Monday by the alert check of the
+**Weekly checks** workflow, which takes its list from those files rather than from this
 page (PLAT-4, #964); see
 [To check what is actually deployed](#to-check-what-is-actually-deployed).
 
@@ -27,9 +27,9 @@ page (PLAT-4, #964); see
 >   bound to `cosmos_export_enabled` ([ADR 0028](../decisions/0028-cosmos-out-of-account-export.md)).
 > - **What is still not settled here is which rules the last apply carried.**
 >   That is a live-tenant question this page cannot answer from the
->   repository. Since PLAT-4 (#964) the **Verify Alert Rule State** workflow
->   answers it weekly for every declared rule; the commands below are the
->   same reads by hand.
+>   repository. Since PLAT-4 (#964) the alert check ("Verify alert rule
+>   state", a job of the **Weekly checks** workflow) answers it weekly for
+>   every declared rule; the commands below are the same reads by hand.
 
 The Go-Live readiness review of 2026-08-24 found `az monitor metrics alert
 list` and `az monitor scheduled-query list` empty in both subscriptions. That
@@ -351,12 +351,21 @@ This needs the Functions app deployed with it, like the watcher above.
 ### To check what is actually deployed
 
 Run the workflow rather than reading it off the repository:
-[Verify Alert Rule State](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/verify-alert-state.yml)
-→ **Run workflow**, or read Monday's scheduled run there. It exists because a
+[Weekly checks](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/checks-weekly.yml)
+→ **Run workflow**, with **alert-state** chosen in the "Which check to run" box
+so only the alert check runs, or read Monday's scheduled run there. It exists because a
 green TFC run proves ARM *accepted* an apply, not that a rule now behaves
 differently, and because `autoMitigate`, the one attribute that decides whether
 a firing rule mails once or every five minutes, is invisible from the
 repository, from CI and from the run list.
+
+A run of the alert check alone answers that question and nothing more. The
+workflow health check (the four-hourly job that reports a workflow whose
+scheduled runs keep failing) does not take it as proof that the other three
+weekly checks pass: if it has reported **Weekly checks** as failing, only a
+green run with **all** chosen, or the next green Monday run, clears that
+report. Its report names the jobs that failed, so it says whether the alert
+check is one of them.
 
 The list of rules is not written in the workflow. `scripts/verify-alert-state.mjs`
 derives it from `infra/` at the commit it runs, through
@@ -558,8 +567,9 @@ The provider in both subscriptions:
 | Provider | `sub-app-site-prod-cus: Registered` and `sub-plat-mgmt-prod-cus: Registered` | `Registered` and `NotRegistered` |
 
 Then run
-[Verify Alert Rule State](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/verify-alert-state.yml)
-→ **Run workflow**. Success is no `HEALTH UNREADABLE` row. Until the apply that
+[Weekly checks](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/checks-weekly.yml)
+→ **Run workflow**, with **alert-state** chosen in the "Which check to run"
+box. Success is no `HEALTH UNREADABLE` row. Until the apply that
 replaces its query, `alert-timer-overdue` reads `UNHEALTHY` with
 `Semantic error`, which is the check working; after it, `Available` once the
 rule has evaluated again, within about 15 minutes. That run is the evidence

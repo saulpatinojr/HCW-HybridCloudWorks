@@ -18,7 +18,7 @@
  *
  * It no longer arrives unannounced. `frontend/scripts/catalogue-due-soon.mjs`
  * asks `findStatusesDueWithin` which rows this test will name in the next 21
- * days, and the Monday `warn-catalogue-due.yml` run keeps one issue on the
+ * days, and the Monday `checks-weekly.yml` run keeps one issue on the
  * board listing them, so each re-verification is scheduled weeks before the
  * build goes red rather than discovered by it (#818). The rows due next are in
  * that issue, not here: a list in this comment went stale the day MLA-C01

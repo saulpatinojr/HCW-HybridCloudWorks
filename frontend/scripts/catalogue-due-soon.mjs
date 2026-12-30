@@ -11,7 +11,7 @@
  *
  * This prints the rows the alarm will name within `--days` (21 by default),
  * with the day each one fires, from the same `findStatusesDueWithin` rule, so
- * the list and the alarm cannot disagree. The Monday `warn-catalogue-due.yml`
+ * the list and the alarm cannot disagree. The Monday `checks-weekly.yml`
  * run turns the report into one issue on the board.
  *
  * Usage:
@@ -85,7 +85,7 @@ export function renderReport({ due, today, days = DEFAULT_DAYS }) {
   }
   lines.push(
     '',
-    'Kept by `warn-catalogue-due.yml` every Monday from `frontend/scripts/catalogue-due-soon.mjs`. The next run refreshes this list, and closes the issue once nothing is due.'
+    'Kept by `checks-weekly.yml` every Monday from `frontend/scripts/catalogue-due-soon.mjs`. The next run refreshes this list, and closes the issue once nothing is due.'
   );
   return `${lines.join('\n')}\n`;
 }

@@ -1,0 +1,520 @@
+# Weekly checks: four checks that run once a week, every Monday, each as a
+# job of its own.
+#
+# Until 2026-12-30 each was a workflow file of its own (check-drill-age.yml,
+# verify-alert-state.yml, warn-catalogue-due.yml, audit-published-pages.yml),
+# all four on Monday morning, each repeating the same schedule, checkout and
+# set-up. They are one file now. Nothing about what a check does changed: a
+# job keeps the name, the permissions, the secrets, the time limit and the
+# pass or fail result its workflow had, and no job waits for another, so one
+# check failing does not stop the rest. The run as a whole is red when any
+# one of them is.
+#
+# WHAT EACH JOB CHECKS, WHAT IT LEAVES, AND WHO PICKS IT UP
+#
+# published-pages ("Crawl the sitemap", issue #361). Opens every address in
+# the live sitemap in a real browser and gives each page a verdict: works,
+# empty or defect. It reads production, so it is never a check on a pull
+# request. It leaves the table of verdicts as a file attached to the run
+# (the `page-audit` artifact, kept 90 days). It fails only when the crawl
+# itself cannot run, or, on a run started by hand with `strict` ticked, when
+# a page is a defect. The daily scheduled session picks up a red run; the
+# table is read by whoever works #361's child issues.
+#
+# drill-age ("Last Cosmos restore drill within 100 days", PLAT-1 of the
+# estate review of 2026-10-06). The recovery objectives (RTO 8 hours, RPO 24
+# hours; ADR 0011, amendment of 2026-10-06) are only as true as the last
+# timed practice restore, and the runbook says to run that drill once a
+# quarter. This job reads the Drills table at the end of
+# docs/runbooks/cosmos-restore.md with scripts/check-drill-age.mjs, which
+# exits 0 when the newest dated row is at most 100 days old (a quarter plus
+# ten days' grace), 1 when it is older or there is no dated row, and 2 when
+# the table cannot be read. On 1 or 2 it opens one issue labelled `Platform`,
+# or comments on the open one, and the job fails. On 0 the job is green and,
+# on a run of `main`, closes that issue (#1681). The owner picks the issue
+# up: the fix is the drill and its row, never a change to this job.
+#
+# alert-state ("Is ALERT_READER_CLIENT_ID set?" and "Verify alert rule
+# state", PLAT-4, #964). Reads the live state of every Azure alert rule that
+# infra/ declares and fails, naming the rule, when one is missing, switched
+# off, not wired to its action group, or set differently from its
+# declaration. It exists because a green HCP Terraform run proves Azure
+# accepted a change, not that the rule now behaves differently, and nothing
+# else reads the rules back. The list of rules is worked out from infra/ on
+# every run by scripts/verify-alert-state.mjs, so a rule added there is
+# checked from the commit that adds it. It leaves a report in the job summary
+# and in the log, and a red job; it opens no issue. The daily scheduled
+# session picks up a red run. Every call it makes is a read.
+#
+# catalogue-due ("Keep the catalogue-due issue in step with the next 21
+# days", #818). The catalogue alarm
+# (frontend/src/data/education-catalogues.test.js, and Azure's applied-skills
+# check in azure/certifications.test.js) runs on the real clock: on the day a
+# stored status is overtaken by its own dates, CI fails on every branch until
+# the row is read again against the vendor and updated. This job asks
+# frontend/scripts/catalogue-due-soon.mjs which rows the alarm will name
+# within 21 days, using the alarm's own rule, and keeps ONE issue labelled
+# `catalogue-due` in step with the answer: it opens the issue, replaces its
+# text with this week's list, or comments and closes it once nothing is due.
+# Twenty-one days is three Monday runs, so a row is on the list for at least
+# two working weeks before its alarm. The job is green either way. Whoever
+# triages picks the issue up and adds it to the Work Board by hand: the board
+# is a user project with no auto-add, and GITHUB_TOKEN cannot write to one.
+#
+# THE ISSUES. The two jobs that keep an issue (drill-age and catalogue-due)
+# do it through one script, scripts/sync-issue.mjs, where each used to carry
+# its own block of shell. What differs between them is passed as arguments:
+#
+#                      drill-age                    catalogue-due
+#   found by           label + the exact title      the label alone
+#   one already open   a new comment each week      its text is replaced
+#   closes             on a run of `main` only      on any run
+#
+# RUNNING ONE CHECK BY HAND. Run workflow has a `check` box: `all` (the
+# default) runs every job, and one of the four names runs that job alone and
+# skips the others. A scheduled run always runs all four.
+#
+# THE WORKFLOW HEALTH CHECK (scripts/check-workflow-health.mjs) judges this
+# file as one workflow, by a rule of its own (`WORKFLOW_RULES` in
+# scripts/lib/workflow-health-assess.mjs). Two Monday runs in a row that end
+# red are a finding, whichever job was red. The finding names the jobs that
+# failed in the newest of them, and when that list changes (a second check
+# starts failing while the first is still red) the health issue gets a new
+# comment. A later green run on `main` clears the finding only when it ran
+# every check: the next Monday run, or a run started by hand with `all`. A
+# green run of one check alone does not clear it, because it says nothing
+# about the other three.
+name: Weekly checks
+
+# The title of each run: "Weekly checks: all" for a scheduled run and for a
+# run started by hand with every check, "Weekly checks: drill-age" (and so
+# on) for one check alone. The workflow health check reads this title to tell
+# a run of everything from a run of one check, because GitHub's list of runs
+# does not say what a run was started with. `fullRunTitle` in
+# scripts/lib/workflow-health-assess.mjs is this text for `all`, and
+# scripts/checks-weekly-workflow.test.mjs holds the two together.
+run-name: "Weekly checks: ${{ inputs.check || 'all' }}"
+
+on:
+  schedule:
+    # Mondays 07:20 UTC, one time for all four. It is after
+    # update-learn-catalogue.yml (Mondays 06:30), so a catalogue row that
+    # Monday's refresh already fixed is not reported; after the overnight
+    # content timers, which the page crawl wants finished; and off the top of
+    # the hour, when GitHub's scheduled runs start late most often. Before the
+    # merge the four ran at 06:00, 07:00, 07:20 and 07:53.
+    - cron: '20 7 * * 1'
+  workflow_dispatch:
+    # checkov:skip=CKV_GHA_7: `check` only picks which of these jobs run; `only` and `strict` belong to the read-only page crawl and reach its script only through env. docs/security/scanner-triage.md#checkov
+    inputs:
+      check:
+        description: Which check to run (all, or one alone)
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - published-pages
+          - drill-age
+          - alert-state
+          - catalogue-due
+      only:
+        description: 'Page crawl only: restrict to paths starting with this prefix (e.g. /azure)'
+        required: false
+        default: ''
+        type: string
+      strict:
+        description: 'Page crawl only: fail the job when any page is a defect'
+        required: false
+        default: false
+        type: boolean
+
+# No workflow-level permissions: each job declares its own, and no more than
+# its workflow had.
+permissions: {}
+
+# No workflow-level concurrency: each job keeps the group its own workflow
+# had, so two runs of one check still queue behind each other (never cancel
+# one in flight) and the four checks do not wait for one another.
+
+jobs:
+  published-pages:
+    name: Crawl the sitemap
+    if: github.event_name == 'schedule' || inputs.check == 'all' || inputs.check == 'published-pages'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    concurrency:
+      group: audit-published-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read # checkout only
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      # Inputs reach the script as quoted argv entries, never interpolated
+      # into the command line: a value with spaces or shell metacharacters is
+      # one literal argument, not a re-tokenized command.
+      - name: Audit
+        working-directory: frontend
+        env:
+          # The public name is behind the edge proxy, which answers GitHub's
+          # runners with a 403 (docs/decisions/0024-edge-availability-probe.md),
+          # so the crawl reads the Static Web App's own address, the same one
+          # deploy-azure-frontend.yml probes, with the same built-in default.
+          AUDIT_BASE_URL: https://${{ vars.STATIC_WEB_APP_DEFAULT_HOSTNAME || 'calm-ground-0d0e6a010.7.azurestaticapps.net' }}
+          AUDIT_OUT: ${{ github.workspace }}/page-audit
+          AUDIT_ONLY: ${{ inputs.only }}
+          AUDIT_STRICT: ${{ inputs.strict }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ -n "${AUDIT_ONLY:-}" ]; then args+=(--only "$AUDIT_ONLY"); fi
+          if [ "${AUDIT_STRICT:-false}" = "true" ]; then args+=(--strict); fi
+          node scripts/audit-published-pages.mjs "${args[@]}"
+
+      - name: Upload the matrix
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page-audit
+          path: page-audit/
+          retention-days: 90
+
+  drill-age:
+    name: Last Cosmos restore drill within 100 days
+    if: github.event_name == 'schedule' || inputs.check == 'all' || inputs.check == 'drill-age'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    concurrency:
+      group: check-drill-age
+      cancel-in-progress: false
+    permissions:
+      contents: read # checkout only
+      issues: write # open, comment on or close the one drill-overdue issue (#1681)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # No npm ci: the checker and scripts/sync-issue.mjs import node:
+      # built-ins only.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      - name: Read the Drills table
+        id: drill
+        # `|| code=$?` IS LOAD-BEARING. With no `shell:`, GitHub runs this step
+        # as `bash -e`, which stops at the first failing command. A `code=$?`
+        # on the next line never ran when the drill was overdue (exit 1) or the
+        # table unreadable (exit 2): the step failed before writing `exit=`, so
+        # the two steps below were skipped and no issue was opened (run
+        # 38279975200, 2026-10-12). A command on the left of `||` is exempt
+        # from -e. scripts/workflow-exit-code-steps.test.mjs runs this block
+        # under bash -e and is the tripwire.
+        run: |
+          set -uo pipefail
+          code=0
+          node scripts/check-drill-age.mjs --summary "${RUNNER_TEMP}/drill.md" || code=$?
+          echo "exit=${code}" >> "$GITHUB_OUTPUT"
+          # The script writes the summary on every exit it handles. If it
+          # crashed before that, a missing file would make `cat` (here, and in
+          # the issue step) fail under -e and skip the issue again, so write
+          # one that says so.
+          if [ ! -s "${RUNNER_TEMP}/drill.md" ]; then
+            printf '## Cosmos restore drill age\n\nThe check ended with exit %s and wrote no summary; see the step log.\n' "${code}" > "${RUNNER_TEMP}/drill.md"
+          fi
+          cat "${RUNNER_TEMP}/drill.md" >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      # One issue, kept current by scripts/sync-issue.mjs (#1681). It is
+      # labelled `Platform` and found again by that label plus its exact
+      # title, read from the repository's list of open issues (the REST
+      # route, through `gh api`) and not from search, which is fuzzy and
+      # whose index can lag behind a just-created issue. So the
+      # title does not change, and an issue with a similar title is never
+      # commented on or closed. (If someone removes the label, the next
+      # overdue week opens a second issue; that is the safe way to be wrong.)
+      #
+      # Exit 0, a current drill, closes the open issue with a comment naming
+      # the run, and only on a run of `main`: a manual run of another branch
+      # reads that branch's Drills table, which is not the record. Any other
+      # exit, an unreadable table (2) or a missing output included, reports
+      # and never closes. While the drill is overdue every weekly run
+      # comments, on purpose: the age in the report moves each week, and the
+      # comment is the reminder. The issue list is read on a current week too,
+      # so an outage of the GitHub API can turn that run red; this step's log
+      # then names the failing call, not an overdue drill.
+      - name: Open, update or close the drill issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DRILL_EXIT: ${{ steps.drill.outputs.exit }}
+        run: |
+          set -euo pipefail
+          title="Cosmos restore drill overdue: no drill recorded in the last 100 days"
+          label="Platform"
+          if [ "${DRILL_EXIT}" = "0" ]; then
+            node scripts/sync-issue.mjs --repo "$REPO" --state closed --label "$label" --title "$title" --close-only-on-ref refs/heads/main --close-comment "Drill current again: run ${RUN_URL} found a restore drill in the Drills table of docs/runbooks/cosmos-restore.md within the last 100 days."
+            exit 0
+          fi
+          {
+            echo "Weekly check, run ${RUN_URL}, $(date -u +%Y-%m-%d)."
+            echo
+            cat "${RUNNER_TEMP}/drill.md"
+            echo
+            if [ "${DRILL_EXIT}" = "2" ]; then
+              echo "**The table could not be read**, so the age was not evaluated. Fix the Drills table in docs/runbooks/cosmos-restore.md to the row format defined above it; the message above quotes the line."
+            else
+              echo "**Owner step:** run the drill in docs/runbooks/cosmos-restore.md, section \"The drill\", from a desktop signed in to Azure as the owner. Before step 6 tears the target down, add one row to the Drills table at the end of that page, in the format defined there: the date, RTO measured (the elapsed time from step 5), RPO measured (hours from the newest applied run to the drill start), who, the applied runs, the document count, and notes. Merge that row; the next Monday run is then green and closes this issue."
+            fi
+          } > "${RUNNER_TEMP}/issue.md"
+          node scripts/sync-issue.mjs --repo "$REPO" --state open --label "$label" --title "$title" --update comment --body-file "${RUNNER_TEMP}/issue.md"
+
+      - name: Fail the run while the drill is overdue or unreadable
+        if: steps.drill.outputs.exit != '0'
+        env:
+          DRILL_EXIT: ${{ steps.drill.outputs.exit }}
+        run: |
+          if [ "${DRILL_EXIT}" = "2" ]; then
+            echo "::error::The Drills table in docs/runbooks/cosmos-restore.md could not be read; see the summary."
+          else
+            echo "::error::No Cosmos restore drill in the last 100 days; see the summary and the issue."
+          fi
+          exit 1
+
+  # Is the alert check's secret there? A job of its own (#1618). The client id
+  # is a repository SECRET, so the public log prints it as ***, and GitHub
+  # does not let a job's `if:` read `secrets` (GitHub Docs, workflow syntax,
+  # "Example: Using secrets"). This job reads it into `env`, answers only true
+  # or false, and the `verify` job below runs when the answer is true. It
+  # holds no token and checks nothing out.
+  #
+  # A MISSING SECRET FAILS THE RUN (2026-12-25). Until then an empty
+  # secret printed a notice, skipped the job below and ended GREEN. That was
+  # right before the estate was deployed, when there was no identity to sign
+  # in as. It is deployed now, so an empty secret means it was deleted,
+  # renamed, or moved to an environment this job does not declare, and a
+  # green run would hide that the job below has stopped. The job now ends
+  # red and names the secret and the page where it is set. A fork has no
+  # secrets, so these jobs fail there too; that is accurate, since a fork
+  # has nothing to sign in to.
+  #
+  # The `if:` that picks the alert check is here and not on `verify`: when
+  # this job is skipped, the job that needs it is skipped with it.
+  armed:
+    name: Is ALERT_READER_CLIENT_ID set?
+    if: github.event_name == 'schedule' || inputs.check == 'all' || inputs.check == 'alert-state'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      armed: ${{ steps.armed.outputs.armed }}
+    steps:
+      - name: Is the ALERT_READER_CLIENT_ID secret set?
+        id: armed
+        timeout-minutes: 1
+        env:
+          ALERT_READER_CLIENT_ID: ${{ secrets.ALERT_READER_CLIENT_ID }}
+        run: |
+          if [ -n "${ALERT_READER_CLIENT_ID}" ]; then
+            echo "armed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "armed=false" >> "$GITHUB_OUTPUT"
+            echo "::error title=ALERT_READER_CLIENT_ID is not set::The repository secret ALERT_READER_CLIENT_ID is empty, so this run could not sign in to Azure and checked nothing. Set it at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions). It must be a repository secret, not an environment secret, because this job declares no environment. What it holds is in docs/standards/required-inputs.md, section 4.3."
+            exit 1
+          fi
+
+  # The alert check itself.
+  #
+  # NO `environment:` KEY, deliberately. Declaring one changes the OIDC subject
+  # (the name GitHub signs the job in to Azure under) from
+  # repo:<owner>/<repo>:ref:<ref> to repo:<owner>/<repo>:environment:<name>,
+  # and this job is trusted through the BRANCH credential. Adding an
+  # environment here breaks the sign-in with AADSTS700213, the failure
+  # described at length in infra/oidc.tf. A scheduled run presents
+  # refs/heads/main, the ref that credential names. Since the 2026-10-07
+  # transfer to the personal account the subject is
+  # `repo:saulpatinojr@34853639/HCW-HybridCloudWorks@1268997852:ref:refs/heads/main`.
+  # The subject names the repository and the branch, not this file, so moving
+  # the job here from verify-alert-state.yml did not change it.
+  #
+  # THE IDENTITY is github_alert_reader (#1053, infra/oidc.tf), which holds
+  # the custom "HCW Alert Rule Reader" role in rg-web-site-prod-cus and
+  # rg-mgmt-plat-prod-cus and nothing else: the alert-rule, action-group and
+  # Resource Health reads, no data action, so it cannot query a log. Every
+  # call the script makes is an ARM GET: one token from `az account
+  # get-access-token`, then the subscription list, the three alert rule lists
+  # per resource group, and each action group.
+  #
+  # "May not read" and "does not exist" stay two different findings
+  # (NOT AUTHORIZED and MISSING). They are opposite diagnoses: one means this
+  # job's own grant is gone, the other that the alert rule is.
+  #
+  # A subscription the script's UNREADABLE table records (the table is empty
+  # since #1053) reports UNREADABLE in every run and as a warning annotation,
+  # with its state called unknown, and the run passes or fails on everything
+  # it CAN read; when the read there starts succeeding, the run FAILS, naming
+  # the stale entry, until it is deleted. The step's `coverage` output (and
+  # the job's) reads `partial` while any entry applies, `complete` otherwise.
+  #
+  # The report goes to the job summary, so it can be read in the GitHub mobile
+  # app, AND to the log, which is what the REST logs API returns: the first
+  # run (2026-08-26) wrote only the summary, and a failure could not be
+  # diagnosed without opening a browser.
+  verify:
+    name: Verify alert rule state
+    # Runs only when the `armed` job above found the secret, since a job's
+    # `if:` cannot read a secret. When the secret is missing that job fails,
+    # so the run is red and this job does not start with an empty client id.
+    needs: armed
+    if: needs.armed.outputs.armed == 'true'
+    permissions:
+      contents: read # the checkout, nothing more
+      id-token: write # exchanged by azure/login for an Azure access token
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10 # slowest 0.6 min, Oct 2026 (#1441)
+    concurrency:
+      # Never cancel a run in flight: a cancelled verification reports
+      # nothing, which on a dashboard looks the same as "the alert rules are
+      # fine".
+      group: verify-alert-state-${{ github.ref }}
+      cancel-in-progress: false
+    # For anything that reads this run's outcome rather than its summary: a
+    # green run that could not read a recorded subscription says `partial`.
+    outputs:
+      coverage: ${{ steps.verify.outputs.coverage }}
+    steps:
+      # The rule list is read out of infra/ at this commit.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # Node built-ins only: the script and the helpers it imports have no
+      # package dependencies, so there is no install step to supply-chain.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+
+      # ALERT_READER_CLIENT_ID (#1053), not CLIENT_ID or READER_CLIENT_ID.
+      # This job reads alert rules and action groups and nothing else, so
+      # it runs as the identity that can do exactly that, rather than the
+      # deploy identity or the reader that also holds a Function App write.
+      #
+      # No `subscription-id`, and `allow-no-subscriptions` (CodeRabbit on
+      # #1074): the identity's only role is at resource-group scope, and
+      # whether that makes a subscription selectable is not documented. Pinning
+      # one would turn that question into a login failure before a single rule
+      # is read. The token is for ARM, not for a subscription, and the script
+      # takes the ids from ALERT_SUBSCRIPTION_IDS when the list leaves one out.
+      - name: Azure login (OIDC)
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3
+        with:
+          client-id: ${{ secrets.ALERT_READER_CLIENT_ID }}
+          tenant-id: ${{ secrets.TENANT_ID }}
+          allow-no-subscriptions: true
+
+      # Exit 0: every rule it could read is live, enabled and wired (rules in
+      # a subscription UNREADABLE records are listed and raised as a warning
+      # annotation, never counted as healthy). Exit 1: a finding, named in the
+      # report. Exit 2: the check could not run, which fails the step the same
+      # way and is never reported as health.
+      #
+      # ALERT_SUBSCRIPTION_IDS pairs each subscription's display name (the one
+      # infra/ declares) with its id. Both ids are repository secrets, not
+      # variables, so that GitHub prints them as *** in this public log
+      # (#1610); a subscription id grants nothing by itself. An entry that
+      # is not name=GUID stops the check with exit 2 rather than being
+      # skipped.
+      - name: Compare the declared rules with the live ones
+        id: verify
+        env:
+          ALERT_SUBSCRIPTION_IDS: sub-app-site-prod-cus=${{ secrets.SUBSCRIPTION_ID }},sub-plat-mgmt-prod-cus=${{ secrets.SUBSCRIPTION_MGMT_ID }}
+        run: node scripts/verify-alert-state.mjs --summary "$GITHUB_STEP_SUMMARY"
+
+  catalogue-due:
+    name: Keep the catalogue-due issue in step with the next 21 days
+    if: github.event_name == 'schedule' || inputs.check == 'all' || inputs.check == 'catalogue-due'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10 # slowest 0.8 min, Oct 2026 (#1441)
+    concurrency:
+      group: warn-catalogue-due
+      cancel-in-progress: false
+    permissions:
+      contents: read # checkout only
+      issues: write # open, refresh or close the one catalogue-due issue
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      # src/lib/certStatus.js imports React for its useToday hook, so the
+      # frontend tree is installed. `--ignore-scripts`: nothing here needs an
+      # install-time script.
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --ignore-scripts
+
+      - name: List the rows due within 21 days
+        id: due
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          node scripts/catalogue-due-soon.mjs --days 21 --out "${RUNNER_TEMP}/catalogue-due.md"
+          cat "${RUNNER_TEMP}/catalogue-due.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # One issue, kept in step by scripts/sync-issue.mjs:
+      #
+      #   - rows due, no open issue   -> open one, labelled `catalogue-due`
+      #   - rows due, issue open      -> replace its text with this week's list
+      #   - nothing due, issue open   -> comment and close it
+      #   - nothing due, no issue     -> nothing
+      #
+      # The label exists only for this issue, so the issue is found by the
+      # label alone (`--match label`) and is still found if its title is
+      # edited.
+      - name: Open, refresh or close the catalogue-due issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COUNT: ${{ steps.due.outputs.count }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="[Task]: Catalogue rows go stale within 21 days — re-verify before CI breaks"
+          if [ "${COUNT}" -eq 0 ]; then
+            node scripts/sync-issue.mjs --repo "$GITHUB_REPOSITORY" --state closed --label catalogue-due --match label --title "$title" --close-comment "Nothing is due in the next 21 days any more, so this closes. Checked by ${RUN_URL}."
+            exit 0
+          fi
+          node scripts/sync-issue.mjs --repo "$GITHUB_REPOSITORY" --state open --label catalogue-due --match label --title "$title" --update body --body-file "${RUNNER_TEMP}/catalogue-due.md"
