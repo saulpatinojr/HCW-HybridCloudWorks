@@ -495,7 +495,7 @@ describe('createVisitorSessionHandlers: startSession', () => {
     process.env = prev;
   });
 
-  it('refuses a start request over the size limit with 413, before any check or write', async () => {
+  it('refuses a start request over the size limit with 413, after the origin check and before any other check or write', async () => {
     const prev = process.env;
     process.env = { ...env };
     const store = mockStore();
@@ -512,6 +512,21 @@ describe('createVisitorSessionHandlers: startSession', () => {
     // No human-verification call, no Coder call, and nothing stored.
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(store.docs.size).toBe(0);
+    process.env = prev;
+  });
+
+  it('refuses a non-site origin without reading the body, however large it is', async () => {
+    const prev = process.env;
+    process.env = { ...env };
+    const handlers = makeHandlers({ store: mockStore() });
+    const stream = streamedBody(jsonOfBytes(VISITOR_START_MAX_BODY_BYTES * 8));
+    const res = await handlers.startSession({
+      headers: fromCaller(ALICE, { origin: 'https://evil.com' }),
+      body: stream.body,
+    });
+    expect(res.status).toBe(403);
+    expect(JSON.parse(res.body).code).toBe('ORIGIN_NOT_ALLOWED');
+    expect(stream.taken()).toBe(0);
     process.env = prev;
   });
 

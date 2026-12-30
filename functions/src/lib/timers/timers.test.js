@@ -760,13 +760,47 @@ describe('link check', () => {
       expect(fetch).not.toHaveBeenCalled();
     });
 
-    it('answers refused for localhost, an address literal and a name that does not resolve', async () => {
+    it('answers refused for localhost and an address literal', async () => {
       const fetch = vi.fn(async () => ({ status: 200 }));
-      const unresolved = { ...GUARD, resolve: async () => { throw Object.assign(new Error('nope'), { code: 'ENOTFOUND' }); } };
       expect(await probeUrl('http://localhost:7071/admin', fetch, GUARD)).toBe(REFUSED);
       expect(await probeUrl('http://[::1]/', fetch, GUARD)).toBe(REFUSED);
-      expect(await probeUrl('https://gone.example/', fetch, unresolved)).toBe(REFUSED);
       expect(fetch).not.toHaveBeenCalled();
+    });
+
+    const noSuchName = {
+      ...GUARD,
+      resolve: async () => {
+        throw Object.assign(new Error('nope'), { code: 'ENOTFOUND' });
+      },
+    };
+
+    it('answers 0, an ordinary dead link, for a name that does not resolve', async () => {
+      const fetch = vi.fn(async () => ({ status: 200 }));
+      expect(await probeUrl('https://gone.example/', fetch, noSuchName)).toBe(0);
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('lists a name that does not resolve as broken, without the refused mark', async () => {
+      const store = memStore({}, () => [{ id: 'a', sourceUrl: 'https://gone.example/x' }]);
+      const fetch = vi.fn(async () => ({ status: 200 }));
+      await createLinkCheck({ store, fetch, now, ...noSuchName }).run();
+      const [row] = store.data.workflow_alerts.get('link-rot-2026-08-21').sampleBroken;
+      expect(row).toEqual({ docId: 'a', kind: 'source', url: 'https://gone.example/x', status: 0 });
+    });
+
+    it('reads a redirect that names no place to go as answered, not broken', async () => {
+      const fetch = vi.fn(async () => ({ status: 302, headers: new Headers() }));
+      expect(await probeUrl('https://bare.example/', fetch, GUARD)).toBe(302);
+      // Answered by HEAD, so no second request.
+      expect(fetch).toHaveBeenCalledTimes(1);
+      const store = memStore({}, () => [{ id: 'a', sourceUrl: 'https://bare.example/' }]);
+      const r = await createLinkCheck({ store, fetch, now, ...GUARD }).run();
+      expect(r).toEqual({ checked: 1, broken: 0 });
+    });
+
+    it('still reads a redirect loop past the limit as no answer', async () => {
+      const fetch = vi.fn(async () => ({ status: 302, headers: new Headers({ location: 'https://loop.example/' }) }));
+      expect(await probeUrl('https://loop.example/', fetch, GUARD)).toBe(0);
     });
 
     it('answers refused when a public address redirects to one inside the network', async () => {

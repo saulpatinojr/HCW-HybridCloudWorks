@@ -11,7 +11,8 @@
  * each probe goes through the same guard as every other fetch of an address
  * this code did not choose (http/guarded-fetch.js): an address inside the
  * network, or a redirect to one, is not requested. Such a link is listed with
- * the broken ones, marked `refused`, so someone looks at it.
+ * the broken ones, marked `refused`, so someone looks at it. A name that does
+ * not resolve is an ordinary dead link (no answer), not a refused one.
  *
  * One alert at a time (owner-approved 2026-12-24): a check that read every live
  * piece closes the link alerts of earlier weeks. Links that are still gone are
@@ -76,17 +77,33 @@ async function guardedStatus(url, method, { fetchImpl, resolve, dispatcherFor })
     });
     releaseHop(response, dispatcher);
     return response.status;
+  } catch (error) {
+    return statusOfBareRedirect(error);
   } finally {
     clearTimeout(timer);
   }
 }
 
+/**
+ * A redirect that names no place to go still answered: its own status is the
+ * answer, as it was when the redirect was followed by plain fetch. Any other
+ * failure is thrown on.
+ */
+function statusOfBareRedirect(error) {
+  if (error?.code === 'REDIRECT_NO_LOCATION' && Number.isInteger(error.status)) return error.status;
+  throw error;
+}
+
+/** True when the guard would not request the address (a name that does not resolve is not that). */
+const addressRefused = (error) => error?.refused === true && error.unresolved !== true;
+
 /** A probe's answer for a failed request: REFUSED when the guard said no, otherwise 0. */
-const failedProbe = (error) => (error?.refused === true ? REFUSED : 0);
+const failedProbe = (error) => (addressRefused(error) ? REFUSED : 0);
 
 /**
- * HTTP status of `url`; 0 on network failure or timeout; REFUSED when the
- * guard will not request the address (or a redirect led to one).
+ * HTTP status of `url`; 0 on network failure, timeout or a name that does
+ * not resolve; REFUSED when the guard will not request the address (or a
+ * redirect led to one).
  *
  * @param {string} url
  * @param {typeof fetch} [fetchImpl]
@@ -99,8 +116,8 @@ export async function probeUrl(url, fetchImpl = globalThis.fetch, { resolve, dis
     if (status >= 400) return await guardedStatus(url, 'GET', deps);
     return status;
   } catch (error) {
-    // A refusal is about the address, so asking again with GET would be refused the same way.
-    if (error?.refused === true) return REFUSED;
+    // A refusal is about the address, so asking again with GET would end the same way.
+    if (error?.refused === true) return failedProbe(error);
     return guardedStatus(url, 'GET', deps).catch(failedProbe);
   }
 }

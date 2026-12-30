@@ -86,8 +86,20 @@ describe('validateFetchUrl', () => {
     };
     await expect(validateFetchUrl('https://v6only.example/', { resolve: enotfound })).rejects.toMatchObject({
       refused: true,
+      // The mark that tells "no such name" from "an address that is not requested".
+      unresolved: true,
       message: expect.stringMatching(/could not be resolved.*ENOTFOUND/),
     });
+  });
+  it('marks only a name that does not resolve as unresolved, never a refused address', async () => {
+    const refusedAddress = await validateFetchUrl('https://kb.example/doc', {
+      resolve: async () => ({ address: '10.0.0.5' }),
+    }).catch((error) => error);
+    expect(refusedAddress.refused).toBe(true);
+    expect(refusedAddress.unresolved).toBeUndefined();
+    const local = await validateFetchUrl('http://localhost/').catch((error) => error);
+    expect(local.refused).toBe(true);
+    expect(local.unresolved).toBeUndefined();
   });
   it('returns the one address the request must connect to', async () => {
     await expect(validateFetchUrl('https://a.example/', { resolve: publicAddr })).resolves.toEqual({ address: PUBLIC });

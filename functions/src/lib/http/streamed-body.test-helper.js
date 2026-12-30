@@ -8,17 +8,20 @@
 const CHUNK_BYTES = 1024;
 
 /**
- * @param {string} text - the whole body
+ * @param {string|Buffer} content - the whole body
+ * @param {{ chunkBytes?: number }} [options] - the size of each piece; Infinity
+ *   hands the whole body over as one piece, which is what the host does when
+ *   it has already loaded the request
  * @returns {{ body: { getReader: Function }, taken: () => number, cancelled: () => boolean }}
  */
-export function streamedBody(text) {
-  const bytes = Buffer.from(text, 'utf8');
+export function streamedBody(content, { chunkBytes = CHUNK_BYTES } = {}) {
+  const bytes = Buffer.isBuffer(content) ? content : Buffer.from(content, 'utf8');
   let offset = 0;
   let gaveUp = false;
   const reader = {
     read: async () => {
       if (gaveUp || offset >= bytes.length) return { done: true, value: undefined };
-      const value = bytes.subarray(offset, offset + CHUNK_BYTES);
+      const value = bytes.subarray(offset, offset + chunkBytes);
       offset += value.byteLength;
       return { done: false, value };
     },

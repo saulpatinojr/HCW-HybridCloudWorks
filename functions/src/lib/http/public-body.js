@@ -2,11 +2,21 @@
  * public-body.js — the JSON body of a route anyone can call, read under a
  * byte limit.
  *
- * The host has no request-size setting, so a route that calls
- * `request.json()` takes whatever is sent. The routes that need no sign-in
- * read their body here instead: the bytes are counted as they arrive
- * (bounded-body.js) and the read stops at the limit, before anything is
- * parsed. Each route names its own limit as a constant, with the reason.
+ * A route that calls `request.json()` parses whatever is sent. The routes
+ * that need no sign-in read their body here instead: the bytes are counted
+ * (bounded-body.js) and a body over the route's limit is refused before any
+ * of it is parsed. Each route names its own limit as a constant, with the
+ * reason.
+ *
+ * What this does not do: keep a large request out of memory. This app does
+ * not turn on HTTP streams (`app.setup({ enableHttpStream: true })`), and
+ * without that the host loads the entire body before the handler runs
+ * (https://learn.microsoft.com/javascript/api/@azure/functions/setupoptions).
+ * So the limit saves the parse and everything after it, not the first copy.
+ * The host's own ceiling for every route is the app setting
+ * FUNCTIONS_REQUEST_BODY_SIZE_LIMIT
+ * (docs/decisions/0040-interviews-from-the-admin.md); it is app-wide, so it
+ * stays where uploads need it and the small limits live here, per route.
  *
  * What comes back is one of three things, so a route keeps the answer it
  * already gave for a body that is not JSON:

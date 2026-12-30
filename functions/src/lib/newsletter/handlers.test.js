@@ -460,6 +460,20 @@ describe('the body limit on the two public newsletter routes', () => {
     expect(everyLogLine(ctx)).not.toContain(EMAIL);
   });
 
+  it('refuses a sign-up from an unverified origin without reading the body, however large it is', async () => {
+    const { subscribe, resend, store } = build();
+    const stream = streamedBody(jsonOfBytes(NEWSLETTER_MAX_BODY_BYTES * 8, { email: EMAIL }));
+    const req = { ...request({ cfSecret: 'not-the-secret' }), json: undefined, body: stream.body };
+    const res = await subscribe(req, context());
+
+    // The origin check's own answer, not the size limit's.
+    expect(res.status).not.toBe(413);
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(stream.taken()).toBe(0);
+    expect(resend.fetch).not.toHaveBeenCalled();
+    expect(store.docs.size).toBe(0);
+  });
+
   it('still takes an ordinary sign-up that arrives as a stream', async () => {
     const { subscribe, resend } = build();
     const { req } = streamed(JSON.stringify({ email: EMAIL, source: 'footer', website: '' }));

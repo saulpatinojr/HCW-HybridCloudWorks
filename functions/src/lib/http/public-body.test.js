@@ -2,6 +2,7 @@
  * public-body.js — the body of a route anyone can call is read under a limit.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { readTextWithin, withoutBom } from './bounded-body.js';
 import { BODY_TOO_LARGE_MESSAGE, bodyTooLargeResponse, readJsonUnder, readPublicJson } from './public-body.js';
 import { jsonOfBytes, streamedBody } from './streamed-body.test-helper.js';
 
@@ -20,7 +21,7 @@ describe('readPublicJson', () => {
     expect(await readPublicJson({ headers: headers(), body: list.body }, context(), LIMIT)).toEqual({ body: [1, 2] });
   });
 
-  it('stops reading at the limit and answers 413 without holding the whole body', async () => {
+  it('stops reading at the limit and answers 413 before any of the body is parsed', async () => {
     const big = streamedBody(jsonOfBytes(64 * 1024, { secretWord: 'do-not-log-me' }));
     const ctx = context();
     const read = await readPublicJson({ headers: headers(), body: big.body }, ctx, LIMIT);
@@ -31,6 +32,34 @@ describe('readPublicJson', () => {
     // One piece past the limit at most, then the read is given up.
     expect(big.taken()).toBeLessThanOrEqual(LIMIT + 1024);
     expect(big.cancelled()).toBe(true);
+  });
+
+  it('refuses a body that arrives as one piece larger than the limit', async () => {
+    // The shape the host most likely delivers: the whole request, already loaded.
+    const whole = streamedBody(jsonOfBytes(64 * 1024, { email: 'reader@example.com' }), { chunkBytes: Infinity });
+    const read = await readPublicJson({ headers: headers(), body: whole.body }, context(), LIMIT);
+    expect(read.tooLarge).toBe(true);
+    expect(read.response.status).toBe(413);
+    expect(read.body).toBeUndefined();
+  });
+
+  it('decodes a character whose bytes are split across two pieces', async () => {
+    // "é" is two bytes and "€" is three; one byte at a time splits both.
+    const text = JSON.stringify({ name: 'Zoé', price: '5 €' });
+    const split = streamedBody(text, { chunkBytes: 1 });
+    expect(await readPublicJson({ headers: headers(), body: split.body }, context(), LIMIT)).toEqual({
+      body: { name: 'Zoé', price: '5 €' },
+    });
+  });
+
+  it('reads JSON that starts with a byte-order mark, as request.json() did', async () => {
+    const withMark = streamedBody(Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('{"email":"reader@example.com"}')]));
+    expect(await readPublicJson({ headers: headers(), body: withMark.body }, context(), LIMIT)).toEqual({
+      body: { email: 'reader@example.com' },
+    });
+    // One mark only: a second one is part of the text, and that is not JSON.
+    const twoMarks = streamedBody('\uFEFF\uFEFF{"a":1}');
+    expect((await readPublicJson({ headers: headers(), body: twoMarks.body }, context(), LIMIT)).malformed).toBe(true);
   });
 
   it('refuses a declared length over the limit before reading a byte', async () => {
@@ -103,5 +132,20 @@ describe('bodyTooLargeResponse', () => {
 
   it('works without a context', () => {
     expect(bodyTooLargeResponse(undefined).status).toBe(413);
+  });
+});
+
+describe('the byte-order mark and the bounded text reader', () => {
+  it('drops one leading mark and leaves every other text alone', () => {
+    expect(withoutBom('\uFEFF{"a":1}')).toBe('{"a":1}');
+    expect(withoutBom('{"a":1}')).toBe('{"a":1}');
+    expect(withoutBom('')).toBe('');
+    expect(withoutBom('a\uFEFFb')).toBe('a\uFEFFb');
+  });
+
+  it('gives every caller of readTextWithin text that JSON.parse takes', async () => {
+    const withMark = streamedBody('\uFEFF{"jsonrpc":"2.0"}');
+    const read = await readTextWithin({ headers: headers(), body: withMark.body }, LIMIT);
+    expect(JSON.parse(read.text)).toEqual({ jsonrpc: '2.0' });
   });
 });
