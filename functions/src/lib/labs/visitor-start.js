@@ -222,6 +222,12 @@ async function holdingAfterSweep(start) {
   return listHolding(store);
 }
 
+/** The refusal when there is no room for one more lab, or null: the visitor limit first, then the host as a whole. */
+async function noRoomRefusal(start, held, maxConcurrent) {
+  if (held >= maxConcurrent) return capacityFull();
+  return hostRoomRefusal(start);
+}
+
 async function startWithSlots(start) {
   const holding = await holdingAfterSweep(start);
 
@@ -233,8 +239,7 @@ async function startWithSlots(start) {
   if (existing) return sessionAnswer(existing);
 
   const maxConcurrent = readVisitorMaxConcurrent(process.env);
-  if (slots.length >= maxConcurrent) return capacityFull();
-  const noRoom = await hostRoomRefusal(start);
+  const noRoom = await noRoomRefusal(start, slots.length, maxConcurrent);
   if (noRoom) return noRoom;
 
   // From here a new lab may be made, and two requests could get here at
