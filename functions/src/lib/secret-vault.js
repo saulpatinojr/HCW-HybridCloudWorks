@@ -8,16 +8,16 @@
  * back out; a read function in this module is the first thing a future change
  * would reach for to "just show the last four characters".
  *
- * That promise is also enforced BELOW the code: the Function App's identity
- * holds a custom role with `Microsoft.KeyVault/vaults/secrets/setSecret/action`
- * and nothing else — not `getSecret`, not `delete`, not `purge`. If this module
- * grew a reader it would get a 403, not a secret.
+ * That is a rule of the CODE. This header said until 2026-12-30 that the
+ * permission enforced it too, and that was wrong: the identity's custom role
+ * can only set secrets, but it also holds `Key Vault Secrets User` on the same
+ * vault (`infra/keyvault.tf`, `func_kv_secrets`), which reads them. It has to:
+ * that role is how the platform resolves the `@Microsoft.KeyVault(…)`
+ * references. So a reader here would work, which is a reason for more care.
  *
- * The honest limit of that: a secret that HAS resolved into an app setting is
- * already in `process.env`, so the app can read the values it is actively
- * using by definition. The set-only role stops it reading other secrets, other
- * VERSIONS of the same secret, and anything it has no reference for — and it
- * stops a compromised app destroying the vault's contents, which
+ * One reader exists, outside this module and with its own limits: "Activate
+ * now" (`secret-activation/vault-reader.js`, ADR 0059). What the identity
+ * still cannot do is delete or purge a secret, which
  * `Key Vault Secrets Officer` would allow.
  *
  * ## No SDK

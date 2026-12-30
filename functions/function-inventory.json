@@ -215,6 +215,7 @@
     "cmsResolveImagePrompt",
     "cmsSearchConsole",
     "cmsSearchConsoleRun",
+    "cmsSecretActivation",
     "cmsSecrets",
     "cmsSessionCatalog",
     "cmsSessionCatalogItem",

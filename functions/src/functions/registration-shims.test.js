@@ -145,6 +145,7 @@ const EXPECTED_SHIM_FILES = [
   "rss-jobs.js",
   "schedulers.js",
   "search-console-http.js",
+  "secret-activation-http.js",
   "security-findings-http.js",
   "session-catalog-http.js",
   "social-caption-http.js",
