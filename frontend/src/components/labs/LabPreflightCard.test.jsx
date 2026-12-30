@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { labDurationLabel } from '@/data/labs/catalogue';
+import { LAB_SIGN_IN_PERMISSIONS, labDurationLabel } from '@/data/labs/catalogue';
 import LabPreflightCard, { PREFLIGHT_TOOLS } from './LabPreflightCard';
 
 describe('LabPreflightCard (Audit P2-2)', () => {
@@ -47,12 +47,15 @@ describe('LabPreflightCard (Audit P2-2)', () => {
     );
   });
 
-  it('renders explicit read:user identity scope guarantee and privacy disclosure', () => {
+  it('says what sign-in asks GitHub for, in the privacy disclosure', () => {
     render(<LabPreflightCard />);
     const privacy = screen.getByTestId('lab-privacy-assurance');
     expect(privacy).toHaveTextContent('Privacy & Security Disclosure');
-    expect(privacy).toHaveTextContent('read:user scope');
-    expect(privacy).toHaveTextContent(/never request repository access/i);
+    // All three things the sign-in asks for, not only the first.
+    expect(privacy).toHaveTextContent(LAB_SIGN_IN_PERMISSIONS);
+    expect(privacy).toHaveTextContent(/profile, your email address and your organization and team/);
+    expect(privacy).toHaveTextContent(/never asks for access to your repositories/);
+    expect(privacy).not.toHaveTextContent(/\bscope\b|membership only|personal emails/);
   });
 
   it('renders in compact mode with appropriate max-width styling', () => {

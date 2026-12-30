@@ -32,7 +32,7 @@ function VisitorAccess({ status, containerRef, checkReady, starting, error, onSt
     <div className="flex flex-col gap-2 p-4 rounded-lg border border-border bg-low">
       <h3 className="text-sm font-semibold text-ink">Guest / Visitor Access</h3>
       <p className={`text-xs ${MUTED}`}>
-        Outside the organization? Start an ephemeral 60-minute workspace right in this browser pane.
+        Not invited? Start an ephemeral 60-minute workspace right in this browser pane.
       </p>
       {status.open ? (
         <div className="flex flex-col gap-2 mt-1">

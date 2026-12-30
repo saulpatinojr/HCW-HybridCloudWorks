@@ -295,6 +295,7 @@ function ComingLab({ lab }) {
     <>
       <Helmet>
         <title>{`${lab.title} — Browser labs | Hybrid Cloud Works`}</title>
+        <meta name="description" content={`${lab.title}: coming soon. ${lab.comingReason}`} />
       </Helmet>
       <NoIndex />
       <div className="page-shell relative z-10 flex flex-col gap-8">
@@ -311,7 +312,9 @@ function ComingLab({ lab }) {
             <span>{lab.title}</span>
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="type-page-title text-ink">{lab.title}</h1>
+            <h1 id="lab-coming-heading" className="type-page-title text-ink">
+              {lab.title}
+            </h1>
             <span
               data-testid="lab-status"
               className="rounded-full border border-border px-3 py-0.5 text-xs font-semibold text-ink-2"
@@ -321,6 +324,7 @@ function ComingLab({ lab }) {
           </div>
         </header>
         <section
+          aria-labelledby="lab-coming-heading"
           data-testid="lab-coming"
           className="glass rounded-xl p-6 flex flex-col gap-3 page-text"
         >

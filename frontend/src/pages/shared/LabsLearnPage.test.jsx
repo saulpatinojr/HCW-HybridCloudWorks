@@ -20,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import {
   RUN_LOCALLY_COMMANDS,
   LAB_ACCESS_RULE,
+  LAB_SIGN_IN_PERMISSIONS,
   allLabArticles,
   availableLabs,
   labDurationLabel,
@@ -248,7 +249,7 @@ describe('LabsLearnPage', () => {
     );
     expect(card).toHaveTextContent(labDurationLabel());
     expect(card).not.toHaveTextContent(/15-Min|tflint|ansible-lint/);
-    expect(card).toHaveTextContent('read:user scope');
+    expect(card).toHaveTextContent(LAB_SIGN_IN_PERMISSIONS);
     await screen.findByText(NOT_PROVISIONED_SENTENCE);
   });
 

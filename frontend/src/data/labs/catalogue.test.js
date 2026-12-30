@@ -27,6 +27,7 @@ import {
   LAB_FIELDS,
   LAB_LAUNCHER_PATH,
   LAB_PROVIDERS,
+  LAB_SIGN_IN_PERMISSIONS,
   LAB_STATUSES,
   LAB_TEMPLATE,
   LAB_TOOLS,
@@ -284,8 +285,32 @@ describe('the lists the pages derive', () => {
     expect(new Set(lines.flat()).size).toBe(1);
     expect(lines[0][0]).toMatch(/invited/);
     expect(LAB_ACCESS_RULE).toMatch(/invited/);
+    // About signing in with GitHub only, so it holds when guest sessions are on.
+    expect(LAB_ACCESS_RULE).toMatch(/^Signing in with GitHub /);
+    expect(lines[0][0]).toMatch(/^To sign in with GitHub /);
+    expect(`${LAB_ACCESS_RULE} ${lines[0][0]}`).not.toMatch(/\bonly\b/);
     // Neither sentence names the organisation or the team behind the invitation.
     expect(`${LAB_ACCESS_RULE} ${lines[0][0]}`).not.toMatch(/HybridCloudWorks|lab-learners/);
+  });
+
+  it('says all three things the sign-in asks GitHub for, and promises no more', () => {
+    // The profile, the membership and the email address, in a visitor's words.
+    expect(LAB_SIGN_IN_PERMISSIONS).toMatch(/your profile/);
+    expect(LAB_SIGN_IN_PERMISSIONS).toMatch(/your email address/);
+    expect(LAB_SIGN_IN_PERMISSIONS).toMatch(/organization and team membership/);
+    expect(LAB_SIGN_IN_PERMISSIONS).toMatch(/never asks for access to your repositories/);
+    expect(LAB_SIGN_IN_PERMISSIONS).not.toMatch(/\bscope\b|\bonly\b/);
+  });
+
+  it('points the landing-zone lab at the folder init really fills', () => {
+    // The lab image sets TF_DATA_DIR, so nothing lands in the lab folder's own .terraform.
+    const dockerfile = readFileSync(join(process.cwd(), '..', 'lab-image', 'Dockerfile'), 'utf8');
+    expect(dockerfile).toContain('TF_DATA_DIR=/tmp/run/.terraform');
+    const text = labById('landing-zone-builder-output')
+      .steps.map((entry) => entry.body)
+      .join('\n');
+    expect(text).toContain('`/tmp/run/.terraform`');
+    expect(text).not.toContain('`.terraform/`');
   });
 
   it('works the labs’ length out from the rows it lists', () => {

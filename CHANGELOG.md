@@ -349,9 +349,11 @@ This project has not cut a tagged release; entries are grouped under
   off the lab lists, the menus and search, and a lab's own address now shows its name and one line saying it is being rebuilt, with
   no workspace to open. Three labs stay: the Landing Zone Builder download, Terraform validate and the Ansible syntax check. Two of
   their steps are corrected: the zip is unpacked with a command the lab has, and two edits are undone by hand. The pages no longer
-  promise tools the lab does not have, show the labs' real length in place of "15 minutes", and say before sign-in that browser
-  workspaces are for invited learners while anyone can run a lab on their own machine. A design page shows its lab button only for
-  a lab that is listed.
+  promise tools the lab does not have, show the labs' real length in place of "15 minutes", and say before sign-in that
+  sign-in with GitHub is for invited learners while anyone can run a lab on their own machine. The privacy line now names all
+  three things sign-in asks GitHub for (your profile, your email address, and your organization and team membership), where it
+  named one. Search and the home page's provider notes describe the labs by what they do, a validate and a syntax check. A
+  design page shows its lab button only for a lab that is listed.
 - **"Book time with me" shows once its link is published.** The link was in the published copy of the Speaking page, and the
   part of the site that reads that copy dropped it, so the button never appeared. The same part now also passes on the
   Sessionize speaker id that is saved in Admin. Website only: live with the merge.

@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import {
   CODER_ORIGIN,
   LAB_ACCESS_RULE,
+  LAB_SIGN_IN_PERMISSIONS,
   availableLabs,
   coderSignInUrl,
   labById,
@@ -265,14 +266,15 @@ describe('LabPanePage sign-in', () => {
 
     const privacy = screen.getByTestId('lab-privacy-assurance');
     expect(privacy).toHaveTextContent('Privacy & Security Disclosure');
-    expect(privacy).toHaveTextContent('read:user scope');
+    expect(privacy).toHaveTextContent(LAB_SIGN_IN_PERMISSIONS);
 
     const guarantees = screen.getByTestId('lab-trust-guarantees');
     expect(guarantees).toHaveTextContent(labDurationLabel());
     expect(guarantees).not.toHaveTextContent('15-Min');
     // Who can open a workspace, said in the step before the sign-in button.
     expect(screen.getByTestId('lab-sign-in')).toHaveTextContent(LAB_ACCESS_RULE);
-    expect(guarantees).toHaveTextContent('No repository write access');
+    expect(guarantees).toHaveTextContent(LAB_SIGN_IN_PERMISSIONS);
+    expect(screen.getByTestId('lab-sign-in')).not.toHaveTextContent(/\bscope\b/);
   });
 
   it('records which lab the sign-in started from, and says to finish it in the new tab', async () => {
@@ -351,6 +353,14 @@ describe('LabPanePage, the pane', () => {
       const { container } = renderPane(id, lab.providers[0]);
       const coming = await screen.findByTestId('lab-coming');
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(lab.title);
+      // The section is named by the lab's heading, for assistive technology.
+      expect(screen.getByRole('region', { name: lab.title })).toBe(coming);
+      await waitFor(() =>
+        expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute(
+          'content',
+          `${lab.title}: coming soon. ${lab.comingReason}`
+        )
+      );
       expect(screen.getByTestId('lab-status')).toHaveTextContent('Coming soon');
       expect(coming).toHaveTextContent(lab.comingReason);
       // The labs index, which the site always builds; this provider's own
@@ -857,6 +867,27 @@ describe('LabPanePage, the lab itself (ADR 0033 §4)', () => {
 
       await screen.findByTestId('lab-sign-in');
       expect(stopVisitorSession).toHaveBeenCalledWith('sess-v-101');
+    });
+
+    it('states an access rule that holds beside the guest box, when guest sessions are on', async () => {
+      fetchCoderStatus.mockResolvedValue(REACHABLE);
+      fetchVisitorSessionStatus.mockResolvedValue({
+        configured: true,
+        open: true,
+        code: 'OPEN',
+        reason: 'Visitor lab session available.',
+      });
+
+      renderPane(LAB.id, 'azure', fakeTurnstile());
+      await screen.findByTestId('start-visitor-session-button');
+      const step = screen.getByTestId('lab-sign-in');
+      // Both are on the step at once, so the rule may only speak of signing
+      // in with GitHub: a guest opens a workspace without an invitation.
+      expect(step).toHaveTextContent('Guest / Visitor Access');
+      expect(step).toHaveTextContent(LAB_ACCESS_RULE);
+      expect(LAB_ACCESS_RULE).toMatch(/^Signing in with GitHub /);
+      expect(step).not.toHaveTextContent(/workspaces open only for/i);
+      expect(step).toHaveTextContent('Not invited? Start an ephemeral 60-minute workspace');
     });
 
     it('shows capacity reached reason and suppresses visitor start button when full', async () => {

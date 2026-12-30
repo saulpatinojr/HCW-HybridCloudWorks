@@ -182,18 +182,31 @@ export const RUN_LOCALLY_COMMANDS = Object.freeze([
 ]);
 
 /**
- * Who can open a browser workspace, in one sentence, for every page that
- * sends a visitor to a lab. Sign-in on the lab host is limited to GitHub
- * accounts that were invited, and it creates no account for anyone else
- * (lab-host/ansible/group_vars/all.yml), so a page says so before the
- * visitor signs in, not after.
+ * Who can sign in to open a browser workspace, in one sentence, for every
+ * page that sends a visitor to a lab. Sign-in on the lab host is limited to
+ * GitHub accounts that were invited, and it creates no account for anyone
+ * else (lab-host/ansible/group_vars/all.yml), so a page says so before the
+ * visitor signs in, not after. It is about signing in with GitHub and
+ * nothing else, so it stays true beside the guest box the sign-in step shows
+ * when guest sessions are switched on.
  */
 export const LAB_ACCESS_RULE =
-  'Browser workspaces open only for invited learners: a GitHub account that has been added to the labs. Anyone can run a lab on their own machine with Docker.';
+  'Signing in with GitHub to open a browser workspace is for invited learners: an account that has been added to the labs. Anyone can run a lab on their own machine with Docker.';
+
+/**
+ * What the sign-in asks GitHub for: to read the profile, to read organization
+ * and team membership, and to read the email address. These are the three
+ * permissions the lab host's workspace service requests at the version pinned
+ * in lab-host/ansible/group_vars/all.yml (`coder_image_tag`; read in its
+ * source, cli/server.go, on 2026-12-30). None of them reaches a repository.
+ * Read the source again when that pin moves to a new release line.
+ */
+export const LAB_SIGN_IN_PERMISSIONS =
+  'Sign-in asks GitHub for your profile, your email address and your organization and team membership. It never asks for access to your repositories.';
 
 /** The same rule as a prerequisite, one line on every lab. */
 const PREREQUISITE_ACCESS =
-  'To open the browser workspace: a GitHub account that has been invited to the labs. Without an invitation, use Docker on your own machine and the Run it locally line.';
+  'To sign in with GitHub and open the browser workspace: an account that has been invited to the labs. Without an invitation, you can use Docker on your own machine and the Run it locally line.';
 
 /** The day the six labs below were held back, and the one reason they share. */
 const HELD_BACK_SINCE = '2026-12-30';
@@ -507,7 +520,7 @@ export const labs = Object.freeze([
         md([
           ...bash('terraform init'),
           '',
-          'This workspace reaches the Terraform registry, so init downloads the Azure Verified Modules and their providers — tens of megabytes for a full landing zone. Note how long it takes and what lands in `.terraform/`; the lab runner at the end does the same work with no network at all, from offline copies of these modules.',
+          'This workspace reaches the Terraform registry, so init downloads the Azure Verified Modules and their providers — tens of megabytes for a full landing zone. Note how long it takes and what lands in `/tmp/run/.terraform`, where this workspace keeps what init downloads; the lab runner at the end does the same work with no network at all, from offline copies of these modules.',
         ])
       ),
       step(

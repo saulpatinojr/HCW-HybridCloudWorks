@@ -17,7 +17,7 @@
  */
 import React from 'react';
 import { FlaskConical, Monitor, Bot } from 'lucide-react';
-import { labDurationLabel } from '@/data/labs/catalogue';
+import { LAB_SIGN_IN_PERMISSIONS, labDurationLabel } from '@/data/labs/catalogue';
 
 export const LAB_CONCEPTS = Object.freeze([
   Object.freeze({
@@ -88,9 +88,7 @@ export default function HowLabsWork({ headingLevel = 'h2', id = 'how-labs-work' 
             Zero Cloud Account Required
           </span>
         </div>
-        <p className="m-0">
-          GitHub public identity check only (read:user scope). No repository write access.
-        </p>
+        <p className="m-0">{LAB_SIGN_IN_PERMISSIONS}</p>
       </div>
     </section>
   );

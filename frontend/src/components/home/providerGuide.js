@@ -108,7 +108,7 @@ export const PROVIDER_GUIDE = Object.freeze([
     row: 2,
     website: 'https://github.com',
     description:
-      'GitHub serves as our framework provider for secure multi-cloud delivery. Study production GitHub CI/CD workflows for infrastructure deployment, master OpenID Connect (OIDC) cloud federation to eliminate static keys, and explore browser lab environments.',
+      'GitHub serves as our framework provider for secure multi-cloud delivery. Study production GitHub CI/CD workflows for infrastructure deployment, and master OpenID Connect (OIDC) cloud federation to eliminate static keys.',
   }),
   Object.freeze({
     provider: 'finops',
@@ -129,7 +129,7 @@ export const PROVIDER_GUIDE = Object.freeze([
     // www.terraform.io redirects here, and this is the canonical URL it names.
     website: 'https://developer.hashicorp.com/terraform',
     description:
-      'HashiCorp Terraform is the service provider for declarative multi-cloud infrastructure. Generate enterprise landing zones using official verified modules, examine modular state structures, and practice automated syntax and policy validation inside browser labs.',
+      'HashiCorp Terraform is the service provider for declarative multi-cloud infrastructure. Generate enterprise landing zones using official verified modules, examine modular state structures, and practice automated syntax validation inside browser labs.',
   }),
   Object.freeze({
     provider: 'docker',
@@ -149,7 +149,7 @@ export const PROVIDER_GUIDE = Object.freeze([
     row: 2,
     website: 'https://www.ansible.com',
     description:
-      'Red Hat Ansible is the service provider behind automated system configuration and host hardening. Explore production playbooks for enterprise Linux security baselines, and test your configuration playbooks against real cloud environments in browser-based labs.',
+      'Red Hat Ansible is the service provider behind automated system configuration and host hardening. Explore production playbooks for enterprise Linux security baselines, and syntax-check a real playbook in a browser-based lab.',
   }),
 ]);
 

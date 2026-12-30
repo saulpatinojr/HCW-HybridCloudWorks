@@ -1,6 +1,6 @@
 import React from 'react';
 import { Clock, Terminal, Laptop, CheckCircle2 } from 'lucide-react';
-import { labDurationLabel } from '@/data/labs/catalogue';
+import { LAB_SIGN_IN_PERMISSIONS, labDurationLabel } from '@/data/labs/catalogue';
 import LabTerminalTranscript from './LabTerminalTranscript';
 
 /**
@@ -18,7 +18,7 @@ export const PREFLIGHT_TOOLS = Object.freeze(
 /**
  * Hybrid Lab Pre-Flight Card (Audit P2-2).
  * Displays time commitment (worked out from the listed labs), pre-installed toolchains, terminal simulator
- * preview, and explicit read:user identity scope guarantees before launching a lab.
+ * preview, and what sign-in asks GitHub for, before launching a lab.
  *
  * @param {object} props
  * @param {boolean} [props.compact=false] When true, renders compact format for sign-in flows.
@@ -107,8 +107,7 @@ export default function LabPreflightCard({ compact = false, headingLevel = 'h2' 
       >
         <span className="font-semibold text-ink">Privacy &amp; Security Disclosure</span>
         <span>
-          Sign-in checks public GitHub organization membership only (read:user scope). We never
-          request repository access, personal emails, or cloud subscription credentials. Container
+          {LAB_SIGN_IN_PERMISSIONS} We never request cloud subscription credentials. Container
           workspaces run isolated and stop automatically after 60 minutes of inactivity.
         </span>
       </div>
