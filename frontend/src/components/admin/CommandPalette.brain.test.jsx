@@ -27,9 +27,12 @@ describe('private owner command-palette search', () => {
         <CommandPalette open onOpenChange={() => {}} debounceMs={1} />
       </MemoryRouter>
     );
-    fireEvent.change(screen.getByRole('combobox', { name: 'Search pages and content' }), {
-      target: { value: 'Confidential' },
-    });
+    fireEvent.change(
+      screen.getByRole('combobox', { name: 'Search pages, tabs, settings and content' }),
+      {
+        target: { value: 'Confidential' },
+      }
+    );
     expect(await screen.findByRole('option', { name: /Confidential idea/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Related article/ })).toBeInTheDocument();
     expect(brainApi.search).toHaveBeenCalledWith({ q: 'Confidential' });

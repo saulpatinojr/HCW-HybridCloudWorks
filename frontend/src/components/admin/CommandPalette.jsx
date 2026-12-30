@@ -31,6 +31,17 @@
  * asked only for a role the Editor is shown to; below that the box offers
  * the pages alone. A missing role (no AdminRoleProvider, which the guard
  * always supplies in the app) reads as the viewer's, as the menu reads it.
+ *
+ * TABS AND SETTINGS TOO (2026-12-30). Once two characters are typed, the list
+ * also holds the Tabs and the settings whose name matches, under the Pages.
+ * They come from config/adminSearchIndex.js, which reads every Page's own
+ * `tabs.js` and the settings index, so nothing is listed here by hand. That
+ * file is loaded the first time the palette opens, not with the shell, and
+ * until it has arrived (or if it cannot be loaded) the palette lists Pages
+ * and content as it always did. Each entry says the Page and Tab it is on,
+ * opens that Tab, and is offered only when the role is shown its Page and
+ * the Tab. A Page that moved to another Blade is still found by the name of
+ * the Blade it left.
  */
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -38,6 +49,7 @@ import { FileText, Search } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
   NAV_ITEMS,
+  formerGroupFor,
   navGroupFor,
   navItemById,
   satisfiesRole,
@@ -47,6 +59,7 @@ import { useAdminRole } from '@/hooks/useAdminRole';
 import { listContentItems } from '@/lib/api';
 import { brainApi } from '@/lib/brainApi';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
+import { wordsOf } from '@/lib/searchWords';
 import { cn } from '@/lib/utils';
 
 /** How many content items one search lists; every page the role is shown is always listed. */
@@ -72,16 +85,35 @@ export function pagesFor(role, capabilities = {}) {
 export const CONTENT_SEARCH_MIN_LENGTH = 2;
 export const CONTENT_SEARCH_MAX_LENGTH = 100;
 
-/** The registry pages whose label, description or group carry every word typed. */
+/** The Blade a Page is under, and the one it left if it moved: "Creative, was Pipeline". */
+function bladeWords(item) {
+  const now = navGroupFor(item)?.label || '';
+  const before = formerGroupFor(item)?.label;
+  return before ? `${now}, was ${before}` : now;
+}
+
+/**
+ * What a Page is searched by: its name, its sentence, the Blade it is under
+ * and, for a Page that moved, the name of the Blade it left. Only the names:
+ * the word "was" that the tag shows is not part of it.
+ */
+function pageSearchText(item) {
+  return [item.label, item.description, navGroupFor(item)?.label, formerGroupFor(item)?.label]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+}
+
+/**
+ * The registry pages whose label, description or group carry every word
+ * typed. The group is the Blade the Page is under today and, for a Page that
+ * moved, the Blade it was under before.
+ */
 export function filterPages(query, items = NAV_ITEMS) {
-  const words = String(query || '')
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean);
+  const words = wordsOf(query);
   if (words.length === 0) return items;
   return items.filter((item) => {
-    const haystack =
-      `${item.label} ${item.description} ${navGroupFor(item)?.label || ''}`.toLowerCase();
+    const haystack = pageSearchText(item);
     return words.every((word) => haystack.includes(word));
   });
 }
@@ -157,8 +189,23 @@ function pageOption(page) {
     icon: page.icon,
     label: page.label,
     hint: page.description,
-    tag: navGroupFor(page)?.label || 'Page',
+    tag: bladeWords(page) || 'Page',
     to: page.to,
+  };
+}
+
+/** What the palette calls each kind of entry from the search index. */
+const ENTRY_TAGS = { tab: 'Tab', setting: 'Setting' };
+
+/** A Tab or a setting as an entry in the palette: its name, then the Page and Tab it is on. */
+function entryOption(entry) {
+  return {
+    id: entry.id,
+    icon: entry.page.icon,
+    label: entry.label,
+    hint: entry.place,
+    tag: ENTRY_TAGS[entry.kind],
+    to: entry.to,
   };
 }
 
@@ -173,6 +220,39 @@ function contentOption(item) {
     tag: isBrain && item.type !== 'reference' ? 'Second Brain' : 'Content',
     to: resultPath(item),
   };
+}
+
+/**
+ * The search index (the Tabs and settings), loaded the first time the palette
+ * opens. Null until it arrives, and null for good if it cannot be loaded: the
+ * palette then lists Pages and content only, which is what it did before.
+ */
+function useSearchIndex() {
+  const [index, setIndex] = useState(null);
+  useEffect(() => {
+    let wanted = true;
+    import('@/config/adminSearchIndex')
+      .then((module) => {
+        if (wanted) setIndex(module);
+      })
+      .catch(() => {});
+    return () => {
+      wanted = false;
+    };
+  }, []);
+  return index;
+}
+
+/**
+ * Keep the highlighted row in view as the arrow keys move it past the edge of
+ * the list. `nearest` moves the list only as far as it must, and not at all
+ * for a row already in view.
+ */
+function useRowInView(rowId) {
+  useEffect(() => {
+    if (!rowId) return;
+    document.getElementById(rowId)?.scrollIntoView?.({ block: 'nearest' });
+  }, [rowId]);
 }
 
 // Where each navigation key moves the highlight in a list of `count`; the
@@ -197,7 +277,7 @@ function paletteNote(search, optionCount) {
   } else if (search.error) note = search.error;
   else if (search.pending) note = 'Searching content…';
   else if (search.searchable && search.items.length === 0) note = 'No content is titled like that.';
-  if (optionCount === 0 && !note) note = 'No page matches.';
+  if (optionCount === 0 && !note) note = 'No page, tab or setting matches.';
   return note;
 }
 
@@ -240,12 +320,23 @@ function PaletteBody({ debounceMs, role, onChoose }) {
   const trimmed = query.trim();
   const shown = useMemo(() => pagesFor(role, { brain: brainEnabled }), [role, brainEnabled]);
   const pages = useMemo(() => filterPages(trimmed, shown), [trimmed, shown]);
+  // The Tabs and settings this role may open, once two characters are typed
+  // and the index has loaded.
+  const index = useSearchIndex();
+  const entries = useMemo(
+    () => (index ? index.findEntries(trimmed, shown, role) : []),
+    [index, trimmed, shown, role]
+  );
   const contentAllowed = canSearchContent(role);
   const search = useContentSearch(trimmed, debounceMs, contentAllowed, brainEnabled);
 
   const options = useMemo(
-    () => [...pages.map(pageOption), ...search.items.map(contentOption)],
-    [pages, search.items]
+    () => [
+      ...pages.map(pageOption),
+      ...entries.map(entryOption),
+      ...search.items.map(contentOption),
+    ],
+    [pages, entries, search.items]
   );
   const activeIndex = Math.min(active, Math.max(options.length - 1, 0));
   /**
@@ -253,6 +344,8 @@ function PaletteBody({ debounceMs, role, onChoose }) {
    * combobox names as its active descendant.
    */
   const optionId = (option) => `${listId}-${option.id}`;
+  const activeId = options[activeIndex] ? optionId(options[activeIndex]) : undefined;
+  useRowInView(activeId);
 
   /**
    * The combobox's keys: the arrows, Home and End move the highlight while
@@ -276,11 +369,11 @@ function PaletteBody({ debounceMs, role, onChoose }) {
 
   return (
     <>
-      <DialogTitle className="sr-only">Go to a page or open content</DialogTitle>
+      <DialogTitle className="sr-only">Go to a page, tab or setting, or open content</DialogTitle>
       <DialogDescription className="sr-only">
         {contentAllowed
-          ? 'Type to filter the admin pages and search content by title.'
-          : 'Type to filter the admin pages.'}{' '}
+          ? 'Type to find a page, a tab or a setting by name, and to search content by title.'
+          : 'Type to find a page, a tab or a setting by name.'}{' '}
         Use the arrow keys to move, Enter to open, Escape to close.
       </DialogDescription>
       <div className="flex items-center gap-2 border-b border-border px-3">
@@ -291,10 +384,10 @@ function PaletteBody({ debounceMs, role, onChoose }) {
           aria-expanded="true"
           aria-autocomplete="list"
           aria-controls={listId}
-          aria-activedescendant={options[activeIndex] ? optionId(options[activeIndex]) : undefined}
-          aria-label="Search pages and content"
+          aria-activedescendant={activeId}
+          aria-label="Search pages, tabs, settings and content"
           placeholder={
-            contentAllowed ? 'Go to a page, or search content by title…' : 'Go to a page…'
+            contentAllowed ? 'Page, tab, setting or content title…' : 'Page, tab or setting…'
           }
           value={query}
           onChange={(event) => {
@@ -308,7 +401,7 @@ function PaletteBody({ debounceMs, role, onChoose }) {
       <ul
         id={listId}
         role="listbox"
-        aria-label="Pages and content"
+        aria-label="Pages, tabs, settings and content"
         className="max-h-[60vh] overflow-y-auto p-2"
       >
         {options.map((option, index) => (
