@@ -80,13 +80,12 @@ export const sheetBlobPath = (catalogId, fileId) => `${SHEET_PREFIX}${catalogId}
  * resolves it: a path that only starts right but climbs out, or is spelled
  * another way, is not one. Every read and delete of a sheet's blob asks this.
  */
-export const isSheetBlobPath = (path, catalogId) =>
-  typeof path === 'string' &&
-  typeof catalogId === 'string' &&
-  catalogId.length > 0 &&
-  path.startsWith(`${SHEET_PREFIX}${catalogId}/`) &&
-  path.length > `${SHEET_PREFIX}${catalogId}/`.length &&
-  resolveBlobPath(path) === path;
+export function isSheetBlobPath(path, catalogId) {
+  if (typeof path !== 'string' || typeof catalogId !== 'string' || !catalogId) return false;
+  const folder = `${SHEET_PREFIX}${catalogId}/`;
+  const isInFolder = path.startsWith(folder) && path.length > folder.length;
+  return isInFolder && resolveBlobPath(path) === path;
+}
 
 /** The stored details of a sheet. `blobPath` stays on the server (profile.js toSheetView). */
 export const buildSheetFile = ({ name, bytes, sha256, blobPath, nowIso }) => ({

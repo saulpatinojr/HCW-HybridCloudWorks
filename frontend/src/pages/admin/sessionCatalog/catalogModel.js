@@ -57,7 +57,10 @@ export const TRACKER_LABELS = Object.freeze({
 /** Placeholder items until the owner gives the real list (design note, decision D4). */
 export const PROFILE_CHECKLIST = Object.freeze([
   Object.freeze({ key: 'short-abstract-length', label: 'Short abstract within its word count' }),
-  Object.freeze({ key: 'full-description-length', label: 'Full description within its word count' }),
+  Object.freeze({
+    key: 'full-description-length',
+    label: 'Full description within its word count',
+  }),
   Object.freeze({ key: 'three-objectives', label: 'Exactly three learning objectives' }),
   Object.freeze({ key: 'speaker-current', label: 'Speaker bio and headshot current' }),
   Object.freeze({ key: 'demo-tested', label: 'Demo tested end to end' }),

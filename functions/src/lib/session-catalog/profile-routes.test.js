@@ -344,6 +344,69 @@ describe('the sheet PDF', () => {
     expect(store.docs.get('example-session-a').profile.sheetFile.blobPath).toBe('session-catalog/example-session-a/file-1.pdf');
   });
 
+  it('a save that landed but whose answer was lost keeps the new sheet and removes the old one', async () => {
+    await make();
+    await upload();
+    const save = store.replaceDocIfMatch.getMockImplementation();
+    store.replaceDocIfMatch.mockImplementationOnce(async (...args) => {
+      await save(...args);
+      throw Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' });
+    });
+    const res = await upload();
+    expect(res.status).toBe(200);
+    expect(parse(res).item.etag).toBe(etagOf());
+    expect(store.docs.get('example-session-a').profile.sheetFile.blobPath).toBe('session-catalog/example-session-a/file-2.pdf');
+    expect(sheetBlobs()).toEqual(['content|session-catalog/example-session-a/file-2.pdf']);
+    expect((await h.downloadSheet(req({ id: 'example-session-a' }), context())).status).toBe(200);
+  });
+
+  it('a save that failed and did not land removes the new blob and keeps the old one', async () => {
+    await make();
+    await upload();
+    store.replaceDocIfMatch.mockRejectedValueOnce(Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }));
+    const res = await upload();
+    expect(res.status).toBe(500);
+    expect(sheetBlobs()).toEqual(['content|session-catalog/example-session-a/file-1.pdf']);
+  });
+
+  it('a failed save that cannot be checked deletes neither blob', async () => {
+    await make();
+    await upload();
+    const lost = Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' });
+    store.replaceDocIfMatch.mockImplementationOnce(async () => {
+      store.queryDocs.mockRejectedValueOnce(lost);
+      throw lost;
+    });
+    const res = await upload();
+    expect(res.status).toBe(500);
+    expect(blobs.deleteBlob).not.toHaveBeenCalled();
+    expect(sheetBlobs()).toHaveLength(2);
+  });
+
+  it.each([
+    ['removeSheet', 'replaceDocIfMatch', 412],
+    ['removeSheet', 'replaceDocIfMatch', 404],
+    ['remove', 'deleteDocIfMatch', 412],
+    ['remove', 'deleteDocIfMatch', 404],
+  ])('%s says the PDF was deleted when %s loses the race after it (%i)', async (route, verb, code) => {
+    await make();
+    await upload();
+    store[verb].mockRejectedValueOnce(Object.assign(new Error('lost race'), { code }));
+    const res = await h[route](req({ id: 'example-session-a', body: { etag: etagOf() } }), context());
+    expect(res.status).toBe(412);
+    expect(parse(res).code).toBe('CONFLICT');
+    expect(parse(res).error).toMatch(/^The PDF was deleted, but/);
+    expect(sheetBlobs()).toEqual([]);
+  });
+
+  it('says nothing was saved when an entry with no PDF loses the race', async () => {
+    await make();
+    store.deleteDocIfMatch.mockRejectedValueOnce(Object.assign(new Error('lost race'), { code: 412 }));
+    const res = await h.remove(req({ id: 'example-session-a', body: { etag: etagOf() } }), context());
+    expect(res.status).toBe(412);
+    expect(parse(res).error).toMatch(/nothing was saved/);
+  });
+
   it('a replace whose removal of the old blob fails keeps the new sheet and says so in the audit row', async () => {
     await make();
     await upload();

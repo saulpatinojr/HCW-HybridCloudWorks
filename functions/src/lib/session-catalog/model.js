@@ -24,7 +24,9 @@
  */
 import { AuthoredError } from '../http/error-response.js';
 import { FORMATS, LEVELS, SHORT_750_MAX, STATUSES, TRACKS } from './lists.js';
-import { countStatuses, toProfileView } from './profile.js';
+import { toProfileView } from './profile-view.js';
+
+export { toSummary } from './list-row.js';
 
 export const CONTAINER = 'session_catalog';
 
@@ -287,40 +289,5 @@ export function toView(doc) {
     changeLog: Array.isArray(doc.changeLog) ? doc.changeLog : [],
     // Additive (#2451): an entry with no stored profile has no `profile` key at all.
     ...(doc.profile ? { profile: toProfileView(doc.profile) } : {}),
-  };
-}
-
-/** One row of the list: enough to find an entry, none of its long text. */
-export function toSummary(doc) {
-  return {
-    catalogId: doc.id,
-    title: doc.title ?? '',
-    status: doc.status ?? 'primary',
-    sessionFormat: doc.sessionFormat ?? null,
-    level: doc.level ?? null,
-    durations: Array.isArray(doc.durations) ? doc.durations : [],
-    tracks: Array.isArray(doc.tracks) ? doc.tracks : [],
-    version: doc.version ?? 1,
-    updatedAt: doc.updatedAt ?? null,
-    ...profileSummary(doc),
-  };
-}
-
-/**
- * The profile's part of a list row (#2451): the year and the tracker counted
- * by status, under one `profile` key that an entry with no profile does not
- * have. Read from the list query's columns (hasProfile, yearCreated,
- * trackerStatuses), or from a whole stored entry.
- */
-function profileSummary(doc) {
-  const has = doc.hasProfile ?? Boolean(doc.profile);
-  if (!has) return {};
-  const year = doc.yearCreated ?? doc.profile?.yearCreated;
-  const statuses = doc.trackerStatuses ?? (Array.isArray(doc.profile?.tracker) ? doc.profile.tracker.map((r) => r?.status) : []);
-  return {
-    profile: {
-      yearCreated: Number.isInteger(year) ? year : null,
-      tracker: countStatuses(statuses),
-    },
   };
 }

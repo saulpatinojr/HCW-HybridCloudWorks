@@ -62,7 +62,7 @@ const poison = vi.hoisted(() => {
     updatedAt: '2026-12-02T00:00:00.000Z',
     changeLog: [],
   };
-  return { SENTINEL, doc, containers: new Set(), verbs: new Map() };
+  return { SENTINEL, doc, containers: new Set(), verbs: new Map(), blobReads: [] };
 });
 
 vi.mock('@azure/cosmos', () => ({ CosmosClient: class {} }));
@@ -122,6 +122,22 @@ vi.mock('../cosmos-client.js', async (importOriginal) => {
     incrementIf: answer('incrementIf', (doc) => doc),
     deleteDoc: answer('deleteDoc', () => undefined),
     deleteDocIfMatch: answer('deleteDocIfMatch', () => undefined),
+  };
+});
+
+/** A blob service that has every file asked for, and notes which were (#2451). */
+vi.mock('../blob-storage.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  const read = (shape) => async (container, name) => {
+    poison.blobReads.push(`${container}/${name}`);
+    return shape(Buffer.from('%PDF-1.7 placeholder', 'latin1'));
+  };
+  const facts = { contentType: 'application/pdf', etag: '"x"', contentLength: 20 };
+  return {
+    ...actual,
+    readBlobForDelivery: read((body) => ({ body, ...facts })),
+    headBlobForDelivery: read(() => ({ ...facts })),
+    downloadBlob: read((body) => body),
   };
 });
 
@@ -222,12 +238,13 @@ describe('lock 2: no public route serves a catalog entry, whatever store it read
     id: 'placeholder-session',
     contentId: 'placeholder-session',
     container: 'content',
-    blobPath: 'placeholder-session.png',
+    // The sheet's own place, asked for by name of every route that takes a path.
+    blobPath: poison.SENTINEL.sheetPath,
   };
 
-  const makeRequest = (method) => ({
+  const makeRequest = (method, params = {}) => ({
     method,
-    params: { ...PARAMS },
+    params: { ...PARAMS, ...params },
     query: new URLSearchParams('limit=5&provider=azure&section=blog&region=eastus&id=placeholder-session&t=x'),
     headers: { get: () => null },
     json: async () => ({}),
@@ -290,6 +307,20 @@ describe('lock 2: no public route serves a catalog entry, whatever store it read
       }
     }
     expect(leaks).toEqual([]);
+  });
+
+  it('never read a sheet PDF, though every blob asked for was there', () => {
+    expect(poison.blobReads.filter((name) => name.includes('session-catalog'))).toEqual([]);
+  });
+
+  it('refuses the sheet on the anonymous media route, which does serve a public file', async () => {
+    const media = [...httpRegistrations.values()].find((o) => o.route === 'public/media/{container}/{*blobPath}');
+    const refused = await media.handler(makeRequest('GET'), context);
+    expect(refused.status).toBe(404);
+    const before = poison.blobReads.length;
+    const served = await media.handler(makeRequest('GET', { container: 'covers', blobPath: 'placeholder.png' }), context);
+    expect(served.status).toBe(200);
+    expect(poison.blobReads.slice(before)).toEqual(['covers/placeholder.png']);
   });
 
   it('has a sentinel for every internal field, so the check above covers each of them', () => {
