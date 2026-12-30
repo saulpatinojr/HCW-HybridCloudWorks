@@ -164,7 +164,8 @@ import {
   settleSteps,
 } from "./lib/plan-declarations.mjs";
 import { attributeChanges, formatPath } from "./lib/plan-diff.mjs";
-import { describeDifference, secretsOf } from "./lib/plan-report.mjs";
+import { updateLineWriter } from "./lib/plan-paths-only.mjs";
+import { secretsOf } from "./lib/plan-report.mjs";
 
 // What a change does is read in lib/plan-actions.mjs, what differs in
 // lib/plan-diff.mjs, and how it is printed in lib/plan-report.mjs; this file
@@ -935,7 +936,7 @@ function toleratedPaths() {
  * The UNEXPECTED lines for one update (#719): every difference that is
  * neither tolerated nor declared.
  */
-function checkUpdate(change, { tolerated, declared, matched, pending, secrets, values }) {
+function checkUpdate(change, { tolerated, declared, matched, pending, describe }) {
   const address = change.address;
   const absent = MARKERS.filter((key) => !Object.hasOwn(change.change, key));
   if (absent.length > 0) {
@@ -958,9 +959,8 @@ function checkUpdate(change, { tolerated, declared, matched, pending, secrets, v
     if (tolerated.get(address)?.has(difference.path)) continue;
     // Which declarations cover it, and whether that can be told yet, is
     // lib/plan-declarations.mjs's (#1929); an uncovered difference is named.
-    // With `values: "hide"` the line stops at the path (see checkPlan).
-    const shown = values === "hide" ? "" : `: ${describeDifference(difference, secrets)}`;
-    const line = `${address}: update ${difference.path}${shown}`;
+    // With its values, or by its path alone: lib/plan-paths-only.mjs.
+    const line = describe(address, difference);
     if (!coverDifference({ declared, matched, pending }, address, difference, line)) lines.push(line);
   }
   return lines;
@@ -1015,7 +1015,8 @@ function checkChange(change, action, context) {
  * any line). The daily drift check uses "hide": it publishes its report every
  * day with nobody starting it, and the masking cannot know that a value
  * Terraform does not mark sensitive, an address in a firewall rule or a DNS
- * record's content, should stay private. Any other word is refused.
+ * record's content, should stay private. Any other word is refused. The
+ * two ways of writing a line are in lib/plan-paths-only.mjs.
  *
  * @param {object} plan `terraform show -json` output
  * @returns {{ok: boolean, unexpected: string[], missing: string[],
@@ -1023,12 +1024,9 @@ function checkChange(change, action, context) {
  *   `declared` lists the declarations this plan matched. `unused` lists those
  *   it did not, which the caller reports without failing.
  */
-export function checkPlan(plan, { declared = DECLARED, values = "print" } = {}) {
+export function checkPlan(plan, { declared = DECLARED, values } = {}) {
   if (!plan || typeof plan !== "object") {
     throw new Error("plan is not an object");
-  }
-  if (values !== "print" && values !== "hide") {
-    throw new Error('checkPlan: values must be "print" or "hide"');
   }
   // `resource_changes` is absent from a genuinely empty plan, which is valid.
   const changes = plan.resource_changes ?? [];
@@ -1044,8 +1042,7 @@ export function checkPlan(plan, { declared = DECLARED, values = "print" } = {}) 
     declared,
     matched,
     pending: [],
-    secrets: secretsOf(plan),
-    values,
+    describe: updateLineWriter(values, secretsOf(plan)),
   };
 
   const unexpected = [];
