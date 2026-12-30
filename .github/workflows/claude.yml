@@ -85,6 +85,18 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      # The same Node.js line as the server code (functions/package.json).
+      # Without this step the job ran on the runner's own Node 24, where seven
+      # of the server's network tests fail for that reason alone. The Claude
+      # action installs Bun and no Node.js (read in its v1.0.298), so this one
+      # stays in use. No package cache: a comment can start this job, and a
+      # cache it saved could be read by other workflows.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
       - name: Run Claude Code
         id: claude
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
