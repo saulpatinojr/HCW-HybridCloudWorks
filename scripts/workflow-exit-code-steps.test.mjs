@@ -14,7 +14,7 @@
  * line is there for. #1488 fixed it in monitor-deploy-drift.yml, where red
  * runs printed no report. The same shape was in two more steps:
  *
- * - check-drill-age.yml, "Read the Drills table". On an overdue drill (exit 1)
+ * - checks-weekly.yml (then check-drill-age.yml), "Read the Drills table". On an overdue drill (exit 1)
  *   or an unreadable table (exit 2) the step failed before writing `exit=` to
  *   its outputs, so the two steps that open the drill-overdue issue and fail
  *   the run with the reason were both skipped. Seen on run 38279975200
@@ -137,7 +137,7 @@ describe('every workflow: no exit code read where bash -e cuts it short', () => 
 
 // [file, job key, step name, the script it runs]
 const STEPS = [
-  ['check-drill-age.yml', 'check', 'Read the Drills table', 'scripts/check-drill-age.mjs'],
+  ['checks-weekly.yml', 'drill-age', 'Read the Drills table', 'scripts/check-drill-age.mjs'],
   ['monitor-unresolved-secrets.yml', 'check', 'Are the Key Vault references resolving?', 'scripts/check-unresolved-secrets.mjs'],
 ];
 
@@ -160,14 +160,14 @@ describe('the two fixed steps: their shape', () => {
     expect(lines[call - 1], 'code must start at 0, so a passing script reads as 0').toBe('code=0');
   });
 
-  it('check-drill-age.yml: the issue and the red run still key on the exit the step writes', () => {
-    const steps = jobsOf('check-drill-age.yml').find((job) => job.key === 'check').steps;
+  it('checks-weekly.yml: the drill issue and the red run still key on the exit the step writes', () => {
+    const steps = jobsOf('checks-weekly.yml').find((job) => job.key === 'drill-age').steps;
     const drill = steps.find((step) => step.name === 'Read the Drills table');
     expect(drill.id).toBe('drill');
     const after = steps.slice(steps.indexOf(drill) + 1);
     // Since #1681 the issue step runs on every exit, so a current drill (0)
     // can close the issue; it reads the exit from env, and its own runs are in
-    // check-drill-age-steps.test.mjs. The red run still keys on the output.
+    // checks-weekly-issue-steps.test.mjs. The red run still keys on the output.
     expect(after.map((step) => step.name)).toEqual(['Open, update or close the drill issue', 'Fail the run while the drill is overdue or unreadable']);
     expect(after[0].if).toBeUndefined();
     expect(after[0].env.DRILL_EXIT).toBe('${{ steps.drill.outputs.exit }}');

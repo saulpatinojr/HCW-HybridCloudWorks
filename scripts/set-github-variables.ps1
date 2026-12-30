@@ -363,7 +363,7 @@ if ($outputs) {
     # workflows quietly not running rather than as a failure. Seed it in the
     # same pass as CLIENT_ID. The two below are gated the same way.
     @{ output = 'reader_client_id'; kind = 'secret'; name = 'READER_CLIENT_ID'; transform = { param($v) $v } }
-    # #1053: verify-alert-state's identity, alert rules and action groups only.
+    # #1053: the weekly alert check's identity, alert rules and action groups only.
     @{ output = 'alert_reader_client_id'; kind = 'secret'; name = 'ALERT_READER_CLIENT_ID'; transform = { param($v) $v } }
     # #1098: publish-content-manifest's origin window, config write on the one
     # site and nothing else.

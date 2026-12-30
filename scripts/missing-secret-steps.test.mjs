@@ -46,7 +46,7 @@ const APP_TOKEN_CALL = "Get the App's token";
 const GATES = [
   { file: 'monitor-functions-registered.yml', job: 'armed', step: 'Is the READER_CLIENT_ID secret set?', secret: 'READER_CLIENT_ID' },
   { file: 'monitor-unresolved-secrets.yml', job: 'armed', step: 'Is the READER_CLIENT_ID secret set?', secret: 'READER_CLIENT_ID' },
-  { file: 'verify-alert-state.yml', job: 'armed', step: 'Is the ALERT_READER_CLIENT_ID secret set?', secret: 'ALERT_READER_CLIENT_ID' },
+  { file: 'checks-weekly.yml', job: 'armed', step: 'Is the ALERT_READER_CLIENT_ID secret set?', secret: 'ALERT_READER_CLIENT_ID' },
   { file: 'remove-ci-access-windows.yml', job: 'armed', step: 'Is the MANIFEST_WINDOW_CLIENT_ID secret set?', secret: 'MANIFEST_WINDOW_CLIENT_ID' },
   { file: 'publish-content-manifest.yml', job: 'armed', step: 'Is the MANIFEST_WINDOW_CLIENT_ID secret set?', secret: 'MANIFEST_WINDOW_CLIENT_ID' },
   { file: 'tfc-plan-check.yml', job: 'check', step: 'Is the token set?', secret: 'TFC_TOKEN', environment: 'automation' },

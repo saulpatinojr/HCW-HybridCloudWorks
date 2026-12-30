@@ -11,7 +11,7 @@
  * The issue step's shell is taken out of the workflow and run with `bash -e`,
  * as a runner does, against a stand-in `gh` that records each call, answers
  * `issue list` and the two `api` reads with what the test set, and applies
- * the step's own `--jq` with the real jq. The shape is check-drill-age.yml's
+ * the step's own `--jq` with the real jq. The shape is the checks-weekly.yml drill job's
  * (label plus exact title, close on a clean run), with one addition: on an
  * open issue it comments only when the report's state line differs from the
  * last one the workflow itself posted.

@@ -77,7 +77,7 @@ describe('Azure ids come from secrets, so public logs show ***', () => {
     // A sanity floor, so a rename that drops every read is noticed: the
     // deploys, the monitors, the alert check, the Arc run and Copilot's setup.
     expect(readersOf('SUBSCRIPTION_ID').length).toBeGreaterThanOrEqual(9);
-    expect(readFileSync(join(WORKFLOWS, 'verify-alert-state.yml'), 'utf8')).toContain('${{ secrets.SUBSCRIPTION_MGMT_ID }}');
+    expect(readFileSync(join(WORKFLOWS, 'checks-weekly.yml'), 'utf8')).toContain('${{ secrets.SUBSCRIPTION_MGMT_ID }}');
   });
 
   // Every `azure/login` step, found by parsing each workflow rather than by
@@ -108,7 +108,7 @@ describe('Azure ids come from secrets, so public logs show ***', () => {
         'monitor-unresolved-secrets.yml',
         'publish-content-manifest.yml',
         'remove-ci-access-windows.yml',
-        'verify-alert-state.yml',
+        'checks-weekly.yml',
       ].sort(),
     );
   });
@@ -143,7 +143,7 @@ describe('Azure ids come from secrets, so public logs show ***', () => {
     ['MANIFEST_WINDOW_CLIENT_ID', ['publish-content-manifest.yml', 'remove-ci-access-windows.yml']],
     ['COPILOT_REVIEW_CLIENT_ID', ['copilot-setup-steps.yml']],
     ['ARC_RUN_CLIENT_ID', ['lab-host-arc-run.yml']],
-    ['ALERT_READER_CLIENT_ID', ['verify-alert-state.yml']],
+    ['ALERT_READER_CLIENT_ID', ['checks-weekly.yml']],
     // #1617: the frontend deploy's own identity, which can only read the
     // Static Web App's deployment token.
     ['FRONTEND_DEPLOY_CLIENT_ID', ['deploy-azure-frontend.yml']],
@@ -159,7 +159,7 @@ describe('Azure ids come from secrets, so public logs show ***', () => {
     for (const [file, name] of [
       ['monitor-functions-registered.yml', 'READER_CLIENT_ID'],
       ['monitor-unresolved-secrets.yml', 'READER_CLIENT_ID'],
-      ['verify-alert-state.yml', 'ALERT_READER_CLIENT_ID'],
+      ['checks-weekly.yml', 'ALERT_READER_CLIENT_ID'],
       ['publish-content-manifest.yml', 'MANIFEST_WINDOW_CLIENT_ID'],
       ['remove-ci-access-windows.yml', 'MANIFEST_WINDOW_CLIENT_ID'],
     ]) {

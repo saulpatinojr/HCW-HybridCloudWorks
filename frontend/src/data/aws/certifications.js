@@ -65,7 +65,7 @@
  * 2027-01-14. The blog's dates stay, for the reason above. At worst the site
  * calls each exam retired one day early, which sends nobody to book an exam
  * that has closed. The next look is due when registration opens on
- * 2026-10-27. warn-catalogue-due.yml first lists SAP-C02 and SAP-C03 in its
+ * 2026-10-27. The weekly catalogue check first lists SAP-C02 and SAP-C03 in its
  * run on Monday 2026-11-02, fifteen days before their alarm.
  *
  * 2026-09-28, the last English test day for MLA-C01: re-read its exam page
