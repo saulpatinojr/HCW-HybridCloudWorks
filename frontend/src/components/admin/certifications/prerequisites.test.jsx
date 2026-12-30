@@ -18,7 +18,7 @@ import {
   publishRoleRefused,
   withoutPublicTicks,
   withPublic,
-} from './evidenceDocs';
+} from './evidenceDocsModel';
 
 const CERTS = [
   { _docId: 'a', name: 'Example Architect Expert', issuer: 'Example Issuer', code: 'EX-300' },

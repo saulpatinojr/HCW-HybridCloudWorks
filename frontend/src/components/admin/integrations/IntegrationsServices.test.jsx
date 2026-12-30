@@ -454,6 +454,20 @@ describe('the Hybrid Lab card: everything Coder in one box (2026-10-08)', () => 
     await waitFor(() => expect(within(turnstile).getByText('TURNSTILE-SECRET-KEY')).toBeTruthy());
   });
 
+  it('lists the audit-log token that only GitHub holds in its own box on the Cloudflare card', async () => {
+    getJSON.mockImplementation(answering({ report: report(), warningDays: 30 }));
+    render(<Harness group="platform" />);
+    const box = await waitFor(() =>
+      screen.getByRole('region', {
+        name: 'Audit-log token (held by GitHub, for the daily DNS check)',
+      })
+    );
+    // A listed box: the secret's name and the five lines, with no key row of the site's.
+    expect(within(box).getByText('CLOUDFLARE_AUDIT_LOG_TOKEN')).toBeTruthy();
+    expect(within(box).getByText('Expires')).toBeTruthy();
+    expect(within(box).queryByRole('listitem')).toBeNull();
+  });
+
   it('lists the renewal, the rotation credential, the template and the last check, healthy', async () => {
     getJSON.mockImplementation(answering({ report: report(), warningDays: 30 }));
     render(<Harness group="labs" />);

@@ -20,7 +20,7 @@ import {
   publicTicksDropped,
   publishRoleRefused,
   withoutPublicTicks,
-} from './evidenceDocs';
+} from './evidenceDocsModel';
 import { prerequisiteIds } from './Prerequisites';
 
 const linkRows = (value) =>
