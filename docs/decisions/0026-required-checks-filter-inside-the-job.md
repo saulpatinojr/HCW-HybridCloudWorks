@@ -283,3 +283,33 @@ CodeQL is unchanged by this addendum: its three analyses still run on pull
 requests with the in-job language filter above. Moving them to `main` only
 (the issue's stage 3) waits for the ruleset update, because the three
 `Analyze …` contexts are required until then.
+
+## Addendum, 2026-12-30: the detect steps of `ci.yml` run one script
+
+The decision is unchanged. Only where the shell lives moved.
+
+Each of the eleven detect steps in the `changes` job of `ci.yml` held its own
+copy of the same shell, about 35 lines, different only in the list of paths
+and in the two sentences it printed. That shell is now one file,
+`scripts/ci-what-changed.sh`, and each step's `run:` is one line that calls
+it. The step still hands over its `FILTER`, `BASE_SHA` and
+`WORKFLOW_SELF_TRIGGER` in `env:`, keeps its `id`, and writes the same
+`relevant=true` or `relevant=false`, so no `if:` and no job output changed.
+
+- **The answers are the same for every event.** A pull request and a merge
+  queue entry are compared with their base; a push to `main` answers yes for
+  every filter; a comparison that cannot be made answers yes; a filter `grep`
+  cannot read fails the step. `scripts/ci-workflow-steps.test.mjs` keeps the
+  old shell (`scripts/fixtures/ci-detect-step-before.sh`) and runs it beside
+  each step, case by case, expecting the same exit code, output and words.
+- **A shell script, not the JavaScript in `scripts/lib/ci-filters.mjs`.** The
+  `changes` job sets up no Node.js, and `grep -E` and a JavaScript pattern do
+  not read every pattern alike. Keeping `grep` keeps the filters meaning what
+  they meant.
+- **The script comes from the pull request's own checkout,** as `ci.yml`
+  itself does on a `pull_request` run, so this gives a pull request no say it
+  did not already have. The `changes` job has read-only permissions and no
+  secrets.
+- **`codeql.yml` and `iac-validate.yml` keep their own copies** of the shell
+  for now; they differ slightly (two filters in one step, an extra path) and
+  were left out of this change.

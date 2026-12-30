@@ -106,27 +106,21 @@ jobs:
   # `relevant=true` or `relevant=false`, and the job's outputs carry the
   # answers to the jobs that `needs` it. Six more steps answer for the rows
   # of the verify job, and the last step builds that job's matrix from them.
-  # The detect shell is the same in every step: scripts/ci-workflow-steps.test.mjs
-  # runs each one with bash and checks that a filter grep cannot read fails
-  # the step instead of switching the job off (#1428). A merge queue entry is
-  # diffed like a pull request. On a push to `main`, or when the diff cannot
-  # be computed, every answer is yes.
-  #
-  # In each step, grep's answer is kept, not tested in an `if`. grep -E
-  # answers 0 when a changed file matches the filter, 1 when none does, and
-  # 2 or more when it could not read the filter at all (an unclosed
-  # parenthesis, say). `if grep …` takes every answer other than 0 as "no",
-  # so a filter grep cannot read would switch the job off as "no relevant
-  # change" while the pull request looked green (#1428). The answer is kept
-  # instead, and anything other than 0 or 1 fails the step and names the
-  # filter. The filter goes in brackets so that a stray backslash at its end
-  # cannot join onto the `|` that adds ci.yml and so hide the mistake.
+  # Every detect step runs one script, scripts/ci-what-changed.sh, with its
+  # own FILTER (until 2026-12-30 the same shell was pasted into each step).
+  # scripts/ci-workflow-steps.test.mjs runs each step with bash and checks
+  # that a filter grep cannot read fails the step instead of switching the
+  # job off (#1428). A merge queue entry is diffed like a pull request. On a
+  # push to `main`, or when the diff cannot be computed, every answer is yes.
+  # The script's own comments say why grep's answer is kept and not tested in
+  # an `if`.
   #
   # WORKFLOW_SELF_TRIGGER, on each step: 'true' means a change to this file
-  # alone is a reason to run the job; 'false' means it is not, and the step
-  # takes this file out of the changed list before the filter sees it. The
-  # grep line itself is the same in every step (the shape tests hold it so);
-  # only the list it reads differs.
+  # alone is a reason to run the job; 'false' means it is not, and the script
+  # takes this file out of the changed list before the filter sees it.
+  #
+  # The script's two arguments are what the step prints: the first when a
+  # changed file matches the filter, the second when none does.
   changes:
     name: changes
     runs-on: ubuntu-26.04
@@ -160,41 +154,7 @@ jobs:
           FILTER: '^frontend/'
           # The browser suites read nothing in this file; 19 minutes of runner for a workflow edit.
           WORKFLOW_SELF_TRIGGER: 'false'
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "non-pull_request event — running all checks"
-            exit 0
-          fi
-          # Capture the diff first: `set -e` is inert inside an `if`
-          # condition, so a failed diff (an unfetchable base sha) would read
-          # as "no changes" and silently skip required work. A diff that
-          # cannot be computed fails toward running everything.
-          changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD)" || {
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "could not compute the diff — running all checks rather than guessing"
-            exit 0
-          }
-          # Unless this job wants a workflow-only change, this file is taken
-          # out of the list before the filter reads it (see the job comment).
-          if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then
-            changed="$(sed '\#^\.github/workflows/ci\.yml$#d' <<<"$changed")"
-          fi
-          # grep's answer is kept, not tested in an `if`: see the job comment for why
-          # (#1428).
-          status=0
-          grep -qE "(${FILTER})"'|^\.github/workflows/ci\.yml$' <<<"$changed" || status=$?
-          if [ "${status}" -eq 0 ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "frontend files changed — running the browser suites"
-          elif [ "${status}" -eq 1 ]; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "no relevant change — the browser suites are skipped"
-          else
-            echo "::error file=.github/workflows/ci.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
-            exit 1
-          fi
+        run: bash scripts/ci-what-changed.sh "frontend files changed — running the browser suites" "no relevant change — the browser suites are skipped"
 
       # The lint, the playbook syntax check and the argument-spec check read
       # lab-host/ansible/ and nothing else, so the filter is lab-host/ alone
@@ -206,39 +166,7 @@ jobs:
           FILTER: '^lab-host/'
           # About a minute; a workflow edit that broke the lint's install lines should show here.
           WORKFLOW_SELF_TRIGGER: 'true'
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "non-pull_request event — running all checks"
-            exit 0
-          fi
-          # Capture the diff first — same reasoning as the step above: a
-          # failed diff must fail toward running, not skipping.
-          changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD)" || {
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "could not compute the diff — running all checks rather than guessing"
-            exit 0
-          }
-          # Unless this job wants a workflow-only change, this file is taken
-          # out of the list before the filter reads it (see the job comment).
-          if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then
-            changed="$(sed '\#^\.github/workflows/ci\.yml$#d' <<<"$changed")"
-          fi
-          # grep's answer is kept, not tested in an `if`: see the job comment for why
-          # (#1428).
-          status=0
-          grep -qE "(${FILTER})"'|^\.github/workflows/ci\.yml$' <<<"$changed" || status=$?
-          if [ "${status}" -eq 0 ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "lab-host files changed — running the Ansible lint"
-          elif [ "${status}" -eq 1 ]; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "no relevant change — the Ansible lint is skipped"
-          else
-            echo "::error file=.github/workflows/ci.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
-            exit 1
-          fi
+        run: bash scripts/ci-what-changed.sh "lab-host files changed — running the Ansible lint" "no relevant change — the Ansible lint is skipped"
 
       # The role tests (the `role-tests` job): the roles, with their tasks,
       # templates, defaults and tests, the group_vars the tests render with,
@@ -266,37 +194,7 @@ jobs:
           # did, hcw-portainer-check.test.py, hands that check to
           # scripts/ci-workflow-steps.test.mjs since 2026-11-04).
           WORKFLOW_SELF_TRIGGER: 'false'
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "non-pull_request event — running all checks"
-            exit 0
-          fi
-          changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD)" || {
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "could not compute the diff — running all checks rather than guessing"
-            exit 0
-          }
-          # Unless this job wants a workflow-only change, this file is taken
-          # out of the list before the filter reads it (see the job comment).
-          if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then
-            changed="$(sed '\#^\.github/workflows/ci\.yml$#d' <<<"$changed")"
-          fi
-          # grep's answer is kept, not tested in an `if`: see the job comment for why
-          # (#1428).
-          status=0
-          grep -qE "(${FILTER})"'|^\.github/workflows/ci\.yml$' <<<"$changed" || status=$?
-          if [ "${status}" -eq 0 ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "lab-host role files changed — running the role tests"
-          elif [ "${status}" -eq 1 ]; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "no relevant change — the role tests are skipped"
-          else
-            echo "::error file=.github/workflows/ci.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
-            exit 1
-          fi
+        run: bash scripts/ci-what-changed.sh "lab-host role files changed — running the role tests" "no relevant change — the role tests are skipped"
 
       - name: Detect lab-host/coder changes
         id: coder
@@ -305,37 +203,7 @@ jobs:
           FILTER: '^lab-host/coder/'
           # Two minutes of Terraform init and validate that read nothing here.
           WORKFLOW_SELF_TRIGGER: 'false'
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "non-pull_request event — running all checks"
-            exit 0
-          fi
-          changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD)" || {
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "could not compute the diff — running all checks rather than guessing"
-            exit 0
-          }
-          # Unless this job wants a workflow-only change, this file is taken
-          # out of the list before the filter reads it (see the job comment).
-          if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then
-            changed="$(sed '\#^\.github/workflows/ci\.yml$#d' <<<"$changed")"
-          fi
-          # grep's answer is kept, not tested in an `if`: see the job comment for why
-          # (#1428).
-          status=0
-          grep -qE "(${FILTER})"'|^\.github/workflows/ci\.yml$' <<<"$changed" || status=$?
-          if [ "${status}" -eq 0 ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "lab-host/coder files changed — running the Coder template checks"
-          elif [ "${status}" -eq 1 ]; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "no relevant change — the Coder template checks are skipped"
-          else
-            echo "::error file=.github/workflows/ci.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
-            exit 1
-          fi
+        run: bash scripts/ci-what-changed.sh "lab-host/coder files changed — running the Coder template checks" "no relevant change — the Coder template checks are skipped"
 
       - name: Detect harness changes
         id: harness
@@ -344,39 +212,7 @@ jobs:
           FILTER: '^(hooks/|tooling/)'
           # Under a minute, and its steps are written in this file.
           WORKFLOW_SELF_TRIGGER: 'true'
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "non-pull_request event — running all checks"
-            exit 0
-          fi
-          # Capture the diff first — same reasoning as the steps above: a
-          # failed diff must fail toward running, not skipping.
-          changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD)" || {
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "could not compute the diff — running all checks rather than guessing"
-            exit 0
-          }
-          # Unless this job wants a workflow-only change, this file is taken
-          # out of the list before the filter reads it (see the job comment).
-          if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then
-            changed="$(sed '\#^\.github/workflows/ci\.yml$#d' <<<"$changed")"
-          fi
-          # grep's answer is kept, not tested in an `if`: see the job comment for why
-          # (#1428).
-          status=0
-          grep -qE "(${FILTER})"'|^\.github/workflows/ci\.yml$' <<<"$changed" || status=$?
-          if [ "${status}" -eq 0 ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "harness files changed — running the harness checks"
-          elif [ "${status}" -eq 1 ]; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "no relevant change — the harness checks are skipped"
-          else
-            echo "::error file=.github/workflows/ci.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
-            exit 1
-          fi
+        run: bash scripts/ci-what-changed.sh "harness files changed — running the harness checks" "no relevant change — the harness checks are skipped"
 
       # The rows of the verify job, one detect step each (#1545, the third
       # pull request). Until then every row started a runner on every pull
@@ -474,41 +310,7 @@ jobs:
           FILTER: '^(frontend/|\.azure/api-surface\.json|scripts/build-content-manifest\.mjs$|scripts/lib/content-manifest-(items|fetch|designs|sections|speaking|certifications)\.mjs$|scripts/lib/(require-new-node|entrypoint-form)\.mjs$|lab-image/(versions\.env|Dockerfile|smoke\.sh)$|vps-agent/lib/(docker-runner|tar-payload)\.js$|\.github/workflows/(deploy-azure-frontend|publish-lab-image)\.yml$|functions/src/lib/((ai|cms|labs|interviews)/|(article-audio/(spoken-(text|lines)|written-blocks)|intro-music/clip|listen-and-learn/(article-)?script|cost/ai-services|credentials/register|labs|html(-tree|-select|-found)?|agentic/engine|content/((deep-review|draft-writer)/model|owner-voice)|writing-guidelines/(files|library|prompt)|brain/model|rss/feeds|addons/registry|admin-crud/certification-rules|admin-identity/speaker-event-dates|admin-secrets|blob-paths|gallery/(legacy-storage|storage-ref|talk-pictures)|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|key-verdict|lab-agent|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|decision-center/(links|items)|health/(status-model|probe-catalogue|pulse-checks)|integrations/(linkie-allowlist|rest-proxy|connection-probe|upstream-error|tailscale-probe)|security-findings/aikido-api|admin-integrations/future-events-settings|community-days/(api|events|html-text|note-fields)|bee/api|cloud-tools/(history|pricing/(baseline|regions))|http/(error-response|fetch-with-timeout|guarded-fetch|read-setting)|timers/agent-health|triggers/fetch-image|ambassador/(readiness|readiness-period|model|import-readers|csv|joining-rule|points-reader|upkeep|validate|fields|rule-helpers|scoring-rule|program-technologies|checklist-rule)|doc-vault/(attachment-file|file-kinds|limits|zip-entries)|vault-ref|reminders/(settings|calendar|fields)|page-links/origin-pages|record-sources/sources|agent-content/agent-keys|cloudflare/(protected|prerequisites|dns-routes)|admin-crud/cert-(values|vendors|evidence-files|prerequisites)|health/(pulse-agent-checks|pulse-registry-checks|pulse-words)|http/(admin-handler|fetch-hops|guarded-fetch-stream|url-guard)|integrations/probe-answer|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules|speech-plan)|secret-state|secret-value-rules|timers/agent-health-plan|server-deploy/attention|wall-time|outlook-calendar/blocks|work-bookings/return-address|auth/cors|cert-retirements/(dates|microsoft|pages|public|record))\.js$)|lab-host/(coder/launcher/launcher-config\.js|coder/templates/hcw-lab/main\.tf|ansible/roles/coder/templates/10-coder\.caddy\.j2)$)'
           # The row's install and run lines are in this file, so an edit to it runs the row.
           WORKFLOW_SELF_TRIGGER: 'true'
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "non-pull_request event — running all checks"
-            exit 0
-          fi
-          # Capture the diff first: `set -e` is inert inside an `if`
-          # condition, so a failed diff (an unfetchable base sha) would read
-          # as "no changes" and silently skip required work. A diff that
-          # cannot be computed fails toward running everything.
-          changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD)" || {
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "could not compute the diff — running all checks rather than guessing"
-            exit 0
-          }
-          # Unless this job wants a workflow-only change, this file is taken
-          # out of the list before the filter reads it (see the job comment).
-          if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then
-            changed="$(sed '\#^\.github/workflows/ci\.yml$#d' <<<"$changed")"
-          fi
-          # grep's answer is kept, not tested in an `if`: see the job comment for why
-          # (#1428).
-          status=0
-          grep -qE "(${FILTER})"'|^\.github/workflows/ci\.yml$' <<<"$changed" || status=$?
-          if [ "${status}" -eq 0 ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "frontend files changed — the row runs"
-          elif [ "${status}" -eq 1 ]; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "no relevant change — the frontend row is left out of the matrix"
-          else
-            echo "::error file=.github/workflows/ci.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
-            exit 1
-          fi
+        run: bash scripts/ci-what-changed.sh "frontend files changed — the row runs" "no relevant change — the frontend row is left out of the matrix"
 
       # docs/content/ is here because tests read it: content-modules.test.js
       # reads blog-machine.md, and test/docs-content-guard.test.js fails
@@ -563,41 +365,7 @@ jobs:
           FILTER: '^(functions/|\.azure/(api-surface|agent-protocol)\.json|infra/|infra-lab/|docs/content/|docs/runbooks/(dns-token-stolen|edge-dns-verification|cold-rebuild)\.md$|docs/standards/(required-inputs|variables-and-secrets|vault-convention)\.md$|obsidian-plugin/src/vault-convention(-[a-z]+)?\.js$|scripts/ideas/idea-notes\.mjs$|scripts/|frontend/(src|scripts|public)/|lab-host/ansible/(group_vars/all|roles/arc/tasks/onboard)\.yml$|frontend/src/(pages/tools/landingZone/labValidateRules\.js$|pages/tools/explain/ExplainControl\.jsx$|lib/(turnstile|api|providers|sourceUrl)\.js$|components/admin/(platform-settings/settingShared\.jsx$|dashboard/decisionCenterModel\.js$)|pages/admin/ImagePromptsPage\.jsx$|config/admin\.js$|pages/submissions/[A-Za-z]+SubmissionPage\.jsx$))'
           # As for the frontend row.
           WORKFLOW_SELF_TRIGGER: 'true'
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "non-pull_request event — running all checks"
-            exit 0
-          fi
-          # Capture the diff first: `set -e` is inert inside an `if`
-          # condition, so a failed diff (an unfetchable base sha) would read
-          # as "no changes" and silently skip required work. A diff that
-          # cannot be computed fails toward running everything.
-          changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD)" || {
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "could not compute the diff — running all checks rather than guessing"
-            exit 0
-          }
-          # Unless this job wants a workflow-only change, this file is taken
-          # out of the list before the filter reads it (see the job comment).
-          if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then
-            changed="$(sed '\#^\.github/workflows/ci\.yml$#d' <<<"$changed")"
-          fi
-          # grep's answer is kept, not tested in an `if`: see the job comment for why
-          # (#1428).
-          status=0
-          grep -qE "(${FILTER})"'|^\.github/workflows/ci\.yml$' <<<"$changed" || status=$?
-          if [ "${status}" -eq 0 ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "functions (azure) files changed — the row runs"
-          elif [ "${status}" -eq 1 ]; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "no relevant change — the functions row is left out of the matrix"
-          else
-            echo "::error file=.github/workflows/ci.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
-            exit 1
-          fi
+        run: bash scripts/ci-what-changed.sh "functions (azure) files changed — the row runs" "no relevant change — the functions row is left out of the matrix"
 
       # The out-of-tree entries after infra/ are what
       # version-floors.test.mjs reads (#715): every package.json and
@@ -698,41 +466,7 @@ jobs:
           FILTER: '^(scripts/|obsidian-plugin/src/vault-convention(-[a-z]+)?\.js$|docs/standards/vault-samples/|docs/apps/migrate-orchestrator/|\.github/workflows/|\.github/actions/|\.github/codeql/|\.github/(actionlint\.yaml|pull_request_template\.md|lab-image-scan-waivers\.yaml)$|\.claude/settings\.json$|infra/|infra-lab/|lab-host/|lab-image/|(TODO|CHANGELOG)\.md$|\.qlty/qlty\.toml$|docs/security/scanner-triage\.md$|docs/runbooks/(labs-host|alerting-and-support|admin-signin-rollback|cosmos-restore|data-subject-requests|deployment-runbook|proxy-site-hosts)\.md$|([^/]+/)*package(-lock)?\.json$|([^/]+/)*\.(nvmrc|node-version|python-version)$|([^/]+/)*Dockerfile|frontend/src/lib/landingZone/(avmVersions|labImage|tfConstraints|terraformVersion)\.js$|frontend/src/data/designDetails/[^/]+/[^/]+/main\.tf$|frontend/data/content-manifest\.json$|frontend/src/(pages/shared/LabPanePage\.jsx|pages/tools/AddOnPanePage\.jsx|pages/docker/BuildingImagesPage\.jsx|data/labs/catalogue\.js|App\.jsx|context/ProviderContext\.jsx|components/admin/labs/labsView\.js|components/admin/platform-settings/scheduledTasks\.js)$|vps-agent/(index\.js|\.env\.example|bin/report-host-check\.js|lib/(capabilities|docker-runner|tar-payload|shutdown|maintenance-hold)\.js)$|functions/(function-inventory\.json$|src/lib/(cms|labs|http|cloud-tools|interviews)/|src/(lib/(labs|html(-tree|-select|-found)?|content/deep-review/model|public-section-counts|rss/feeds|addons/registry|credentials/(cloudflare-roll|cloudflare-roll-stores|google-roll|aws-roll|register)|agent-content/agent-keys|admin-secrets|blob-paths|gallery/(legacy-storage|storage-ref)|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|lab-agent|cert-retirements/(pages|public|record)|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|timers/agent-health|triggers/fetch-image|credentials/google-rotate|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules|speech-plan)|secret-state|secret-value-rules|timers/agent-health-plan)\.js|functions/(schedulers|jobs-sweeper|cosmos-export|cloud-tools-jobs|labs-jobs|ambassador-audience|visitor-session-sweep|brain-http|bee-http)\.js)$))'
           # The scripts tests read the workflow files anyway.
           WORKFLOW_SELF_TRIGGER: 'true'
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "non-pull_request event — running all checks"
-            exit 0
-          fi
-          # Capture the diff first: `set -e` is inert inside an `if`
-          # condition, so a failed diff (an unfetchable base sha) would read
-          # as "no changes" and silently skip required work. A diff that
-          # cannot be computed fails toward running everything.
-          changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD)" || {
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "could not compute the diff — running all checks rather than guessing"
-            exit 0
-          }
-          # Unless this job wants a workflow-only change, this file is taken
-          # out of the list before the filter reads it (see the job comment).
-          if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then
-            changed="$(sed '\#^\.github/workflows/ci\.yml$#d' <<<"$changed")"
-          fi
-          # grep's answer is kept, not tested in an `if`: see the job comment for why
-          # (#1428).
-          status=0
-          grep -qE "(${FILTER})"'|^\.github/workflows/ci\.yml$' <<<"$changed" || status=$?
-          if [ "${status}" -eq 0 ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "scripts (operations) files changed — the row runs"
-          elif [ "${status}" -eq 1 ]; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "no relevant change — the scripts row runs only the guards it runs on every pull request"
-          else
-            echo "::error file=.github/workflows/ci.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
-            exit 1
-          fi
+        run: bash scripts/ci-what-changed.sh "scripts (operations) files changed — the row runs" "no relevant change — the scripts row runs only the guards it runs on every pull request"
 
       # vps-agent shells out to `docker run` with a payload that reached
       # the host from the platform API, and its sandbox flag list is the
@@ -750,41 +484,7 @@ jobs:
           FILTER: '^(vps-agent/|\.azure/agent-protocol\.json$|lab-host/ansible/(group_vars/all\.yml|roles/labs_agent/templates/hcw-labs-agent\.service\.j2)$)'
           # As for the frontend row.
           WORKFLOW_SELF_TRIGGER: 'true'
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "non-pull_request event — running all checks"
-            exit 0
-          fi
-          # Capture the diff first: `set -e` is inert inside an `if`
-          # condition, so a failed diff (an unfetchable base sha) would read
-          # as "no changes" and silently skip required work. A diff that
-          # cannot be computed fails toward running everything.
-          changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD)" || {
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "could not compute the diff — running all checks rather than guessing"
-            exit 0
-          }
-          # Unless this job wants a workflow-only change, this file is taken
-          # out of the list before the filter reads it (see the job comment).
-          if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then
-            changed="$(sed '\#^\.github/workflows/ci\.yml$#d' <<<"$changed")"
-          fi
-          # grep's answer is kept, not tested in an `if`: see the job comment for why
-          # (#1428).
-          status=0
-          grep -qE "(${FILTER})"'|^\.github/workflows/ci\.yml$' <<<"$changed" || status=$?
-          if [ "${status}" -eq 0 ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "vps-agent files changed — the row runs"
-          elif [ "${status}" -eq 1 ]; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "no relevant change — the vps-agent row is left out of the matrix"
-          else
-            echo "::error file=.github/workflows/ci.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
-            exit 1
-          fi
+        run: bash scripts/ci-what-changed.sh "vps-agent files changed — the row runs" "no relevant change — the vps-agent row is left out of the matrix"
 
       - name: Detect changes for the edge (availability probe) row
         id: edge
@@ -793,41 +493,7 @@ jobs:
           FILTER: '^edge/'
           # As for the frontend row.
           WORKFLOW_SELF_TRIGGER: 'true'
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "non-pull_request event — running all checks"
-            exit 0
-          fi
-          # Capture the diff first: `set -e` is inert inside an `if`
-          # condition, so a failed diff (an unfetchable base sha) would read
-          # as "no changes" and silently skip required work. A diff that
-          # cannot be computed fails toward running everything.
-          changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD)" || {
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "could not compute the diff — running all checks rather than guessing"
-            exit 0
-          }
-          # Unless this job wants a workflow-only change, this file is taken
-          # out of the list before the filter reads it (see the job comment).
-          if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then
-            changed="$(sed '\#^\.github/workflows/ci\.yml$#d' <<<"$changed")"
-          fi
-          # grep's answer is kept, not tested in an `if`: see the job comment for why
-          # (#1428).
-          status=0
-          grep -qE "(${FILTER})"'|^\.github/workflows/ci\.yml$' <<<"$changed" || status=$?
-          if [ "${status}" -eq 0 ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "edge (availability probe) files changed — the row runs"
-          elif [ "${status}" -eq 1 ]; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "no relevant change — the edge row is left out of the matrix"
-          else
-            echo "::error file=.github/workflows/ci.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
-            exit 1
-          fi
+        run: bash scripts/ci-what-changed.sh "edge (availability probe) files changed — the row runs" "no relevant change — the edge row is left out of the matrix"
 
       # The Agentic AI worker (ADR 0052), the program that runs on the computer
       # where the local model runs. Its tests use node:test and no dependency,
@@ -842,41 +508,7 @@ jobs:
           FILTER: '^(agentic-worker/|functions/src/lib/agentic/(jobs|tokens|worker-common|worker-result)\.js$)'
           # As for the frontend row.
           WORKFLOW_SELF_TRIGGER: 'true'
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "non-pull_request event — running all checks"
-            exit 0
-          fi
-          # Capture the diff first: `set -e` is inert inside an `if`
-          # condition, so a failed diff (an unfetchable base sha) would read
-          # as "no changes" and silently skip required work. A diff that
-          # cannot be computed fails toward running everything.
-          changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD)" || {
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "could not compute the diff — running all checks rather than guessing"
-            exit 0
-          }
-          # Unless this job wants a workflow-only change, this file is taken
-          # out of the list before the filter reads it (see the job comment).
-          if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then
-            changed="$(sed '\#^\.github/workflows/ci\.yml$#d' <<<"$changed")"
-          fi
-          # grep's answer is kept, not tested in an `if`: see the job comment for why
-          # (#1428).
-          status=0
-          grep -qE "(${FILTER})"'|^\.github/workflows/ci\.yml$' <<<"$changed" || status=$?
-          if [ "${status}" -eq 0 ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "agentic-worker files changed — the row runs"
-          elif [ "${status}" -eq 1 ]; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "no relevant change — the agentic-worker row is left out of the matrix"
-          else
-            echo "::error file=.github/workflows/ci.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
-            exit 1
-          fi
+        run: bash scripts/ci-what-changed.sh "agentic-worker files changed — the row runs" "no relevant change — the agentic-worker row is left out of the matrix"
 
       # The verify job's matrix, built from the six answers above. ROWS is the
       # row list, written as YAML so that it reads like the matrix it replaces

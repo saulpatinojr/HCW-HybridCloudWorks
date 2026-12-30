@@ -17,11 +17,18 @@
  * relevant change", and the pull request looks green. The steps now keep the
  * answer and fail the step on anything but 0 or 1.
  *
- * This file takes each such step's shell out of ci.yml, runs it with bash
- * against a small git repository it makes in the temporary folder, and looks
- * at the exit code, the `relevant=` line the step writes for the later steps,
- * and what it says. It does this with the job's real filter (a match, no
- * match) and with deliberately broken ones.
+ * Every such step runs one script, `scripts/ci-what-changed.sh`, with its own
+ * filter. This file takes each step's command out of ci.yml, runs it with bash
+ * against a small git repository it makes in the temporary folder (the script
+ * is in that repository's first commit), and looks at the exit code, the
+ * `relevant=` line the step writes for the later steps, and what it says. It
+ * does this with the job's real filter (a match, no match) and with
+ * deliberately broken ones.
+ *
+ * Until 2026-12-30 the script's shell was pasted into each of the eleven
+ * steps. `fixtures/ci-detect-step-before.sh` keeps that shell as it was, and
+ * the last group of bash tests runs it beside each step, case by case, and
+ * expects the same exit code, the same `relevant=` line and the same words.
  *
  * ## 2. The path-filter guard must run on every pull request
  *
@@ -54,7 +61,7 @@
  * fails if they are missing, so the shell tests cannot go quiet in CI.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -78,8 +85,15 @@ const VERIFY = JOBS.find((job) => job.key === 'verify');
 const ROWS = verifyRows(CI);
 const scriptsRow = ROWS.find((row) => row.name === SCRIPTS_ROW);
 
-/** The change-detection steps: every step that diffs against the base. */
-const DETECT_STEPS = JOBS.flatMap((job) => job.steps.filter((step) => step.run?.includes('git diff --name-only')).map((step) => ({ job: job.key, step })));
+/** The one script every change-detection step runs, and its text. */
+const DETECT_SCRIPT = 'scripts/ci-what-changed.sh';
+const DETECT_SHELL = readFileSync(join(REPO, DETECT_SCRIPT), 'utf8').replace(/\r\n/g, '\n');
+/** A detect step's whole `run:`: the script, then what to print on a match and on no match. */
+const DETECT_CALL = /^bash scripts\/ci-what-changed\.sh "([^"$`\\]+)" "([^"$`\\]+)"$/;
+const isDetect = (step) => step.run?.includes(DETECT_SCRIPT) === true;
+
+/** The change-detection steps: every step that runs the script. */
+const DETECT_STEPS = JOBS.flatMap((job) => job.steps.filter(isDetect).map((step) => ({ job: job.key, step })));
 
 /**
  * Where a path that matches each step's real filter lives, by the step's
@@ -242,7 +256,7 @@ describe('ci.yml change-detection steps: what they are made of (#1428)', () => {
     for (const output of outputs) {
       const ids = changes.steps.filter((step) => step.id === output);
       expect(ids, `output ${output} has no step with that id`).toHaveLength(1);
-      expect(ids[0].run).toContain('git diff --name-only');
+      expect(ids[0].run).toMatch(DETECT_CALL);
       const readers = JOBS.filter((job) => job.lines.some((line) => line === `    if: needs.changes.outputs.${output} == 'true'`));
       expect(readers.map((job) => job.key), `output ${output} must be read by exactly one job`).toHaveLength(1);
       expect(readers[0].lines, `${readers[0].key} must need changes`).toContain('    needs: changes');
@@ -276,11 +290,9 @@ describe('ci.yml change-detection steps: what they are made of (#1428)', () => {
     const found = Object.fromEntries(DETECT_STEPS.map(({ step }) => [step.id, step.env.WORKFLOW_SELF_TRIGGER]));
     expect(found).toEqual(SELF_TRIGGER);
     // The build step is the only other step with an id, and it decides nothing itself.
-    expect(changes.steps.filter((step) => step.id && !step.run?.includes('git diff --name-only')).map((step) => step.name)).toEqual([BUILD_STEP]);
-    for (const { step } of DETECT_STEPS) {
-      // The switch is read with a default of true, so an unset value fails toward running.
-      if (step.env.WORKFLOW_SELF_TRIGGER !== undefined) expect(step.run).toContain('if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then');
-    }
+    expect(changes.steps.filter((step) => step.id && !isDetect(step)).map((step) => step.name)).toEqual([BUILD_STEP]);
+    // The switch is read with a default of true, so an unset value fails toward running.
+    expect(DETECT_SHELL).toContain('if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then');
     const lint = changes.steps.find((step) => step.id === 'ansible');
     const tests = changes.steps.find((step) => step.id === 'roletests');
     expect(lint.env.FILTER).toBe('^lab-host/');
@@ -347,29 +359,32 @@ describe('ci.yml change-detection steps: what they are made of (#1428)', () => {
 
   it.each(DETECT_STEPS.map(({ job, step }) => [`${job}: ${step.name}`, step]))('%s takes its filter from FILTER', (_label, step) => {
     expect(step.env.FILTER, 'the step has no FILTER in its env: block').toBeTruthy();
-    expect(step.run).toContain('"(${FILTER})"');
+    expect(DETECT_SHELL).toContain('"(${FILTER})"');
   });
 
-  it('the lines that decide are the same in every step, so a reader meets them once', () => {
-    const decisive = (step) =>
-      step.run
-        .split('\n')
-        .filter((line) => !/^\s*#/.test(line) && /\bstatus\b|grep -qE|::error /.test(line))
-        .map((line) => line.trim());
-    const [first, ...others] = DETECT_STEPS.map(({ step }) => decisive(step));
-    expect(first.length, 'no deciding lines found in the first step').toBeGreaterThanOrEqual(5);
-    for (const other of others) expect(other).toEqual(first);
+  // One script, so a reader meets the deciding lines once. A step's `run:` is
+  // the call and nothing else: no second command that could write another
+  // answer, and the same three settings handed over in `env:`.
+  it('every step runs the one script and nothing else, and hands it the same three settings', () => {
+    for (const { step } of DETECT_STEPS) {
+      expect(step.run, `${step.name}: run: must be the script with its two messages`).toMatch(DETECT_CALL);
+      expect(Object.keys(step.env), step.name).toEqual(['BASE_SHA', 'FILTER', 'WORKFLOW_SELF_TRIGGER']);
+      expect(step.env.BASE_SHA, step.name).toBe('${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}');
+    }
+    const decisive = DETECT_SHELL.split('\n').filter((line) => !/^\s*#/.test(line) && /\bstatus\b|grep -qE|::error /.test(line));
+    expect(decisive.length, 'no deciding lines found in the script').toBeGreaterThanOrEqual(5);
+    // The script is in the repository the `changes` job checks out before the first detect step.
+    expect(CHANGES.steps[0].name).toBe('Checkout');
+    expect(CHANGES.steps.slice(1).filter((step) => !isDetect(step)).map((step) => step.name)).toEqual([BUILD_STEP]);
   });
 
   it('says in the failure message which job and which filter could not be read', () => {
-    for (const { step } of DETECT_STEPS) {
-      const error = step.run.split('\n').find((line) => line.includes('::error '));
-      expect(error, `no ::error line in ${step.name}`).toBeDefined();
-      // The annotation points at ci.yml and has a title, so the failed check shows where to look.
-      expect(error).toContain('file=.github/workflows/ci.yml,title=Path filter could not be read::');
-      expect(error).toContain('${GITHUB_JOB}');
-      expect(error).toContain('${FILTER}');
-    }
+    const error = DETECT_SHELL.split('\n').find((line) => line.includes('::error '));
+    expect(error, `no ::error line in ${DETECT_SCRIPT}`).toBeDefined();
+    // The annotation points at ci.yml and has a title, so the failed check shows where to look.
+    expect(error).toContain('file=.github/workflows/ci.yml,title=Path filter could not be read::');
+    expect(error).toContain('${GITHUB_JOB}');
+    expect(error).toContain('${FILTER}');
   });
 });
 
@@ -397,7 +412,7 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
   function cleanEnv(extra) {
     const env = { ...process.env };
     for (const name of Object.keys(env)) {
-      if (name.startsWith('GIT_') || name === 'FILTER' || name === 'BASE_SHA') delete env[name];
+      if (name.startsWith('GIT_') || name === 'FILTER' || name === 'BASE_SHA' || name === 'WORKFLOW_SELF_TRIGGER') delete env[name];
     }
     return { ...env, ...extra };
   }
@@ -432,6 +447,10 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
     mkdirSync(outputs);
     git('init', '-q');
     writeFileSync(join(repo, 'README.md'), 'base\n');
+    // The script the steps run, in the first commit: as on a runner it is in
+    // the checkout, and no later commit of this repository changes it.
+    mkdirSync(join(repo, 'scripts'));
+    copyFileSync(join(REPO, DETECT_SCRIPT), join(repo, DETECT_SCRIPT));
     git('add', '-A');
     git('commit', '-q', '--no-verify', '-m', 'base');
     git('tag', 'base');
@@ -452,12 +471,12 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
   });
 
   /** Run the step's shell the way a runner does (`bash -e`), on the commit `tag`, as a pull request whose base is `base`. */
-  function run(entry, { tag, filter = entry.filter, base = baseSha, event = 'pull_request' }) {
+  function run(entry, { tag, filter = entry.filter, base = baseSha, event = 'pull_request', shell = entry.step.run, self = entry.step.env.WORKFLOW_SELF_TRIGGER }) {
     git('checkout', '-q', '--detach', tag);
     const output = `${outputs}/out-${(counter += 1)}.txt`;
-    // The step's own WORKFLOW_SELF_TRIGGER, when it has one (the matrix step has none and the shell defaults to true).
-    const selfTrigger = entry.step.env.WORKFLOW_SELF_TRIGGER === undefined ? {} : { WORKFLOW_SELF_TRIGGER: entry.step.env.WORKFLOW_SELF_TRIGGER };
-    const result = spawnSync('bash', ['-e', '-c', entry.step.run], {
+    // The step's own WORKFLOW_SELF_TRIGGER, when it has one (without it the shell defaults to true).
+    const selfTrigger = self === undefined ? {} : { WORKFLOW_SELF_TRIGGER: self };
+    const result = spawnSync('bash', ['-e', '-c', shell], {
       cwd: repo,
       encoding: 'utf8',
       env: cleanEnv({ GITHUB_EVENT_NAME: event, GITHUB_JOB: entry.job, GITHUB_OUTPUT: output, BASE_SHA: base, FILTER: filter, ...selfTrigger }),
@@ -544,6 +563,66 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
       expect(result.written).toBe('relevant=true\n');
       expect(result.log).toContain('non-pull_request event');
     });
+  });
+
+  // The shell each step held until 2026-12-30, kept as it was (the two
+  // sentences a step printed are the only words that differed from step to
+  // step, so they are put in here from the step's own `run:`). Each case is
+  // run twice, once with that shell and once with the step as it is now, and
+  // the two must agree on everything a later step or a reader can see.
+  describe('each step answers as the shell it held before did', () => {
+    const before = readFileSync(join(REPO, 'scripts', 'fixtures', 'ci-detect-step-before.sh'), 'utf8').replace(/\r\n/g, '\n');
+    const shellBefore = (entry) => {
+      const [, onMatch, onNoMatch] = entry.step.run.match(DETECT_CALL);
+      return before.replace('@ON_MATCH@', onMatch).replace('@ON_NO_MATCH@', onNoMatch);
+    };
+    /** The cases: which commit is the head, and what differs from an ordinary pull request. */
+    const cases = (entry) => [
+      { name: 'a file the filter matches', tag: probeTag(entry) },
+      { name: 'a file no filter matches', tag: 'unrelated' },
+      { name: 'ci.yml alone', tag: 'workflow' },
+      { name: 'ci.yml alone, switch on', tag: 'workflow', self: 'true' },
+      { name: 'ci.yml alone, switch off', tag: 'workflow', self: 'false' },
+      { name: 'ci.yml alone, switch not set', tag: 'workflow', self: undefined },
+      { name: 'ci.yml alone, switch set to another word', tag: 'workflow', self: 'yes' },
+      { name: 'ci.yml beside a matching file', tag: `workflow-plus-${ENTRIES.indexOf(entry)}` },
+      { name: 'ci.yml beside a matching file, switch off', tag: `workflow-plus-${ENTRIES.indexOf(entry)}`, self: 'false' },
+      { name: 'nothing changed', tag: 'base' },
+      { name: 'a base commit that cannot be fetched', tag: 'unrelated', base: '0'.repeat(40) },
+      { name: 'no base commit named', tag: 'unrelated', base: '' },
+      { name: 'a push, a file no filter matches', tag: 'unrelated', event: 'push' },
+      { name: 'a push, a broken filter', tag: 'unrelated', event: 'push', filter: '^(unclosed' },
+      { name: 'a run started by hand', tag: 'unrelated', event: 'workflow_dispatch' },
+      { name: 'a merge queue entry, a file the filter matches', tag: probeTag(entry), event: 'merge_group' },
+      { name: 'a merge queue entry, a file no filter matches', tag: 'unrelated', event: 'merge_group' },
+      { name: 'a filter with an unclosed parenthesis', tag: 'unrelated', filter: '^(unclosed' },
+      { name: 'a filter with an unclosed bracket', tag: probeTag(entry), filter: '[a-' },
+      { name: 'a filter that ends in a backslash', tag: 'workflow', filter: 'a\\' },
+      { name: 'an empty filter', tag: 'unrelated', filter: '' },
+    ];
+
+    it('the kept shell is the one the steps held: the diff, the switch, the grep and the three answers', () => {
+      for (const line of ['git diff --name-only --no-renames "${BASE_SHA}" HEAD', 'if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then', `grep -qE "(\${FILTER})"'|^\\.github/workflows/ci\\.yml$' <<<"$changed" || status=$?`]) {
+        expect(before).toContain(line);
+        expect(DETECT_SHELL).toContain(line);
+      }
+      // It holds the shell itself and does not call the script, or the comparison would be the script with itself.
+      expect(before.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')).not.toContain('ci-what-changed');
+    });
+
+    it.each(ENTRIES.map((entry) => [entry.label, entry]))(
+      '%s',
+      (_label, entry) => {
+        expect(entry.path, `no path that matches the filter of "${entry.job}" is named in MATCHING_PATH`).toBeTruthy();
+        for (const { name, ...options } of cases(entry)) {
+          const was = run(entry, { ...options, shell: shellBefore(entry) });
+          const is = run(entry, options);
+          expect(is, `${name}: the step must answer as the shell before did`).toEqual(was);
+          expect([0, 1], `${name}: exit code ${was.status}`).toContain(was.status);
+        }
+      },
+      120_000
+    );
   });
 
   // 2 (continued). The real change-detection step of each row, then the conditions of the verify steps.
