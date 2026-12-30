@@ -226,6 +226,7 @@ nav:
           - 0059 Activate a saved key: decisions/0059-activate-a-saved-key.md
           - 0060 Writing guidelines: decisions/0060-writing-guidelines.md
           - 0061 Timers the owner can switch: decisions/0061-timers-the-owner-can-switch.md
+          - 0062 AI presets, task groups and undo: decisions/0062-ai-presets-and-undo.md
       - Runbooks:
           - Deployment: runbooks/deployment-runbook.md
           - Admin sign-in rollback: runbooks/admin-signin-rollback.md

@@ -18,6 +18,7 @@ import CompareDialog, { IssueList } from './CompareDialog';
 import ReferencePicker from './ReferencePicker';
 import StoryFields from './StoryFields';
 import { WORKING_WORDS, filledAnswers, webLink } from './writerModel';
+import ModelIndicator from '@/components/admin/shared/ModelIndicator';
 
 /** Takes the focus when the button that had it goes away (DraftsPage WriterNews). */
 export const WRITER_CARD_ID = 'draft-writer-card';
@@ -107,6 +108,7 @@ function RequestForm({ draft, story, dirty, busy, onStory, onRun }) {
           </span>
         )}
       </div>
+      <ModelIndicator task="draftWriter" />
     </div>
   );
 }

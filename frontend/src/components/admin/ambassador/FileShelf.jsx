@@ -35,6 +35,7 @@ import { useAdminRole } from '@/hooks/useAdminRole';
 import { DOCUMENT_TYPES, documentTypeOf, fileKey, groupByType } from './applicationFiles';
 import { storedFileHref } from './storedFileHref';
 import { isGone, readEntry } from './useFileShelf';
+import ModelIndicator from '@/components/admin/shared/ModelIndicator';
 
 const GONE = {
   id: 'gone',
@@ -281,6 +282,8 @@ export default function FileShelf({
           </Button>
         </div>
       )}
+      {/* Only where the form reads an added document to fill itself. */}
+      {scan && <ModelIndicator task="documentScan" />}
       {groups.length === 0 && <p className="mb-0 text-sm text-muted-foreground">{empty}</p>}
       {groups.map(({ type, files: rows }) => (
         <div key={type.id} className="space-y-1">

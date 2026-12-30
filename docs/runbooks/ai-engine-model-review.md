@@ -43,6 +43,51 @@ Recording transcripts, Page OCR, and Embeddings are **planned** registry entries
 without connected implementations. Changing a model or key cannot enable them.
 They do not expose routing controls until their adapters and call sites exist.
 
+## Change many tasks at once, and undo
+
+Three ways to change the AI choices, from the smallest to the largest. All three write the same stored
+choices, and none needs a deploy: the next AI call uses what was saved. The decision behind them is
+[ADR 0062](../decisions/0062-ai-presets-and-undo.md).
+
+**One task.** On [Tasks](https://hybridcloudworks.com/admin/ai-engine?tab=routing), each task has its own
+controls, as before.
+
+**One group of tasks.** The tasks are listed under headings by what they are for (Writing, Review and checks,
+and so on).
+
+1. Open [Tasks](https://hybridcloudworks.com/admin/ai-engine?tab=routing) and find the group's heading.
+2. Press **Set one order for these tasks** under it.
+3. Under **Add a provider**, choose who is asked first, then second. Use the arrows to reorder.
+4. Read the list that appears. It says, for each task, the order it would get. A provider that cannot serve a
+   task is named as left out for that task, and a task none of them can serve is not changed.
+5. Press **Save for N tasks**. You should see each task's "will use" line change. If you see a red sentence
+   instead, nothing was saved; the sentence says which task would be left with no model.
+
+**Every task: a preset.** A preset is a named set of orders.
+
+1. Open [Presets](https://hybridcloudworks.com/admin/ai-engine?tab=presets).
+2. Press **Preview** beside a preset. Nothing is stored yet. For each task you see the order today and the
+   order after, and why a task stays the same (for example, it is locked to one provider).
+3. Press **Apply**. You should see "Stored. The next AI call uses it." If you see "changed in another window",
+   nothing was stored: press **Preview** again.
+
+**To go back.** Every save, from any of the three ways above or from the Priority list, keeps the version it
+replaced.
+
+1. Open [Presets](https://hybridcloudworks.com/admin/ai-engine?tab=presets) and look under
+   **Earlier versions**. The newest is first; twenty are kept.
+2. Press **Preview undo** on the one to return to, read what would change, then press **Put it back**.
+3. If it is refused with "this task would have no model", a provider that version relied on has since lost
+   its key or been switched off. Switch it back on under
+   [AI services](https://hybridcloudworks.com/admin/ai-engine?tab=services), or set that task by hand.
+
+**To keep today's choices for later.** On the Presets tab, type a name under **Save today's choices as a
+preset** and press **Save preset**. Deleting a saved preset cannot be undone, so its button asks twice.
+
+A preset never changes a task's **Never use** ticks, and it cannot move a locked task off its own providers.
+If the Presets tab says "Presets and undo arrive with the next server update", the website is newer than the
+server: run the server deploy, and use the Tasks tab until then.
+
 ## Gemini speech review, 2026-10-27
 
 Google's official [TTS cookbook](https://github.com/google-gemini/cookbook/blob/main/quickstarts/Get_started_TTS.ipynb)

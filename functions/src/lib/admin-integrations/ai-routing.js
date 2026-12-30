@@ -19,6 +19,14 @@
  *   pins no longer reach the router: they were migrated into this document
  *   at that moment, and the document is what the router reads.
  *
+ *   Every save keeps the document it replaced, for undo, and is written
+ *   over the stored document's version stamp as well (ai-routing-store.js,
+ *   which a preset and an undo share: ai-presets.js). The body may carry
+ *   `change: { kind, label }`, the page's note of what the save was; it goes
+ *   on the kept row and nowhere else. The answer's `kept` says whether the
+ *   earlier document was kept: true, false (the save still stands), or null
+ *   when no choice changed.
+ *
  * The v1 `{ routes }` body the Routing tab sent, and the `routes` view GET
  * answered for it, left with that tab (ADR 0034 slice 4, #859): the Tasks
  * tab reads and writes the v2 document and nothing else sends the v1 shape.

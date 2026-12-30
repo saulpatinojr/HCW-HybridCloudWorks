@@ -141,13 +141,23 @@ function previewOf(ctx, plan) {
   };
 }
 
-/** POST …/apply or …/restore — one save of the selection document. */
-async function storeChange(ctx, plan, { request, context, user }) {
-  const body = validBody(await request.json().catch(() => null)) || {};
+/**
+ * Why a change may not be stored, as the answer to send, or null: the date
+ * the page read is not the one in force (the date is compared first, as in
+ * the Tasks tab's save), or the document would be refused.
+ */
+function refusal(ctx, plan, body) {
   const inForce = plan.current.selection.updatedAt ?? null;
   if ((body.updatedAt ?? null) !== inForce) return changedElsewhere(inForce);
   const errors = validateSelection({ ...plan.next, updatedAt: null }, eligibilityOf(ctx, plan.current));
-  if (errors.length) return refuse(400, errors[0], { errors });
+  return errors.length ? refuse(400, errors[0], { errors }) : null;
+}
+
+/** POST …/apply or …/restore — one save of the selection document. */
+async function storeChange(ctx, plan, { request, context, user }) {
+  const body = validBody(await request.json().catch(() => null)) || {};
+  const refused = refusal(ctx, plan, body);
+  if (refused) return refused;
   const selection = { global: plan.next.global, tasks: plan.next.tasks };
   const saved = await commitSelection(ctx, { current: plan.current, selection, user, change: plan.change }, context);
   if (saved.conflict) return changedElsewhere(null);
