@@ -288,7 +288,7 @@ describe('the issue’s list', () => {
       'tfc-plan-check.yml',
       'terraform-drift.yml',
       'deploy-functions.yml',
-      'cloudflare-dns-audit.yml',
+      'checks-daily.yml',
       'monitor-deploy-drift.yml',
       'terraform-state-copy.yml',
     ]) {

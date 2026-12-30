@@ -837,7 +837,7 @@ describe('a scheduled workflow that keeps failing (#1661)', () => {
     const greenMerge = sched('success', '2026-11-10T09:00:00Z', 'push');
 
     it('has its rule in the table: only a nightly or hand-started run clears it, and one failed night is enough', () => {
-      expect(Object.keys(WORKFLOW_RULES)).toEqual([CI_PATH, '.github/workflows/checks-weekly.yml']);
+      expect(Object.keys(WORKFLOW_RULES)).toEqual([CI_PATH, '.github/workflows/checks-weekly.yml', '.github/workflows/checks-daily.yml']);
       // ci.yml's own row is as it was; the two newer settings are off for it and for every workflow without a row.
       expect(WORKFLOW_RULES[CI_PATH]).toEqual({ fullRunEvents: ['schedule', 'workflow_dispatch'], failingRuns: 1 });
       expect(ruleFor(CI_PATH)).toEqual({ fullRunEvents: ['schedule', 'workflow_dispatch'], fullRunTitle: null, namesFailedJobs: false, failingRuns: 1 });
@@ -923,6 +923,38 @@ describe('a scheduled workflow that keeps failing (#1661)', () => {
         expect(runReads(asked)).toEqual(['?branch=main&status=success&per_page=1']);
         expect(workflow.defaultBranchSuccesses).toHaveLength(1);
       });
+    });
+  });
+
+  // checks-daily.yml (2026-12-30): the two daily checks in one file, judged
+  // by the same rule as checks-weekly.yml below, whose cases cover how the
+  // rule works. Held here: that the daily file has the rule at all, with its
+  // own title, and that it does what the rule is for.
+  describe('the two daily checks in one file: checks-daily.yml', () => {
+    const DAILY = '.github/workflows/checks-daily.yml';
+    const ALL = 'Daily checks: all';
+    const CERTS = 'Static Web App certificates good for more than 30 days';
+    const AUDIT = 'DNS-record changes on the production zone against the allowlist';
+    const morning = (conclusion, day) => ({ ...sched(conclusion, `2026-11-${day}T05:35:00Z`), id: Number(day), display_title: ALL });
+    const byHand = (title) => ({ ...sched('success', '2026-11-10T09:00:00Z', 'workflow_dispatch'), display_title: title });
+    const TWO_FAILED_DAYS = [morning('failure', '10'), morning('failure', '09'), morning('success', '08')];
+    const daily = (others = [], extra = {}) => ({ path: DAILY, runs: [...others, ...TWO_FAILED_DAYS], scheduledRuns: TWO_FAILED_DAYS, ...extra });
+
+    it('has its rule in the table: a full run is a scheduled or hand-started run titled for both checks', () => {
+      expect(ruleFor(DAILY)).toEqual({ fullRunEvents: ['schedule', 'workflow_dispatch'], fullRunTitle: ALL, namesFailedJobs: true, failingRuns: FAILING_SCHEDULED_RUNS });
+    });
+
+    it('two failed days are cleared by a green hand-started run of both checks, and not by one of the DNS audit alone', () => {
+      expect(assessWorkflow(daily([byHand('Daily checks: dns-audit')]), NOV10).verdict).toBe('failing');
+      expect(assessWorkflow(daily([byHand(ALL)]), NOV10).verdict).toBe('healthy');
+    });
+
+    it('names the failed jobs, so the audit starting to fail beside a certificate that is already red is a new finding', () => {
+      const certs = assessWorkflow(daily([], { failedJobs: [CERTS] }), NOV10);
+      const both = assessWorkflow(daily([], { failedJobs: [AUDIT, CERTS] }), NOV10);
+      expect(certs.newestFailedRunId).toBe(10);
+      expect(certs.why).toMatch(/; failed jobs: Static Web App certificates good for more than 30 days$/);
+      expect(findingsKey([both])).not.toBe(findingsKey([certs]));
     });
   });
 

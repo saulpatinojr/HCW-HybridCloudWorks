@@ -269,8 +269,9 @@ jobs:
       # drill-overdue one: created when none is open, commented on when one is,
       # and here also closed at the first clean check. It carries the existing
       # `Platform` label (type: platform, operations and cloud infra), and it is
-      # found again by that label plus its exact title, read from the issue
-      # list itself rather than from search, whose index can lag behind a
+      # found again by that label plus its exact title, read by
+      # scripts/sync-issue.mjs from the repository's list of open issues (the
+      # REST route) rather than from search, whose index can lag behind a
       # just-created issue. So the title does not change, and an issue with a
       # similar title is never commented on or closed. (If someone removes the
       # label, the next finding opens a second issue; that is the safe way to
@@ -308,14 +309,8 @@ jobs:
             echo "::warning::The check exited 1 without a findings line, so its report is not trusted; no issue was opened or updated."
             exit 0
           fi
-          existing=$(gh issue list --repo "$REPO" --state open --label "$label" --limit 200 --json number,title | jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
           if [ "${HEALTH_EXIT}" = "0" ]; then
-            if [ -n "$existing" ]; then
-              gh issue close "$existing" --repo "$REPO" --reason completed --comment "Clean again: run ${RUN_URL} found no broken or failing workflow."
-              echo "Closed #${existing}."
-            else
-              echo "No workflow-health issue is open, and none is needed."
-            fi
+            node scripts/sync-issue.mjs --repo "$REPO" --state closed --label "$label" --title "$title" --close-comment "Clean again: run ${RUN_URL} found no broken or failing workflow."
             exit 0
           fi
           {
@@ -325,31 +320,14 @@ jobs:
             echo
             echo "**What to do:** for each workflow named above, open its newest red run (a failing workflow's line links it; for a broken one, open the workflow's run list), fix what that run reports, or delete the workflow if nobody needs it. This issue gets a comment when the list of findings changes and closes itself at the first check (every four hours) that finds none."
           } > "${RUNNER_TEMP}/health-issue.md"
-          if [ -z "$existing" ]; then
-            gh issue create --repo "$REPO" --title "$title" --label "$label" --body-file "${RUNNER_TEMP}/health-issue.md"
-            exit 0
-          fi
-          # The findings lines of the reports the workflow itself posted on
-          # the issue (#1688), newest last: its body if the workflow opened it,
-          # then its own comments, every page, read through REST, where the
-          # workflow is `github-actions[bot]`. The repository is public and
-          # anyone can comment, so a findings line copied into someone else's
-          # comment must not make these findings look reported already. Only
-          # whole lines that start with the marker count. If they cannot be
-          # read, the report is posted: a repeat costs less than a miss.
-          if ! reported=$( { gh api "repos/${REPO}/issues/${existing}" --jq 'select(.user.login == "github-actions[bot]") | (.body // "") | split("\n")[] | select(startswith("<!-- workflow-health findings:"))' && gh api "repos/${REPO}/issues/${existing}/comments?per_page=100" --paginate --jq '.[] | select(.user.login == "github-actions[bot]") | (.body // "") | split("\n")[] | select(startswith("<!-- workflow-health findings:"))'; } | tail -n 1 ); then
-            echo "::warning::The earlier reports on #${existing} could not be read, so this one is posted."
-            reported=""
-          fi
-          # A plain text comparison (the quoted key is matched literally), not
-          # `if grep`, which this repository forbids in workflows because a
-          # grep error reads as "no match" (scripts/iac-workflow-steps.test.mjs).
-          if [[ "$reported" == *"$key"* ]]; then
-            echo "#${existing} already reports these findings; no new comment."
-          else
-            gh issue comment "$existing" --repo "$REPO" --body-file "${RUNNER_TEMP}/health-issue.md"
-            echo "Commented on #${existing}."
-          fi
+          # Opens the issue, or comments on the open one unless the newest
+          # report the workflow itself posted there (#1688) already ends with
+          # this findings line. The repository is public and anyone can
+          # comment, so only the workflow's own posts (`github-actions[bot]`)
+          # count, and only whole lines that start with the marker. If they
+          # cannot be read, the report is posted: a repeat costs less than a
+          # miss.
+          node scripts/sync-issue.mjs --repo "$REPO" --state open --label "$label" --title "$title" --update comment --skip-repeat "<!-- workflow-health findings:" --body-file "${RUNNER_TEMP}/health-issue.md"
 
       # Last, so the issue is handled first and the job still goes red while a
       # workflow is broken or failing (1) or the history could not be read

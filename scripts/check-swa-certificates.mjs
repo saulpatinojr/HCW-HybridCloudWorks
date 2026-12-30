@@ -49,7 +49,7 @@
  * Exit 0: both certificates are good for more than 30 days. Exit 2 too for
  * wrong arguments, or an error the script did not expect.
  *
- * .github/workflows/check-swa-certificates.yml runs it daily and turns a
+ * .github/workflows/checks-daily.yml runs it daily and turns a
  * non-zero exit into one issue, kept current.
  *
  * Usage: node scripts/check-swa-certificates.mjs [--host <name>.azurestaticapps.net]

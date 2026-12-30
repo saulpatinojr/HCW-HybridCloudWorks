@@ -68,7 +68,15 @@
 #                      drill-age                    catalogue-due
 #   found by           label + the exact title      the label alone
 #   one already open   a new comment each week      its text is replaced
-#   closes             on a run of `main` only      on any run
+#
+# ONLY A RUN OF `main` TOUCHES AN ISSUE. Each of the two issue steps has
+# `if: github.ref == 'refs/heads/main'`, and it is the only step that is
+# given the token that can write. A run started by hand on another branch
+# still runs the check, which reads that branch's files, shows the result in
+# its summary and says there that the issue is only kept on `main`. Until
+# 2026-12-30 such a run could open or comment on the issue (only the drill
+# issue's closing was held to `main`), with the branch's code running in the
+# same job as the write token.
 #
 # RUNNING ONE CHECK BY HAND. Run workflow has a `check` box: `all` (the
 # default) runs every job, and one of the four names runs that job alone and
@@ -266,7 +274,10 @@ jobs:
       # comment is the reminder. The issue list is read on a current week too,
       # so an outage of the GitHub API can turn that run red; this step's log
       # then names the failing call, not an overdue drill.
+      #
+      # Only on a run of `main` (see ONLY A RUN OF `main` in the header).
       - name: Open, update or close the drill issue
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -292,6 +303,13 @@ jobs:
             fi
           } > "${RUNNER_TEMP}/issue.md"
           node scripts/sync-issue.mjs --repo "$REPO" --state open --label "$label" --title "$title" --update comment --body-file "${RUNNER_TEMP}/issue.md"
+
+      # A run of another branch (started by hand) still ran the check above
+      # and shows its result; it says here why no issue was touched.
+      - name: Say that the issue is only kept on main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "This run is of \`${GITHUB_REF}\`, not \`main\`, so the drill issue was not opened, updated or closed. Only a run of \`main\` keeps that issue." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fail the run while the drill is overdue or unreadable
         if: steps.drill.outputs.exit != '0'
@@ -505,7 +523,10 @@ jobs:
       # The label exists only for this issue, so the issue is found by the
       # label alone (`--match label`) and is still found if its title is
       # edited.
+      #
+      # Only on a run of `main` (see ONLY A RUN OF `main` in the header).
       - name: Open, refresh or close the catalogue-due issue
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           COUNT: ${{ steps.due.outputs.count }}
@@ -518,3 +539,10 @@ jobs:
             exit 0
           fi
           node scripts/sync-issue.mjs --repo "$GITHUB_REPOSITORY" --state open --label catalogue-due --match label --title "$title" --update body --body-file "${RUNNER_TEMP}/catalogue-due.md"
+
+      # A run of another branch (started by hand) still ran the check above
+      # and shows its result; it says here why no issue was touched.
+      - name: Say that the issue is only kept on main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "This run is of \`${GITHUB_REF}\`, not \`main\`, so the catalogue-due issue was not opened, updated or closed. Only a run of \`main\` keeps that issue." >> "$GITHUB_STEP_SUMMARY"

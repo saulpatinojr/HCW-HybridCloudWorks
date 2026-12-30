@@ -117,11 +117,11 @@ export const SCHEDULED_TASKS = Object.freeze([
     'Opens an issue, or comments on the open one, when a pinned version is missing.'
   ),
   workflow(
-    'check-swa-certificates.yml',
-    'Check SWA certificates',
+    'checks-daily.yml',
+    'Daily checks',
     ['35 5 * * *'],
-    'Reads, straight from Azure, the certificates the Static Web App holds for hybridcloudworks.com and www, and fails when one ends in 30 days or less (or has ended), does not cover its name, has an untrusted chain, is not valid yet, or could not be read. Once Cloudflare proxies the two names, Azure may stop renewing them by itself.',
-    'Opens an issue, comments on it when something changes, and closes it once both are good again.'
+    'Runs two checks, each as a job of its own. It reads, straight from Azure, the certificates the Static Web App holds for hybridcloudworks.com and www, and fails when one ends in 30 days or less (or has ended), does not cover its name, has an untrusted chain, is not valid yet, or could not be read; once Cloudflare proxies the two names, Azure may stop renewing them by itself. And it checks that no DNS record in the production Cloudflare zone was changed outside the allowed list.',
+    'A pass or fail result for each check; a failed one turns the run red. The certificate check opens an issue, comments on it when something changes, and closes it once both are good again. The DNS check opens an issue, or comments on the open one, when it finds a change.'
   ),
   workflow(
     'checks-weekly.yml',
@@ -136,13 +136,6 @@ export const SCHEDULED_TASKS = Object.freeze([
     ['47 3 * * *'],
     'Runs every build, lint and test job on the newest commit of main, whatever changed that day. A merge runs only the jobs for what it changed, so this nightly run is what finds anything those miss.',
     'A pass or fail result on the run; a failed run is the signal. It also sends the test coverage figures to the code quality service.'
-  ),
-  workflow(
-    'cloudflare-dns-audit.yml',
-    'Cloudflare DNS audit',
-    ['50 5 * * *'],
-    'Checks that no DNS record in the production Cloudflare zone was changed outside the allowed list.',
-    'Opens an issue, or comments on the open one, when it finds a change.'
   ),
   workflow(
     'cloudflare-ranges.yml',

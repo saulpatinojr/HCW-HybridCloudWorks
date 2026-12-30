@@ -626,7 +626,8 @@ ids added to `OWNER_ONLY_SETTINGS` and its browser copy, with tests.
 - **The DNS audit will call a Network Guy DNS change unexpected** (in the
   site's zone; the audit does not read the lab zone, see the second
   amendment).
-  `cloudflare-dns-audit.yml` opens an issue for any DNS change made by
+  `cloudflare-dns-audit.yml` (since 2026-12-30 the `dns-audit` job of
+  `checks-daily.yml`) opens an issue for any DNS change made by
   something it does not know, and this token is not on its list. That is
   left as it is on purpose for now: a DNS change by an agent is rare, and an
   issue is a useful second notice. If it becomes noise, the audit can learn
