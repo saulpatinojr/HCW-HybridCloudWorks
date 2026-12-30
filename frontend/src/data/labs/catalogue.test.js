@@ -51,6 +51,7 @@ import {
 } from './catalogue';
 import { PUBLISHED_ROUTES } from '@/data/publishedRoutes';
 import manifest from '../../../data/content-manifest.json';
+import labList from './labList.generated.json';
 
 /** A lab-host file, as text: those files are lab-host's to change, and these tests say what the site relies on. */
 const labHostFile = (path) => readFileSync(join(process.cwd(), '..', 'lab-host', path), 'utf8');
@@ -77,18 +78,21 @@ function templateLabIds() {
 const isNonEmptyString = (value) => typeof value === 'string' && value.trim().length > 0;
 
 describe('lab catalogue', () => {
-  it('has the nine labs', () => {
-    expect(labs.map((lab) => lab.id)).toEqual([
-      'landing-zone-builder-output',
-      'wsl-containers-walkthrough',
-      'defender-wsl-plugin-walkthrough',
-      'aws-transit-gateway-walkthrough',
-      'gcp-shared-vpc-walkthrough',
-      'vmware-hcx-migration-walkthrough',
-      'terraform-validate-walkthrough',
-      'ansible-syntax-check-walkthrough',
-      'docker-sandbox-agent-walkthrough',
-    ]);
+  // The checked-in list (labList.generated.json) is the record of which labs
+  // there are and in what order. It is written by one command, so adding,
+  // removing, renaming or moving a row fails here until that command is run,
+  // and the change to the list is then part of the pull request. It also
+  // proves the script read each row's fields as the page gets them.
+  it('has exactly the labs of the generated list, in its order: run `node scripts/generate-lab-list.mjs` after changing a row', () => {
+    const asListed = ({ id, workspaceName, workspaceTitle, workspaceSource, status }) => ({
+      id,
+      workspaceName,
+      workspaceTitle,
+      workspaceSource,
+      status,
+    });
+    expect(labs.map(asListed)).toEqual(labList.labs.map(asListed));
+    expect(labList.labs.length).toBeGreaterThanOrEqual(9);
   });
 
   it.each(labs.map((lab) => [lab.id, lab]))('%s carries every field', (id, lab) => {
@@ -105,6 +109,9 @@ describe('lab catalogue', () => {
     expect(lab.workspaceName).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
     expect(lab.workspaceName.length).toBeLessThanOrEqual(16);
     expect(`code-server--${lab.workspaceName}--${'u'.repeat(32)}`.length).toBeLessThanOrEqual(63);
+    // Written into the workspace template as they are, so plain text only.
+    expect(lab.workspaceTitle).toMatch(/^[A-Za-z0-9][A-Za-z0-9 .,()&+-]*$/);
+    expect(lab.workspaceSource).toMatch(/^([a-z0-9_-]+(\/[a-z0-9_-]+)*)?$/);
     expect(lab.title.trim().length).toBeGreaterThan(0);
     expect(lab.summary.trim().length).toBeGreaterThan(40);
     expect(lab.tools.length).toBeGreaterThan(0);

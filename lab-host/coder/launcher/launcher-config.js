@@ -35,9 +35,11 @@ export const MESSAGE_TYPE = 'hcw-lab';
 /**
  * Lab id to workspace name, one workspace per lab per learner. The ids are
  * the catalogue's (frontend/src/data/labs/catalogue.js), and its
- * `workspaceName` for each is the same string; both
+ * `workspaceName` for each is the same string. The entries are written from
+ * the catalogue by `node scripts/generate-lab-list.mjs`, between the two
+ * GENERATED lines: add a lab in the catalogue, never here. Both
  * scripts/lab-host-launcher.test.mjs and the catalogue's own test fail when
- * they differ.
+ * the two differ, and scripts/lab-dry-run.test.mjs when this list is out of date.
  *
  * Short on purpose. Coder serves code-server at
  * `code-server--<workspace>--<owner>`, one DNS label of at most 63
@@ -46,6 +48,7 @@ export const MESSAGE_TYPE = 'hcw-lab';
  * hyphens, which is Coder's own rule for a name.
  */
 export const LAB_WORKSPACES = Object.freeze({
+  // BEGIN GENERATED lab-workspaces: written by scripts/generate-lab-list.mjs from the lab catalogue; do not edit by hand
   'landing-zone-builder-output': 'lab-lzb',
   'terraform-validate-walkthrough': 'lab-tfv',
   'ansible-syntax-check-walkthrough': 'lab-asc',
@@ -55,6 +58,7 @@ export const LAB_WORKSPACES = Object.freeze({
   'gcp-shared-vpc-walkthrough': 'lab-gcp-vpc',
   'vmware-hcx-migration-walkthrough': 'lab-vmw-hcx',
   'docker-sandbox-agent-walkthrough': 'lab-dck-sbx',
+  // END GENERATED lab-workspaces
 });
 
 /** Every state this page reports, in the order a visit can move through them. */

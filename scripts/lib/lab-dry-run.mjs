@@ -267,22 +267,34 @@ function templateParameter(mainTf) {
   };
 }
 
-/** Every place that must list a lab id, and the ids each one lists. */
-export function labPlaces({ catalogue, catalogueTest, mainTf, launcher, visitor, smoke, bootScripts }) {
+/** The ids in the generated lab list (labList.generated.json), or none when it cannot be read. */
+function listedIds(labListJson) {
+  try {
+    return JSON.parse(labListJson).labs.map((lab) => lab.id);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Every place that must list a lab id, the ids each one lists, and how the
+ * id gets there: `typed` by hand, or `generated` from the catalogue by
+ * scripts/generate-lab-list.mjs (scripts/lib/lab-list.mjs).
+ */
+export function labPlaces({ catalogue, labListJson, mainTf, launcher, visitor, smoke, bootScripts }) {
   const parameter = templateParameter(mainTf);
-  const pinned = firstGroup(catalogueTest, /it\('has the nine labs'[^\n]*\n([\s\S]*?)\]\);/);
   const smokeList = firstGroup(smoke, /for lab_id in \\\n([\s\S]*?); do/);
   return [
-    ['the catalogue rows (frontend/src/data/labs/catalogue.js)', catalogueLabs(catalogue).map((lab) => lab.id)],
-    ["the catalogue test's list of ids (frontend/src/data/labs/catalogue.test.js)", allGroups(pinned, /'([a-z0-9-]+)'/g)],
-    ["the workspace template's lab map (lab-host/coder/templates/hcw-lab/main.tf)", Object.keys(templateSources(mainTf))],
-    ["the workspace template's option list (main.tf)", parameter.options],
-    ["the workspace template's id pattern and its error text (main.tf)", parameter.patternAndError],
-    ["the launcher's workspace map (lab-host/coder/launcher/launcher-config.js)", mapKeys(launcher, 'LAB_WORKSPACES')],
-    ['the visitor workspace map (functions/src/lib/labs/visitor-model.js)', mapKeys(visitor, 'VALID_LAB_WORKSPACES')],
-    ['the setup scripts in the image (lab-image/bootloaders/<id>.sh)', bootScripts],
-    ["the image smoke test's list (lab-image/smoke.sh)", smokeList.split(/[\s\\]+/).filter(Boolean)],
-  ].map(([place, ids]) => ({ place, ids }));
+    ['typed', 'the catalogue rows (frontend/src/data/labs/catalogue.js)', catalogueLabs(catalogue).map((lab) => lab.id)],
+    ['generated', 'the generated lab list (frontend/src/data/labs/labList.generated.json)', listedIds(labListJson)],
+    ['generated', "the workspace template's lab map (lab-host/coder/templates/hcw-lab/main.tf)", Object.keys(templateSources(mainTf))],
+    ['generated', "the workspace template's option list (main.tf)", parameter.options],
+    ['generated', "the workspace template's id pattern and its error text (main.tf)", parameter.patternAndError],
+    ['generated', "the launcher's workspace map (lab-host/coder/launcher/launcher-config.js)", mapKeys(launcher, 'LAB_WORKSPACES')],
+    ['generated', 'the visitor workspace map (functions/src/lib/labs/visitor-model.js)', mapKeys(visitor, 'VALID_LAB_WORKSPACES')],
+    ['typed', 'the setup scripts in the image (lab-image/bootloaders/<id>.sh)', bootScripts],
+    ['typed', "the image smoke test's list (lab-image/smoke.sh)", smokeList.split(/[\s\\]+/).filter(Boolean)],
+  ].map(([how, place, ids]) => ({ how, place, ids }));
 }
 
 export function placeProblems(id, places) {
