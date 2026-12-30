@@ -15,8 +15,8 @@
 # first first-party Python here worth analysing. The config's paths-ignore keeps
 # the vendored harness demonstration code out of the results.
 #
-# WHEN IT RUNS (owner decision 2026-11-24, #1545). On every pull request to
-# `main`, on every push to `main` and every Monday.
+# WHEN IT RUNS (owner decisions 2026-11-24, #1545, and 2026-12-30). On every
+# pull request to `main`, on every push to `main` and every Monday.
 #
 #   - A pull request is analysed one language at a time, and only for the
 #     languages it touched: the "Detect language changes" step below looks at
@@ -24,9 +24,15 @@
 #     none of them belongs to the job's language. A documentation-only pull
 #     request pays for three checkouts (seconds), not three analyses (about
 #     four minutes).
-#   - A push to `main` and the Monday run analyse every language in full,
-#     always. The weekly run is what finds a newly published query's matches
-#     in code nobody touched.
+#   - A push to `main` (every merge) follows the same rule since 2026-12-30:
+#     the step looks at the files that differ between the commit `main` was
+#     at before the push and the commit it is at now, and a language none of
+#     them belongs to is skipped. Until then every merge analysed all three
+#     again, minutes after the pull request had analysed the changed ones.
+#     When the step cannot tell what the push changed, it analyses.
+#   - The Monday run analyses every language in full, always. It is what
+#     finds a newly published query's matches in code nobody touched, and
+#     what covers the files the skip does not look at (see the matrix below).
 #
 # IT IS NOT A REQUIRED CHECK. The `main` ruleset requires `gate` from ci.yml
 # and four other contexts, none from here
@@ -68,9 +74,11 @@ permissions:
 # push to `main` or the Monday run, so a new push to a pull request cancels
 # only that pull request's older run, and no pull request can cancel a run on
 # `main` or on another pull request. On `main` a newer push still cancels the
-# run of the push before it; the newer run analyses everything, so nothing is
-# lost, but a cancelled run uploads nothing (.claude/CLAUDE.md, "Code
-# scanning's alerts").
+# run of the push before it, and a cancelled run uploads nothing. The newer
+# run looks only at its own push, so a language the cancelled run was still
+# analysing is analysed again only if the newer push also changed it;
+# otherwise it waits for a re-run of the cancelled run, the next merge that
+# touches it, or Monday (.claude/CLAUDE.md, "Code scanning's alerts").
 concurrency:
   group: codeql-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -90,13 +98,13 @@ jobs:
       # One language failing should not mask the state of the others.
       fail-fast: false
       # Each language carries the pattern for the file paths that make
-      # analysing it worth a run on a pull request. They follow what CodeQL
-      # reads for that language:
+      # analysing it worth a run on a pull request or a merge. They follow
+      # what CodeQL reads for that language:
       #   - javascript-typescript: JavaScript and TypeScript files, and the
       #     HTML and Vue files whose scripts it also reads. It reads JSON and
       #     YAML too, for a handful of queries about configuration; those are
       #     left out on purpose, or nearly every pull request would count as
-      #     a JavaScript change. The runs on `main` cover them.
+      #     a JavaScript change. The Monday run covers them.
       #   - actions: workflow files and the files of a local action.
       #   - python: Python files.
       # The filtering happens INSIDE the job, not in a trigger-level `paths:`
@@ -112,22 +120,31 @@ jobs:
             filter: '\.py$'
     steps:
       # fetch-depth: 0 so the change detection below can diff against the base
-      # commit: a shallow clone fails the diff rather than returning "no
-      # changes".
+      # commit (of the pull request, or of `main` before the push): a shallow
+      # clone fails the diff rather than returning "no changes".
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
 
-      # WHAT THE SKIP LOOKS LIKE ON THE PULL REQUEST. The job itself never
-      # skips: this step always runs and writes relevant=false when the pull
-      # request changed no file of its language, and it is the two CodeQL
-      # steps below (init and analyze) that then skip. The job ends green in
-      # a few seconds and NOTHING is uploaded for that language. Uploading
-      # nothing matters: an empty result would tell code scanning that the
-      # language has no findings and close its open alerts for the pull
-      # request.
+      # WHAT THE SKIP LOOKS LIKE. The job itself never skips: this step
+      # always runs and writes relevant=false when the pull request, or the
+      # push to `main`, changed no file of its language, and it is the two
+      # CodeQL steps below (init and analyze) that then skip. The job ends
+      # green in a few seconds, its log says in one line that it skipped and
+      # why, and NOTHING is uploaded for that language. Uploading nothing
+      # matters: an empty result would tell code scanning that the language
+      # has no findings and close its open alerts. With nothing uploaded, the
+      # language's alerts on `main` stay as its last analysis left them.
+      #
+      # WHAT A PUSH TO `main` IS COMPARED WITH. `github.event.before` is the
+      # commit `main` pointed at before the push, so the comparison covers
+      # every commit the push carried, however many. Three cases analyse
+      # without looking: an event that is neither a pull request nor a push
+      # (the Monday run); a push that names no earlier commit (the value is
+      # empty or all zeros); and a comparison git cannot make. Each errs
+      # toward analysing more, never less.
       #
       # GitHub posts its own "CodeQL" status (the roll-up code scanning
       # posts, not one of the ruleset's required checks) as soon as the first
@@ -143,18 +160,20 @@ jobs:
       # nothing will ever upload, so the warning stays, and that is this
       # skip, not a broken scan. A pull request that changes no file of a
       # language cannot add an alert in that language, and main is still
-      # analysed in full on every merge and every Monday (seen on #1484, two
-      # of three skipped). When every language skips, no "CodeQL" status is
-      # posted at all (seen on #1458, a JSON-only change). The history is in
-      # ADR 0026.
+      # analysed for each language a merge changes and in full every Monday
+      # (seen on #1484, two of three skipped). When every language skips, no
+      # "CodeQL" status is posted at all (seen on #1458, a JSON-only change).
+      # The history is in ADR 0026.
       #
       # A change to this workflow or to the CodeQL settings folder counts as
       # a change in every language, so a pull request that edits either one
-      # is analysed in full and so tests its own edit.
+      # is analysed in full and so tests its own edit, and so is its merge.
       - name: Detect language changes
         id: changes
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          # Where `main` was before a push; empty on any other event.
+          BEFORE_SHA: ${{ github.event.before }}
           FILTER: ${{ matrix.filter }}
           # The folders .github/codeql/codeql-config.yml tells CodeQL not to
           # read (`paths-ignore`). A file in one of them is not analysed, so
@@ -164,16 +183,26 @@ jobs:
           LANGUAGE: ${{ matrix.language }}
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          base="${BASE_SHA}"
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            base="${BEFORE_SHA}"
+            # Empty, or nothing left once the zeros are taken out: the push
+            # names no earlier commit to compare with.
+            if [ -z "${base//0/}" ]; then
+              echo "relevant=true" >> "$GITHUB_OUTPUT"
+              echo "this push names no earlier commit to compare with — analysing rather than guessing"
+              exit 0
+            fi
+          elif [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "non-pull_request event — analysing everything"
+            echo "${GITHUB_EVENT_NAME} run — analysing every language in full"
             exit 0
           fi
           # Capture the diff first: `set -e` is inert inside an `if`
           # condition, so a failed diff (an unfetchable base sha) would read
           # as "no changes" and silently skip the analysis. A diff that
           # cannot be computed fails toward analysing.
-          changed="$(git diff --name-only "${BASE_SHA}" HEAD)" || {
+          changed="$(git diff --name-only "${base}" HEAD)" || {
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             echo "could not compute the diff — analysing rather than guessing"
             exit 0
@@ -201,7 +230,7 @@ jobs:
             echo "${LANGUAGE} files changed — analysing"
           elif [ "${status}" -eq 1 ]; then
             echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "no ${LANGUAGE} change — skipping the analysis and uploading nothing; main is still analysed in full"
+            echo "no ${LANGUAGE} change — skipping the analysis and uploading nothing; the Monday run analyses every language in full"
           else
             echo "::error file=.github/workflows/codeql.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
             exit 1

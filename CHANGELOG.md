@@ -821,6 +821,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Code scanning: a merge analyses only the languages it changed.** Code scanning (CodeQL) has three jobs, one for each
+  language: JavaScript and TypeScript, the workflow files, and Python. Every merge used to analyse all three again, minutes
+  after the pull request had analysed the ones it changed. A merge now follows the pull request's rule: a language the merge
+  did not change is skipped, its job ends green, and its log says it skipped and why. The Monday run still analyses all three
+  in full, and a merge whose changes cannot be worked out analyses all three. The workflow audit measured about 2,300 runner
+  minutes a month saved; that is an estimate from sampled runs, and it is time, not a bill, because the repository is public
+  (owner decision 2026-12-30).
+
 - **Drafts: the AI writer now uses the model Forge Studio drafts with.** **Start from a web link** and **Improve this draft** are
   written by Claude Sonnet 5.6 and no longer by the small Microsoft Foundry model, whose draft of the same page came out stiff
   with the same writing guidelines. Your story answers and the Second Brain notes you tick go to Claude and to no other AI
