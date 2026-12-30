@@ -653,6 +653,9 @@ export const PUBLIC_CONTENT_DETAIL_FIELDS = Object.freeze([
     // framework — FrameworkDetailTemplate scores and Pillars tab
     'maturityScores',
     'patterns',
+    // how a framework is organised: one word from a fixed list
+    // (cms/framework-shape.js FRAMEWORK_STRUCTURES), which names that tab
+    'structure',
   ]),
 ]);
 

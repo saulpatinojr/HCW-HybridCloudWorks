@@ -10,8 +10,8 @@ import {
 } from './wellArchitectedPillars';
 
 /**
- * These are published vendor frameworks, read off the vendors' own docs on
- * 2026-07-30. The counts are asserted because they are the thing most likely to
+ * These are published vendor frameworks, read off the vendors' own docs; each
+ * set carries the day it was last checked (`checkedOn`). The counts are asserted because they are the thing most likely to
  * be "corrected" from memory into something wrong — AWS and Google both have
  * six while Azure has five, and Google's set is not a renamed Azure set.
  *
@@ -56,6 +56,43 @@ describe('Well-Architected pillar sets', () => {
       const framework = getFramework(provider);
       expect(framework.frameworkUrl, provider).toMatch(/^https:\/\//);
       expect(framework.frameworkName, provider).toBeTruthy();
+    }
+  });
+
+  // The Frameworks page shows each set with where it was read and when
+  // (lib/frameworkComparison.js). A set without both is not shown there, so
+  // a set added here without them fails this test, not the page.
+  it('says where each set was read and the day that page was checked', () => {
+    for (const provider of [...ASSESSABLE_PROVIDERS, 'finops']) {
+      const { sourceUrl, checkedOn } = getFramework(provider);
+      expect(sourceUrl, `${provider} sourceUrl`).toMatch(/^https:\/\/[^\s/]+\.[a-z]+\/\S*$/);
+      expect(new URL(sourceUrl).protocol, provider).toBe('https:');
+      expect(checkedOn, `${provider} checkedOn`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      // A real day, and not one that has not happened yet.
+      const day = new Date(`${checkedOn}T00:00:00Z`);
+      expect(day.toISOString().slice(0, 10), provider).toBe(checkedOn);
+      expect(day.getTime(), `${provider} checkedOn is in the future`).toBeLessThanOrEqual(
+        Date.now()
+      );
+    }
+  });
+
+  it('reads each source from the vendor’s own documentation site', () => {
+    const hosts = {
+      aws: 'docs.aws.amazon.com',
+      azure: 'learn.microsoft.com',
+      gcp: 'docs.cloud.google.com',
+      finops: 'www.finops.org',
+    };
+    for (const provider of Object.keys(hosts)) {
+      const framework = getFramework(provider);
+      for (const address of [
+        framework.sourceUrl,
+        framework.frameworkUrl,
+        ...framework.pillars.map((pillar) => pillar.docUrl),
+      ]) {
+        expect(new URL(address).hostname, `${provider}: ${address}`).toBe(hosts[provider]);
+      }
     }
   });
 
