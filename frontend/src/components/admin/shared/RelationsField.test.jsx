@@ -14,7 +14,7 @@
  */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const loadRecords = vi.fn();
 vi.mock('@/lib/api', () => ({ getJSON: vi.fn(), postJSON: vi.fn() }));
@@ -153,6 +153,42 @@ describe('removing', () => {
   });
 });
 
+describe('what a screen reader and the keyboard get', () => {
+  /** The field with its list kept by a parent, as a real form keeps it. */
+  function Held({ start }) {
+    const [value, setValue] = React.useState(start);
+    return <RelationsField value={value} onChange={setValue} />;
+  }
+  const OTHER = { source: 'labs', id: 'another-lab', title: 'Another lab', found: true };
+
+  it('moves the focus to the next record’s Remove button after a removal', () => {
+    render(<Held start={[LAB, OTHER]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Example lab' }));
+    expect(screen.getByRole('button', { name: 'Remove Another lab' })).toHaveFocus();
+  });
+
+  it('moves the focus to Add when the last record in the list is removed', () => {
+    render(<Held start={[LAB, OTHER]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Another lab' }));
+    expect(addButton()).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Example lab' }));
+    expect(addButton()).toHaveFocus();
+  });
+
+  it('says each removal and each addition once, in one polite status line', async () => {
+    render(<Held start={[LAB]} />);
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveTextContent('');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Example lab' }));
+    expect(status).toHaveTextContent('Removed Example lab.');
+    fireEvent.click(addButton());
+    const dialog = within(await screen.findByRole('dialog', { name: ADD_LABEL }));
+    fireEvent.click(await dialog.findByRole('button', { name: /^Another piece/ }));
+    expect(screen.getByRole('status')).toHaveTextContent('Added Another piece.');
+  });
+});
+
 describe('adding', () => {
   const openPicker = async () => {
     fireEvent.click(addButton());
@@ -224,6 +260,17 @@ describe('adding', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it('starts the picker on the piece’s own provider when the form gives one', async () => {
+    loadRecords.mockResolvedValue({ ...answer(), technologies: ['AWS', 'Azure'] });
+    draw([], { preferredTechnology: 'Azure' });
+    const dialog = await openPicker();
+    await waitFor(() => expect(dialog.getByLabelText('Technology')).toHaveValue('Azure'));
+    // The list is then asked for again, narrowed to that provider.
+    await waitFor(() =>
+      expect(loadRecords.mock.calls.at(-1)[1]).toMatchObject({ technology: 'Azure' })
+    );
+  });
+
   it('is switched off when the list is full, and a line says why', () => {
     const full = Array.from({ length: RELATIONS_MAX }, (_, index) => ({
       source: 'labs',
@@ -232,8 +279,15 @@ describe('adding', () => {
       found: true,
     }));
     draw(full);
-    expect(addButton()).toBeDisabled();
-    expect(screen.getByText(FULL_TEXT)).toBeInTheDocument();
+    // Not `disabled`: a disabled button is skipped by the keyboard and its
+    // description is not read. It stays reachable, says it is unavailable,
+    // and a press opens nothing.
+    expect(addButton()).not.toBeDisabled();
+    expect(addButton()).toHaveAttribute('aria-disabled', 'true');
     expect(addButton()).toHaveAccessibleDescription(FULL_TEXT);
+    expect(screen.getByText(FULL_TEXT)).toBeInTheDocument();
+    fireEvent.click(addButton());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(loadRecords).not.toHaveBeenCalled();
   });
 });

@@ -297,7 +297,12 @@ function ReviewContent({ blog, blogId, refresh, navigate, transitions, actions }
       />
       {/* What the piece covers, for every board: saved on its own, like the
           classification in the header. */}
-      <RelationsEditor contentId={blogId} relations={blog.relations} onSaved={refresh} />
+      <RelationsEditor
+        contentId={blogId}
+        relations={blog.relations}
+        onSaved={refresh}
+        preferredTechnology={blog.cloudProvider || blog['Cloud Provider'] || undefined}
+      />
       {!NOT_REVIEWED_TYPES.has(blog.type) && (
         // Reads the stored article, so Save on the board first; the board's
         // own unsaved edits are not visible here.

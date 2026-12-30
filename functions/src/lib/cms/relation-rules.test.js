@@ -10,6 +10,7 @@ import { RECORD_SOURCES, recordSourceById } from '../record-sources/sources.js';
 import {
   RELATIONS_MAX,
   RELATIONS_SENT_MAX,
+  RELATIONS_STORED_MAX,
   RELATION_ID_MAX_CHARS,
   RELATION_SOURCE_IDS,
   checkRelations,
@@ -93,8 +94,10 @@ describe('cleanRelations, for a read', () => {
     }
   });
 
-  it('answers at most the most a piece keeps, whatever is stored', () => {
-    expect(cleanRelations(many(RELATIONS_MAX + 5))).toHaveLength(RELATIONS_MAX);
+  it('answers at most the most a piece ever stores, whatever is stored', () => {
+    expect(RELATIONS_STORED_MAX).toBe(2 * RELATIONS_MAX);
+    expect(cleanRelations(many(RELATIONS_MAX + 5))).toHaveLength(RELATIONS_MAX + 5);
+    expect(cleanRelations(many(RELATIONS_STORED_MAX + 5))).toHaveLength(RELATIONS_STORED_MAX);
   });
 
   it('tells the same record in two sources apart', () => {

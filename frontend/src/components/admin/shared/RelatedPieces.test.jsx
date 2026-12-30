@@ -61,7 +61,7 @@ describe('RelatedPieces', () => {
   it('says a failed read failed, without the error’s own text', async () => {
     getJSON.mockRejectedValue(new Error('example server text'));
     render(<RelatedPieces {...TALK} />);
-    expect(await screen.findByText(/Could not read the live pieces/)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Could not read the live pieces/);
     expect(screen.queryByText(/example server text/)).toBeNull();
   });
 

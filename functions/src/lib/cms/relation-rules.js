@@ -35,8 +35,18 @@ export const RELATION_SOURCE_IDS = Object.freeze([
   'speaking',
 ]);
 
-/** The most relations one piece keeps. */
+/** The most relations one caller's save may leave on a piece, counting what that caller can see. */
 export const RELATIONS_MAX = 20;
+
+/**
+ * The most references a piece ever stores. A person's save is held to
+ * RELATIONS_MAX. An agent key's save is held to RELATIONS_MAX over the
+ * references the key can see, and the ones hidden from it are kept beside
+ * them (relations-save.js), so a piece can hold more than RELATIONS_MAX only
+ * by references some caller could not see. This is the ceiling on that: a
+ * save that would leave more is refused, and a read answers no more.
+ */
+export const RELATIONS_STORED_MAX = 2 * RELATIONS_MAX;
 
 /** The most entries a save may send before they are cleaned; a longer list is refused unread. */
 export const RELATIONS_SENT_MAX = 100;
@@ -88,14 +98,14 @@ function wellFormed(list) {
 
 /**
  * A stored or sent list as clean references, for a READ: each well-formed
- * reference once, RELATIONS_MAX at most. Anything that is not a list reads
- * as no relations. A read never fails on what is stored.
+ * reference once, RELATIONS_STORED_MAX at most. Anything that is not a list
+ * reads as no relations. A read never fails on what is stored.
  *
  * @param {unknown} value
  * @returns {Array<{ source: string, id: string }>}
  */
 export function cleanRelations(value) {
-  return Array.isArray(value) ? wellFormed(value).slice(0, RELATIONS_MAX) : [];
+  return Array.isArray(value) ? wellFormed(value).slice(0, RELATIONS_STORED_MAX) : [];
 }
 
 /**

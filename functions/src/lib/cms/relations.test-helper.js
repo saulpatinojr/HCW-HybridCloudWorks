@@ -89,18 +89,45 @@ export const ROWS = Object.freeze({
 });
 
 /**
- * A store whose queries answer a container's rows (`failing` names
- * containers whose query throws) and whose point read answers the agent
- * key's record when one is given.
+ * The published lists: what the owner's Publish button last wrote. The
+ * shown certification and talk are in them; the hidden ones are not (a
+ * hidden talk leaves only its marker).
  */
-export function storeOf({ rows = ROWS, record = null, failing = [] } = {}) {
+export const SNAPSHOTS = Object.freeze({
+  certifications: {
+    id: 'certifications',
+    items: [{ id: 'cert-shown', name: 'Example Certification', verifyUrl: 'https://example.com/verify/shown', display: true }],
+  },
+  speakerevents: {
+    id: 'speakerevents',
+    items: [
+      { id: 'talk-shown', name: 'Example Talk', eventUrl: 'https://example.com/event', presentationUrl: 'https://example.com/slides', display: true },
+      { id: 'talk-hidden', sessionizeId: 'example-session', display: false },
+    ],
+  },
+});
+
+/** One point read: an agent key's record, a published list, or a container's row by id. */
+function pointRead({ rows, record, snapshots, failing }, container, id) {
+  if (failing.includes(container)) throw new Error('example failure');
+  if (container === 'admin_config') return record && id === record.id ? record : null;
+  if (container === '_snapshots') return snapshots[id] || null;
+  return (rows[container] || []).find((doc) => doc.id === id) || null;
+}
+
+/**
+ * A store over made-up rows. Its queries answer a container's rows, and its
+ * point read answers the agent key's record, a published list
+ * (`snapshots`), or a row by id. `failing` names containers whose reads
+ * throw.
+ */
+export function storeOf({ rows = ROWS, record = null, snapshots = SNAPSHOTS, failing = [] } = {}) {
+  const held = { rows, record, snapshots, failing };
   return {
     queryDocs: vi.fn(async (container) => {
       if (failing.includes(container)) throw new Error('example failure');
       return rows[container] || [];
     }),
-    readDoc: vi.fn(async (container, id) =>
-      container === 'admin_config' && record && id === record.id ? record : null
-    ),
+    readDoc: vi.fn(async (container, id) => pointRead(held, container, id)),
   };
 }

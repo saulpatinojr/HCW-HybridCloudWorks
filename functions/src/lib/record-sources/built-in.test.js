@@ -54,6 +54,42 @@ describe('the built-in designs', () => {
   });
 });
 
+describe('a built-in design that a published design stands on', () => {
+  const design = BUILT_IN_DESIGNS[0];
+  const published = {
+    id: 'piece-design',
+    title: 'Example published design',
+    Live: true,
+    contentStatus: 'published',
+    slugPageUrl: `${SITE}${design.path}`,
+  };
+  const withLive = (rows) => ({ queryDocs: vi.fn(async () => rows), readDoc: vi.fn(async () => null) });
+
+  it('is left out of the picker’s list, and every other design stays', async () => {
+    const listed = await listRecords(withLive([published]), 'designs', { limit: 200 });
+    expect(listed.rows.map((row) => row.id)).not.toContain(design.id);
+    expect(listed.rows).toHaveLength(BUILT_IN_DESIGNS.length - 1);
+  });
+
+  it('stays when the piece at its address is not one a visitor can open', async () => {
+    const draft = { ...published, Live: false, contentStatus: 'drafting' };
+    const listed = await listRecords(withLive([draft]), 'designs', { limit: 200 });
+    expect(listed.rows.map((row) => row.id)).toContain(design.id);
+  });
+
+  it('is still named for a relation that already points at it', async () => {
+    const rows = await readRecordRows(withLive([published]), 'designs');
+    expect(rows.map((row) => row.id)).toContain(design.id);
+  });
+
+  it('offers every design when the live pieces cannot be read', async () => {
+    const failing = { queryDocs: vi.fn(async () => Promise.reject(new Error('example failure'))), readDoc: vi.fn() };
+    const listed = await listRecords(failing, 'designs', { limit: 200 });
+    expect(listed.ok).toBe(true);
+    expect(listed.rows).toHaveLength(BUILT_IN_DESIGNS.length);
+  });
+});
+
 describe('the labs', () => {
   const open = BUILT_IN_LABS.filter(isOpenLab);
 

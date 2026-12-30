@@ -49,7 +49,13 @@ function RelatedBody({ read, emptyText }) {
       </p>
     );
   }
-  if (read.error) return <p className="mb-0 text-sm text-destructive">{read.error}</p>;
+  if (read.error) {
+    return (
+      <p role="alert" className="mb-0 text-sm text-destructive">
+        {read.error}
+      </p>
+    );
+  }
   if (!read.data.supported) {
     return <p className="mb-0 text-sm text-muted-foreground">{RELATED_NOT_YET}</p>;
   }

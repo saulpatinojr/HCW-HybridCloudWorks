@@ -8,35 +8,40 @@
  * itself public. Anything else is left out without a word, as a piece that
  * is not published answers "not found".
  *
- * WHAT COUNTS AS PUBLIC, for each source:
+ * NOTHING IS PUBLIC UNLESS THIS FILE SAYS HOW. PUBLIC_SOURCES below has one
+ * entry for each relation source, and the entry is the only way a record of
+ * that source reaches a visitor. A source with no entry answers nothing, so
+ * a source added to the list of relation sources is not public until
+ * someone writes its entry here. relations-public.test.js fails when a
+ * relation source has none.
  *
- *   content         a piece the public site's own rule lets a visitor open
- *                   (the record picker's reader holds every row to it)
+ *   content         a piece the public site's own rule lets a visitor open,
+ *                   read by id and held to that rule (relation-targets.js)
  *   designs         a built-in design: each has a page on the site
  *   labs            a lab that is open today; one that is not open yet is
  *                   left out
- *   certifications  a certification ticked for display, by the same
- *                   function that decides what the published list carries
- *                   (snapshots-publish.js sanitizeCertification). Its name
- *                   and verify link are the ones that function publishes
- *   speaking        a talk that function's twin publishes
- *                   (snapshots-speaker-event.js sanitizeSpeakerEvent), by
- *                   the name and event page it publishes. The talk's slides
- *                   link is never used here: that function withholds it in
- *                   some cases
+ *   certifications  a certification in the PUBLISHED list: the snapshot the
+ *                   owner's Publish button writes (`_snapshots`), which is
+ *                   what the public Certifications page reads. Its name and
+ *                   verify link are the ones in that snapshot
+ *   speaking        a talk in the published list of talks, by the name and
+ *                   event page in that snapshot. The talk's slides link is
+ *                   never used here
  *
- * The first three are read with the record picker's own read, which lists
- * only what is public. The last two read the records named, by id, and
- * pass each through its publish function.
+ * WHY THE SNAPSHOT AND NOT THE RECORD. A certification or a talk is ticked
+ * for display in the admin first and reaches visitors only when the owner
+ * presses Publish. Reading the live record would name it, or its new name,
+ * before that. The snapshot is the published copy, so a record is named
+ * here exactly when the public page already names it, by the name that
+ * page shows. One point read for each of the two sources.
  *
- * A source that cannot be read leaves its records out. A visitor's page is
- * never failed, and nothing is shown that could not be checked. Nothing is
- * written, and nothing is logged.
+ * A source that cannot be read, or does not answer in time, leaves its
+ * records out. A visitor's page is never failed, and nothing is shown that
+ * could not be checked. Nothing is written, and nothing is logged.
  */
 import { wholeAddress } from './piece-address.js';
-import { readRecordRows } from '../record-sources/list.js';
-import { sanitizeCertification, sanitizeSpeakerEvent } from '../snapshots-publish.js';
 import { cleanRelations } from './relation-rules.js';
+import { RELATION_READ_MS, rowsOfSource, within } from './relation-targets.js';
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
@@ -44,47 +49,58 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '');
 const publicFacts = (title, url) =>
   text(title) ? { title: text(title), url: wholeAddress(url) || null } : null;
 
-/** What a certification's published row says, or null when it is not displayed. */
-function certificationFacts(doc) {
-  const published = sanitizeCertification(doc);
-  return published ? publicFacts(published.name, published.verifyUrl) : null;
+/** The public facts of a source the record picker lists only public rows of, for the ids named. */
+async function fromPickerRows(store, source, ids) {
+  const rows = await rowsOfSource(store, source, ids);
+  return new Map([...rows].map(([id, row]) => [id, publicFacts(row.title, row.url)]));
 }
 
-/** What a talk's published row says, or null when it is not published (a hidden talk's marker is not one). */
-function talkFacts(doc) {
-  const published = sanitizeSpeakerEvent(doc);
-  return published?.display === true ? publicFacts(published.name, published.eventUrl) : null;
+/** The items of one published snapshot, or none when there is no snapshot yet. */
+async function snapshotItems(store, snapshotId) {
+  const doc = await within(RELATION_READ_MS, store.readDoc('_snapshots', snapshotId, snapshotId));
+  return Array.isArray(doc?.items) ? doc.items : [];
 }
 
-/** The sources whose records are read by id and passed through their publish function. */
-const PUBLISHED_BY_ID = Object.freeze({
-  certifications: Object.freeze({ container: 'certifications', facts: certificationFacts }),
-  speaking: Object.freeze({ container: 'speakerevents', facts: talkFacts }),
+/** A reader of one published snapshot: the public facts of the items named, by id. */
+const fromSnapshot = (snapshotId, factsOf) => async (store, _source, ids) => {
+  const listed = (await snapshotItems(store, snapshotId)).filter((item) => ids.includes(String(item?.id)));
+  return new Map(listed.map((item) => [String(item.id), factsOf(item)]));
+};
+
+/** A published talk. A talk that is hidden leaves a marker in the snapshot (`display: false`), which is not one. */
+const talkFacts = (item) => (item.display === true ? publicFacts(item.name, item.eventUrl) : null);
+
+/** A published certification. */
+const certificationFacts = (item) =>
+  item.display === true ? publicFacts(item.name, item.verifyUrl) : null;
+
+/**
+ * How each relation source's records are read for a visitor. The header
+ * says what each means. A source that is not here answers nothing.
+ */
+export const PUBLIC_SOURCES = Object.freeze({
+  content: fromPickerRows,
+  designs: fromPickerRows,
+  labs: fromPickerRows,
+  certifications: fromSnapshot('certifications', certificationFacts),
+  speaking: fromSnapshot('speakerevents', talkFacts),
 });
 
-const BY_ID_QUERY = 'SELECT * FROM c WHERE ARRAY_CONTAINS(@ids, c.id)';
+const NOTHING = new Map();
 
-/** The public facts of the records named, by id, for a source read by id. */
-async function publishedById(store, { container, facts }, ids) {
-  const docs = await store.queryDocs(container, BY_ID_QUERY, [{ name: '@ids', value: ids }]);
-  const known = (docs || []).filter((doc) => ids.includes(String(doc?.id)));
-  return new Map(known.map((doc) => [String(doc.id), facts(doc)]));
-}
-
-/** The public facts of a source the record picker lists only public rows of, by id. */
-async function listedPublic(store, source) {
-  const rows = (await readRecordRows(store, source)) || [];
-  return new Map(rows.map((row) => [String(row.id), publicFacts(row.title, row.url)]));
-}
-
-/** One source's public records among the ids named; empty when the source cannot be read. */
-async function publicOfSource(store, source, ids) {
+/**
+ * One source's public records among the ids named. Empty for a source with
+ * no entry above, and for one that cannot be read. `sources` is a parameter
+ * so a test can show what a source without an entry answers.
+ */
+export async function publicOfSource(store, source, ids, sources = PUBLIC_SOURCES) {
+  const read = Object.hasOwn(sources, source) ? sources[source] : null;
+  if (!read) return NOTHING;
   try {
-    const byId = Object.hasOwn(PUBLISHED_BY_ID, source) ? PUBLISHED_BY_ID[source] : null;
-    return byId ? await publishedById(store, byId, ids) : await listedPublic(store, source);
+    return await read(store, source, ids);
   } catch {
     // Left out: nothing is shown that could not be checked.
-    return new Map();
+    return NOTHING;
   }
 }
 
@@ -100,7 +116,7 @@ function idsBySource(refs) {
  * for each related record that is itself public, in the stored order. Empty
  * for a piece with no relations.
  *
- * @param {{ queryDocs: Function }} store
+ * @param {{ queryDocs: Function, readDoc: Function }} store
  * @param {object} doc the stored piece
  * @returns {Promise<Array<{ source: string, id: string, title: string, url: string|null }>>}
  */

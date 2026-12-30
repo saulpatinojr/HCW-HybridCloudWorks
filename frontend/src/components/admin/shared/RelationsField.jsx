@@ -14,7 +14,14 @@
  * ADDING. The button opens the shared record picker (PickRecordButton) with
  * every relation source in its "From" pull-down. A record that is already
  * on the list, and the piece itself, cannot be picked. When the list holds
- * the most a piece may keep, the button is switched off and a line says why.
+ * the most a piece may name, the button stays where the keyboard reaches
+ * it, is marked as not available, and is described by the line that says
+ * why; pressing it opens nothing.
+ *
+ * FOR A SCREEN READER AND THE KEYBOARD. Each addition and removal is said
+ * once in a quiet status line ("Added ...", "Removed ..."). After a
+ * removal the focus moves to the next record's Remove button, or to Add
+ * when the last record was removed, so it is never left on nothing.
  *
  * WHAT EACH ENTRY SHOWS. The source's label, then the record's name as a
  * link to its page when it has one. Two quieter cases say so in words:
@@ -33,7 +40,7 @@
  * It may sit inside a <form>: the picker's dialog keeps its own submit to
  * itself (PickRecordButton), and every button here is a plain button.
  */
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import PickRecordButton from '@/components/admin/shared/PickRecordButton';
@@ -88,6 +95,7 @@ function RelationRow({ relation, disabled, onRemove }) {
         size="icon"
         variant="ghost"
         className="h-8 w-8 shrink-0"
+        data-remove-relation=""
         aria-label={`Remove ${relationName(relation)}`}
         title={`Remove ${relationName(relation)}`}
         disabled={disabled}
@@ -118,6 +126,7 @@ function blockedReasonFor(relations, ownId) {
  * @param {string} [props.ownId] the id of the piece being edited, so it cannot name itself
  * @param {boolean} [props.disabled] the form is saving: nothing can be added or removed
  * @param {string} [props.label] the field's heading, "Related records" when not given
+ * @param {string|string[]} [props.preferredTechnology] a technology to start the picker's filter on (PickRecordButton's `preferredTechnology`): the piece's own provider, so its designs and labs are the first shown
  */
 export default function RelationsField({
   value,
@@ -125,16 +134,43 @@ export default function RelationsField({
   ownId,
   disabled = false,
   label = RELATIONS_LABEL,
+  preferredTechnology,
 }) {
   const headingId = useId();
   const fullId = useId();
+  const box = useRef(null);
+  // What was just added or removed, read out once by a screen reader.
+  const [said, setSaid] = useState('');
+  // The place in the list whose Remove button takes the focus next.
+  const [focusAt, setFocusAt] = useState(null);
   const relations = relationsOf(value);
   const full = relations.length >= RELATIONS_MAX;
-  const remove = (ref) =>
+
+  // After a removal the button that was pressed is gone, and the focus with
+  // it. It moves to the Remove button now in that place (the next record),
+  // or to Add when the last record was the one removed.
+  useEffect(() => {
+    if (focusAt === null) return;
+    const next =
+      box.current?.querySelectorAll('[data-remove-relation]')[focusAt] ||
+      box.current?.querySelector(`button[aria-label="${ADD_LABEL}"]`);
+    next?.focus();
+    setFocusAt(null);
+  }, [focusAt]);
+
+  const remove = (ref, index) => {
     onChange(relations.filter((entry) => relationKey(entry) !== relationKey(ref)));
+    setSaid(`Removed ${relationName(ref)}.`);
+    setFocusAt(index);
+  };
+  const add = (row, source) => {
+    const added = relationFromRow(row, source);
+    onChange([...relations, added]);
+    setSaid(`Added ${relationName(added)}.`);
+  };
 
   return (
-    <div className="space-y-2" role="group" aria-labelledby={headingId}>
+    <div ref={box} className="space-y-2" role="group" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={headingId} className="text-base font-semibold text-foreground">
           {label}
@@ -146,10 +182,18 @@ export default function RelationsField({
           description="Press one to add it. Its name and link are read from the record, never copied."
           describedBy={full ? fullId : undefined}
           blockedReason={blockedReasonFor(relations, ownId)}
-          disabled={disabled || full}
-          onPick={(row, source) => onChange([...relations, relationFromRow(row, source)])}
+          preferredTechnology={preferredTechnology}
+          // A full list leaves the button in the tab order, marked as not
+          // available, so a screen reader still reaches it and reads why
+          // (its description is the line below). A press opens nothing.
+          busy={full}
+          disabled={disabled}
+          onPick={add}
         />
       </div>
+      <p role="status" aria-live="polite" className="sr-only">
+        {said}
+      </p>
       {full && (
         <p id={fullId} className="mb-0 text-sm text-muted-foreground">
           {FULL_TEXT}
@@ -159,12 +203,12 @@ export default function RelationsField({
         <p className="mb-0 text-sm text-muted-foreground">{EMPTY_TEXT}</p>
       ) : (
         <ul className="space-y-1" aria-labelledby={headingId}>
-          {relations.map((relation) => (
+          {relations.map((relation, index) => (
             <RelationRow
               key={relationKey(relation)}
               relation={relation}
               disabled={disabled}
-              onRemove={() => remove(relation)}
+              onRemove={() => remove(relation, index)}
             />
           ))}
         </ul>

@@ -104,7 +104,9 @@
  *                   for each provider's design. A design that was written
  *                   in the admin and published is a live piece, and is
  *                   picked from `content`: it is one record, so it is in
- *                   one source
+ *                   one source. When such a piece is published at a
+ *                   built-in design's own address, the picker leaves the
+ *                   built-in one out (readers.js)
  *   labs            the labs a visitor can open today. A lab that is not
  *                   open yet (`coming`) is not a row
  *

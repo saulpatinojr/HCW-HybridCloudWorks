@@ -7,7 +7,8 @@
   of record can be picked: the **built-in designs** and the **labs** that are open. Both are kept as code in the website, so the
   server reads a short list of them that a script writes (`node scripts/write-built-in-records.mjs`, run in `frontend/`) and a
   test holds to the code. A lab that is not open yet cannot be picked. The public answer for a published piece carries a
-  related record only when that record is itself public, and no public page shows the list yet. A talk's edit form gains
+  related record only when that record is itself public (a certification or a talk only once it is in the published list), and
+  no public page shows the list yet. A save of the list is refused, and nothing written, when the piece changed after it was read. A talk's edit form gains
   **Live pieces**: the published pieces that name the talk. An agent key (an API key an outside agent uses) sees and may name
   only the records its switches open, and its save keeps the ones it was not shown. Until the next server deploy: the list
   saves, but names are shown only for records picked in that visit, the two new kinds say "Could not read the list", and

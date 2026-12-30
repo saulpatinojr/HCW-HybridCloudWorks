@@ -14,7 +14,7 @@ import { createContentCreateHandler } from './content-create.js';
 import { createContentUpdateHandler } from './content-update.js';
 import { RELATIONS_MAX } from './relation-rules.js';
 import { publicRelationsOf } from './relations-public.js';
-import { RELATION_SOURCE_REFUSED } from './relations-save.js';
+import { RELATIONS_CHANGED, RELATION_SOURCE_REFUSED } from './relations-save.js';
 import {
   CLOSED_LAB_REF,
   LIVE_PIECE,
@@ -46,7 +46,7 @@ function saveStore({ stored = {}, record = null } = {}) {
   return {
     readDoc: vi.fn(async (container, id) => {
       if (container === 'admin_config') return record && id === record.id ? record : null;
-      return { id: 'piece-1', Title: 'Example piece', contentStatus: 'inspected', ...stored };
+      return { id: 'piece-1', Title: 'Example piece', contentStatus: 'inspected', _etag: 'etag-1', ...stored };
     }),
     patchDoc: vi.fn(async () => ({})),
     upsertDoc: vi.fn(async (_container, doc) => doc),
@@ -116,6 +116,39 @@ describe('a save that names what the piece covers', () => {
     expect(saved(store).relations).toEqual([design, CERT]);
   });
 
+  it('writes the list only if the piece is still as it was read', async () => {
+    const store = saveStore();
+    await save(store, PERSON, [OPEN_LAB_REF]);
+    expect(store.patchDoc.mock.calls[0][3]).toEqual({ ifMatch: 'etag-1' });
+  });
+
+  it('answers 409 with a fixed sentence when the piece changed in between, and writes nothing', async () => {
+    const store = saveStore();
+    const changed = Object.assign(new Error('example database text'), { code: 412 });
+    store.patchDoc = vi.fn(async () => Promise.reject(changed));
+    const response = await save(store, PERSON, [OPEN_LAB_REF]);
+    expect(response.status).toBe(409);
+    expect(parse(response)).toEqual({ error: RELATIONS_CHANGED, code: 'CONFLICT' });
+    // No version row and no audit row for a save that did not land.
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+  });
+
+  it('does not guard a save that names other fields, and answers its failures as before', async () => {
+    const store = saveStore();
+    const other = (updates) =>
+      createContentUpdateHandler({ guard: guardFor(PERSON), store, env: {} })(
+        post({ contentId: 'piece-1', updates }),
+        context()
+      );
+    await other({ Title: 'A new title' });
+    expect(store.patchDoc.mock.calls[0]).toHaveLength(3);
+    const changed = Object.assign(new Error('example database text'), { code: 412 });
+    store.patchDoc = vi.fn(async () => Promise.reject(changed));
+    const response = await other({ Title: 'Another title' });
+    expect(response.status).toBe(500);
+    expect(response.body).not.toContain('example database text');
+  });
+
   it('leaves the stored list alone when the save does not name it', async () => {
     const store = saveStore({ stored: { relations: [CERT] } });
     await createContentUpdateHandler({ guard: guardFor(PERSON), store, env: {} })(
@@ -177,9 +210,7 @@ describe('the public piece', () => {
   const request = (slugOrId) => ({ method: 'GET', query: { get: () => null }, params: { slugOrId } });
   const piece = (relations) => ({ ...LIVE_PIECE, id: 'piece-1', slug: 'example-piece', relations });
   const handlersOver = (doc) => {
-    const store = storeOf();
-    store.readDoc = vi.fn(async (container, id) => (container === 'content' && id === doc.id ? doc : null));
-    return createPublicReadHandlers({ store, publicRelationsOf });
+    return createPublicReadHandlers({ store: storeOf({ rows: { content: [doc] } }), publicRelationsOf });
   };
 
   it('carries only the related records that are themselves public, by name and link', async () => {
@@ -228,8 +259,7 @@ describe('the public piece', () => {
 
   it('answers no relations at all when the route was given no reader of them', async () => {
     const doc = piece([OPEN_LAB_REF]);
-    const store = storeOf();
-    store.readDoc = vi.fn(async (container, id) => (container === 'content' && id === doc.id ? doc : null));
+    const store = storeOf({ rows: { content: [doc] } });
     const body = parse(await createPublicReadHandlers({ store }).getContent(request('piece-1'), context()));
     // Never the stored list: with no reader, the field is simply absent.
     expect(body.item).not.toHaveProperty('relations');

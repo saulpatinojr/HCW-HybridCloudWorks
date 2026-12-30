@@ -13,6 +13,7 @@ vi.mock('@/lib/api', () => ({ getJSON: vi.fn(), postJSON: (...args) => postJSON(
 
 const {
   default: RelationsEditor,
+  CHANGED_ELSEWHERE,
   SAVED_TEXT,
   SAVE_FAILED,
   SAVE_LABEL,
@@ -75,6 +76,38 @@ describe('saving', () => {
     expect(onSaved).not.toHaveBeenCalled();
     expect(screen.queryByRole('link', { name: 'Example lab' })).toBeNull();
     await waitFor(() => expect(saveButton()).toBeEnabled());
+  });
+
+  it('says the list changed elsewhere, saves nothing more and reads the piece again', async () => {
+    for (const status of [409, 412]) {
+      postJSON.mockRejectedValue(Object.assign(new Error('example server sentence'), { status }));
+      const onSaved = vi.fn();
+      const { unmount } = render(
+        <RelationsEditor contentId="piece-1" relations={[LAB, CERT]} onSaved={onSaved} />
+      );
+      remove('Example lab');
+      fireEvent.click(saveButton());
+      expect(await screen.findByRole('alert')).toHaveTextContent(CHANGED_ELSEWHERE);
+      // The page is asked to read the piece again, and the edit is given up:
+      // Save is off until a change is made on the list that comes back.
+      expect(onSaved).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(saveButton()).toBeDisabled());
+      expect(postJSON).toHaveBeenCalledTimes(1);
+      unmount();
+      postJSON.mockClear();
+    }
+  });
+
+  it('takes the list that is read again after such a refusal', async () => {
+    postJSON.mockRejectedValue(Object.assign(new Error('changed'), { status: 409 }));
+    const { rerender } = render(<RelationsEditor contentId="piece-1" relations={[LAB, CERT]} />);
+    remove('Example lab');
+    fireEvent.click(saveButton());
+    await screen.findByRole('alert');
+    // What the page reads back: someone else removed the certification.
+    rerender(<RelationsEditor contentId="piece-1" relations={[LAB]} />);
+    expect(screen.getByRole('link', { name: 'Example lab' })).toBeInTheDocument();
+    expect(screen.queryByText('Example certification')).toBeNull();
   });
 
   it('shows the server’s own sentence when it sent one', async () => {

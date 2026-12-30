@@ -64,7 +64,7 @@ import {
   validateTaxonomyFieldsWithStore,
 } from "./taxonomy-fields.js";
 import { planFieldCheck, recordFieldCheck } from "./content-field-list.js";
-import { withCheckedRelations } from "./relations-save.js";
+import { relationsForCreate } from "./relations-save.js";
 
 const json = (status, body) => ({
   status,
@@ -381,7 +381,7 @@ const CREATE_ROUTE = Object.freeze({ method: "POST", route: "createContentItem" 
  * no `relations` goes straight to the create.
  */
 async function createWithCheckedRelations(deps, args) {
-  const related = await withCheckedRelations(deps, {
+  const related = await relationsForCreate(deps, {
     user: args.user,
     data: args.data,
     where: CREATE_ROUTE,

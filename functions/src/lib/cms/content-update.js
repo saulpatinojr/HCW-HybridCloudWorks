@@ -51,7 +51,11 @@ import {
 } from "./content-update-validation.js";
 import { validateTransitionRequest } from "./content-status.js";
 import { planFieldCheck, recordFieldCheck } from "./content-field-list.js";
-import { saveTargetWithRelations } from "./relations-save.js";
+import {
+  failedSaveAnswer,
+  relationsForUpdate,
+  writePiece,
+} from "./relations-save.js";
 import {
   TaxonomyFieldError,
   hasTaxonomyFields,
@@ -187,6 +191,12 @@ async function readUpdateTarget(store, contentId, normalizedUpdates) {
 /** The save route as the agent key table spells it, for a denial row. */
 const UPDATE_ROUTE = Object.freeze({ method: "POST", route: "updateContentItem" });
 
+/** A refusal about the piece's related records, in this route's shape. */
+const relationsRefusal = (status, error) => json(status, { error });
+
+/** The 409 for a save of the related records that lost its race. */
+const relationsConflict = (status, error) => json(status, { error, code: "CONFLICT" });
+
 /**
  * POST/PATCH updateContentItem — validated partial update + version history +
  * audit row. Source :3564.
@@ -225,7 +235,7 @@ export function createContentUpdateHandler({
       // What the piece covers, when the update names it, is checked against
       // the caller once the piece is read (relations-save.js): the list to
       // store is written onto the updates, or its refusal is the answer.
-      const target = await saveTargetWithRelations(
+      const target = await relationsForUpdate(
         { store, auditDenial },
         {
           target: await readUpdateTarget(store, contentId, normalizedUpdates),
@@ -233,7 +243,7 @@ export function createContentUpdateHandler({
           updates: normalizedUpdates,
           ownId: contentId,
           where: UPDATE_ROUTE,
-          refuse: (status, error) => json(status, { error }),
+          refuse: relationsRefusal,
         },
       );
       if (target.error) return target.error;
@@ -242,12 +252,15 @@ export function createContentUpdateHandler({
       const editor = actorName(user);
       const nowIso = now().toISOString();
 
-      // Content patch first — see the ordering note in the header.
-      await store.patchDoc("content", contentId, {
-        ...normalizedUpdates,
-        updatedAt: nowIso,
-        updatedBy: editor,
-      });
+      // Content patch first — see the ordering note in the header. A save
+      // that names the related records carries the version it read
+      // (relations-save.js writePiece); any other save is written as before.
+      await writePiece(
+        store,
+        contentId,
+        { ...normalizedUpdates, updatedAt: nowIso, updatedBy: editor },
+        target.writeArgs,
+      );
 
       await store.upsertDoc("content_versions", {
         id: uuid(),
@@ -290,7 +303,9 @@ export function createContentUpdateHandler({
       await recordFieldCheck(fieldCheck, { user, store, context, now });
       return json(200, { success: true, contentId });
     } catch (error) {
-      return errorResponse(context, "Failed to update content item", error, 500, request);
+      return failedSaveAnswer(error, relationsConflict, () =>
+        errorResponse(context, "Failed to update content item", error, 500, request),
+      );
     }
   };
 }
