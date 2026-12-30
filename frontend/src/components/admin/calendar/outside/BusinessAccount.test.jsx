@@ -9,7 +9,7 @@ import { runAxe } from '@/test-utils/axe';
 import BookedMeetings, { foundWords } from './BookedMeetings';
 import BusinessAccount, { APP_COMMAND, RETURN_ADDRESS, signInCommand } from './BusinessAccount';
 import useBusiness from './useBusiness';
-import { REDIRECT_URI } from '../../../../../../functions/src/lib/work-bookings/microsoft.js';
+import { REDIRECT_URI } from '../../../../../../functions/src/lib/work-bookings/return-address.js';
 
 vi.mock('@/lib/api', () => ({ getJSON: vi.fn(), postJSON: vi.fn(), sendJSON: vi.fn() }));
 vi.mock('@/lib/hardNavigate', () => ({ hardAssign: vi.fn() }));

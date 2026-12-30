@@ -5,7 +5,8 @@ import { SOURCES as OUTLOOK_SOURCES } from '../outlook-calendar/blocks.js';
 import { collectBookings, isBooking } from './collector.js';
 import { RENEW_EVERY_MS, keepSignedIn, meetingsOf } from './connection.js';
 import { createWorkBookingsHandlers } from './handlers.js';
-import { BookingsReadError, PENDING_TTL_MS, REDIRECT_URI, readMeetings } from './microsoft.js';
+import { BookingsReadError, PENDING_TTL_MS, readMeetings } from './microsoft.js';
+import { REDIRECT_URI } from './return-address.js';
 import { FIRST_NAMES, parseSettings, saveSettings } from './settings.js';
 
 const MAILBOX = 'owner@example.com';

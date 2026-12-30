@@ -22,7 +22,7 @@
  * or its number.
  */
 import { buildAuthorizationUrl, codeChallengeS256, createCodeVerifier, hashState } from '../ai/mcp-oauth-client.js';
-import { PRODUCTION_ORIGINS } from '../auth/cors.js';
+import { REDIRECT_URI } from './return-address.js';
 import { AuthoredError } from '../http/error-response.js';
 import { fetchWithTimeout } from '../http/fetch-with-timeout.js';
 import { accountOf, tokensOf } from '../outlook-calendar/microsoft.js';
@@ -35,8 +35,6 @@ const FIELDS = 'id,subject,start,end,isAllDay,isCancelled,attendees,webLink';
 const TIMEOUT_MS = 10_000;
 const PAGE_SIZE = 200;
 const MAX_PAGES = 5;
-/** Where Microsoft sends the browser back to: a page of the admin site (App.jsx), registered on the app word for word. */
-export const REDIRECT_URI = `${PRODUCTION_ORIGINS[0]}/admin/calendar/oauth/callback`;
 /** A started sign-in is good for ten minutes, once. */
 export const PENDING_TTL_MS = 10 * 60_000;
 
@@ -108,8 +106,10 @@ export function startSignIn({ mailbox, clientId, by, now }) {
 }
 
 /** Whether this person started this sign-in, and not too long ago. */
-export const isPending = (pending, { state, by, now }) =>
-  Boolean(pending && by) && pending.stateHash === hashState(state) && pending.by === by && Date.parse(pending.expiresAt) > now().getTime();
+export function isPending(pending, { state, by, now }) {
+  if (!pending || !by || pending.by !== by) return false;
+  return pending.stateHash === hashState(state) && Date.parse(pending.expiresAt) > now().getTime();
+}
 
 /** Microsoft says so when the return address is registered for a website with a secret, or for a page. */
 const WRONG_PLATFORM = Object.freeze([7000218, 9002327]);
