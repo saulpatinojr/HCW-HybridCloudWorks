@@ -116,6 +116,8 @@ export const ARCHIVE_AS_IS = freeze([
   'speakerevents',
   // The Session Catalog (#2161): the owner's own talks, typed in the admin portal.
   'session_catalog',
+  // The Cert Tracker (#2436): the owner's certifications in progress, typed in the admin portal.
+  'cert_tracker',
   'podcasts',
   'episodes',
   // Owner's answer to question 5 of ADR 0046 (2026-11-24): "MINE". Only the

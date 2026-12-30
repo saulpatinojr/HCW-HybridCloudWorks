@@ -54,6 +54,10 @@ export const AUTHORED = freeze([
   // The Session Catalog (#2161): the owner's reusable talks, typed by hand
   // in the admin portal and kept nowhere else.
   'session_catalog',
+  // The Cert Tracker (#2436): the owner's certifications in progress, their
+  // vouchers' pointers, deadlines and study sparks, typed by hand and kept
+  // nowhere else.
+  'cert_tracker',
   // The Developer API's calls for speakers and the talk proposals sent to
   // them (ADR 0042): typed by speakers and organizers, kept nowhere else.
   'developer_events',

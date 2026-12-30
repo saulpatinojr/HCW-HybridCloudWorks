@@ -101,6 +101,15 @@ This project has not cut a tagged release; entries are grouped under
   The tools change when the owner next runs the lab-host playbook. To go back, put a row's previous tag and digest (in the
   comment above the row) back and run the playbook again.
 
+- **Cert Tracker: the server side (T2)** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)).
+  The owner-only routes behind the coming Cert Tracker Page, built to the
+  [design note](docs/architecture/cert-tracker.md): one record per certification being worked on, its vouchers (each
+  says how it was obtained and *where* its code is, never the code), six typed deadlines with their own warning times,
+  a light study log (last studied day, topic tags, one-line sparks), the status rules, **Checked today** for grants that
+  only show in a vendor's portal, a live read of the linked Certifications record, and the Dashboard's deadlines
+  answer. Records live in a new storage container, `cert_tracker`, which exists only after the owner's next Terraform
+  apply; until then the routes say "not set up yet". No agent key can reach any of it. Nothing shows on the website
+  until the Page (T3) is merged, and the routes work only after the next server deploy.
 - **Certification Tracker: the design note** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)). A proposal only, nothing built: [`docs/architecture/cert-tracker.md`](docs/architecture/cert-tracker.md) designs an owner-only admin Page for the certifications the owner is working on (vouchers held, typed deadlines such as the booking deadline, a "needs portal check" view, short study sparks that link to the Second Brain, and what happens on a pass), with the owner's approvals of 2026-12-28 folded in. It hands a passed certification to the existing Certifications page as a hidden record rather than keeping a second list, stores no voucher codes, writes nothing to Notion, and breaks the build into pull requests T2 to T5 with their tests.
 - **Calendars: a new design, for you and for visitors.** The admin
   [Calendar](https://hybridcloudworks.com/admin/calendar) says at a glance what takes your time: solid is taken, dashed
