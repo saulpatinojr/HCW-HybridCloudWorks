@@ -15,7 +15,7 @@ import {
   cleanupRows,
   failureText,
   foundText,
-} from './legacyStatusCleanup';
+} from './legacyStatusCleanupModel';
 
 const postJSON = vi.fn();
 vi.mock('@/lib/api', async (importOriginal) => ({

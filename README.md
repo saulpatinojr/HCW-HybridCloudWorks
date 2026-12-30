@@ -208,7 +208,8 @@ Contributions and suggestions are welcome. Read
 is tracked as [GitHub issues](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues)
 and on the [HCW Work Board](https://github.com/users/saulpatinojr/projects/6).
 Narrative documentation goes under `docs/`, not beside the code;
-[CHANGELOG.md](CHANGELOG.md) records completed work and [TODO.md](TODO.md)
+[CHANGELOG.md](CHANGELOG.md) records completed work (a new entry is a file in
+[changelog.d/](changelog.d/README.md)) and [TODO.md](TODO.md)
 the accepted risks. For questions, see [SUPPORT](.github/SUPPORT.md).
 Everyone taking part follows the [code of conduct](.github/CODE_OF_CONDUCT.md).
 

@@ -1,5 +1,5 @@
 /**
- * The state behind "Write notes with AI" in the Edit form (fileNotes.js has
+ * The state behind "Write notes with AI" in the Edit form (fileNotesModel.js has
  * the request and the rules). One press, one request: the button is off
  * while the answer is awaited, and the rest of the form stays usable.
  *
@@ -15,7 +15,7 @@ import {
   notesFailure,
   notesPlacement,
   requestFileNotes,
-} from './fileNotes';
+} from './fileNotesModel';
 
 /**
  * @param {{ documentId: string|null, body: string, onBody: (text: string) => void }} props
