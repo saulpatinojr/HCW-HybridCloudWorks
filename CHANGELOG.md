@@ -313,6 +313,9 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **The Credentials list has every tool add-on's human-verification key.** Only the migration add-on's was there; the network
+  assessment, cloud assessment and Cloud Crawler add-ons' are listed now. None expires, so none sends a reminder. The rows
+  appear with the next server deploy.
 - **The key monitor watches the Agent Vault and Bee keys.** Both are set now, so they came off the list of keys that are
   allowed to be missing, and the monitor warns if either stops working.
 - **Certifications: 47 badge pictures were missing.** The [Certifications](https://hybridcloudworks.com/certifications)

@@ -26,7 +26,7 @@ vi.mock('@/hooks/useAuthReady', () => ({ useAuthReady: () => ({ authReady: true 
 const entry = (over = {}) => ({
   id: 'a1',
   at: '2026-09-14T10:00:00.000Z',
-  actor: 'Saul Patino',
+  actor: 'Sam Example',
   setting: 'social-autopost',
   summary: { enabled: true, accounts: 2, scheduleDelayMinutes: 60 },
   ...over,
@@ -75,7 +75,7 @@ describe('the Change history tab', () => {
     pending.resolve({ success: true, entries: [entry()], nextAfter: null });
     const table = await screen.findByRole('table');
     const [, row] = within(table).getAllByRole('row');
-    expect(within(row).getByText('Saul Patino')).toBeTruthy();
+    expect(within(row).getByText('Sam Example')).toBeTruthy();
     expect(within(row).getByText('Social autoposting')).toBeTruthy();
     const chips = within(row)
       .getAllByRole('listitem')
@@ -119,7 +119,7 @@ describe('the Change history tab', () => {
     fireEvent.change(screen.getByLabelText('Setting'), { target: { value: 'default-heroes' } });
     expect((await screen.findByRole('alert')).textContent).toBe('HTTP 500');
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.queryByText('Saul Patino')).toBeNull();
+    expect(screen.queryByText('Sam Example')).toBeNull();
   });
 
   it('keeps only the latest filter’s rows when an older request answers last', async () => {
@@ -206,7 +206,7 @@ describe('the Change history tab', () => {
     getJSON.mockRejectedValueOnce(new Error('HTTP 503'));
     fireEvent.click(more);
     expect((await screen.findByRole('alert')).textContent).toBe('HTTP 503');
-    expect(screen.getByText('Saul Patino')).toBeTruthy();
+    expect(screen.getByText('Sam Example')).toBeTruthy();
   });
 
   it('refreshes on demand, so a save made meanwhile appears', async () => {

@@ -164,7 +164,7 @@ step 3: `git -C $wt fetch origin; git -C $wt reset --hard origin/proof/base-upda
 4. Commit and push it. Success: the push prints `[new branch]  proof/base-update -> proof/base-update`.
 
    ```powershell
-   git -C $wt -c user.email=34853639+saulpatinojr@users.noreply.github.com -c user.name="Saul Patino" commit -am "proof: base image one release back"; git -C $wt push -u origin proof/base-update
+   git -C $wt -c user.email=34853639+saulpatinojr@users.noreply.github.com -c user.name="saulpatinojr" commit -am "proof: base image one release back"; git -C $wt push -u origin proof/base-update
    ```
 
 5. Run the workflow on that branch and wait for it. Success: it ends with both jobs green (`plan` and `open-pr`).
@@ -213,7 +213,7 @@ step 3: `git -C $wt fetch origin; git -C $wt reset --hard origin/proof/base-upda
     line printed is the commit you pushed. (An empty commit proves the guard; it does not prove what happens to a changed file.)
 
     ```powershell
-    git -C $wt fetch origin base-update/website-base; git -C $wt switch -c proof/person-fix origin/base-update/website-base; git -C $wt -c user.email=34853639+saulpatinojr@users.noreply.github.com -c user.name="Saul Patino" commit --allow-empty -m "proof: a fix a person pushed"; git -C $wt push origin HEAD:base-update/website-base; Start-BaseUpdate; gh run view $run -R $repo --log | Select-String "##\[notice\].*left alone"; (gh run view $run -R $repo --json jobs | ConvertFrom-Json).jobs | ForEach-Object { "$($_.name): $($_.conclusion)" }; git -C $wt fetch origin; git -C $wt log origin/base-update/website-base -1 --format=%s
+    git -C $wt fetch origin base-update/website-base; git -C $wt switch -c proof/person-fix origin/base-update/website-base; git -C $wt -c user.email=34853639+saulpatinojr@users.noreply.github.com -c user.name="saulpatinojr" commit --allow-empty -m "proof: a fix a person pushed"; git -C $wt push origin HEAD:base-update/website-base; Start-BaseUpdate; gh run view $run -R $repo --log | Select-String "##\[notice\].*left alone"; (gh run view $run -R $repo --json jobs | ConvertFrom-Json).jobs | ForEach-Object { "$($_.name): $($_.conclusion)" }; git -C $wt fetch origin; git -C $wt log origin/base-update/website-base -1 --format=%s
     ```
 
 11. Check that a pull request that has become unnecessary is closed. Move the throwaway branch to the website's pin (undoing
@@ -222,7 +222,7 @@ step 3: `git -C $wt fetch origin; git -C $wt reset --hard origin/proof/base-upda
     `MERGED`, the proof has found a fault: record it and do not clean up before reading the `open-pr` log.
 
     ```powershell
-    git -C $wt switch proof/base-update; git -C $wt -c user.email=34853639+saulpatinojr@users.noreply.github.com -c user.name="Saul Patino" revert --no-edit HEAD; git -C $wt push origin proof/base-update; Start-BaseUpdate; gh run view $run -R $repo --log | Select-String "##\[notice\].*obsolete"; (gh run view $run -R $repo --json jobs | ConvertFrom-Json).jobs | ForEach-Object { "$($_.name): $($_.conclusion)" }; gh pr view $pr -R $repo --json state --jq ".state"
+    git -C $wt switch proof/base-update; git -C $wt -c user.email=34853639+saulpatinojr@users.noreply.github.com -c user.name="saulpatinojr" revert --no-edit HEAD; git -C $wt push origin proof/base-update; Start-BaseUpdate; gh run view $run -R $repo --log | Select-String "##\[notice\].*obsolete"; (gh run view $run -R $repo --json jobs | ConvertFrom-Json).jobs | ForEach-Object { "$($_.name): $($_.conclusion)" }; gh pr view $pr -R $repo --json state --jq ".state"
     ```
 
 12. Clean up. This deletes only what the proof made: the branch `base-update/website-base` (step 11 may already have deleted it,
@@ -391,7 +391,7 @@ been tagged yet, so run it after the release pull request below has merged.
    and it publishes the image.**
 
    ```powershell
-   git fetch origin main --tags; $run = gh run list --repo saulpatinojr/HCW-NetworkEyes_AddOn --workflow publish-images.yml --event workflow_dispatch --branch main --limit 1 --json headSha,conclusion | ConvertFrom-Json; $main = git rev-parse origin/main; $v = ((git show origin/main:pyproject.toml) | Select-String '^version = "([^"]+)"\s*$' | Select-Object -First 1).Matches[0].Groups[1].Value; if ($run.conclusion -ne 'success' -or $run.headSha -ne $main) { Write-Host "STOP: the newest dry run ($($run.headSha), $($run.conclusion)) is not a green run on origin/main ($main)" } else { git -c user.email=34853639+saulpatinojr@users.noreply.github.com -c user.name="Saul Patino" tag -a "v$v" $main -m "v$v"; if ($LASTEXITCODE -eq 0) { git push origin "refs/tags/v$v" } else { Write-Host "STOP: git tag failed, nothing was pushed" } }
+   git fetch origin main --tags; $run = gh run list --repo saulpatinojr/HCW-NetworkEyes_AddOn --workflow publish-images.yml --event workflow_dispatch --branch main --limit 1 --json headSha,conclusion | ConvertFrom-Json; $main = git rev-parse origin/main; $v = ((git show origin/main:pyproject.toml) | Select-String '^version = "([^"]+)"\s*$' | Select-Object -First 1).Matches[0].Groups[1].Value; if ($run.conclusion -ne 'success' -or $run.headSha -ne $main) { Write-Host "STOP: the newest dry run ($($run.headSha), $($run.conclusion)) is not a green run on origin/main ($main)" } else { git -c user.email=34853639+saulpatinojr@users.noreply.github.com -c user.name="saulpatinojr" tag -a "v$v" $main -m "v$v"; if ($LASTEXITCODE -eq 0) { git push origin "refs/tags/v$v" } else { Write-Host "STOP: git tag failed, nothing was pushed" } }
    ```
 
    Success: `git push` prints `* [new tag] vX.Y.Z -> vX.Y.Z`, and within a minute a `publish-images` run for the tag

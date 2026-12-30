@@ -9,7 +9,7 @@ import { SOURCE_DISPLAY_NAMES } from './notify.js';
 
 const context = { log: vi.fn(), error: vi.fn() };
 const NOW = new Date('2026-10-07T01:00:00.000Z');
-const allow = (user = { oid: 'u1', name: 'Saul', email: 'owner@example.com' }) => ({
+const allow = (user = { oid: 'u1', name: 'Sam', email: 'owner@example.com' }) => ({
   requireRole: vi.fn(async () => ({ user, role: 'editor', error: null })),
 });
 const deny = () => ({
@@ -19,7 +19,7 @@ const parse = (res) => JSON.parse(res.body);
 
 describe('actorName', () => {
   it('uses the display name and never anything shaped like an address', () => {
-    expect(actorName({ name: ' Saul ' })).toBe('Saul');
+    expect(actorName({ name: ' Sam ' })).toBe('Sam');
     expect(actorName({ name: 'owner@example.com' })).toBe('an editor');
     expect(actorName({})).toBe('an editor');
     expect(actorName(null)).toBe('an editor');
@@ -45,7 +45,7 @@ describe('sendTelegramTest', () => {
     expect(call.source).toBe(TEST_SOURCE);
     expect(SOURCE_DISPLAY_NAMES[TEST_SOURCE]).toBe('a test notification');
     expect(call.severity).toBe('info');
-    expect(call.message).toContain('by Saul');
+    expect(call.message).toContain('by Sam');
     expect(call.message).not.toContain('@');
     expect(call.message).toContain('Telegram delivery works');
   });

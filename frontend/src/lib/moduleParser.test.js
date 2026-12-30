@@ -51,10 +51,10 @@ describe('parseModulesFromMarkdown', () => {
 
   it('parses JSON payloads into flat module data', () => {
     const { modules } = parseModulesFromMarkdown(
-      '<module type="pull_quote">{"text":"Ship it","attribution":"Saul"}</module>'
+      '<module type="pull_quote">{"text":"Ship it","attribution":"Sam"}</module>'
     );
     expect(modules).toEqual([
-      { type: 'pull_quote', align: 'left', text: 'Ship it', attribution: 'Saul' },
+      { type: 'pull_quote', align: 'left', text: 'Ship it', attribution: 'Sam' },
     ]);
   });
 
@@ -91,7 +91,7 @@ describe('serialize → parse round-trip', () => {
     picture: { imageUrl: 'https://img', caption: 'A caption' },
     video: { videoUrl: 'https://v', caption: 'Clip' },
     spacer: { style: 'dots', height: 'h-1' },
-    pull_quote: { text: 'Ship weekly', attribution: 'Saul' },
+    pull_quote: { text: 'Ship weekly', attribution: 'Sam' },
     stat_board: {
       stats: [
         { value: '40%', label: 'lower cost' },
