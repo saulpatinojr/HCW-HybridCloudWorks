@@ -36,16 +36,20 @@ function draw({ profile = PROFILE, ...over } = {}) {
   };
   const actions = { onSubmit: vi.fn(), onCancel: vi.fn() };
   const sheetActions = { onDownload: vi.fn(), onUpload: vi.fn(), onRemove: vi.fn() };
-  let now;
+  const opened = profileFormFromItem(item);
+  const changed = vi.fn();
   function Held() {
-    const [form, setForm] = useState(() => profileFormFromItem(item));
-    now = form;
+    const [form, setForm] = useState(opened);
+    const onChange = (next) => {
+      changed(next);
+      setForm(next);
+    };
     return (
       <ProfileForm
         item={item}
         items={ITEMS}
         form={form}
-        onChange={setForm}
+        onChange={onChange}
         busy={false}
         missing={false}
         sheetActions={sheetActions}
@@ -55,7 +59,8 @@ function draw({ profile = PROFILE, ...over } = {}) {
     );
   }
   const { container } = render(<Held />);
-  return { ...actions, ...sheetActions, container, sent: () => profilePayload(now) };
+  const sent = () => profilePayload(changed.mock.lastCall?.[0] ?? opened);
+  return { ...actions, ...sheetActions, container, sent };
 }
 const type = (label, value) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
