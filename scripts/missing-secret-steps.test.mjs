@@ -50,6 +50,7 @@ const GATES = [
   { file: 'remove-ci-access-windows.yml', job: 'armed', step: 'Is the MANIFEST_WINDOW_CLIENT_ID secret set?', secret: 'MANIFEST_WINDOW_CLIENT_ID' },
   { file: 'publish-content-manifest.yml', job: 'armed', step: 'Is the MANIFEST_WINDOW_CLIENT_ID secret set?', secret: 'MANIFEST_WINDOW_CLIENT_ID' },
   { file: 'tfc-plan-check.yml', job: 'check', step: 'Is the token set?', secret: 'TFC_TOKEN', environment: 'automation' },
+  { file: 'terraform-drift.yml', job: 'plan', step: 'Is the token set?', secret: 'TFC_TOKEN', environment: 'automation' },
 ];
 
 /**

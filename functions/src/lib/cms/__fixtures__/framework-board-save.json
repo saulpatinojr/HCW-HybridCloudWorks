@@ -1,0 +1,24 @@
+{
+  "title": "Example Readiness Framework",
+  "summary": "A made-up framework used only by tests. It shows the record the admin board sends when a framework is saved.",
+  "cloudProvider": "AWS",
+  "category": "Architecture",
+  "complexity": "Foundation",
+  "tags": [],
+  "featured": false,
+  "docLink": "",
+  "overviewHtml": "This example framework is made up for tests and describes no real product. It has three parts. The first part lists what an estate holds today. The second part looks at each workload and says how ready it is to move. The third part sets up the place the workloads will move to. Each part has a name and a short summary, which is what a reader is shown on the page and what a reviewer checks before the framework goes live.",
+  "commandExample": "",
+  "patterns": [],
+  "architectureRecommendation": "",
+  "frameworkSourceUrls": [],
+  "frameworkKnowledgePrompt": "",
+  "frameworkDiagramPrompt": "",
+  "frameworkImagePrompt": "",
+  "terraformCode": "# IaC example",
+  "frameworkConcepts": [
+    { "label": "Discover", "summary": "List what the estate holds today.", "details": "" },
+    { "label": "Assess", "summary": "Say how ready each workload is to move.", "details": "" },
+    { "label": "Prepare", "summary": "Set up the place the workloads will move to.", "details": "" }
+  ]
+}

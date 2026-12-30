@@ -1,41 +1,12 @@
 import { useMemo } from 'react';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentList, PUBLIC_CORPUS_LIMIT } from '@/lib/publicApi';
+import { firstPresent, frameworkPartsOf, textList, toSlug } from '@/lib/frameworkShape';
 
 const normalizeProvider = (value) =>
   String(value || '')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
-
-const firstPresent = (...values) => {
-  for (const value of values) {
-    if (value !== undefined && value !== null && value !== '') {
-      return value;
-    }
-  }
-  return null;
-};
-
-const normalizeTextList = (value) => {
-  if (Array.isArray(value)) {
-    return value.map((item) => String(item || '').trim()).filter(Boolean);
-  }
-  if (typeof value === 'string') {
-    return value
-      .split(/\n|,|;/)
-      .map((item) => item.trim())
-      .filter(Boolean);
-  }
-  return [];
-};
-
-const toSlug = (value) =>
-  String(value || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-')
-    .slice(0, 60);
 
 // Checked in this order: the first provider with a word found in the text wins.
 const PROVIDER_TEXT_HINTS = [
@@ -76,43 +47,11 @@ const inferProviderFromDoc = (doc = {}) => {
   );
 };
 
-const normalizeConcept = (entry, index = 0) => {
-  if (typeof entry === 'string') {
-    const label = entry.trim();
-    return {
-      id: toSlug(label) || `concept-${index + 1}`,
-      label,
-      summary: '',
-      details: '',
-      recommendation: '',
-      sources: [],
-    };
-  }
-
-  const label = firstPresent(entry?.label, entry?.title, entry?.name, `Concept ${index + 1}`);
-  return {
-    id: String(firstPresent(entry?.id, entry?.key, toSlug(label), `concept-${index + 1}`)),
-    label,
-    summary: firstPresent(entry?.summary, entry?.description, ''),
-    details: firstPresent(entry?.details, entry?.implementation, entry?.guidance, ''),
-    recommendation: firstPresent(entry?.recommendation, entry?.architectureRecommendation, ''),
-    sources: normalizeTextList(firstPresent(entry?.sources, entry?.sourceUrls, entry?.references)),
-  };
-};
-
+// Which fields hold a framework's parts, and the shape each is read into, are
+// in lib/frameworkShape.js, the same definition the admin board and the
+// publish check use.
 const normalizeConcepts = (doc = {}) => {
-  const rawConcepts = firstPresent(
-    doc.frameworkConcepts,
-    doc.frameworkNodes,
-    doc.frameworkPillars,
-    doc.keyPillars,
-    doc.pillars,
-    []
-  );
-
-  const concepts = (Array.isArray(rawConcepts) ? rawConcepts : normalizeTextList(rawConcepts)).map(
-    normalizeConcept
-  );
+  const concepts = frameworkPartsOf(doc);
 
   if (concepts.length > 0) return concepts;
 
@@ -135,7 +74,7 @@ const normalizeFramework = (doc = {}) => {
   const summary = firstPresent(doc.summary, doc.Summary, doc.description, '');
   const category = firstPresent(doc.category, 'Framework');
   const complexity = firstPresent(doc.complexity, 'Foundation');
-  const officialSources = normalizeTextList(
+  const officialSources = textList(
     firstPresent(doc.officialSources, doc.frameworkSourceUrls, doc.sourceUrls, [])
   );
   const architectureRecommendation = firstPresent(
@@ -153,7 +92,7 @@ const normalizeFramework = (doc = {}) => {
     featured: doc.featured === true || doc.Featured === true,
     category,
     complexity,
-    tags: normalizeTextList(doc.tags || doc.Tags || doc.keyTopics),
+    tags: textList(doc.tags || doc.Tags || doc.keyTopics),
     docLink: firstPresent(doc.docLink, ''),
     officialSources,
     architectureRecommendation,
