@@ -821,6 +821,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **CI: one script works out what changed, in place of eleven copies.** Each job of the `CI` workflow that runs only when its
+  files changed asks the same question first: did this pull request touch a file I care about? The shell that answers it was
+  pasted into eleven steps of `ci.yml`. It is now one file, `scripts/ci-what-changed.sh`, and each step runs it with its own
+  list of paths. Nothing a pull request sees changes: the same jobs run or are skipped, and a push to `main` still runs
+  everything. A test runs the old shell beside the new script, case by case, and expects the same answer. `ci.yml` is 368 lines
+  shorter.
 - **Drafts: the AI writer now uses the model Forge Studio drafts with.** **Start from a web link** and **Improve this draft** are
   written by Claude Sonnet 5.6 and no longer by the small Microsoft Foundry model, whose draft of the same page came out stiff
   with the same writing guidelines. Your story answers and the Second Brain notes you tick go to Claude and to no other AI

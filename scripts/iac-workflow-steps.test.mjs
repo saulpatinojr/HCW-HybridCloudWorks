@@ -169,12 +169,11 @@ function decisionsIn(run) {
 }
 
 /** Every change-detection step this test knows about, in the three workflows, with the decisions it should hold. */
+// ci.yml's eleven detect steps all run one script since 2026-12-30, so its shell is read once, from the script.
+const CI_DETECT_SCRIPT = 'scripts/ci-what-changed.sh';
+const CI_DETECT_STEPS = CI.flatMap((job) => job.steps.filter((step) => step.run?.includes(CI_DETECT_SCRIPT)).map((step) => ({ job: job.key, step })));
 const ALL_DETECT_STEPS = [
-  ...CI.flatMap((job) =>
-    job.steps
-      .filter((step) => step.run?.includes('git diff --name-only'))
-      .map((step) => ({ file: 'ci.yml', job: job.key, step, decisions: [{ filterVar: 'FILTER', output: 'relevant' }] }))
-  ),
+  { file: 'ci.yml', job: CI_DETECT_SCRIPT, step: { run: readFileSync(join(REPO, CI_DETECT_SCRIPT), 'utf8').replace(/\r\n/g, '\n') }, decisions: [{ filterVar: 'FILTER', output: 'relevant' }] },
   { file: 'codeql.yml', job: 'analyze', step: stepOf(CODEQL, 'analyze', CODEQL_STEP), decisions: [{ filterVar: 'FILTER', output: 'relevant' }] },
   { file: 'iac-validate.yml', job: 'terraform', step: stepOf(IAC, 'terraform', IAC_STEP), decisions: IAC_DECISIONS },
   { file: 'iac-validate.yml', job: 'trivy', step: stepOf(IAC, 'trivy', IAC_STEP), decisions: IAC_DECISIONS },
@@ -193,10 +192,13 @@ describe('codeql.yml and iac-validate.yml change-detection steps: what they are 
       'iac-validate.yml / trivy',
     ]);
     // ci.yml has its eleven, all in its `changes` job since #1545 (five for the
-    // jobs with an `if:`, six for the rows of the verify matrix), so the
-    // "one shape" test below really compares fourteen steps.
+    // jobs with an `if:`, six for the rows of the verify matrix). Each runs the
+    // one script and nothing else, so the "one shape" test below compares the
+    // script and the three steps that still hold their own shell.
+    expect(CI_DETECT_STEPS.map(({ job }) => job)).toEqual(Array(11).fill('changes'));
+    for (const { step } of CI_DETECT_STEPS) expect(step.run, step.name).toMatch(/^bash scripts\/ci-what-changed\.sh "[^"]+" "[^"]+"$/);
     expect(ALL_DETECT_STEPS.map(({ file, job }) => `${file}: ${job}`)).toEqual([
-      ...Array(11).fill('ci.yml: changes'),
+      `ci.yml: ${CI_DETECT_SCRIPT}`,
       'codeql.yml: analyze',
       'iac-validate.yml: terraform',
       'iac-validate.yml: trivy',
