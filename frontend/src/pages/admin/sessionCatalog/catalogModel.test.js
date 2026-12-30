@@ -5,11 +5,17 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  PROFILE_CHECKLIST,
+  PROFILE_LIMITS,
+  TRACKER_LABELS,
+  TRACKER_STATUSES,
   emptyForm,
   formFromItem,
   isDirty,
   payloadFromForm,
+  profileRoute,
   scoreFromForm,
+  sheetRoute,
   slugFromTitle,
 } from './catalogModel';
 
@@ -110,5 +116,31 @@ describe('scoreFromForm', () => {
     expect(scoreFromForm('abc')).toBe('abc');
     expect(JSON.parse(JSON.stringify({ s: scoreFromForm('abc') })).s).toBe('abc');
     expect(payloadFromForm({ ...emptyForm(), acceptanceScore: '12x' }).acceptanceScore).toBe('12x');
+  });
+});
+
+describe('the session profile lists (#2451)', () => {
+  it('has words of its own for each tracker status', () => {
+    const labels = TRACKER_STATUSES.map((status) => TRACKER_LABELS[status]);
+    expect(labels.every(Boolean)).toBe(true);
+    expect(new Set(labels).size).toBe(TRACKER_STATUSES.length);
+  });
+
+  it('has a checklist with no key twice, that fits the limit', () => {
+    const keys = PROFILE_CHECKLIST.map((entry) => entry.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys.length).toBeLessThanOrEqual(PROFILE_LIMITS.checklistItems);
+    // `own-` marks an item the owner added, so a standard item never starts with it.
+    expect(keys.filter((key) => key.startsWith('own-'))).toEqual([]);
+  });
+
+  it('names the profile and sheet routes of one entry', () => {
+    expect(profileRoute('example-session-a')).toBe('cms/session-catalog/example-session-a/profile');
+    expect(sheetRoute('example-session-a')).toBe('cms/session-catalog/example-session-a/sheet');
+  });
+
+  it('sends no profile with the entry form, whose save must never touch one', () => {
+    const fields = payloadFromForm(formFromItem({ catalogId: 'example-session-a', profile: {} }));
+    expect(fields).not.toHaveProperty('profile');
   });
 });

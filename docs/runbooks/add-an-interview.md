@@ -77,7 +77,7 @@ You need, for the guest:
    `https://hybridcloudworks.com/admin/interviews/new`. You should see the
    guest fields, the consent sentence with its checkbox and date, the
    optional photo, and "Where the interview comes from" with three choices.
-   The page is also in the admin menu: **Interviews** under Pipeline, then
+   The page is also in the admin menu: **Interviews** under Creative, then
    **New interview**.
 2. **Fill in the guest, the title and the consent, then choose one input and
    press Create interview.** A chosen file is checked at once: the form shows

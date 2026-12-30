@@ -14,7 +14,7 @@ import { providerOf, PROVIDERS } from './content-manifest-items.mjs';
  * sitemap in between.
  *
  * Approximate in a specific, measured way. `useFrameworkData` does NOT read the
- * `content` container alone: like useBlogData and useCoderCornerData it falls
+ * `content` container alone: like useCoderCornerData it falls
  * back to the legacy `blogs` container when `content` yields nothing for a
  * provider, and this script is handed `content` only. That gap is survivable
  * rather than harmless — on 2026-09-07 `blogs` held five published documents,
@@ -82,6 +82,33 @@ export function serverSections(sections) {
   return sections;
 }
 
+const ARTICLE_ROUTE = /^\/([^/]+)\/blog\/[^/]+$/;
+
+/**
+ * The same counts with each provider's `blog` count set to the article pages
+ * this manifest builds.
+ *
+ * The route counts the older `blogs` container too, and the site stopped
+ * reading that container for articles on 2026-12-30: it still held copies of
+ * five articles the owner had taken down. Counted, they would keep a menu
+ * link and a sitemap entry for a page with nothing on it. A map with no
+ * `blog` count is left as it is, so "unknown" stays unknown.
+ */
+export function withArticleCounts(sections, routes) {
+  if (!sections) return sections;
+  const built = {};
+  for (const route of routes) {
+    const provider = ARTICLE_ROUTE.exec(route)?.[1];
+    if (provider) built[provider] = (built[provider] || 0) + 1;
+  }
+  return Object.fromEntries(
+    Object.entries(sections).map(([provider, counts]) => [
+      provider,
+      counts && Object.hasOwn(counts, 'blog') ? { ...counts, blog: built[provider] || 0 } : counts,
+    ])
+  );
+}
+
 /**
  * The run-log line saying where the section counts came from — or that there
  * are none.
@@ -110,7 +137,7 @@ export function describeSectionCounts(sections, fromRoute) {
   if (fromRoute) {
     const providers = Object.keys(sections || {});
     const width = providers.length ? Object.keys(sections[providers[0]] || {}).length : 0;
-    return `sections: from the route — ${width} per provider, across every container a section page reads`;
+    return `sections: from the route — ${width} per provider, across every container a section page reads; articles counted from the pages built here`;
   }
   if (sections) {
     return 'sections: route sent none — counted frameworks locally from the corpus; deploy Functions for the rest';

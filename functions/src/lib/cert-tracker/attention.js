@@ -1,7 +1,8 @@
 /**
  * cert-tracker/attention.js: which of the tracker's dates the owner is
- * reminded of, and when (#2436, T4b). The Telegram rows are built from this
- * list (reminder-rows.js).
+ * reminded of, and when (#2436, T4b). The Telegram rows (reminder-rows.js) and
+ * the Dashboard's "waiting on you" list (decision-source.js) are both built
+ * from it.
  *
  * Pure: it takes the records and today's day and reads nothing else. The
  * dates themselves, and how many days ahead each kind warns, come from
@@ -17,8 +18,8 @@
  *   it on, because the look at the portal is still to be done.
  * - "Book by" goes once the exam is booked (the record is `scheduled`).
  *
- * What an item carries: the record's id and name, the deadline's label and
- * day. Never where a voucher is kept, a hint, a note or a spark.
+ * What an item carries: the record's id, name and status, the deadline's
+ * kind, label and day. Never where a voucher is kept, a hint, a note or a spark.
  */
 import { recordDeadlines } from './deadlines.js';
 import { OPEN_STATUSES } from './lists.js';
@@ -32,6 +33,8 @@ function itemOf(record, deadline) {
     key: [record.id, deadline.kind, deadline.voucherId ?? ''].join(':'),
     recordId: record.id,
     name: record.name || 'A certification with no name',
+    status: record.status,
+    kind: deadline.kind,
     label: deadline.label,
     due: deadline.date,
     leadDays: deadline.warnDays,

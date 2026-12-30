@@ -20,7 +20,7 @@ import { postJSON } from '@/lib/api';
 import { signOutUser } from '@/lib/entraAuth';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import { ThemeProvider } from '@/context/ThemeContext';
-import { visibleNavFor } from '@/config/adminNav';
+import { landingItemFor, visibleNavFor } from '@/config/adminNav';
 import AdminLayout, { NAV_GROUPS } from './AdminLayout';
 
 const group = (label) => NAV_GROUPS.find((g) => g.label === label);
@@ -41,14 +41,27 @@ describe('the navigation registry', () => {
   });
 
   it('runs the Pipeline in the order the work happens, ending at Live pages', () => {
+    // The four decisions on a piece. The Pages that start one moved to
+    // Creative on 2026-12-30, so the Blade's count is what waits for a decision.
     expect(group('Pipeline').items.map((i) => i.label)).toEqual([
-      'New content',
-      'Drafts',
-      'Interviews',
       'Review queue',
       'Editor',
       'Publish',
       'Live pages',
+    ]);
+  });
+
+  it('keeps every way to start a piece in Creative, with the owner’s notes last', () => {
+    expect(group('Creative').items.map((i) => i.label)).toEqual([
+      'New content',
+      'Drafts',
+      'Interviews',
+      'Blogs',
+      'Forge Studio',
+      'Image prompts',
+      'Image gallery',
+      'Second Brain',
+      'Bee',
     ]);
   });
 
@@ -59,6 +72,7 @@ describe('the navigation registry', () => {
     expect(labels).toContain('Labs');
     expect(labels).toContain('Frameworks');
     expect(labels).toContain('Coder Corner');
+    expect(labels).toHaveLength(4);
   });
 
   it('keeps Labs and Listen & Learn out of Platform and Spotlight', () => {
@@ -91,6 +105,8 @@ describe('the navigation registry', () => {
       '/admin/agent-vault',
       '/admin/ai-engine',
       '/admin/agents',
+      // An index over the prompts and the AI routing behind them; from Creative, 2026-12-30.
+      '/admin/prompt-library',
     ]);
   });
 
@@ -171,6 +187,7 @@ function renderAdmin(path = '/admin/labs', role = 'super_admin') {
                 <Route path="new-content" element={<h1>New content page</h1>} />
                 <Route path="drafts" element={<h1>Drafts page</h1>} />
                 <Route path="review-queue" element={<h1>Queue page</h1>} />
+                <Route path="*" element={<h1>Another page</h1>} />
               </Route>
             </Routes>
             <Address />
@@ -232,10 +249,15 @@ describe('what marks it as Admin', () => {
 });
 
 describe('the bar', () => {
-  it('holds every Blade, each opening its first Page, with the one you are in marked', () => {
+  it('holds every Blade, each opening its default Page, with the one you are in marked', () => {
     renderAdmin('/admin/labs');
     expect(blades()).toEqual(
-      visibleNavFor('super_admin', { brain: false }).map((g) => g.items[0].to)
+      visibleNavFor('super_admin', { brain: false }).map((g) => landingItemFor(g).to)
+    );
+    // Platform opens on Health, which is not the first Page in its row.
+    expect(inBar().getByRole('link', { name: 'Platform' })).toHaveAttribute(
+      'href',
+      '/admin/health'
     );
     const marked = within(bar().querySelector('ul'))
       .getAllByRole('link')
@@ -246,14 +268,11 @@ describe('the bar', () => {
   it('says "page" only for the page itself, and "true" for the Blade around another', () => {
     renderAdmin('/admin');
     expect(inBar().getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
-    fireEvent.click(inBar().getByRole('link', { name: /^Pipeline/ }));
+    fireEvent.click(inBar().getByRole('link', { name: 'Creative' }));
     expect(screen.getByText('New content page')).toBeInTheDocument();
-    fireEvent.click(pagesOf('Pipeline').getByRole('link', { name: 'Drafts' }));
+    fireEvent.click(pagesOf('Creative').getByRole('link', { name: 'Drafts' }));
     expect(screen.getByText('Drafts page')).toBeInTheDocument();
-    expect(inBar().getByRole('link', { name: /^Pipeline/ })).toHaveAttribute(
-      'aria-current',
-      'true'
-    );
+    expect(inBar().getByRole('link', { name: 'Creative' })).toHaveAttribute('aria-current', 'true');
   });
 
   it('labels every control in text, so nothing depends on hover', () => {
@@ -271,7 +290,7 @@ describe('the bar', () => {
     );
     expect(pagesOf('Pipeline').getByRole('link', { name: /^Review queue/ })).toHaveAttribute(
       'title',
-      group('Pipeline').items[3].description
+      group('Pipeline').items[0].description
     );
   });
 
@@ -280,7 +299,7 @@ describe('the bar', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.click(inBar().getByRole('button', { name: 'Search' }));
     expect(
-      await screen.findByRole('dialog', { name: 'Go to a page or open content' })
+      await screen.findByRole('dialog', { name: 'Go to a page, tab or setting, or open content' })
     ).toBeInTheDocument();
   });
 
@@ -310,8 +329,13 @@ describe('the bar', () => {
 describe('the row of Pages at the top', () => {
   it('lists the open Blade’s Pages in registry order, with the current one marked', () => {
     renderAdmin('/admin/drafts');
-    expect(hrefs(pagesOf('Pipeline'))).toEqual(group('Pipeline').items.map((item) => item.to));
-    expect(pagesOf('Pipeline').getByRole('link', { name: 'Drafts' })).toHaveAttribute(
+    // Second Brain and Bee need the owner's own switch, which this render does not have.
+    expect(hrefs(pagesOf('Creative'))).toEqual(
+      group('Creative')
+        .items.filter((item) => !item.requiresBrain)
+        .map((item) => item.to)
+    );
+    expect(pagesOf('Creative').getByRole('link', { name: 'Drafts' })).toHaveAttribute(
       'aria-current',
       'page'
     );
@@ -321,6 +345,33 @@ describe('the row of Pages at the top', () => {
     renderAdmin('/admin');
     expect(screen.queryByRole('navigation', { name: 'Home pages' })).not.toBeInTheDocument();
   });
+});
+
+/**
+ * Acceptance: every Page is at most two presses from Home. The first press is
+ * a Blade in the side bar, which opens the Blade's default Page; the second
+ * is a Page in the row at the top. This draws the shell on each Blade's
+ * default Page and reads the links a person would press, so it fails if a
+ * Blade opens somewhere else or the row leaves one of the Blade's Pages out.
+ */
+describe('every Page is at most two presses from Home', () => {
+  const owner = visibleNavFor('super_admin', { brain: false });
+
+  it.each(owner.map((blade) => [blade.label, blade]))(
+    'reaches every Page of %s from its Blade and the row it opens',
+    (label, blade) => {
+      const landing = landingItemFor(blade);
+      renderAdmin(landing.to);
+      // Press one: the Blade's own link goes to its default Page.
+      expect(inBar().getByRole('link', { name: new RegExp(`^${label}`) })).toHaveAttribute(
+        'href',
+        landing.to
+      );
+      // Press two: every other Page of the Blade is a link in the row at the top.
+      const reached = blade.items.length > 1 ? hrefs(pagesOf(label)) : [landing.to];
+      expect(reached).toEqual(blade.items.map((item) => item.to));
+    }
+  );
 });
 
 describe('the live counts', () => {
@@ -333,7 +384,8 @@ describe('the live counts', () => {
     const live = pagesOf('Pipeline').getByRole('link', { name: /^Live pages/ });
     expect(within(editor).getByText('4')).toBeInTheDocument();
     expect(within(live).getByText('7')).toBeInTheDocument();
-    expect(pagesOf('Pipeline').getByRole('link', { name: 'Drafts' })).toBeInTheDocument();
+    // Drafts starts a piece, so it is under Creative now and not in this row.
+    expect(pagesOf('Pipeline').queryByRole('link', { name: 'Drafts' })).not.toBeInTheDocument();
   });
 
   it('adds up what waits on the Blade, and leaves out live pages, which wait for no one', async () => {
