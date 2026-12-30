@@ -14,10 +14,12 @@
  * ## What this will not do
  *
  * **Return a secret's value, ever.** Not masked, not the last four characters,
- * not once. `secret-vault.js` has no read function and the app's custom vault
- * role has no `getSecret` action, so a future change that tries would get a 403
- * rather than a value. `admin-secrets.test.js` asserts the responses cannot
- * contain a seeded value even by accident.
+ * not once. `secret-vault.js` has no read function, and the one reader there is
+ * (`secret-activation/vault-reader.js`, for "Activate now", ADR 0059) hands a
+ * value only to the provider's check and to `process.env`. This is a rule of
+ * the code, not of the permission: the app's identity can read this vault,
+ * because that is how Azure resolves its references. `admin-secrets.test.js`
+ * asserts the responses cannot contain a seeded value even by accident.
  *
  * **Write a name Terraform does not reference.** `secret-catalog.js` is checked
  * against the `infra/` module in CI. A secret with no app setting pointing at it is
@@ -40,7 +42,9 @@
  *   to the WRONG secret … only the upstream service can say it is wrong."
  * - **green / `live`** — resolved, and nothing has reported it broken.
  *
- * Amber clears when the worker answering the request started after the write.
+ * Amber clears when the worker answering the request started after the write,
+ * or, with "Activate now" switched on, when an activation puts the new value
+ * into the running worker (`secret-activation/`).
  * On Flex Consumption workers recycle often, and the refresh call in
  * `secret-vault.js` makes the new value available to each new worker
  * immediately instead of on the 24-hour reference cache. Two workers can
@@ -208,6 +212,9 @@ export function createAdminSecretHandlers({
   // one and re-reads, so a rotation never leaves a stale due date on the
   // sheet (review of #1039). Best effort: it never changes the answer.
   afterSecretWrite = null,
+  // "Activate now" (secret-activation/): `{ readSwitch, worker, facts }`.
+  // Null, or switched off, gives this page exactly as it was without it.
+  activation = null,
 }) {
   const deps = {
     guard,
@@ -218,6 +225,7 @@ export function createAdminSecretHandlers({
     randomSecret,
     log,
     afterSecretWrite,
+    activation,
     workerStartedAt: () => startedAt ?? processStartedAt(),
   };
   return {
@@ -227,23 +235,48 @@ export function createAdminSecretHandlers({
 }
 
 /** Every secret and its light. Values are never included. */
-async function getSecretStatus({ guard, store, env, workerStartedAt }, request, _context) {
+async function getSecretStatus({ guard, store, env, activation, log, workerStartedAt }, request, _context) {
   const auth = await guard.requireRole(request, SECRETS_ROLE);
   if (auth.error) return auth.error;
 
+  const workflow = activation ? await readWorkflow(activation, log) : null;
   const secrets = await readState(store);
-  const ctx = { env, startedAt: workerStartedAt() };
+  const ctx = {
+    env,
+    startedAt: workerStartedAt(),
+    activation: workflow?.enabled ? { applied: activation.worker.applied } : null,
+  };
 
   return {
     status: 200,
     jsonBody: {
       success: true,
       sections: SECRET_SECTIONS,
-      secrets: SECRET_CATALOG.map((entry) =>
-        presentSecret(entry, { ...ctx, record: secrets[entry.secret] ?? {} })
-      ),
+      ...(workflow ? { activation: workflow } : {}),
+      secrets: SECRET_CATALOG.map((entry) => {
+        const record = secrets[entry.secret] ?? {};
+        const row = presentSecret(entry, { ...ctx, record });
+        return workflow ? { ...row, activation: activation.facts(entry, record) } : row;
+      }),
     },
   };
+}
+
+/**
+ * The state of the "Activate now" switch, with this worker brought up to date
+ * first when it is on, so the lights are the ones the page's own activation
+ * just earned. A failure leaves the lights as they were: this is an extra.
+ */
+async function readWorkflow(activation, log) {
+  let state;
+  try {
+    state = await activation.readSwitch();
+    if (state.enabled) await activation.worker.sync(log);
+    return state;
+  } catch (error) {
+    log?.warn?.(`[admin-secrets] the activation state could not be read (${errorFacts(error)})`);
+    return state ?? null;
+  }
 }
 
 /**

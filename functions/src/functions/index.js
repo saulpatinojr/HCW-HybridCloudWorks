@@ -9,6 +9,7 @@ import "./calendar-http.js";
 import "./admin-identity-http.js";
 import "./admin-integrations-http.js";
 import "./admin-secrets-http.js";
+import "./secret-activation-http.js";
 import "./credentials-http.js";
 import "./ai-proxy-http.js";
 import "./ai-model-catalog-http.js";

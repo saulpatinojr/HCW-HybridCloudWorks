@@ -296,6 +296,7 @@ describe('the service registry', () => {
       'museReader',
       'terraformRunIdentity',
       'tailscaleAuthKey',
+      'agentVaultKeys',
       'agenticAi',
       ...AGENT_KEY_TABS.map((agent) => agentKeyPanel(agent.id)),
     ];

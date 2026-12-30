@@ -503,7 +503,7 @@ export const DISCONNECT_NOTE =
 
 /** What a LLM provider card says the key can reach. */
 const LLM_SECURITY_NOTE =
-  'The key never reaches a browser: every call is made server-side through the AI router, and a rejected key is shown as "Rejected" on the Keys tab.';
+  'The key never reaches a browser: every call is made server-side through the AI router, and a rejected key is shown as "Error" on the Keys tab.';
 
 /** The panel name of one agent key's box on the Agent keys card (IntegrationsServices draws it). */
 export const agentKeyPanel = (id) => `agentKey:${id}`;
@@ -1537,6 +1537,13 @@ export const SERVICES = Object.freeze([
     // Server-side: reads the switches on the lab host and changes nothing.
     test: testAgentNotes,
     secrets: ['AGENT-NOTES-SITE-KEY'],
+    keyGroups: [
+      { title: 'This site’s key to the vault', secrets: ['AGENT-NOTES-SITE-KEY'] },
+      {
+        title: 'Keys the lab host holds (Koda’s, Claude’s and the server’s)',
+        panel: 'agentVaultKeys',
+      },
+    ],
     capabilities: [
       'Read the notes both agents share',
       'Write your own notes in From Owner',

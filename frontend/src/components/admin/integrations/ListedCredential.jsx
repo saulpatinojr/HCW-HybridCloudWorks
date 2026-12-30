@@ -28,6 +28,7 @@ import { Link } from 'react-router';
 import { tabHref } from './tabs';
 import { navItemById } from '@/config/adminNav';
 import { agentKeyTabHref } from '@/components/admin/agents/tabs';
+import { AGENT_VAULT_REFERENCES } from './agentVaultReferences';
 import { listWords } from '@/components/admin/ai-engine/kodaView';
 
 const LINK = 'underline underline-offset-2 hover:text-foreground';
@@ -329,6 +330,46 @@ export function TailscaleAuthKeyNote() {
             the host it let in stays on the network (
             <External href={TAILSCALE_AUTH_KEYS_DOCS_URL}>Tailscale’s page</External>). So nothing
             is waiting on it and it has no reminder; its row is on the {credentialsTab}.
+          </>
+        ),
+      }}
+    />
+  );
+}
+
+/**
+ * The Agent Vault's three lab-host keys, on its card. The line that replaces
+ * each is on its Keys tab row, so it is written once.
+ */
+export function AgentVaultKeysNote() {
+  return (
+    <ListedCredential
+      intro={`${listWords(AGENT_VAULT_REFERENCES.map((item) => item.label))}. Only the lab host reads them.`}
+      facts={{
+        'Stored in': (
+          <>
+            The lab host’s own vault, as{' '}
+            {AGENT_VAULT_REFERENCES.map((item, index) => (
+              <React.Fragment key={item.secret}>
+                {index > 0 ? ', ' : null}
+                <code>{item.secret}</code>
+              </React.Fragment>
+            ))}
+            . Not in Key Vault: a copy here would add a way in that nothing needs.
+          </>
+        ),
+        Cost: 'Nothing: you make these yourself.',
+        Test: 'Not one by one, because the site does not hold them. The lab host will not start the vault unless all of them are set, so a passed Test on this card shows they are there. It does not show that each agent has the matching value.',
+        Replace: (
+          <>
+            Open the key’s row on the <Internal to={tabHref('keys')}>Keys tab</Internal> and copy
+            its line.
+          </>
+        ),
+        Expires: (
+          <>
+            They do not expire. Replace one if it may have leaked. Each has a row on the{' '}
+            {credentialsTab}.
           </>
         ),
       }}

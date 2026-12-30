@@ -169,7 +169,7 @@ describe('the service cards', () => {
 
     const card = cardFor('Resend');
     expect(within(card).getByRole('button', { name: /^Test Resend$/ })).toBeTruthy();
-    expect(within(card).getByText('Live')).toBeTruthy();
+    expect(within(card).getByText('Active')).toBeTruthy();
     // Writing a key happens on the Keys tab only: one write path per key.
     expect(card.querySelector('input')).toBeNull();
   });
