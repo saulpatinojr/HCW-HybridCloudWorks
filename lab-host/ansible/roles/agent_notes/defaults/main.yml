@@ -24,6 +24,13 @@ agent_notes_caddy_group: caddy
 agent_notes_caddy_route_file: "{{ agent_notes_caddy_sites_dir }}/30-agent-notes.caddy"
 # The body the name answers while a container is stopped. It names no tool.
 agent_notes_unavailable_response: "This isn't available right now."
+# The doorbell's limits (README.md, "The doorbell"). It rings after this many
+# quiet seconds, then not again until the agent has written or the hold is
+# over. A topic counts both agents' rings.
+agent_notes_doorbell_quiet_seconds: 20
+agent_notes_doorbell_hold_seconds: 600
+agent_notes_doorbell_topic_per_hour: 6
+agent_notes_doorbell_agent_per_day: 20
 # How long the role waits for each container: retries x delay seconds. The
 # server's first sync runs before it answers, so it gets the longer wait.
 agent_notes_wait_retries: 60
