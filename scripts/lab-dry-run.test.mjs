@@ -347,13 +347,17 @@ describe('the dry run fails when something a lab needs is gone', () => {
  */
 describe('the lab lists are written from the catalogue', () => {
   const MADE_UP = [
+    '  Object.freeze({',
     "    id: 'made-up-lab',",
     "    workspaceName: 'lab-made-up',",
     "    workspaceTitle: 'Made-up lab',",
     "    workspaceSource: '',",
     "    status: 'coming',",
-    '',
+    '  }),',
+    ']);',
   ].join('\n');
+  // The made-up row goes in as the last row of the catalogue's `labs` list.
+  const LIST_END = "    articleSlugs: Object.freeze([]),\n  }),\n]);";
 
   it('this file reads every file the script writes', () => {
     expect(TARGETS.map((target) => target.file).filter((file) => !(file in LISTED))).toEqual([]);
@@ -379,12 +383,14 @@ describe('the lab lists are written from the catalogue', () => {
       'frontend/src/data/labs/labList.generated.json',
       'lab-host/coder/templates/hcw-lab/main.tf',
     ]);
-    const gone = catalogue.replace("    id: 'docker-sandbox-agent-walkthrough',", "    idx: 'docker-sandbox-agent-walkthrough',");
-    expect(staleProblems(listed, gone)).toHaveLength(4);
+    // A row the script cannot read stops it; it is never written out as a shorter list.
+    const unread = catalogue.replace("    id: 'docker-sandbox-agent-walkthrough',", "    idx: 'docker-sandbox-agent-walkthrough',");
+    expect(() => staleProblems(listed, unread)).toThrow('the labs list opens 9 rows and 8 of them have an id');
   });
 
   it('a made-up lab added to the catalogue reaches every generated place, and only the two under lab-image/ are left to type', () => {
-    const grown = `${catalogue}\n${MADE_UP}`;
+    expect(catalogue.split(LIST_END)).toHaveLength(2);
+    const grown = catalogue.replace(LIST_END, `    articleSlugs: Object.freeze([]),\n  }),\n${MADE_UP}`);
     const after = Object.fromEntries(generated(listed, grown).map((entry) => [entry.file, entry.wanted]));
     const then = labPlaces({
       catalogue: grown,

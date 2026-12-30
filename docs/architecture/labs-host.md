@@ -544,7 +544,7 @@ What is enforced, and where:
 | Memory (2 GiB, no swap) and one CPU for each workspace | the workspace template | in place |
 | Autostop after one hour | the template's default, set by the publish script | in place |
 | Visitor sessions at once (2 unless set, never more than the host's number) | the server, at a visitor's start | in place; the cap to the host's number is new |
-| The host's number, for a visitor's start | the server asks the workspace service how many workspaces are up or coming up, everyone's, and refuses with "Every lab workspace is in use right now. Please try again in a few minutes." when it is the host's number or more; it also refuses when it cannot get a count | new, live after the next server deploy; visitor sessions are switched off today |
+| The host's number, for a visitor's start | the server asks the workspace service, with the read-only status token, how many workspaces are up, coming up or queued, everyone's, and refuses with "Every lab workspace is in use right now. Please try again in a few minutes." when it is the host's number or more; it also refuses when it cannot get a count, or when the count is lower than the visitor sessions the site holds as running | new, live after the next server deploy; visitor sessions are switched off today |
 | The host's number, for a signed-in learner's start | nothing | **not enforced** |
 | Processes and disk for each workspace | nothing | **not enforced** |
 | Deleting a signed-in learner's stopped workspaces and their storage | nothing; only visitor workspaces are deleted | **not done** |

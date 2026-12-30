@@ -79,17 +79,39 @@ function rowField(id, chunk, field) {
   return found[1];
 }
 
+/** The text of the catalogue's `labs` list, from its opening line to the `]);` that closes it. */
+function labsBlock(catalogue) {
+  const block = catalogue.match(/^export const labs = Object\.freeze\(\[\n([\s\S]*?)^\]\);$/m);
+  if (!block) {
+    throw new Error(`${CATALOGUE_FILE}: no "export const labs = Object.freeze([" list the lab list can read`);
+  }
+  return block[1];
+}
+
 /**
  * Every row of the catalogue, in the catalogue's order, read from its source
  * text: `{ id, workspaceName, workspaceTitle, workspaceSource, status }`.
  * The text is read, not imported, because the catalogue imports the site's
  * own modules, which only the site's build can resolve. The catalogue's test
  * holds what is read here to the real rows.
+ *
+ * A row is found by its `id: '...'` line. The rows found are held to the
+ * number of rows the list opens (`Object.freeze({` lines), so a row whose id
+ * line is written another way stops the script with a message. Without that
+ * it would be left out, every list would be written without it, and the
+ * checks would pass on the shorter lists.
  */
 export function catalogueRows(catalogue) {
-  const starts = [...catalogue.matchAll(/^ {4}id: '([a-z0-9]+(?:-[a-z0-9]+)*)',$/gm)];
+  const block = labsBlock(catalogue);
+  const opened = [...block.matchAll(/^ {2}Object\.freeze\(\{$/gm)].length;
+  const starts = [...block.matchAll(/^ {4}id: '([a-z0-9]+(?:-[a-z0-9]+)*)',$/gm)];
+  if (starts.length !== opened) {
+    throw new Error(
+      `${CATALOGUE_FILE}: the labs list opens ${opened} rows and ${starts.length} of them have an id: '...' line the lab list can read`
+    );
+  }
   return starts.map((start, index) => {
-    const chunk = catalogue.slice(start.index, starts[index + 1]?.index ?? catalogue.length);
+    const chunk = block.slice(start.index, starts[index + 1]?.index ?? block.length);
     const id = start[1];
     return {
       id,
@@ -171,14 +193,28 @@ export const TARGETS = Object.freeze([
   { file: VISITOR_FILE, comment: '//', regions: { 'lab-workspaces': workspaceMap('visitorWorkspaceName') } },
 ]);
 
-/** `text` with what is between the two marker lines of `name` replaced by `body`. */
+/** How many lines of `text` are the BEGIN (or END) marker line of `name`. */
+const markerLines = (text, comment, edge, name) =>
+  [...text.matchAll(new RegExp(`^[ \\t]*${comment} ${edge} GENERATED ${name}(?![\\w-])[^\\n]*$`, 'gm'))].length;
+
+/**
+ * `text` with what is between the two marker lines of `name` replaced by
+ * `body`. The file must have exactly one BEGIN line and one END line for the
+ * name, the BEGIN first. Anything else stops the script: with a marker
+ * missing nothing could be written, and with one twice the lines between the
+ * wrong pair would be replaced.
+ */
 export function replaceRegion(text, { file, comment, name, body }) {
+  const begins = markerLines(text, comment, 'BEGIN', name);
+  const ends = markerLines(text, comment, 'END', name);
   const region = new RegExp(
-    `^([ \\t]*${comment} BEGIN GENERATED ${name}\\b[^\\n]*\\n)[\\s\\S]*?^([ \\t]*${comment} END GENERATED ${name}$)`,
+    `^([ \\t]*${comment} BEGIN GENERATED ${name}(?![\\w-])[^\\n]*\\n)[\\s\\S]*?^([ \\t]*${comment} END GENERATED ${name}$)`,
     'm'
   );
-  if (!region.test(text)) {
-    throw new Error(`${file}: the two marker lines "${comment} BEGIN GENERATED ${name}" and "${comment} END GENERATED ${name}" are not both there`);
+  if (begins !== 1 || ends !== 1 || !region.test(text)) {
+    throw new Error(
+      `${file}: needs exactly one "${comment} BEGIN GENERATED ${name}" line and, after it, one "${comment} END GENERATED ${name}" line; found ${begins} and ${ends}`
+    );
   }
   return text.replace(region, (whole, begin, end) => `${begin}${body}\n${end}`);
 }

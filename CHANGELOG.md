@@ -27,7 +27,8 @@ This project has not cut a tagged release; entries are grouped under
   its setup script and one line of the image smoke test (left alone here, because a change there publishes an image). What
   each list holds is unchanged, in the same order; five visitor workspace names that had drifted from the catalogue's are kept
   as they were. The template's unused `readme` text is removed. On the server, a visitor's start is now refused with a plain
-  sentence when every workspace the lab host holds (5) is up or coming up, whoever they belong to, and the visitor limit can
+  sentence when every workspace the lab host holds (5) is up, coming up or queued, whoever they belong to (counted with the
+  read-only status token, and refused too when that count cannot be trusted), and the visitor limit can
   no longer be set above that number. A new test holds the host setting, the app setting and the server default to one
   number. Not enforced yet, and written up for the owner: the same limit for a signed-in learner, limits on processes and
   disk, and deleting stopped workspaces. Server code is live after the next server deploy; the template and launcher after

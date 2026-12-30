@@ -21,15 +21,21 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 
 const row = (id, fields = {}) =>
   [
+    '  Object.freeze({',
     `    id: '${id}',`,
     `    workspaceName: '${fields.workspaceName ?? `lab-${id}`}',`,
     `    workspaceTitle: '${fields.workspaceTitle ?? `Title of ${id}`}',`,
     `    workspaceSource: '${fields.workspaceSource ?? ''}',`,
     "    title: 'What a page prints',",
     `    status: '${fields.status ?? 'available'}',`,
+    '  }),',
   ].join('\n');
 
-const CATALOGUE = [row('one', { status: 'coming' }), row('two', { workspaceSource: 'lab-host/ansible' }), row('three')].join('\n');
+/** A catalogue file with these rows in its `labs` list, and one more list after it that is not labs. */
+const catalogueOf = (...rows) =>
+  ['export const labs = Object.freeze([', ...rows, ']);', '', 'export const OTHER = Object.freeze([', "    id: 'not-a-lab',", ']);', ''].join('\n');
+
+const CATALOGUE = catalogueOf(row('one', { status: 'coming' }), row('two', { workspaceSource: 'lab-host/ansible' }), row('three'));
 const LIST = labList(catalogueRows(CATALOGUE));
 const target = (file) => TARGETS.find((entry) => entry.file.endsWith(file));
 
@@ -47,13 +53,20 @@ describe('reading the catalogue', () => {
     expect(() => catalogueRows(missing)).toThrow('the row "two" has no workspaceTitle');
   });
 
+  it('stops when a row’s id line is written a way it cannot read, and does not write the lists without that row', () => {
+    const odd = CATALOGUE.replace("    id: 'two',", '    id: "two",');
+    expect(odd).not.toBe(CATALOGUE);
+    expect(() => catalogueRows(odd)).toThrow("the labs list opens 3 rows and 2 of them have an id: '...' line the lab list can read");
+    expect(() => catalogueRows("export const somethingElse = [];\n")).toThrow('no "export const labs = Object.freeze([" list');
+  });
+
   it.each([
     ['workspaceTitle', 'A "quoted" title'],
     ['workspaceTitle', 'Costs ${x}'],
     ['workspaceSource', '../outside'],
     ['workspaceName', 'Lab_One'],
   ])('stops when %s holds text that cannot be written as it is: %s', (field, value) => {
-    expect(() => catalogueRows(row('one', { [field]: value }))).toThrow(`the row "one" has a ${field} the lab list cannot write`);
+    expect(() => catalogueRows(catalogueOf(row('one', { [field]: value })))).toThrow(`the row "one" has a ${field} the lab list cannot write`);
   });
 });
 
@@ -64,7 +77,7 @@ describe('what is written', () => {
 
   it('gives a new lab the catalogue’s workspace name for visitors, and keeps the five older names', () => {
     expect(LIST.map((lab) => lab.visitorWorkspaceName)).toEqual(['lab-one', 'lab-two', 'lab-three']);
-    const [older] = labList(catalogueRows(row('aws-transit-gateway-walkthrough', { workspaceName: 'lab-aws-tgw' })));
+    const [older] = labList(catalogueRows(catalogueOf(row('aws-transit-gateway-walkthrough', { workspaceName: 'lab-aws-tgw' }))));
     expect(older.visitorWorkspaceName).toBe(LEGACY_VISITOR_NAMES['aws-transit-gateway-walkthrough']);
     expect(Object.keys(LEGACY_VISITOR_NAMES)).toHaveLength(5);
   });
@@ -141,9 +154,22 @@ describe('what is written', () => {
     expect(replaceRegion(once, { file: 'f', comment: '#', name: 'x', body: 'new' })).toBe(once);
   });
 
-  it('stops, naming the file and the marker, when a marker line is gone', () => {
-    expect(() => replaceRegion('# BEGIN GENERATED x: note\nold\n', { file: 'some/file.tf', comment: '#', name: 'x', body: 'new' })).toThrow(
-      'some/file.tf: the two marker lines "# BEGIN GENERATED x" and "# END GENERATED x" are not both there'
+  it.each([
+    ['the END line is gone', '# BEGIN GENERATED x: note\nold\n', 'found 1 and 0'],
+    ['the BEGIN line is gone', 'old\n# END GENERATED x\n', 'found 0 and 1'],
+    ['there are two BEGIN lines', '# BEGIN GENERATED x: a\n# BEGIN GENERATED x: b\nold\n# END GENERATED x\n', 'found 2 and 1'],
+    ['there are two pairs', '# BEGIN GENERATED x: a\none\n# END GENERATED x\n# BEGIN GENERATED x: b\ntwo\n# END GENERATED x\n', 'found 2 and 2'],
+    ['the END line comes first', '# END GENERATED x\nold\n# BEGIN GENERATED x: a\n', 'found 1 and 1'],
+  ])('stops, naming the file and the marker, when %s', (_name, text, found) => {
+    expect(() => replaceRegion(text, { file: 'some/file.tf', comment: '#', name: 'x', body: 'new' })).toThrow(
+      `some/file.tf: needs exactly one "# BEGIN GENERATED x" line and, after it, one "# END GENERATED x" line; ${found}`
+    );
+  });
+
+  it('does not take a marker of a longer name for its own', () => {
+    const text = '# BEGIN GENERATED x-more: a\nkept\n# END GENERATED x-more\n# BEGIN GENERATED x: b\nold\n# END GENERATED x\n';
+    expect(replaceRegion(text, { file: 'f', comment: '#', name: 'x', body: 'new' })).toBe(
+      '# BEGIN GENERATED x-more: a\nkept\n# END GENERATED x-more\n# BEGIN GENERATED x: b\nnew\n# END GENERATED x\n'
     );
   });
 });

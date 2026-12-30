@@ -52,11 +52,18 @@ export function isLabWorkspaceName(value) {
 }
 
 /**
- * The build states that hold a workspace's memory on the lab host, or are
- * about to: Coder's own names for a workspace that is up and one that is
- * coming up. A stopped workspace holds none.
+ * The workspace statuses that hold a workspace's memory on the lab host, or
+ * are about to: one that is up (`running`), one that is coming up
+ * (`starting`) and one whose build is queued and has not begun (`pending`).
+ * The names are Coder's, read in its source at the version the lab host pins
+ * (codersdk/workspacebuilds.go at v2.40.4, the WorkspaceStatus constants,
+ * read 2026-12-30): pending, starting, running, stopping, stopped, failed,
+ * canceling, canceled, deleting, deleted. `stopping` is left out on purpose:
+ * that workspace is on its way to giving its memory back, and counting it
+ * would refuse a visitor for the few seconds a stop takes. Read the list
+ * again when the pin moves to a new release line.
  */
-export const BUSY_WORKSPACE_STATUSES = Object.freeze(['running', 'starting']);
+export const BUSY_WORKSPACE_STATUSES = Object.freeze(['running', 'starting', 'pending']);
 
 /**
  * How every call to Coder is made: a redirect is a failure, never followed.

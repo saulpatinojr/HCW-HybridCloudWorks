@@ -56,6 +56,7 @@
 
 import { assertClientIdentity, ORIGIN_NOT_VERIFIED } from '../auth/client-identity.js';
 import { createCheckLimiter } from './public-lock.js';
+import { readCoderConfig } from './coder-api.js';
 import { countBusyWorkspaces } from './visitor-coder.js';
 import { SESSION_CONTAINER, VISITOR_READS_PER_WINDOW } from './visitor-model.js';
 import { createRetrySweep, getStatus, stopSession } from './visitor-routes.js';
@@ -266,7 +267,9 @@ export function createVisitorSessionHandlers({
     checkLimiter,
     readLimiter,
     sweep: createRetrySweep(),
-    countBusy: enforceHostRoom ? (config) => countBusyWorkspaces(fetchImpl, config) : null,
+    // Counted with the status token's configuration, not the broker's
+    // (countBusyWorkspaces says why).
+    countBusy: enforceHostRoom ? () => countBusyWorkspaces(fetchImpl, readCoderConfig(process.env)) : null,
     identify: (request, context) => identifyCaller(identity, request, context),
     saveOver,
   };
