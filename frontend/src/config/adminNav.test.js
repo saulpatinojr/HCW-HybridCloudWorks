@@ -414,4 +414,16 @@ describe('owner-only Second Brain navigation', () => {
         .some((i) => i.id === 'second-brain')
     ).toBe(false);
   });
+
+  it('shows Bee right after Second Brain, to the same account only (ADR 0058)', () => {
+    const creative = (role, capabilities) =>
+      visibleNavFor(role, capabilities)
+        .find((g) => g.id === 'creative')
+        .items.map((i) => i.to);
+    expect(creative('super_admin', { brain: true }).slice(0, 2)).toEqual([
+      '/admin/second-brain',
+      '/admin/bee',
+    ]);
+    expect(creative('super_admin')).not.toContain('/admin/bee');
+  });
 });

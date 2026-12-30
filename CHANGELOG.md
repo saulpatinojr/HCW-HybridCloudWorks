@@ -60,6 +60,8 @@ This project has not cut a tagged release; entries are grouped under
   keeps the employers and clients you name out, and nothing is collected until you have saved one. The site only ever reads
   from Bee. A note from Bee stays hidden from Obsidian and the agents while it is in the Inbox, and can be deleted for good
   (ADR 0058).
+- **Bee has its own entry in the Creative menu.** It opens the voice notes, conversations and hold words in one press, right
+  under Second Brain, and only for the account that can open Second Brain. The Bee button inside Second Brain still works.
 - **Agent Vault: the server half of an admin page for the agents' notes.** The site's server can now read the notes Muse Koda
   and Claude Duet share on the lab host, write in the `From Owner` folder, and pause an agent or stop its writing. Only the
   owner's role may use it, every agent key is refused, and no note is kept on the site. It stays closed until the owner has

@@ -1,5 +1,6 @@
 /**
- * The Bee view of the Second Brain (ADR 0058): what must stay out, how the
+ * What Bee brings in (ADR 0058), on the Bee page and on the Bee view of the
+ * Second Brain: what must stay out, how the
  * last collection went, the voice notes a hold word stopped, and the
  * conversations that wait for Keep or Dismiss. Conversations are read live
  * from Bee; nothing of theirs is stored until Keep is pressed.
@@ -211,7 +212,8 @@ function WaitingLists({ waiting, onDecideNote, onKept, onDismissed, onError }) {
   );
 }
 
-export default function BeePanel({ onOpen, onSaved }) {
+/** `title` is the panel's own heading: the Bee page has "Bee" as its h1, so it names the content. */
+export default function BeePanel({ onOpen, onSaved, title = 'Bee' }) {
   const [overview, setOverview] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(null);
@@ -293,7 +295,7 @@ export default function BeePanel({ onOpen, onSaved }) {
 
   return (
     <div className="space-y-6">
-      <h2 className="type-section-title">Bee</h2>
+      <h2 className="type-section-title">{title}</h2>
       {error && <ErrorNote>{error}</ErrorNote>}
       {!overview && !error && <p role="status">Checking your Bee…</p>}
       {overview && (
