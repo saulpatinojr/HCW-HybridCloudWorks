@@ -48,6 +48,53 @@ function patchCondition(value, existing) {
   return hasPublicDocument(next) && existing._etag ? { ifMatch: existing._etag } : {};
 }
 
+/**
+ * Store a new certification (`value` from checkNewCertification) and its
+ * audit row. Used by the route below and by the Cert tracker's **Mark as
+ * passed**, so there is one way a certification is written. The caller has
+ * checked the role.
+ */
+export async function storeNewCertification({ store, now, uuid }, { id, value, user, context }) {
+  const nowIso = now().toISOString();
+  const doc = { ...value, id, _createdAt: nowIso, _updatedAt: nowIso };
+  await store.upsertDoc('certifications', doc);
+  await recordMutationAudit(store, {
+    action: 'certification_created',
+    actor: user,
+    resource: `certifications:${doc.id}`,
+    before: null,
+    after: doc,
+    now,
+    uuid,
+    context,
+  });
+  return doc;
+}
+
+/**
+ * Write the changed fields of a stored certification (`value` from
+ * validateCertification) and its audit row. Shared like storeNewCertification.
+ */
+export async function storeCertificationPatch({ store, now, uuid }, { existing, value, user, context }) {
+  const updated = await store.patchDoc(
+    'certifications',
+    existing.id,
+    { ...value, _updatedAt: now().toISOString() },
+    patchCondition(value, existing)
+  );
+  await recordMutationAudit(store, {
+    action: 'certification_updated',
+    actor: user,
+    resource: `certifications:${existing.id}`,
+    before: existing,
+    after: updated,
+    now,
+    uuid,
+    context,
+  });
+  return updated;
+}
+
 /** POST /api/cms/certifications — create; name is the page's one required field. */
 async function createCertification(ctx, request, context) {
   const auth = await ctx.guard.requireRole(request, 'editor');
@@ -58,24 +105,8 @@ async function createCertification(ctx, request, context) {
     const refused = await refuseVaultPublish(ctx, request, checked.value);
     if (refused) return refused;
 
-    const nowIso = ctx.now().toISOString();
-    const doc = {
-      ...checked.value,
-      id: ctx.uuid(), // never client-chosen — matches addDoc semantics
-      _createdAt: nowIso,
-      _updatedAt: nowIso,
-    };
-    await ctx.store.upsertDoc('certifications', doc);
-    await recordMutationAudit(ctx.store, {
-      action: 'certification_created',
-      actor: auth.user,
-      resource: `certifications:${doc.id}`,
-      before: null,
-      after: doc,
-      now: ctx.now,
-      uuid: ctx.uuid,
-      context,
-    });
+    // The id is never client-chosen, which matches addDoc semantics.
+    const doc = await storeNewCertification(ctx, { id: ctx.uuid(), value: checked.value, user: auth.user, context });
     return json(200, { success: true, id: doc.id, item: doc });
   } catch (error) {
     context.error('createCertification failed:', errorFacts(error));
@@ -129,22 +160,7 @@ async function patchCertification(ctx, request, context) {
   try {
     const prepared = await permittedCertificationPatch(ctx, request);
     if (prepared.error) return prepared.error;
-    const updated = await ctx.store.patchDoc(
-      'certifications',
-      prepared.id,
-      { ...prepared.value, _updatedAt: ctx.now().toISOString() },
-      patchCondition(prepared.value, prepared.existing)
-    );
-    await recordMutationAudit(ctx.store, {
-      action: 'certification_updated',
-      actor: auth.user,
-      resource: `certifications:${prepared.id}`,
-      before: prepared.existing,
-      after: updated,
-      now: ctx.now,
-      uuid: ctx.uuid,
-      context,
-    });
+    const updated = await storeCertificationPatch(ctx, { ...prepared, user: auth.user, context });
     return json(200, { success: true, item: updated });
   } catch (error) {
     return patchFailure(error, context);

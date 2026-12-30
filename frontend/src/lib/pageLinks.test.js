@@ -55,6 +55,12 @@ describe('originLink', () => {
       '/admin/certifications?certification=cert-example',
       'Example Certification',
     ],
+    [
+      'cert-tracker',
+      'Cert tracker',
+      '/admin/cert-tracker?tracker=record-example',
+      'Example Cloud Associate',
+    ],
   ])('links a %s record to the Page that opens it', (page, pageLabel, href, label) => {
     const id = new URL(href, 'https://hybridcloudworks.com').searchParams.values().next().value;
     expect(originLink({ page, id, part: null, label })).toMatchObject({ pageLabel, label, href });
