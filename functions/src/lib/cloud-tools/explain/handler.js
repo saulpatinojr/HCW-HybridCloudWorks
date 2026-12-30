@@ -196,6 +196,12 @@ async function checkDailyQuota({ store, now }, state) {
   return refusal(503, EXPLAIN_CODES.paused);
 }
 
+/** The model gave nothing to show: a warning and the 502 `empty`, whose sentence names no provider. */
+function nothingUsable(state) {
+  state.context.warn?.('explain failed: the model returned nothing');
+  return refusal(502, EXPLAIN_CODES.empty);
+}
+
 async function generate({ ai, store }, state) {
   const usageOut = [];
   let generated;
@@ -208,15 +214,16 @@ async function generate({ ai, store }, state) {
       usageOut,
     });
   } catch (error) {
+    // The last provider answered, but with nothing to use: empty, cut off at
+    // its length limit or withheld by a filter (lib/ai/answer-check.js). The
+    // same reply as an empty text below, and nothing is cached.
+    if (error?.answerUnusable === true) return nothingUsable(state);
     if (!isUnavailable(error)) throw error;
     state.context.warn?.(`explain unavailable: ${errorFacts(error)}`);
     return unavailable();
   }
   const text = stripUrls(generated);
-  if (!text) {
-    state.context.warn?.('explain failed: the model returned nothing');
-    return refusal(502, EXPLAIN_CODES.empty);
-  }
+  if (!text) return nothingUsable(state);
   const doc = {
     id: state.id,
     kind: 'explain',

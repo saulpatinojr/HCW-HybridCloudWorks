@@ -371,10 +371,12 @@ This project has not cut a tagged release; entries are grouped under
   back, so a shortened draft or summary could be saved with no error. Foundry is the backup for 15 tasks and the only provider
   for the Second Brain assistant and the Document reader. Now one check, with one small table of each provider's stop reasons,
   covers every provider wherever it sits in a task's order. A refused answer moves on to the next provider as any other failure
-  does; with none left, the screen gets a clear error. No provider, task, backup step or setting was removed, and the Test and
-  Playground buttons still take a short answer. Each usage row the router writes also gains four optional facts: how long the
-  provider took, its place in the task's order, whether a backup wrote it, and why the step before it failed, as one of four
-  fixed words (`timeout`, `refused`, `cut-off`, `error`), never as text. Older rows read as before and the Usage tab shows what
+  does; with none left, the screen gets a clear error, and the public Explain button answers "Something went wrong. Please
+  try again." as it did for an empty answer. No provider, task, backup step or setting was removed, and the Test and
+  Playground buttons still take a short answer. Each usage row the router writes also gains five optional facts: how long the
+  provider took, its place in the task's order, whether a backup wrote it, why the step before it failed, and, on the row of an
+  attempt that failed and was billed anyway, why it failed. A reason is one of four fixed words (`timeout`, `refused`,
+  `cut-off`, `error`), never text. Older rows read as before and the Usage tab shows what
   it showed; a page for these facts is a later step. Server code: it is live after the next server deploy
   (ADR 0055, item 5).
 
