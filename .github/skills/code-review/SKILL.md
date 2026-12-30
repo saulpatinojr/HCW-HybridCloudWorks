@@ -40,7 +40,7 @@ also needs `references/functions.md` for the contract check, even when
 | `infra/**` | Terraform root module — **live production**, HCP Terraform state | `references/infra.md` |
 | `scripts/**`, `.github/workflows/**` | Operational scripts and CI/CD | `references/scripts-workflows.md` |
 | `vps-agent/**`, `edge/**` | Labs job executor and Cloudflare availability probe | `references/agents-edge.md` |
-| `docs/**`, `TODO.md`, `CHANGELOG.md`, other `*.md` | Documentation discipline | Section 3 below |
+| `docs/**`, `TODO.md`, `CHANGELOG.md`, `changelog.d/**`, other `*.md` | Documentation discipline | Section 3 below |
 
 ## 2. Review each component
 
@@ -88,7 +88,9 @@ These apply regardless of component, and CI enforces most of them:
   `docs/` (published to docs.hybridcloudworks.com), open work in GitHub issues
   on [the Work Board](https://github.com/users/saulpatinojr/projects/6), completed
   work in `CHANGELOG.md`, accepted risks in `TODO.md`. If a change completes
-  tracked work, check that the issue closes with it and CHANGELOG.md records it.
+  tracked work, check that the issue closes with it and that it adds a
+  changelog entry: a new file `changelog.d/<slug>.<section>.md`, never an
+  edit to `CHANGELOG.md` (`changelog.d/README.md`).
   A comment that sends the reader to `TODO.md` for open work is a finding:
   point it at the issue instead.
 - **Owner-facing instructions** (in docs, TODO items, PR bodies): must follow

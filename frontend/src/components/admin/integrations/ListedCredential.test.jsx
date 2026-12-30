@@ -2,8 +2,17 @@ import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { CREDENTIAL_REGISTER } from '../../../../../functions/src/lib/credentials/register.js';
 import {
+  CLOUDFLARE_AUDIT_LOG_API_DOCS_URL,
+  CLOUDFLARE_AUDIT_LOG_ENVIRONMENT,
+  CLOUDFLARE_AUDIT_LOG_RUNBOOK_URL,
+  CLOUDFLARE_AUDIT_LOG_RUNS_URL,
+  CLOUDFLARE_AUDIT_LOG_SECRET,
+  CLOUDFLARE_AUDIT_LOG_SET_LINE,
+  CLOUDFLARE_CREATE_TOKEN_DOCS_URL,
   COPILOT_REVIEW_RUNBOOK_URL,
+  CloudflareAuditLogNote,
   CopilotReviewNote,
   HostingerMcpNote,
   LISTED_FACT_LABELS,
@@ -35,6 +44,7 @@ describe('a listed credential', () => {
     ['Muse reader', MuseReaderNote],
     ['Terraform run identity', TerraformRunIdentityNote],
     ['Tailscale join key', TailscaleAuthKeyNote],
+    ['Cloudflare audit-log token', CloudflareAuditLogNote],
   ])('%s shows all five lines, each with something to read', (_name, Note) => {
     const { container } = renderNote(Note);
     expect(LISTED_FACT_LABELS).toEqual(['Stored in', 'Cost', 'Test', 'Replace', 'Expires']);
@@ -137,5 +147,54 @@ describe('a listed credential', () => {
     expect(fact('Expires').textContent).toMatch(/no reminder/);
     // Never a key: Tailscale's keys start with tskey-.
     expect(container.textContent).not.toMatch(/tskey-/);
+  });
+
+  it('says the Cloudflare audit-log token is GitHub’s alone, that the daily check is its test, and gives the one line that replaces it', () => {
+    const { container } = renderNote(CloudflareAuditLogNote);
+    const fact = (label) => screen.getByText(label).nextElementSibling;
+    expect(fact('Stored in').textContent).toMatch(/automation\s+environment/);
+    expect(fact('Stored in').textContent).toMatch(/Not in Key Vault/);
+    // The repository-level copy is a leftover, and the box says so.
+    expect(fact('Stored in').textContent).toMatch(/repository level is a leftover/);
+    expect(fact('Cost').textContent).toMatch(/^Nothing/);
+    expect(fact('Test').textContent).toMatch(/cannot test it/);
+    expect(fact('Test').textContent).toMatch(/daily check is the\s+test/);
+    expect(within(fact('Test')).getByRole('link', { name: 'the run list' })).toHaveAttribute(
+      'href',
+      CLOUDFLARE_AUDIT_LOG_RUNS_URL
+    );
+    expect(within(fact('Test')).getByRole('link', { name: 'the runbook' })).toHaveAttribute(
+      'href',
+      CLOUDFLARE_AUDIT_LOG_RUNBOOK_URL
+    );
+    // One line, no placeholder, and no value on the command line: gh asks for it.
+    expect(CLOUDFLARE_AUDIT_LOG_SET_LINE).toBe(
+      'gh secret set CLOUDFLARE_AUDIT_LOG_TOKEN --env automation --repo saulpatinojr/HCW-HybridCloudWorks'
+    );
+    expect(CLOUDFLARE_AUDIT_LOG_SET_LINE).not.toMatch(/[<>]|\n|--body/);
+    expect(within(fact('Replace')).getByText(CLOUDFLARE_AUDIT_LOG_SET_LINE)).toBeTruthy();
+    expect(within(fact('Replace')).getByRole('link', { name: 'how to make one' })).toHaveAttribute(
+      'href',
+      CLOUDFLARE_CREATE_TOKEN_DOCS_URL
+    );
+    expect(screen.getByRole('link', { name: 'what the read accepts' })).toHaveAttribute(
+      'href',
+      CLOUDFLARE_AUDIT_LOG_API_DOCS_URL
+    );
+    expect(fact('Expires').textContent).toMatch(/at most a year/);
+    expect(container.textContent).toMatch(/Account Settings Read/);
+  });
+
+  it('says the same about the audit-log token as its row in the credential register', () => {
+    const row = CREDENTIAL_REGISTER.find((entry) => entry.id === 'gh-cloudflare-audit-log-token');
+    expect(row).toBeTruthy();
+    expect(row.name).toBe(CLOUDFLARE_AUDIT_LOG_SECRET);
+    expect(row.store).toBe('github-actions');
+    expect(row.consumer).toContain(`${CLOUDFLARE_AUDIT_LOG_ENVIRONMENT} environment`);
+    expect(row.rotate).toContain(CLOUDFLARE_AUDIT_LOG_SET_LINE);
+    expect(row.issuer).toContain('Account Settings Read');
+    // "At most a year" on the box is the row's 365 days.
+    expect(row.lifetimeDays).toBe(365);
+    expect(row.renewal).toBe('hand');
   });
 });

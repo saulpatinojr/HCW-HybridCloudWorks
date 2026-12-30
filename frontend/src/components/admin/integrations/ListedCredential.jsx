@@ -277,6 +277,98 @@ export function MuseReaderNote() {
   );
 }
 
+/** The secret's name in GitHub, and the environment (a named group of settings a job must be let into) that holds it. */
+export const CLOUDFLARE_AUDIT_LOG_SECRET = 'CLOUDFLARE_AUDIT_LOG_TOKEN';
+export const CLOUDFLARE_AUDIT_LOG_ENVIRONMENT = 'automation';
+
+/**
+ * The one line that stores a new token (PowerShell or bash). `gh` asks for
+ * the value and hides the paste, so the token is never on a command line, on
+ * screen or in the shell's history.
+ */
+export const CLOUDFLARE_AUDIT_LOG_SET_LINE = `gh secret set ${CLOUDFLARE_AUDIT_LOG_SECRET} --env ${CLOUDFLARE_AUDIT_LOG_ENVIRONMENT} --repo saulpatinojr/HCW-HybridCloudWorks`;
+
+/** The daily workflow whose DNS audit job is the only reader, and so the only test. */
+export const CLOUDFLARE_AUDIT_LOG_RUNS_URL =
+  'https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/checks-daily.yml';
+
+/** The runbook section on the daily DNS audit: what it reads and what to do when it fails. */
+export const CLOUDFLARE_AUDIT_LOG_RUNBOOK_URL =
+  'https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/runbooks/edge-dns-verification.md#the-daily-dns-audit';
+
+/** Cloudflare's page for making a token, with the optional expiry step (read 2026-12-30). */
+export const CLOUDFLARE_CREATE_TOKEN_DOCS_URL =
+  'https://developers.cloudflare.com/fundamentals/api/get-started/create-token/';
+
+/** Cloudflare's page for the audit log read, which lists the permissions it accepts (read 2026-12-30). */
+export const CLOUDFLARE_AUDIT_LOG_API_DOCS_URL =
+  'https://developers.cloudflare.com/api/resources/accounts/subresources/logs/subresources/audit/methods/list/';
+
+/**
+ * The read-only Cloudflare token the daily DNS audit uses. Only that one
+ * GitHub job reads it, so it stays in GitHub and is never copied to Key
+ * Vault, and the site is given no way to write GitHub's secrets ("never add
+ * exposure to make a tab work"). The register row is
+ * `gh-cloudflare-audit-log-token`; change the two together.
+ */
+export function CloudflareAuditLogNote() {
+  return (
+    <ListedCredential
+      intro={
+        <>
+          A read-only token for a job that runs once a day in GitHub: it reads the account’s audit
+          log (Cloudflare’s record of who changed what) and checks every DNS change on the site’s
+          zone against a list of expected ones. It holds one permission, Account Settings Read, on
+          the one account (
+          <External href={CLOUDFLARE_AUDIT_LOG_API_DOCS_URL}>what the read accepts</External>), so
+          it can change nothing. The site never reads it.
+        </>
+      }
+      facts={{
+        'Stored in': (
+          <>
+            GitHub, as the secret <code>{CLOUDFLARE_AUDIT_LOG_SECRET}</code> of the{' '}
+            <code>{CLOUDFLARE_AUDIT_LOG_ENVIRONMENT}</code> environment. Not in Key Vault, so it is
+            not on the Keys tab: only that GitHub job reads it, and a copy here would add a way in
+            that nothing needs. A secret of the same name at repository level is a leftover the job
+            does not use; remove it if it is still there.
+          </>
+        ),
+        Cost: 'Nothing: a token is not billed, and the daily read runs on the Free plan the account is on.',
+        Test: (
+          <>
+            This page cannot test it, because the site does not hold it. The daily check is the
+            test: open <External href={CLOUDFLARE_AUDIT_LOG_RUNS_URL}>the run list</External> and
+            look at the DNS audit job. A passing job means the token read the log; a job that says
+            the log was not read means the token is missing, expired or revoked (
+            <External href={CLOUDFLARE_AUDIT_LOG_RUNBOOK_URL}>the runbook</External>).
+          </>
+        ),
+        Replace: (
+          <>
+            Make a new token in the Cloudflare dashboard with the same one permission and an end
+            date at most a year out (
+            <External href={CLOUDFLARE_CREATE_TOKEN_DOCS_URL}>how to make one</External>), then run
+            this one line, in PowerShell or bash, and paste the token when it asks:
+            <code className="mt-1 block select-all whitespace-pre-wrap break-words rounded-md bg-muted px-2 py-1 text-xs text-foreground">
+              {CLOUDFLARE_AUDIT_LOG_SET_LINE}
+            </code>
+            Start the daily check by hand from the run list to test it, then delete the old token in
+            Cloudflare.
+          </>
+        ),
+        Expires: (
+          <>
+            On the end date set when it was made, at most a year later. Nothing renews it, and the
+            daily check fails every day once it has run out. The date and the reminder are on the{' '}
+            {credentialsTab}; record the new date there after replacing it.
+          </>
+        ),
+      }}
+    />
+  );
+}
+
 /** Tailscale's Keys page, where an auth key is made and revoked. */
 export const TAILSCALE_KEYS_URL = 'https://console.tailscale.com/admin/settings/keys';
 
