@@ -134,6 +134,23 @@ export const REJECT_ARCHIVE_AND_DELETE_STAMPS = Object.freeze([
   "softDeletedReason",
 ]);
 
+/**
+ * The fields the publish step, the forge and the caption job leave on a
+ * piece. The server sets each itself: the publish step asks for the social
+ * caption (cms/publish-pipeline.js), the caption job records that it was
+ * written (triggers/social-caption-trigger.js, agentic/task-kinds.js), and
+ * the forge writes its grade, its record and its ready notice
+ * (content/forge-store.js). Each patches the document directly, so a save or
+ * a create never carries one.
+ */
+export const PUBLISH_AND_FORGE_JOB_FIELDS = Object.freeze([
+  "socialCaptionTrigger",
+  "socialCaptionGeneratedAt",
+  "forgeReadyNotifyTrigger",
+  "forgeGrade",
+  "forgeMeta",
+]);
+
 export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // Workflow/state machine is authoritative via transition handlers.
   "contentStatus",
@@ -160,6 +177,9 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   ...SCHEDULE_AND_DELETE_FIELDS,
   // The server sets these itself, in the reject, archive and delete steps.
   ...REJECT_ARCHIVE_AND_DELETE_STAMPS,
+  // The server sets these itself, in the publish step, the forge and the
+  // caption job.
+  ...PUBLISH_AND_FORGE_JOB_FIELDS,
   // The site URL has ONE writer, POST cms/content/slug (../cms/set-slug.js).
   // Added 2026-09-07 with that route (#400) after establishing what this file
   // did with a slug before it: nothing. `slug` matches no normalizer above, so
@@ -178,9 +198,8 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // Slug control, POST cms/content/slug (set-slug.js). Both patch the
   // document directly and never pass through this validator. Since #1976 one
   // rule reads these fields for every screen that shows or posts a live
-  // piece's address (cms/piece-address.js, `slugPageUrl` first), so a save
-  // that could set them could point Live Pages, the pickers, the evidence
-  // import and the Link Hub at any address on any site. What this holds is
+  // piece's address (cms/piece-address.js, `slugPageUrl` first), so the
+  // server sets these itself. What this holds is
   // the stored address fields only: a piece with none stored still has an
   // address worked out from its provider, section and slug, and a save that
   // changes the provider still moves that one, by design.
@@ -190,41 +209,35 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // A later save cannot move a piece to another program or invent a Page.
   "originRef",
   // The Deep review (ADR 0051, content/deep-review/model.js) has one writer,
-  // the deep-review job, which patches the document directly. A save that
-  // could set it could turn CHANGES_REQUIRED into a sign-off and walk past
-  // the publish gate.
+  // the deep-review job, which patches the document directly. The server
+  // sets it itself.
   "deepReview",
   // The draft writer's record (content/draft-writer/model.js) has two writers,
-  // the Drafts page's writer route and its job. The job trusts the note ids in
-  // it, because the route checked who asked for them.
+  // the Drafts page's writer route and its job. The server sets it itself.
   "draftWriter",
   // The article's audio (ADR 0056, article-audio/model.js): its job and its
-  // routes write both. A save that could set `listenAudio` could point the
-  // public player at any address.
+  // routes write both. The server sets them itself.
   "articleAudio",
   "listenAudio",
   // The recording an AI draft was written from (content/draft-from-recording.js)
-  // is written once, at the create. An agent key never sees it (#2096,
-  // page-links/origin-pages.js `hiddenFields`), so a save must not let a key
-  // plant one on a piece or change one it cannot see.
+  // is written once, at the create, by the server itself. An agent key never
+  // sees it (#2096, page-links/origin-pages.js `hiddenFields`).
   "sourceRecordingId",
   // An interview's private blocks (ADR 0040, D9 and D10) have one writer
   // each on the server: the consent record is written by POST cms/interviews
   // from the token, the recording's provenance by the upload and fetch
   // routes, the stage and the transcription state by the jobs. None of them
-  // passes through this validator (they patch the document directly), so an
-  // editor reaching this route cannot plant a consent nobody confirmed, a
-  // forged upload session or another interview's recording path. Added with
-  // slice C of #1565 after the slice A review found the gap.
+  // passes through this validator (they patch the document directly): the
+  // server sets these itself. Added with slice C of #1565.
   "consent",
   "provenance",
   "interview",
   "transcription",
   // What a document IS has no writer on this route either: no admin page
   // sends `type` through updateContentItem (the review boards, the editor
-  // and the taxonomy editor each send their own fields), and a retype would
-  // move a document past the interview publish gate or onto one. The
-  // publish target, which pages do send, is checked in validateTypedUpdates.
+  // and the taxonomy editor each send their own fields), and the server sets
+  // it itself when the piece is created. The publish target, which pages do
+  // send, is checked in validateTypedUpdates.
   "type",
 ]);
 

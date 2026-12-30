@@ -7,13 +7,21 @@
  * leaves the same fields alone: it stores the piece without them and names
  * the ones it left out in its answer (`ignoredFields`), so a caller can see
  * what was not taken. The list a create leaves alone is worked out from the
- * save's list, so a field added there is left alone here with no second edit.
+ * save's list, so a name added there is left alone by a create by default,
+ * with no second edit.
  *
  * The few fields of the save's list that a create deals with in its own way
- * are named in CREATE_HANDLES_ITSELF, each with its reason. Every other field
- * of the save's list is left alone, and there is no second list to keep.
- * content-create-fields.test.js fails when a field of the save's list is in
- * neither place, and when a name here is no longer on the save's list.
+ * are named in CREATE_HANDLES_ITSELF, each with its reason. Some of those
+ * reasons name a step of the HTTP route (content-create.js `refuseCreate`
+ * and the route's own filter), not of the write path: the address refusal,
+ * the publisher check and the removal of `sourceRecordingId` happen in the
+ * route, so a server-side caller of createContentDocument is trusted to send
+ * its own values for those.
+ *
+ * content-create-fields.test.js holds the create's list to a written-out
+ * copy, so a name added to the save's list fails that test until someone
+ * has looked at what a create should do with it. It also fails when a name
+ * in CREATE_HANDLES_ITSELF is no longer on the save's list.
  */
 import {
   FORBIDDEN_CONTENT_UPDATE_KEYS,
@@ -21,7 +29,7 @@ import {
 } from "./content-update-validation.js";
 
 const PUBLISHER_GATE =
-  "a create may name the starting status; a public or archived one asks for the publisher role (createsPublicContent)";
+  "a create may name the starting status; for a public or archived one the create route asks for the publisher role (createsPublicContent)";
 const SOURCE_DATE =
   "the source's own published date, which the duplicate check reads";
 const OVERWRITTEN = "overwritten with the server's own value on every create";

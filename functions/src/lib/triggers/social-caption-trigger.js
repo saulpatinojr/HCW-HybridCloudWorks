@@ -39,6 +39,7 @@ import { publicUrlOf } from '../cms/publish.js';
 import { recordedFailure, errorCode } from '../http/error-response.js';
 import { runOrEnqueue } from '../agentic/run-or-enqueue.js';
 import { enqueueJob } from '../agentic/service.js';
+import { isPublicDocument } from '../public-reads.js';
 
 // Lifted to cms/publish.js so the related-posts interlinker shares it;
 // re-exported here because this was its original home.
@@ -93,16 +94,28 @@ async function scheduleOnPubler({ publer, now }, config, accounts, text) {
   return { publerJobId, scheduledAtIso, reason: 'queued_to_publer' };
 }
 
+/** Clear the trigger and its claim with nothing written and no model call spent. */
+const clearTrigger = (store, contentId) =>
+  store.patchDoc('content', contentId, {
+    ...releaseRisingEdgeClaim(SOCIAL_CAPTION_CLAIM_FIELDS),
+    socialCaptionTrigger: false,
+  });
+
 /** Write the caption, queue it and record it, once the claim is held. */
 async function writeAndQueue(d, contentId, data) {
-  const { store } = d;
+  const { store, log } = d;
+  // A caption is for a piece the site serves (public-reads.js isPublicDocument,
+  // the public site's own rule). The publish step sets the flag as it makes
+  // the piece live, so a piece that is not public has nothing to post.
+  if (!isPublicDocument(data)) {
+    await clearTrigger(store, contentId);
+    log.log?.('[social-caption] a document was skipped: not public');
+    return { ran: false, reason: 'not_public' };
+  }
   const { config, accounts } = await readAutopost(store);
   if (!config?.enabled || accounts.length === 0) {
     // Off (or pointed at no accounts): clear quietly, no model call spent.
-    await store.patchDoc('content', contentId, {
-      ...releaseRisingEdgeClaim(SOCIAL_CAPTION_CLAIM_FIELDS),
-      socialCaptionTrigger: false,
-    });
+    await clearTrigger(store, contentId);
     return { ran: false, reason: 'autopost_disabled' };
   }
 

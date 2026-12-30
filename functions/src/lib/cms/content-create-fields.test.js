@@ -1,7 +1,9 @@
 /**
- * The list of fields a create leaves alone is held to the list a save
- * refuses: a field added to the save's list is either left alone by a create
- * or named, with its reason, among the ones a create deals with itself.
+ * The list of fields a create leaves alone is worked out from the list a
+ * save refuses, so a name added there is left alone by a create by default.
+ * The tests here hold that list, and the list of fields a create deals with
+ * itself, to written-out copies, so a name added to the save's list fails
+ * until someone has looked at it.
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -17,7 +19,7 @@ import {
   SCHEDULE_AND_DELETE_FIELDS,
 } from "./content-update-validation.js";
 
-describe("the fields a create leaves alone, held to the save's list", () => {
+describe("the fields a create leaves alone, worked out from the save's list", () => {
   it("accounts for every field a save refuses: left alone, or handled with a reason", () => {
     const unaccounted = [...FORBIDDEN_CONTENT_UPDATE_KEYS].filter(
       (field) =>
@@ -52,12 +54,70 @@ describe("the fields a create leaves alone, held to the save's list", () => {
     expect(new Set(CREATE_SERVER_FIELDS).size).toBe(CREATE_SERVER_FIELDS.length);
   });
 
-  it("leaves alone exactly the save's list, less the fields it handles itself", () => {
-    expect([...CREATE_SERVER_FIELDS].sort()).toEqual(
-      [...FORBIDDEN_CONTENT_UPDATE_KEYS]
-        .filter((field) => !CREATE_HANDLES_ITSELF.has(field))
-        .sort(),
-    );
+  /**
+   * The create's list, written out. It is worked out from the save's list,
+   * so a name added there lands here by default and this test fails until
+   * the name is added below. That is the moment to check what a create
+   * should do with it: leave it alone (add it here), or handle it itself
+   * (add it to CREATE_HANDLES_ITSELF with its reason), and to check that no
+   * screen and no server-side caller of createContentDocument sends it.
+   */
+  it("leaves alone exactly this written-out list", () => {
+    expect([...CREATE_SERVER_FIELDS].sort()).toEqual([
+      "Slug",
+      "approvedForNews",
+      "archivedAt",
+      "articleAudio",
+      "createdAt",
+      "deepReview",
+      "deletionReason",
+      "deletionRequestedBy",
+      "draftWriter",
+      "forgeGrade",
+      "forgeMeta",
+      "forgeReadyNotifyTrigger",
+      "listenAudio",
+      "movedToBlogsAt",
+      "publishedBlogId",
+      "publishedToBlogs",
+      "rejectedAt",
+      "reviewNotes",
+      "reviewedAt",
+      "reviewedBy",
+      "scheduledPublishCompletedAt",
+      "scheduledPublishDate",
+      "slug",
+      "socialCaptionGeneratedAt",
+      "socialCaptionTrigger",
+      "softDeleteExpiresAt",
+      "softDeletedAt",
+      "softDeletedReason",
+      "updatedBy",
+    ]);
+  });
+
+  it("handles itself exactly this written-out list", () => {
+    expect([...CREATE_HANDLES_ITSELF.keys()].sort()).toEqual([
+      "Live",
+      "Published At",
+      "Status",
+      "blogUrl",
+      "consent",
+      "contentStatus",
+      "createdBy",
+      "curatedSubpagePath",
+      "interview",
+      "originRef",
+      "provenance",
+      "publicUrl",
+      "publishedAt",
+      "publishedUrl",
+      "slugPageUrl",
+      "sourceRecordingId",
+      "transcription",
+      "type",
+      "updatedAt",
+    ]);
   });
 
   it("leaves alone the review, publish, slug, schedule and delete fields", () => {

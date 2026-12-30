@@ -14,6 +14,7 @@ import {
 import { isPublicDocument } from "../public-reads.js";
 import { defaultTaxonomy } from "./taxonomy.js";
 import {
+  PUBLISH_AND_FORGE_JOB_FIELDS,
   REJECT_ARCHIVE_AND_DELETE_STAMPS,
   SCHEDULE_AND_DELETE_FIELDS,
 } from "./content-update-validation.js";
@@ -1618,6 +1619,53 @@ describe("transitionContentStatus and a blog that names a page back", () => {
   });
 });
 
+describe("restoring a page and a blog that names a different page back", () => {
+  it("leaves that blog as it is, and brings back the blog that goes with the page", async () => {
+    const store = contentAndBlogsStore({
+      "content/c1": {
+        id: "c1",
+        Title: "Ten things about Azure",
+        contentStatus: "archived",
+        Live: false,
+        Status: "Archived",
+        archivedAt: "2026-08-01T00:00:00.000Z",
+        publishedBlogId: "b1",
+      },
+      // Named by the page, but it names a different page back.
+      "blogs/b1": {
+        id: "b1",
+        sourceContentId: "c9",
+        Live: false,
+        Status: "Archived",
+        contentStatus: "archived",
+        archivedWithContentId: "c1",
+      },
+      // Names the page back, and was archived with it.
+      "blogs/b2": {
+        id: "b2",
+        sourceContentId: "c1",
+        Live: false,
+        Status: "Archived",
+        contentStatus: "archived",
+        archivedWithContentId: "c1",
+      },
+    });
+    const before = store.get("blogs", "b1");
+    const h = createContentTransitionHandler({ guard: guardAs("publisher"), store, ...fixed });
+
+    const res = await h(
+      makeRequest({ contentId: "c1", newStatus: "published", markLive: true }),
+      context,
+    );
+
+    expect(res.status).toBe(200);
+    expect(store.get("content", "c1").contentStatus).toBe("published");
+    expect(store.get("blogs", "b1")).toEqual(before);
+    expect(store.get("blogs", "b2")).toMatchObject({ Live: true, contentStatus: "published" });
+    expect(auditCalls(store)[0][1].metadata.linkedBlogIds).toEqual(["b2"]);
+  });
+});
+
 describe("the page an older call's blogId stands for", () => {
   /** A store whose content query answers `rows` and whose blog read answers `blog`. */
   const storeWith = (rows, blog) =>
@@ -1667,7 +1715,7 @@ describe("the page an older call's blogId stands for", () => {
   });
 });
 
-describe("updateContentItem and the stamps the reject, archive and delete steps set", () => {
+describe("updateContentItem and the stamps and job fields the server sets itself", () => {
   const agentGuard = {
     requireRole: vi.fn(async () => ({ user: AGENT_USER, role: "editor", error: null })),
   };
@@ -1677,7 +1725,9 @@ describe("updateContentItem and the stamps the reject, archive and delete steps 
       ["an editor", guardAs("editor")],
       ["a publisher", guardAs("publisher")],
       ["an agent key", agentGuard],
-    ].flatMap(([who, guard]) => REJECT_ARCHIVE_AND_DELETE_STAMPS.map((field) => [field, who, guard])),
+    ].flatMap(([who, guard]) =>
+      [...REJECT_ARCHIVE_AND_DELETE_STAMPS, ...PUBLISH_AND_FORGE_JOB_FIELDS].map((field) => [field, who, guard]),
+    ),
   )("400s a save carrying %s from %s and writes nothing", async (field, _who, guard) => {
     const store = makeStore({
       readDoc: vi.fn(async () => ({ id: "c1", Title: "Existing", contentStatus: "rejected" })),

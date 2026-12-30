@@ -11,6 +11,7 @@ import {
   normalizeCurrentStatusForBlogOnly,
   normalizeProviderName,
   PIECE_ADDRESS_FIELDS,
+  PUBLISH_AND_FORGE_JOB_FIELDS,
   REJECT_ARCHIVE_AND_DELETE_STAMPS,
   SCHEDULE_AND_DELETE_FIELDS,
   SCHEDULE_AND_DELETE_REASON,
@@ -522,5 +523,37 @@ describe('the stamps the reject, archive and delete steps set', () => {
     expect(() => validateAndNormalizeUpdateContentItemUpdates({ [`${field}.x`]: 'x' })).toThrow(
       'updates cannot name a nested field with a dot'
     );
+  });
+});
+
+describe('the fields the publish step, the forge and the caption job set', () => {
+  it('are the five the server sets itself, and are on the save\'s list', () => {
+    expect([...PUBLISH_AND_FORGE_JOB_FIELDS].sort()).toEqual([
+      'forgeGrade',
+      'forgeMeta',
+      'forgeReadyNotifyTrigger',
+      'socialCaptionGeneratedAt',
+      'socialCaptionTrigger',
+    ]);
+    for (const field of PUBLISH_AND_FORGE_JOB_FIELDS) {
+      expect(FORBIDDEN_CONTENT_UPDATE_KEYS.has(field), field).toBe(true);
+    }
+  });
+
+  it.each(PUBLISH_AND_FORGE_JOB_FIELDS)('refuses %s on a save, whatever value it is sent with', (field) => {
+    for (const value of [true, false, null, 'x', { overall: 100 }]) {
+      expect(() => validateAndNormalizeUpdateContentItemUpdates({ Title: 'T', [field]: value })).toThrow(
+        `updates cannot modify protected field: ${field}`
+      );
+    }
+    expect(() => validateAndNormalizeUpdateContentItemUpdates({ [`${field}.x`]: 'x' })).toThrow(
+      'updates cannot name a nested field with a dot'
+    );
+  });
+
+  it('still takes the two trigger flags a save is not held from', () => {
+    expect(
+      validateAndNormalizeUpdateContentItemUpdates({ inspectTrigger: false, altCoverImageTrigger: true })
+    ).toEqual({ inspectTrigger: false, altCoverImageTrigger: true });
   });
 });
