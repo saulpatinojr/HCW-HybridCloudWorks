@@ -4,9 +4,9 @@
 This is task T1 of
 [#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436).
 **T2 (the server side) is built**, in `functions/src/lib/cert-tracker/`: the
-storage, the record model, the routes and the deadlines answer. It is live
-only after the owner's Terraform apply (which creates `cert_tracker`) and the
-next server deploy. T3 to T5 are still to come, and so is the move of the
+storage, the record model, the routes and the deadlines answer. The owner's
+Terraform apply created `cert_tracker` on 2026-12-30; the routes are live after
+the next server deploy. T3 to T5 are still to come, and so is the move of the
 exam-date and voucher stopgap's records (see "Since this note" in point 1
 below), which is left to T4b with the stopgap's removal.
 
