@@ -30,9 +30,12 @@ answer "not set up yet". So:
 4. Run [`deploy-functions.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml).
 
 Applying first is harmless, because the older server does not know the
-container. Nothing checks this order by itself: the identity the deploy signs
-in with cannot read the database account, and it was not given that right for
-this.
+container. The deploy guards most of this order itself: it refuses to start
+while a Terraform run is waiting for approval or still going
+([`tfc-workspace-busy.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/tfc-workspace-busy.mjs)).
+It cannot tell a run that was applied from one that was discarded or failed,
+or see one that has not appeared yet, which is why step 3 looks for the
+container.
 
 **What the owner's review changed** (the owner's update on #2436, 2026-12-28).
 Where the approvals differed from the first draft of this note, the approvals
