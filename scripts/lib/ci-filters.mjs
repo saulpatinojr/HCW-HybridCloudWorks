@@ -122,20 +122,24 @@ export function parseCiFilters(ciYmlContent = readCiYml()) {
 const CI_YML = '.github/workflows/ci.yml';
 
 /**
- * What the "Build the verify matrix" step produces for a pull request that
- * changed `changedFiles` (or for any other event, where every row runs),
- * worked out in JavaScript from the same rows and filters: the matrix the
+ * What the "Build the verify matrix" step produces for a pull request, a
+ * merge queue entry or a push to `main` that changed `changedFiles` (or for
+ * any other event, the nightly run and a run started by hand, where every row
+ * runs), worked out in JavaScript from the same rows and filters: the matrix the
  * verify job reads, `{ include: [...] }`, with the rows in their written
  * order, each carrying `relevant` as a string the way a step output is. The
  * `id` and `always` keys are the build step's own and are left out, as it
  * leaves them out.
  */
+/** The events ci.yml judges by what changed; on any other, every row runs. */
+const DIFFED_EVENTS = new Set(['pull_request', 'merge_group', 'push']);
+
 export function verifyMatrix(changedFiles, { event = 'pull_request', rows = verifyRows() } = {}) {
   const include = [];
   const buildStepOwn = new Set(['id', 'always', 'filter', 'regex', 'step']);
   for (const row of rows) {
     const matrixRow = Object.fromEntries(Object.entries(row).filter(([key]) => !buildStepOwn.has(key)));
-    const relevant = event !== 'pull_request' || changedFiles.some((file) => file === CI_YML || row.regex.test(file));
+    const relevant = !DIFFED_EVENTS.has(event) || changedFiles.some((file) => file === CI_YML || row.regex.test(file));
     if (relevant || row.always) include.push({ ...matrixRow, relevant: String(relevant) });
   }
   return { include };

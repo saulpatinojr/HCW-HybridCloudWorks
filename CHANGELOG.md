@@ -821,6 +821,17 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **CI: a merge runs the checks for what it changed, and a nightly run runs them all.** Every merge used to run every build,
+  lint and test job again, whatever it changed, minutes after its pull request had run the jobs for the same change. A merge
+  is now judged the way its pull request was: a job whose files the merge did not change is skipped, and `gate` still fails
+  if any job that ran failed. A merge whose changes cannot be worked out runs everything. Once a day, at 03:47 UTC, the whole
+  workflow runs on the newest commit of `main` with nothing skipped, so anything a merge's run missed is found within a day;
+  **Run workflow** starts the same full run by hand. The test coverage upload now happens only when both the frontend and
+  the functions report were made (the nightly run, and a merge that changed both), so a half report is never sent. The
+  workflow audit estimated about 5,600 runner minutes a month saved, and a merge's result in about 5 minutes where it took
+  11 to 14; both are estimates from sampled runs, and it is waiting time, not a bill, because the repository is public
+  (owner decision 2026-12-30).
+
 - **Code scanning: a merge analyses only the languages it changed.** Code scanning (CodeQL) has three jobs, one for each
   language: JavaScript and TypeScript, the workflow files, and Python. Every merge used to analyse all three again, minutes
   after the pull request had analysed the ones it changed. A merge now follows the pull request's rule: a language the merge

@@ -143,6 +143,23 @@ describe('listCiRuns', () => {
     expect(decide(runs).verdict).toBe('refuse');
   });
 
+  // ci.yml also runs every night and can be started by hand, on the same
+  // commit a merge left on main. Those are not the merge's run: a newer red
+  // nightly run must not refuse a deploy the merge's own run cleared, and a
+  // newer green one must not clear a merge whose own run is red.
+  it("never reads the nightly run or a run started by hand, however new: only the merge's own push run decides", async () => {
+    const later = { run_number: 9, created_at: '2026-12-26T03:47:00Z' };
+    const list = (pushed, others) => listCiRuns({ token: 't', repository: 'example/repo', sha: SHA, fetchImpl: answer(200, { workflow_runs: [...others, pushed] }) });
+    const green = run('completed', 'success');
+    const greenRuns = await list(green, [run('completed', 'failure', { event: 'schedule', ...later }), run('in_progress', null, { event: 'workflow_dispatch', ...later })]);
+    expect(greenRuns).toEqual([green]);
+    expect(decide(greenRuns).verdict).toBe('green');
+    const red = run('completed', 'failure');
+    const redRuns = await list(red, [run('completed', 'success', { event: 'schedule', ...later }), run('completed', 'success', { event: 'workflow_dispatch', ...later })]);
+    expect(redRuns).toEqual([red]);
+    expect(decide(redRuns).verdict).toBe('refuse');
+  });
+
   it('throws on an error status and on a body that is not a list of runs', async () => {
     await expect(listCiRuns({ token: 't', repository: 'example/repo', sha: SHA, fetchImpl: answer(403, {}) })).rejects.toThrow(/403/);
     await expect(listCiRuns({ token: 't', repository: 'example/repo', sha: SHA, fetchImpl: answer(200, {}) })).rejects.toThrow(/without a list/);

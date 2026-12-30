@@ -27,8 +27,16 @@
  *
  * Until 2026-12-30 the script's shell was pasted into each of the eleven
  * steps. `fixtures/ci-detect-step-before.sh` keeps that shell as it was, and
- * the last group of bash tests runs it beside each step, case by case, and
+ * one group of bash tests runs it beside each step, case by case, and
  * expects the same exit code, the same `relevant=` line and the same words.
+ * That comparison covers a pull request, a merge queue entry and a run
+ * started by hand, which the script still answers as the old shell did.
+ *
+ * A push to `main` (a merge) is the one deliberate difference (owner decision
+ * 2026-12-30): the old shell answered yes to every filter, and the script
+ * compares the push with the commit `main` was on before it. Those cases, and
+ * the nightly run that still answers yes to everything, have a group of their
+ * own with the new expected answers written out.
  *
  * ## 2. The path-filter guard must run on every pull request
  *
@@ -61,6 +69,7 @@
  * fails if they are missing, so the shell tests cannot go quiet in CI.
  */
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -171,6 +180,14 @@ const ROLE_TEST_READS = {
   'vault_tools/tests/hcw-vault-set.test.sh': ['lab-host/bootstrap.sh'],
 };
 
+/** A docs page the role tests and some rows read and the others do not: the push cases' mixed answer. */
+const DOCS_PAGE = 'docs/runbooks/labs-host.md';
+/** SHA-256 of the lines of fixtures/ci-detect-step-before.sh that are not comments (the old shell, kept to compare with). */
+const BEFORE_SHELL_SHA256 = 'bcb93158660f03d88d3790324ba75355b960e8a73fe87afaba0c7eb4197426f4';
+
+/** For a test that runs every detect step in a loop: about 0.2 s a step on a Windows computer, well under 0.1 s on a runner. */
+const LOOP_TIMEOUT = 120_000;
+
 /** One entry per detection step; the six that answer for a verify row carry that row. */
 const ENTRIES = DETECT_STEPS.map(({ job, step }) => {
   const row = ROWS.find((candidate) => candidate.id === step.id);
@@ -252,11 +269,19 @@ describe('ci.yml change-detection steps: what they are made of (#1428)', () => {
     const outputs = changes.lines.filter((line) => /^ {6}[a-z0-9]+: \$\{\{ steps\.[a-z0-9]+\.outputs\.relevant \}\}$/.test(line)).map((line) => line.trim().split(':')[0]);
     // `frontend` is the frontend row's own answer, read a second time by the
     // `frontend-unit` job (the unit suite's shards, #1545's fourth pull request).
-    expect(outputs).toEqual(['e2e', 'ansible', 'roletests', 'coder', 'harness', 'frontend']);
+    // `functions` is the functions row's answer, read by the `coverage` job
+    // beside `frontend`: it uploads only when both reports were made, so its
+    // `if:` is longer than the one line the other readers have.
+    expect(outputs).toEqual(['e2e', 'ansible', 'roletests', 'coder', 'harness', 'frontend', 'functions']);
+    const coverageJob = JOBS.find((job) => job.key === 'coverage');
+    const coverageIf = coverageJob.lines.find((line) => /^ {4}if:/.test(line));
+    expect(coverageIf).toContain("needs.changes.outputs.frontend == 'true' && needs.changes.outputs.functions == 'true'");
+    expect(JOBS.filter((job) => job.lines.some((line) => line.includes('needs.changes.outputs.functions'))).map((job) => job.key)).toEqual(['coverage']);
     for (const output of outputs) {
       const ids = changes.steps.filter((step) => step.id === output);
       expect(ids, `output ${output} has no step with that id`).toHaveLength(1);
       expect(ids[0].run).toMatch(DETECT_CALL);
+      if (output === 'functions') continue;
       const readers = JOBS.filter((job) => job.lines.some((line) => line === `    if: needs.changes.outputs.${output} == 'true'`));
       expect(readers.map((job) => job.key), `output ${output} must be read by exactly one job`).toHaveLength(1);
       expect(readers[0].lines, `${readers[0].key} must need changes`).toContain('    needs: changes');
@@ -378,6 +403,25 @@ describe('ci.yml change-detection steps: what they are made of (#1428)', () => {
     expect(CHANGES.steps.slice(1).filter((step) => !isDetect(step)).map((step) => step.name)).toEqual([BUILD_STEP]);
   });
 
+  // The commit a push is compared with is handed over once, for the whole
+  // job, so the eleven steps stay alike. The script reads it for a push only.
+  it('the `changes` job hands the script the commit main was on before a push, once, in its own env', () => {
+    const at = CHANGES.lines.indexOf('    env:');
+    expect(at, 'the changes job has no env: block of its own').toBeGreaterThan(-1);
+    expect(CHANGES.lines[at + 1]).toBe('      BEFORE_SHA: ${{ github.event.before }}');
+    expect(CHANGES.lines[at + 2]).toBe('    outputs:');
+    expect(CI.split('\n').filter((line) => line.includes('github.event.before'))).toHaveLength(1);
+    expect(DETECT_SHELL).toContain('BASE_SHA="${BEFORE_SHA:-}"');
+  });
+
+  // A detect step written by hand in some job would decide what runs without
+  // the script's rules (the failed diff, the unreadable filter, the push).
+  it('no `run:` in ci.yml lists the changed files itself: only the script does', () => {
+    const offenders = JOBS.flatMap((job) => job.steps.filter((step) => (step.run ?? '').includes('git diff --name-only')).map((step) => `${job.key} / ${step.name}`));
+    expect(offenders, 'These steps run `git diff --name-only` themselves. Call scripts/ci-what-changed.sh from a detect step of the `changes` job instead.').toEqual([]);
+    expect(DETECT_SHELL).toContain('git diff --name-only --no-renames "${BASE_SHA}" HEAD');
+  });
+
   it('says in the failure message which job and which filter could not be read', () => {
     const error = DETECT_SHELL.split('\n').find((line) => line.includes('::error '));
     expect(error, `no ::error line in ${DETECT_SCRIPT}`).toBeDefined();
@@ -412,7 +456,7 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
   function cleanEnv(extra) {
     const env = { ...process.env };
     for (const name of Object.keys(env)) {
-      if (name.startsWith('GIT_') || name === 'FILTER' || name === 'BASE_SHA' || name === 'WORKFLOW_SELF_TRIGGER') delete env[name];
+      if (name.startsWith('GIT_') || name === 'FILTER' || name === 'BASE_SHA' || name === 'BEFORE_SHA' || name === 'WORKFLOW_SELF_TRIGGER') delete env[name];
     }
     return { ...env, ...extra };
   }
@@ -427,9 +471,9 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
     return result.stdout.trim();
   };
 
-  /** A commit on top of `base` that adds `files`, tagged `tag`: the head of a pull request that changes only them. */
-  const commit = (tag, files) => {
-    git('checkout', '-q', '--detach', 'base');
+  /** A commit on top of `parent` (the base, unless named) that adds `files`, tagged `tag`: the head of a pull request that changes only them. */
+  const commit = (tag, files, parent = 'base') => {
+    git('checkout', '-q', '--detach', parent);
     for (const file of files) {
       mkdirSync(dirname(join(repo, file)), { recursive: true });
       writeFileSync(join(repo, file), `${tag}\n`);
@@ -464,22 +508,31 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
     commit('unrelated', ['notes/zz-unrelated.txt']);
     commit('workflow', ['.github/workflows/ci.yml']);
     commit('frontend-test-only', ['frontend/src/x.test.jsx']);
+    // For the push cases: a docs page some filters name and others do not,
+    // and two commits that arrive in one push (a functions file, then a note).
+    commit('docs-page', [DOCS_PAGE]);
+    commit('functions-first', ['functions/zz-probe.txt']);
+    commit('functions-then-note', ['notes/zz-second.txt'], 'functions-first');
   }, 60_000);
 
   afterAll(() => {
     if (work) rmSync(work, { recursive: true, force: true });
   });
 
-  /** Run the step's shell the way a runner does (`bash -e`), on the commit `tag`, as a pull request whose base is `base`. */
-  function run(entry, { tag, filter = entry.filter, base = baseSha, event = 'pull_request', shell = entry.step.run, self = entry.step.env.WORKFLOW_SELF_TRIGGER }) {
+  /**
+   * Run the step's shell the way a runner does (`bash -e`), on the commit `tag`, as a pull request whose base is `base`.
+   * `before` is what the `changes` job hands over as BEFORE_SHA (the commit main was on before a push); left out, it is not set.
+   */
+  function run(entry, { tag, filter = entry.filter, base = baseSha, event = 'pull_request', shell = entry.step.run, self = entry.step.env.WORKFLOW_SELF_TRIGGER, before }) {
     git('checkout', '-q', '--detach', tag);
     const output = `${outputs}/out-${(counter += 1)}.txt`;
     // The step's own WORKFLOW_SELF_TRIGGER, when it has one (without it the shell defaults to true).
     const selfTrigger = self === undefined ? {} : { WORKFLOW_SELF_TRIGGER: self };
+    const pushedBefore = before === undefined ? {} : { BEFORE_SHA: before };
     const result = spawnSync('bash', ['-e', '-c', shell], {
       cwd: repo,
       encoding: 'utf8',
-      env: cleanEnv({ GITHUB_EVENT_NAME: event, GITHUB_JOB: entry.job, GITHUB_OUTPUT: output, BASE_SHA: base, FILTER: filter, ...selfTrigger }),
+      env: cleanEnv({ GITHUB_EVENT_NAME: event, GITHUB_JOB: entry.job, GITHUB_OUTPUT: output, BASE_SHA: base, FILTER: filter, ...selfTrigger, ...pushedBefore }),
     });
     return { status: result.status, log: `${result.stdout}${result.stderr}`, written: existsSync(output) ? readFileSync(output, 'utf8') : '' };
   }
@@ -557,12 +610,110 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
       expect(matching.written).toBe('relevant=true\n');
     });
 
-    it.each(byLabel(DISTINCT))('%s: a push to main runs everything', (_label, entry) => {
-      const result = run(entry, { tag: 'unrelated', event: 'push' });
-      expect(result.status, result.log).toBe(0);
-      expect(result.written).toBe('relevant=true\n');
-      expect(result.log).toContain('non-pull_request event');
-    });
+  });
+
+  // A push to `main` (a merge) is judged by what that push changed (owner
+  // decision 2026-12-30). Until then every filter answered yes on a push, so
+  // these are new answers, written out here and not compared with the old
+  // shell. On a push the pull request's base is empty, as on the runner:
+  // only BEFORE_SHA, the commit main was on before the push, can be the base.
+  describe('a push to main runs the jobs for what it changed (owner decision 2026-12-30)', () => {
+    const push = (entry, options) => run(entry, { event: 'push', base: '', before: baseSha, ...options });
+    const answerFor = (entry, path) => `relevant=${new RegExp(entry.filter).test(path)}\n`;
+
+    it('a push that changed only a docs page runs the jobs whose filter names that page, and no other', () => {
+      const answers = ENTRIES.map((entry) => {
+        const result = push(entry, { tag: 'docs-page' });
+        expect(result.status, result.log).toBe(0);
+        expect(result.written, entry.label).toBe(answerFor(entry, DOCS_PAGE));
+        return result.written;
+      });
+      // Both answers occur, so the test cannot pass by every step saying the same thing.
+      expect(new Set(answers)).toEqual(new Set(['relevant=true\n', 'relevant=false\n']));
+    }, LOOP_TIMEOUT);
+
+    it('a push that changed only a functions file runs the functions row and not the frontend row', () => {
+      for (const entry of ENTRIES) {
+        const result = push(entry, { tag: 'functions-first' });
+        expect(result.status, result.log).toBe(0);
+        expect(result.written, entry.label).toBe(answerFor(entry, 'functions/zz-probe.txt'));
+      }
+      const written = (id) => push(ENTRIES.find((entry) => entry.step.id === id), { tag: 'functions-first' }).written;
+      expect(written('functions')).toBe('relevant=true\n');
+      expect(written('frontend')).toBe('relevant=false\n');
+    }, LOOP_TIMEOUT);
+
+    it('a push that carries several commits is compared with where main was before all of them', () => {
+      const functions = ENTRIES.find((entry) => entry.step.id === 'functions');
+      const frontend = ENTRIES.find((entry) => entry.step.id === 'frontend');
+      // Both commits arrive in one push: the functions change is seen, though the last commit holds none.
+      expect(push(functions, { tag: 'functions-then-note' }).written).toBe('relevant=true\n');
+      expect(push(frontend, { tag: 'functions-then-note' }).written).toBe('relevant=false\n');
+      // The same head pushed on its own, after the first commit was already on main: only the note changed.
+      expect(push(functions, { tag: 'functions-then-note', before: git('rev-parse', 'functions-first') }).written).toBe('relevant=false\n');
+    }, LOOP_TIMEOUT);
+
+    // Fails open: more work, never less. The unknown commit reaches git, which cannot find it.
+    it.each([
+      ['is all zeros (a new branch)', '0'.repeat(40), 'no earlier commit to compare with'],
+      ['is empty', '', 'no earlier commit to compare with'],
+      ['is not set at all', undefined, 'no earlier commit to compare with'],
+      ['is a name and not a commit id', 'base', 'no earlier commit to compare with'],
+      ['is junk that looks like an option', '--output=zz-written-by-git', 'no earlier commit to compare with'],
+      ['is a shortened commit id', 'abc1234', 'no earlier commit to compare with'],
+      ['is a commit this clone does not have', 'a'.repeat(40), 'could not compute the diff'],
+    ])('a push whose earlier commit %s runs everything', (_what, before, message) => {
+      for (const entry of ENTRIES) {
+        const result = push(entry, { tag: 'unrelated', before });
+        expect(result.status, result.log).toBe(0);
+        expect(result.written, entry.label).toBe('relevant=true\n');
+        expect(result.log).toContain(message);
+      }
+      expect(existsSync(join(repo, 'zz-written-by-git')), 'the junk value reached git as an option').toBe(false);
+    }, LOOP_TIMEOUT);
+
+    it('the pull request base is not used for a push: a base that would say "nothing changed" does not switch a job off', () => {
+      for (const entry of ENTRIES) {
+        const result = run(entry, { tag: probeTag(entry), event: 'push', base: git('rev-parse', probeTag(entry)), before: baseSha });
+        expect(result.written, entry.label).toBe('relevant=true\n');
+      }
+    }, LOOP_TIMEOUT);
+
+    it('ci.yml alone is relevant on a push exactly when the step keeps the self-trigger, as on a pull request', () => {
+      for (const entry of ENTRIES) {
+        const keeps = (entry.step.env.WORKFLOW_SELF_TRIGGER ?? 'true') === 'true';
+        const alone = push(entry, { tag: 'workflow', filter: '^zz-nothing-matches-this$' });
+        expect(alone.status, alone.log).toBe(0);
+        expect(alone.written, entry.label).toBe(`relevant=${keeps}\n`);
+        // Beside a file the filter matches, the switch changes nothing.
+        expect(push(entry, { tag: `workflow-plus-${ENTRIES.indexOf(entry)}` }).written, entry.label).toBe('relevant=true\n');
+      }
+    }, LOOP_TIMEOUT);
+
+    it('a filter grep cannot read fails the step on a push too: it does not pass for "nothing changed"', () => {
+      for (const entry of ENTRIES) {
+        const result = push(entry, { tag: 'unrelated', filter: '^(unclosed' });
+        expect(result.status, result.log).not.toBe(0);
+        expect(result.written).toBe('');
+        expect(result.log).toContain('The filter: ^(unclosed');
+      }
+    }, LOOP_TIMEOUT);
+  });
+
+  // The nightly full run (`schedule`) and a run started by hand
+  // (`workflow_dispatch`) answer yes to every filter, whatever changed and
+  // whatever BEFORE_SHA holds: they are what finds a file no filter names.
+  describe('the nightly run and a run started by hand run everything', () => {
+    it.each(['schedule', 'workflow_dispatch'])('%s: every step answers yes and never reads the filter', (event) => {
+      for (const entry of ENTRIES) {
+        for (const options of [{}, { before: baseSha }, { filter: '^(unclosed' }]) {
+          const result = run(entry, { tag: 'unrelated', event, base: '', ...options });
+          expect(result.status, result.log).toBe(0);
+          expect(result.written, entry.label).toBe('relevant=true\n');
+          expect(result.log).toContain('non-pull_request event');
+        }
+      }
+    }, LOOP_TIMEOUT);
   });
 
   // The shell each step held until 2026-12-30, kept as it was (the two
@@ -570,7 +721,10 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
   // step, so they are put in here from the step's own `run:`). Each case is
   // run twice, once with that shell and once with the step as it is now, and
   // the two must agree on everything a later step or a reader can see.
-  describe('each step answers as the shell it held before did', () => {
+  // The cases are a pull request, a merge queue entry and a run started by
+  // hand. A push is left out on purpose: the script now compares it with the
+  // commit before it, where the old shell answered yes (the describe above).
+  describe('for a pull request and a merge queue entry, each step answers as the shell it held before did', () => {
     const before = readFileSync(join(REPO, 'scripts', 'fixtures', 'ci-detect-step-before.sh'), 'utf8').replace(/\r\n/g, '\n');
     const shellBefore = (entry) => {
       const [, onMatch, onNoMatch] = entry.step.run.match(DETECT_CALL);
@@ -590,9 +744,11 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
       { name: 'nothing changed', tag: 'base' },
       { name: 'a base commit that cannot be fetched', tag: 'unrelated', base: '0'.repeat(40) },
       { name: 'no base commit named', tag: 'unrelated', base: '' },
-      { name: 'a push, a file no filter matches', tag: 'unrelated', event: 'push' },
-      { name: 'a push, a broken filter', tag: 'unrelated', event: 'push', filter: '^(unclosed' },
       { name: 'a run started by hand', tag: 'unrelated', event: 'workflow_dispatch' },
+      { name: 'the nightly run', tag: 'unrelated', event: 'schedule' },
+      { name: 'the nightly run, a broken filter', tag: 'unrelated', event: 'schedule', filter: '^(unclosed' },
+      { name: 'a pull request that also carries a commit-before value, which only a push reads', tag: 'unrelated', before: '0'.repeat(40) },
+      { name: 'a merge queue entry that also carries a commit-before value', tag: probeTag(entry), event: 'merge_group', before: '0'.repeat(40) },
       { name: 'a merge queue entry, a file the filter matches', tag: probeTag(entry), event: 'merge_group' },
       { name: 'a merge queue entry, a file no filter matches', tag: 'unrelated', event: 'merge_group' },
       { name: 'a filter with an unclosed parenthesis', tag: 'unrelated', filter: '^(unclosed' },
@@ -608,6 +764,17 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
       }
       // It holds the shell itself and does not call the script, or the comparison would be the script with itself.
       expect(before.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')).not.toContain('ci-what-changed');
+    });
+
+    // The kept shell is the yardstick, so it must not move. Its lines that
+    // are not comments are held to a SHA-256 digest: editing it together with
+    // the script, the same wrong way, would otherwise go unnoticed.
+    it('the kept shell has not been edited since it was taken out of the steps', () => {
+      const body = before.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
+      expect(
+        createHash('sha256').update(body).digest('hex'),
+        'scripts/fixtures/ci-detect-step-before.sh changed. It is the old shell, kept to compare with; a change of behaviour belongs in the script and in a test of its own.'
+      ).toBe(BEFORE_SHELL_SHA256);
     });
 
     it.each(ENTRIES.map((entry) => [entry.label, entry]))(
@@ -655,10 +822,10 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
     const rowEntries = ENTRIES.filter((entry) => entry.row);
 
     /** Runs each row's detect step on the commit `tag`, then the build step on their answers; returns what it wrote as `matrix=`. */
-    function buildMatrix(tag, event = 'pull_request') {
+    function buildMatrix(tag, event = 'pull_request', before = undefined) {
       const steps = {};
       for (const entry of rowEntries) {
-        const detected = run(entry, { tag, event });
+        const detected = run(entry, { tag, event, before });
         expect(detected.status, detected.log).toBe(0);
         steps[entry.step.id] = { outputs: { relevant: detected.written.trim().replace('relevant=', '') } };
       }
@@ -695,11 +862,19 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
       for (const row of matrix.include) expect(Object.keys(row)).not.toContain('id');
     });
 
-    it.skipIf(!toolsReady)('a push to main builds every row, each relevant, with the functions row on Node.js 26', () => {
-      const { matrix } = buildMatrix('unrelated', 'push');
-      expect(matrix).toEqual(verifyMatrix([], { event: 'push', rows: ROWS }));
+    it.skipIf(!toolsReady)('the nightly run builds every row, each relevant, with the functions row on Node.js 26', () => {
+      const { matrix } = buildMatrix('unrelated', 'schedule');
+      expect(matrix).toEqual(verifyMatrix([], { event: 'schedule', rows: ROWS }));
       expect(matrix.include.map((row) => [row.name, row.relevant])).toEqual(ROWS.map((row) => [row.name, 'true']));
       expect(matrix.include.find((row) => row.name === 'functions (azure)')['node-version']).toBe('26');
+    });
+
+    it.skipIf(!toolsReady)('a push to main builds the rows the push changed, as a pull request would, and every row when it names no earlier commit', () => {
+      const merge = buildMatrix('frontend-test-only', 'push', baseSha);
+      expect(merge.matrix).toEqual(verifyMatrix(['frontend/src/x.test.jsx'], { event: 'push', rows: ROWS }));
+      expect(merge.matrix).toEqual(buildMatrix('frontend-test-only').matrix);
+      const unknown = buildMatrix('unrelated', 'push', '0'.repeat(40));
+      expect(unknown.matrix.include.map((row) => [row.name, row.relevant])).toEqual(ROWS.map((row) => [row.name, 'true']));
     });
 
     it.skipIf(!toolsReady)('a row whose detect step wrote no answer fails the build step and names the row', () => {
@@ -755,10 +930,14 @@ describe('the verify matrix holds only the rows whose files changed (#1545)', ()
     expect(names(['agentic-worker/lib/zz.js'])).toEqual([`${SCRIPTS_ROW}=false`, 'agentic-worker=true']);
   });
 
-  it('a change to ci.yml, or a push to main, runs every row', () => {
+  it('a change to ci.yml, the nightly run and a run started by hand run every row; a push to main is judged like a pull request', () => {
     const all = ROWS.map((row) => `${row.name}=true`);
     expect(names(['.github/workflows/ci.yml'])).toEqual(all);
-    expect(names(['MEMORY.md'], { event: 'push' })).toEqual(all);
+    expect(names(['MEMORY.md'], { event: 'schedule' })).toEqual(all);
+    expect(names(['MEMORY.md'], { event: 'workflow_dispatch' })).toEqual(all);
+    expect(names(['MEMORY.md'], { event: 'push' })).toEqual([`${SCRIPTS_ROW}=false`]);
+    expect(names(['vps-agent/lib/zz.js'], { event: 'push' })).toEqual(names(['vps-agent/lib/zz.js']));
+    expect(names(['.github/workflows/ci.yml'], { event: 'push' })).toEqual(all);
   });
 
   it('a row carries what the verify steps read and nothing the build step keeps to itself', () => {
@@ -841,7 +1020,7 @@ describe('the frontend unit suite and the browser suites run as two shards each 
     expect(ROWS.find((row) => row.name === 'frontend').test).toBeUndefined();
   });
 
-  it('one merge job joins the blobs with coverage, after the shards and with no `if:` of its own, and keeps the merged lcov after a merge to main', () => {
+  it('one merge job joins the blobs with coverage, after the shards and with no `if:` of its own, and keeps the merged lcov on main', () => {
     expect(merge, 'ci.yml has no frontend-unit-merge job').toBeDefined();
     expect(merge.lines).toContain('    needs: frontend-unit');
     // No `if:`: GitHub skips the job when the shards were skipped (no
@@ -855,14 +1034,20 @@ describe('the frontend unit suite and the browser suites run as two shards each 
     expect(run.run).toBe('npm run test:merge');
     expect(merge.steps.indexOf(download)).toBeLessThan(merge.steps.indexOf(run));
     const keep = merge.steps.find((step) => step.name === 'Keep the coverage report for the Qlty upload');
-    expect(keep.if).toBe("github.event_name == 'push'");
+    // On main, and never for a pull request or a merge queue entry: a merge, the nightly run, a run started by hand there.
+    const ON_MAIN = "github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group'";
+    expect(keep.if).toBe(ON_MAIN);
     expect(keep.lines).toContain('          name: coverage-frontend');
     expect(keep.lines).toContain('          path: frontend/coverage/lcov.info');
     // The verify matrix keeps only the functions report now; the coverage
     // job downloads both by the same `coverage-*` pattern and needs the merge.
     const verifyKeep = VERIFY.steps.find((step) => step.name === 'Keep the coverage report for the Qlty upload');
-    expect(verifyKeep.if).toBe("github.event_name == 'push' && matrix.name == 'functions (azure)'");
-    expect(coverage.lines).toContain('    needs: [verify, frontend-unit-merge]');
+    expect(verifyKeep.if).toBe(`${ON_MAIN} && matrix.name == 'functions (azure)'`);
+    // The upload itself: on main, and only when both reports were made in
+    // this run. Since 2026-12-30 a merge runs the jobs for what it changed,
+    // and half a report would read at Qlty as a drop in coverage.
+    expect(coverage.lines).toContain('    needs: [changes, verify, frontend-unit-merge]');
+    expect(coverage.lines).toContain(`    if: ${ON_MAIN} && needs.changes.outputs.frontend == 'true' && needs.changes.outputs.functions == 'true'`);
     expect(coverage.steps.find((step) => /^actions\/download-artifact@/.test(step.uses ?? '')).lines).toContain('          pattern: coverage-*');
   });
 
@@ -1528,7 +1713,10 @@ describe('ci.yml: a newer run replaces an older one on a pull request, never on 
   it('is the only concurrency rule in the file, and the only event that pushes is a push to main', () => {
     expect(CI.split('\n').filter((line) => /^\s*concurrency:/.test(line))).toEqual(['concurrency:']);
     const on = CI.slice(CI.indexOf('\non:\n') + 1, CI.indexOf('\npermissions:\n'));
-    expect(on.split('\n').filter((line) => /^ {2}[^\s#]/.test(line))).toEqual(['  pull_request:', '  push:', '  merge_group:']);
+    expect(on.split('\n').filter((line) => /^ {2}[^\s#]/.test(line))).toEqual(['  pull_request:', '  push:', '  merge_group:', '  schedule:', '  workflow_dispatch:']);
+    // The nightly full run: one cron line, once a day. A run started by hand takes no inputs.
+    expect(on.split('\n').filter((line) => /^\s*- cron:/.test(line))).toEqual(["    - cron: '47 3 * * *'"]);
+    expect(on.slice(on.indexOf('\n  workflow_dispatch:\n') + 1).split('\n').filter((line) => line.trim() && !line.trim().startsWith('#'))).toEqual(['  workflow_dispatch:']);
     // The whole push entry, up to the next event: a tag or another branch added under it fails here.
     const push = on.slice(on.indexOf('\n  push:\n') + 1, on.indexOf('\n  merge_group:\n') + 1);
     expect(push.split('\n').filter((line) => line.trim() && !line.trim().startsWith('#'))).toEqual(['  push:', '    branches: [main]']);

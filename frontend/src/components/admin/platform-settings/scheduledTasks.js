@@ -138,6 +138,13 @@ export const SCHEDULED_TASKS = Object.freeze([
     'Opens an issue, comments on it when something changes, and closes it once both are good again.'
   ),
   workflow(
+    'ci.yml',
+    'CI',
+    ['47 3 * * *'],
+    'Runs every build, lint and test job on the newest commit of main, whatever changed that day. A merge runs only the jobs for what it changed, so this nightly run is what finds anything those miss.',
+    'A pass or fail result on the run; a failed run is the signal. It also sends the test coverage figures to the code quality service.'
+  ),
+  workflow(
     'cloudflare-dns-audit.yml',
     'Cloudflare DNS audit',
     ['50 5 * * *'],

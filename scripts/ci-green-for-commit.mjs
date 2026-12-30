@@ -7,7 +7,7 @@
  * `deploy-functions.yml` is started by hand and deploys whatever commit
  * `main` pointed at when it was started. On 2026-12-24 two deploys were
  * started seconds after a merge, while the `CI` run on that commit (the tests
- * that run on every push to `main`) was still going. Both ended green, so
+ * that run on a push to `main`) was still going. Both ended green, so
  * nothing broke, but the deploy had not waited to find out. The working
  * agreement asks a session to check first; this script makes the workflow
  * check for itself, so the rule holds whoever starts the run.
@@ -17,6 +17,20 @@
  * The runs of `ci.yml` for this exact commit, started by a push to `main`.
  * A pull request's run of the same commit does not count: it tested the
  * branch, not what `main` became.
+ *
+ * Since 2026-12-30 a push run covers the jobs for what that merge changed,
+ * not every job (the owner's decision; `ci.yml` and
+ * docs/runbooks/required-checks.md). A green run of that kind counts as
+ * green here, on purpose: its `gate` job passed, which means every job the
+ * merge needed ran and passed, and the jobs it skipped read no file the
+ * merge changed. What this check does not see is an earlier merge whose own
+ * run is red; that is the merging session's to fix, and the nightly full
+ * run goes red on it.
+ *
+ * The nightly full run of `ci.yml`, and one started by hand, are not push
+ * runs, so they are not read: the request asks for `event=push`, and the
+ * answer is filtered to push runs again below. A nightly run on the same
+ * commit, green or red, therefore never changes this answer.
  *
  * ## What each answer means
  *

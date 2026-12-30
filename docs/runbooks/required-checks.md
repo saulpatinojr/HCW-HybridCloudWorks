@@ -24,7 +24,7 @@ jobs of workflows that are still separate.
 
 | Check | Workflow | What it covers |
 |---|---|---|
-| `gate` | `ci.yml` | Every CI job: the verify matrix (frontend, functions, scripts, vps-agent, edge; only the rows whose files changed exist, see "The verify matrix is built from the path filter" below), the frontend unit suite's two shards (`frontend-unit`) and their merge (`frontend-unit-merge`), the browser suites' two shards (`e2e`), the lab-host lint, the lab-host role tests, the Coder template checks, the Python harness, the complexity delta and (after a merge) the coverage upload. `gate` waits for all of them and fails if any failed or was cancelled; a job skipped because the change did not touch its files is fine (a shard of a skipped suite, and the merge after skipped shards, count as skipped too). See "The two slow suites run as shards" below. |
+| `gate` | `ci.yml` | Every CI job: the verify matrix (frontend, functions, scripts, vps-agent, edge; only the rows whose files changed exist, see "The verify matrix is built from the path filter" below), the frontend unit suite's two shards (`frontend-unit`) and their merge (`frontend-unit-merge`), the browser suites' two shards (`e2e`), the lab-host lint, the lab-host role tests, the Coder template checks, the Python harness, the complexity delta and (on `main`, when both coverage reports were made) the coverage upload. `gate` waits for all of them and fails if any failed or was cancelled; a job skipped because the change did not touch its files is fine (a shard of a skipped suite, and the merge after skipped shards, count as skipped too). See "The two slow suites run as shards" below. |
 | `Validate root and documentation policy` | `repository-policy.yml` | Repository layout, the redaction gate, PowerShell syntax, the Pester tests, and that nothing credits anyone but the owner. |
 | `dependency-review` | `dependency-review.yml` | New dependencies with known vulnerabilities or disallowed licences. |
 | `fmt, validate, tflint` | `iac-validate.yml` | Terraform formatting, validation and TFLint for `infra/` and `infra-lab/`. |
@@ -405,16 +405,20 @@ Two things to know when editing it:
   matrix is never empty, which is why `verify` has no `if:` of its own.
 - **The row's answer travels as `matrix.relevant`.** The row's lint, build
   and test steps run when it is `'true'`; a row other than scripts is only
-  ever created with `'true'`. On a push to `main` every row is created and
-  relevant, as before.
+  ever created with `'true'`. On a push to `main` the rows are chosen the
+  same way, from what the push changed (since 2026-12-30; see "A merge runs
+  the jobs for what it changed" below). On the nightly run every row is
+  created and relevant.
 
 Every detect step runs one script,
 [`scripts/ci-what-changed.sh`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-what-changed.sh),
 since 2026-12-30 (until then the same shell was pasted into each of the
 eleven steps). A step gives it three settings in its `env:` block: `FILTER`
-(the pattern for the paths the job cares about), `BASE_SHA` (the commit to
-compare with) and `WORKFLOW_SELF_TRIGGER` (whether a change to `ci.yml` alone
-counts). The script writes `relevant=true` or `relevant=false` for the later
+(the pattern for the paths the job cares about), `BASE_SHA` (the commit a
+pull request is compared with) and `WORKFLOW_SELF_TRIGGER` (whether a change
+to `ci.yml` alone counts). For a push the script compares with `BEFORE_SHA`,
+the commit `main` was on before the push, which the `changes` job sets once
+for all eleven steps. The script writes `relevant=true` or `relevant=false` for the later
 steps. Its two arguments are only the sentences the step prints in its log.
 To change which files run a job, edit that step's `FILTER`; to change how the
 question is answered, edit the script, once.
@@ -422,7 +426,7 @@ question is answered, edit the script, once.
 `scripts/ci-workflow-steps.test.mjs` runs the eleven detect steps and the build
 step with bash (where `jq` and `yq` exist; always on GitHub Actions) and
 checks the matrix for a docs-only change (the scripts row alone), a frontend
-change and a push, against the same answer worked out in JavaScript
+change, a push and the nightly run, against the same answer worked out in JavaScript
 (`verifyMatrix` in `scripts/lib/ci-filters.mjs`). `scripts/ci-filters.test.mjs`
 still checks that every row's filter lists every file its tests read.
 
@@ -541,7 +545,9 @@ off, and the five required checks stay as they are. A pull request now merges
 on a green head without an **Update branch** first. What that gives up: two
 pull requests that each pass on their own could fail together. The `CI` run on
 every push to `main` is what catches that, and the merging session fixes a red
-one in a follow-up pull request. The `merge_group` triggers stay in the four
+one in a follow-up pull request. (Since 2026-12-30 that run covers the jobs
+for what the merge changed; "A merge runs the jobs for what it changed" below
+says why it still catches this.) The `merge_group` triggers stay in the four
 workflows: they cost nothing without a queue, and they are ready if the
 repository ever moves to an organization.
 
@@ -597,7 +603,9 @@ that before it was stopped. The repository is public and the jobs run on GitHub'
 runners, which GitHub does not bill for public repositories
 ([About billing for GitHub Actions](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions)).
 The Qlty coverage upload also runs once for every merge now, not only for the
-ones that were not cancelled.
+ones that were not cancelled. (Both figures changed again the same day: a
+merge no longer runs every job, and the upload runs only when both reports
+were made. See the next section.)
 
 Runs on `main` now overlap, where before a cancelled run gave its runners
 back. A run on `main` starts 19 jobs, and GitHub limits how many jobs an
@@ -614,3 +622,157 @@ pressed **Cancel workflow**, or GitHub stopped the run. Open the run and
 press **Re-run all jobs**.
 [`scripts/ci-workflow-steps.test.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-workflow-steps.test.mjs)
 holds the block.
+
+## A merge runs the jobs for what it changed, and a nightly run runs everything (2026-12-30)
+
+Owner decision 2026-12-30: "Yes to filtering with a nightly full run."
+
+**What changed.** Until now a push to `main` (a merge) made every path filter
+in `ci.yml` answer yes, so every merge ran every job again, minutes after its
+pull request had run the jobs for the same change. The workflow audit of
+2026-12-30 measured 28.0 job minutes for a run on a merge against 15.6 for a
+run on a pull request (samples of 30 and 45 runs). `lab-host role tests`
+alone (8.2 minutes) ran in 29 of 30 sampled merges. That came to about 5,600
+job minutes a month on jobs the merge had not touched, and 11 to 14 minutes
+before a merge had a result. These are estimates from samples; the
+repository is public, so it is waiting time and runner use, not a bill.
+
+### What a merge runs now
+
+The same jobs its pull request ran. The `changes` job compares the pushed
+commit with the commit `main` was on before the push (GitHub calls it
+`github.event.before`), with the same filters and the same script,
+[`scripts/ci-what-changed.sh`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-what-changed.sh).
+A job whose files the merge did not change is skipped, and `gate` passes a
+skipped job as it does on a pull request. `gate` still fails when any job
+that ran failed or was cancelled.
+
+- A push that carries several commits is compared as a whole, from where
+  `main` was before the first of them.
+- A push whose earlier commit is missing, all zeros or not a full commit id
+  runs everything. So does a push whose changes git cannot work out. It
+  fails toward more work, never less.
+- The jobs with no filter run on every merge as before: `changes` itself,
+  the scripts row's guards, `actionlint, zizmor, hadolint`, and `gate`.
+
+**Why a merge's run still catches two pull requests that fail together.**
+For a job to fail on two changes together when each passed alone, both must
+have changed a file that job reads. So whichever of the two merged second
+changed a file the job reads, and its run on `main` runs that job on the
+merged code. What a filtered run cannot catch is a file a test reads that no
+filter names. That is what the nightly run is for.
+
+### The nightly full run
+
+`ci.yml` runs on a schedule at 03:47 UTC every day, on the newest commit of
+`main`, with every filter answering yes: every job, whatever changed that
+day. The **Run workflow** button on the
+[`CI` workflow's page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/ci.yml)
+starts the same full run by hand (choose `main`). The minute was picked
+because no other workflow in this repository starts on it, and because the
+run is over hours before the daily session that finishes what scheduled jobs
+leave (09:13 UTC). GitHub may start a scheduled run late when it is busy.
+
+To see the nightly runs (bash):
+
+```bash
+gh run list --repo saulpatinojr/HCW-HybridCloudWorks --workflow ci.yml --event schedule --limit 5
+```
+
+Each line shows a run's result first. `completed success` is a full green
+run. `completed failure` means a job failed on `main`: open the run, and fix
+it in a pull request as for any red `main`. No lines at all means the first
+nightly run has not happened yet.
+
+### How a failed nightly run is noticed
+
+Nothing new was built for this; it uses what every scheduled workflow here
+already has.
+
+1. The daily session ("Daily: finish what the scheduled jobs left", 09:13
+   UTC) works through failed scheduled runs. The nightly run is a scheduled
+   run of a workflow in this repository, so it is in that list; the
+   session's instructions are kept in the owner's Claude account, not in
+   this repository, so check there that it reads failed runs of `CI`.
+2. The workflow health check
+   ([`check-workflow-health.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/check-workflow-health.mjs),
+   run every four hours by `monitor-deploy-drift.yml`) reads every workflow
+   that has a schedule, with no list to add `ci.yml` to. When the last two
+   scheduled runs of a workflow both failed it reports the workflow as
+   "failing": it opens or updates the workflow-health issue, its own run
+   goes red, and the Function App sends that red run to Telegram. For a
+   nightly job that is the second failed night.
+3. The Scheduled tasks tab of the admin portal lists the run
+   ([Platform Settings → Scheduled tasks](https://hybridcloudworks.com/admin/platform-settings?tab=schedules)),
+   so it is on the same list as every other job that runs on a clock.
+
+So one failed night reaches the daily session the same morning, and two in a
+row also raise the issue and the Telegram message.
+
+### What a green run on a merge means for the server deploy
+
+The server deploy checks, before it does anything, that `CI` is green on the
+commit it will deploy
+([`ci-green-for-commit.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-green-for-commit.mjs)).
+It reads the run a push started for that exact commit, and nothing else: not
+a pull request's run, and not the nightly run or one started by hand, which
+are different kinds of run and are left out twice (in the request and again
+in the script).
+
+A green run on a merge counts as green, as before. It now means "every job
+this merge needed ran and passed". One thing is different, and it is
+accepted with the decision: when every merge ran everything, a job that an
+earlier merge had broken failed again on the next merge and held the deploy
+back. Now the next merge skips that job if it changed none of its files, so
+its own run can be green while the earlier merge's run is red. The earlier
+red run is still there, the merging session still fixes a red `main` at
+once, and the nightly run goes red on it. Before starting a deploy after a
+run of merges, look down the
+[`CI` workflow's runs](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/ci.yml)
+(set the page's Branch filter to `main`) for a red one that has not been
+fixed.
+
+### The coverage upload
+
+`coverage (qlty)` sends two reports in one upload, the frontend's and the
+functions code's. A pull request uploads nothing, because a run that made
+only one of them would read at Qlty as a drop in coverage. A merge that
+changed only one of the two is now in the same position. So the job runs on
+`main` only when both reports were made in the run: always on the nightly
+run, and on a merge that changed both (a change under `frontend/src/` is
+one, because the functions row reads that folder). On any other merge the
+job shows as skipped and the last complete upload stands.
+
+### What to check after this change merges
+
+1. On the pull request that makes this change: `gate` is green, and the job
+   `actionlint, zizmor, hadolint` shows the new step "shellcheck (the
+   change-detection script)" green.
+2. On the first merge after it that changes no lab-host file: open its `CI`
+   run on `main`. The `changes` job's log shows one line for each detect
+   step: "no relevant change", or the name of what changed. `lab-host role
+   tests` shows as skipped, and `gate` is green.
+3. After the first night: the command above lists a `schedule` run. Open it:
+   every job ran (none skipped except `complexity delta` and `Qlty security
+   scan and code smells`, which are for pull requests only), and
+   `coverage (qlty)` is green.
+
+### To undo it
+
+One pull request, three edits in
+[`ci.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/workflows/ci.yml)
+and the script:
+
+- In `scripts/ci-what-changed.sh`, take the `push)` branch out of the `case`
+  block. A push then falls to the last branch and answers yes to every
+  filter, as before. Nothing else has to change for merges to run
+  everything again.
+- To stop the nightly run as well, take the `schedule:` block out of `on:`
+  and the `ci.yml` row out of
+  `frontend/src/components/admin/platform-settings/scheduledTasks.js`
+  (`scripts/scheduled-tasks-list.test.mjs` holds the two together).
+- The coverage job's condition can stay: with every merge running
+  everything, both reports are always made.
+
+`scripts/ci-workflow-steps.test.mjs` has the push cases with their expected
+answers; they are edited in the same pull request.

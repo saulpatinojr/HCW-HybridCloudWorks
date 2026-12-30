@@ -304,7 +304,7 @@ it. The step still hands over its `FILTER`, `BASE_SHA` and
 
 - **The answers are the same for every event.** A pull request and a merge
   queue entry are compared with their base; a push to `main` answers yes for
-  every filter; a comparison that cannot be made answers yes; a filter `grep`
+  every filter (changed the same day: see the next addendum); a comparison that cannot be made answers yes; a filter `grep`
   cannot read fails the step. `scripts/ci-workflow-steps.test.mjs` keeps the
   old shell (`scripts/fixtures/ci-detect-step-before.sh`) and runs it beside
   each step, case by case, expecting the same exit code, output and words.
@@ -319,3 +319,72 @@ it. The step still hands over its `FILTER`, `BASE_SHA` and
 - **`codeql.yml` and `iac-validate.yml` keep their own copies** of the shell
   for now; they differ slightly (two filters in one step, an extra path) and
   were left out of this change.
+
+## Addendum, 2026-12-30: a merge runs the jobs for what it changed, and a nightly run runs everything
+
+Owner decision 2026-12-30: "Yes to filtering with a nightly full run." It
+changes one line of the decision above, "Non-pull-request events bypass the
+filter entirely", for `ci.yml`. (`codeql.yml` changed the same day, in the
+note under that line; `iac-validate.yml` still runs in full on a push.)
+
+**Before.** On a push to `main` (a merge) every filter answered yes, so every
+merge ran every job again, minutes after its pull request had run the jobs
+for the same change. The workflow audit of 2026-12-30 measured 28.0 job
+minutes for a run on a merge against 15.6 for a run on a pull request
+(samples of 30 and 45 runs), with `lab-host role tests` (8.2 minutes) running
+in 29 of 30 merges: about 5,600 job minutes a month spent on jobs the merge
+did not touch, and 11 to 14 minutes before a merge had a result.
+
+**Now.**
+
+- **A push is compared with the commit `main` was on before it**
+  (`github.event.before`, handed to `scripts/ci-what-changed.sh` as
+  `BEFORE_SHA`), with the same filters and the same script as a pull
+  request. A push that carries several commits is compared as a whole.
+- **It fails toward more work.** A push with no earlier commit (empty, all
+  zeros, or not a full commit id) answers yes to every filter, and so does a
+  comparison git cannot make.
+- **A nightly full run.** `ci.yml` has a `schedule` (03:47 UTC, every day)
+  and a **Run workflow** button. On both, every filter answers yes, so the
+  whole workflow runs on the newest commit of `main`.
+- **`gate` is unchanged.** It reports on every event, fails when a job that
+  ran failed or was cancelled, and passes a skipped job, exactly as on a
+  pull request.
+
+**Why this is safe.** A filter is trusted on a pull request already: a job
+whose filter does not match is skipped there, and the pull request merges on
+that. Two things a filtered merge could miss are covered:
+
+- *Two pull requests that pass apart and fail together.* For a job to fail
+  on the two together, both must have changed files that job reads. So the
+  later of the two merges changed a file the job reads, and its run on
+  `main` runs that job on the merged code.
+- *A file a test reads that no filter names.* That is a filter that is
+  wrong, and it is what the nightly run is for: it is found within a day and
+  not at the next unrelated merge. `scripts/ci-filters.test.mjs` still fails
+  a pull request that adds such a read to the verify rows.
+
+**What had to be true first.** A run on `main` must not be cancelled by the
+next merge, or the jobs for the first merge would never finish. That was
+fixed the same day: each merged commit has a concurrency group of its own.
+
+**The coverage upload.** A merge that changed only the frontend, or only the
+functions code, makes one coverage report, and half an upload would read at
+Qlty as a drop. So `coverage (qlty)` runs only when both reports were made:
+on the nightly run, and on a merge that changed both.
+
+**The server deploy's check.** `scripts/ci-green-for-commit.mjs` reads the
+push run of the commit being deployed. A green filtered run counts: it says
+every job that merge needed passed. What it no longer says is that an
+earlier merge's run was green too: when every merge ran everything, a job
+an earlier merge had broken failed again on the next merge and held the
+deploy back; now the next merge skips that job if it changed none of its
+files. The red run on the earlier merge is still there to see, the merging
+session still fixes a red `main` at once, and the nightly run goes red on
+it. This is accepted with the decision, and written down so it is not a
+surprise.
+
+The numbers above are estimates from sampled runs. The repository is public,
+so the saving is waiting time and runner use, not a bill. The
+[required checks runbook](../runbooks/required-checks.md) has what to look
+at and how to undo it.
