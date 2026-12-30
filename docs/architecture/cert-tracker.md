@@ -6,9 +6,15 @@ This is task T1 of
 **T2 (the server side) is built**, in `functions/src/lib/cert-tracker/`: the
 storage, the record model, the routes and the deadlines answer. It is live
 only after the owner's Terraform apply (which creates `cert_tracker`) and the
-next server deploy. T3 to T5 are still to come, and so is the move of the
+next server deploy. **T3 (the admin Page) is built**, in
+`frontend/src/pages/admin/certTracker/` and `CertTrackerPage.jsx`: the nav
+row, the five tabs, the editor, the Dashboard box and the calendar file. It
+needs T2 deployed to show anything; until then it says the server is not
+deployed yet. T4 and T5 are still to come, and so is the move of the
 exam-date and voucher stopgap's records (see "Since this note" in point 1
-below), which is left to T4b with the stopgap's removal.
+below), which is left to T4b with the stopgap's removal. The Second Brain
+capture button (section 4 says "T3 needs a small change on the Second Brain
+page") is built with T4c, where the build plan below lists it.
 
 **What the owner's review changed** (the owner's update on #2436, 2026-12-28).
 Where the approvals differed from the first draft of this note, the approvals

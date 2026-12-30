@@ -101,6 +101,16 @@ This project has not cut a tagged release; entries are grouped under
   The tools change when the owner next runs the lab-host playbook. To go back, put a row's previous tag and digest (in the
   comment above the row) back and run the playbook again.
 
+- **Cert Tracker: the admin Page (T3)** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)).
+  A new owner-only Page, **Spotlight → Cert tracker** (`/admin/cert-tracker`), on top of the T2 routes. Five tabs:
+  **Queue** (open records, nearest deadline first, amber inside each kind's warning time and red at 7 days or less),
+  **Portal checks** (grants that only show in a vendor's portal, with a **Checked today** button), **Vouchers** (every
+  voucher, filtered by live, used or expired), **Passed** and **Closed**. The editor has a Copy button beside the fields
+  a vendor's form asks for, voucher cards that say *where* a code is and have no box for the code, and a box for one-line
+  study sparks. **Download calendar file** saves the hard deadlines as an `.ics` file on the owner's own computer, with
+  no voucher location or notes in it. The Dashboard gains a small box with the next three deadlines and a line for due
+  portal checks, for the owner only. `?tracker=<id>` opens one record. Until the T2 server deploy, the Page says the
+  server is not deployed yet and the Dashboard box is not drawn. Mark as passed, Record a fail and the reminders are T4.
 - **Cert Tracker: the server side (T2)** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)).
   The owner-only routes behind the coming Cert Tracker Page, built to the
   [design note](docs/architecture/cert-tracker.md): one record per certification being worked on, its vouchers (each

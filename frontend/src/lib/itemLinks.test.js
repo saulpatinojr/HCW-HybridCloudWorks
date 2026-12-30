@@ -199,6 +199,7 @@ describe('LINK_PARAMS', () => {
   it('has a parameter for an event and a Session catalog entry (#2228)', () => {
     expect(LINK_PARAMS.event).toBe('event');
     expect(LINK_PARAMS.session).toBe('session');
+    expect(LINK_PARAMS.tracker).toBe('tracker');
   });
 });
 
@@ -273,5 +274,19 @@ describe('a link to one service card on Integrations', () => {
     expect(serviceCardHref({ id: 'example-service', group: 'example group' })).toBe(
       `/admin/integrations?tab=services&group=example%20group&${LINK_PARAMS.service}=example-service`
     );
+  });
+});
+
+describe('trackerHref (#2436)', () => {
+  it('opens one Cert tracker record, on a tab when given, and the Page alone without an id', async () => {
+    const { trackerHref } = await import('./itemLinks');
+    expect(trackerHref('cert_tracker_1')).toBe('/admin/cert-tracker?tracker=cert_tracker_1');
+    expect(trackerHref('a b', { tab: 'vouchers' })).toBe(
+      '/admin/cert-tracker?tab=vouchers&tracker=a%20b'
+    );
+    expect(trackerHref(null, { tab: 'portal-checks' })).toBe(
+      '/admin/cert-tracker?tab=portal-checks'
+    );
+    expect(trackerHref(null)).toBe('/admin/cert-tracker');
   });
 });

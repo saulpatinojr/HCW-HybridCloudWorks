@@ -54,6 +54,7 @@ import {
   Code2,
   FilePen,
   FlaskConical,
+  GraduationCap,
   Flame,
   Globe,
   Headphones,
@@ -234,6 +235,9 @@ export function roleLabel(role) {
  *   Session catalog    super_admin cms/session-catalog (session-catalog/handlers.js), every route, reads included; never
  *                                 public (session-catalog/no-leak.test.js)
  *   Certifications     editor     cms/certifications (admin-crud/certifications.js), publishSnapshot (snapshots-publish.js)
+ *   Cert tracker       super_admin cms/cert-tracker (cert-tracker/handlers.js), every route, reads included: the
+ *                                 owner's own vouchers, deadlines and study (#2436); never public
+ *                                 (cert-tracker/no-leak.test.js), and no agent key route
  *   Ambassador         editor     cms/ambassador/programs, applications, evidence (ambassador/handlers.js); deletes are publisher
  *   Platform settings  editor     cms/platform-settings/{setting} (platform-settings.js)
  *   Health             viewer     getOpsHealthSnapshot (ops-health.js), cms/health/probe-results (health/probe-results.js);
@@ -492,6 +496,15 @@ const ITEMS = [
     'Certifications',
     'Credentials, badges, expiry and renewal dates, published to About.',
     { minRole: 'editor' },
+  ],
+  // #2436: the certifications the owner is working on: vouchers, deadlines, study. The owner's alone.
+  [
+    'spotlight',
+    '/admin/cert-tracker',
+    GraduationCap,
+    'Cert tracker',
+    'The certifications you are working on: vouchers and where they are, deadlines, portal checks and study. Private: not shown on the site.',
+    { minRole: 'super_admin' },
   ],
   [
     'spotlight',
