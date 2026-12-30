@@ -92,6 +92,27 @@
  *                   of this list has it too (frontend/src/lib/recordSources.js),
  *                   and today only the interview form offers it, to fill
  *                   its Transcript box from the recording picked
+ *
+ * SOURCES THAT ARE NOT IN THE DATABASE. Two kinds of record are kept as code
+ * in the website's half of the repository: the built-in reference designs
+ * and the labs. The server reads a short list of them that a script writes
+ * (cms/built-in-records.js: id, title, provider, the page's path) and a
+ * website test holds to the code. Their readers (readers.js) read that list
+ * and never the database.
+ *
+ *   designs         the reference designs kept in the repository, one row
+ *                   for each provider's design. A design that was written
+ *                   in the admin and published is a live piece, and is
+ *                   picked from `content`: it is one record, so it is in
+ *                   one source. When such a piece is published at a
+ *                   built-in design's own address, the picker leaves the
+ *                   built-in one out (readers.js)
+ *   labs            the labs a visitor can open today. A lab that is not
+ *                   open yet (`coming`) is not a row
+ *
+ * Both are public pages of the site, so a row says nothing a visitor cannot
+ * read. `designs` belongs to Live Pages and `labs` to the Labs Page, and
+ * each is opened to an agent key by that Page's own switch.
  */
 export const RECORD_SOURCES = Object.freeze([
   Object.freeze({
@@ -131,7 +152,35 @@ export const RECORD_SOURCES = Object.freeze([
     agentSection: null,
     fields: Object.freeze([]),
   }),
+  // The reference designs kept in the repository (cms/built-in-records.js).
+  Object.freeze({
+    id: 'designs',
+    page: 'live-pages',
+    label: 'Built-in designs',
+    minRole: 'editor',
+    agentSection: 'admin.pipeline',
+    fields: Object.freeze([]),
+  }),
+  // The labs a visitor can open today (cms/built-in-records.js).
+  Object.freeze({
+    id: 'labs',
+    page: 'labs',
+    label: 'Labs',
+    minRole: 'editor',
+    agentSection: 'admin.enhanced',
+    fields: Object.freeze([]),
+  }),
 ]);
+
+/**
+ * The sources the evidence import can file from (ambassador/import-readers.js
+ * IMPORT_READERS), by id. It is written here, in the file that imports
+ * nothing, so the agent key table can open its two import routes for these
+ * names and no others; readers.test.js fails when it and the import's own
+ * list differ. A source that is only picked from (the recordings, the
+ * built-in designs, the labs) is not on it.
+ */
+export const IMPORT_SOURCE_IDS = Object.freeze(['speaking', 'certifications', 'content']);
 
 /** The source ids, in list order. */
 export const RECORD_SOURCE_IDS = Object.freeze(RECORD_SOURCES.map((source) => source.id));

@@ -50,6 +50,14 @@
  * `comingReason` with a link home: a real page, pre-rendered as such, with
  * no frame and no status read.
  *
+ * WHERE NEXT. Under the pane (or the explainer of a `coming` row) the page
+ * lists where to read on: the tool's pages on the documentation site, the
+ * page of its App (the full edition of the same tool), its hub, and any
+ * published article the row names. The list is the catalogue row's own
+ * (`addonRelatedLinks`, data/addons/related.js), every label is the linked
+ * page's own name, and a row with nothing to link draws no section. It is
+ * the same whatever the pane is doing, so it is in the built HTML.
+ *
  * PRE-RENDER. One page per catalogue row (scripts/prerender-entry.jsx). The
  * first render reads no storage and no clock: the status read starts in an
  * effect, so the built HTML is the heading and the opening sentence, and
@@ -58,7 +66,9 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, Navigate, useNavigate } from 'react-router';
+import ResourceLinks from '@/components/shared/ResourceLinks';
 import { addonById, addonFrameUrl, addonPanePath } from '@/data/addons/catalogue';
+import { addonRelatedLinks } from '@/data/addons/related';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchAddonStatus } from '@/lib/publicApi';
 import { staticRoutes } from '@/lib/routeFactory';
@@ -234,6 +244,27 @@ function PageHeader({ addon, children }) {
   );
 }
 
+/**
+ * Where to read on from this tool: the row's links, or nothing at all when
+ * the row has none. The heading is the one the lab page gives its own list
+ * of links (pages/shared/LabPanePage.jsx, "Resources").
+ */
+function AddOnResources({ addon }) {
+  const links = addonRelatedLinks(addon);
+  if (links.length === 0) return null;
+  return (
+    <section
+      aria-labelledby="addon-resources-heading"
+      className="glass rounded-xl p-6 flex flex-col gap-2"
+    >
+      <h2 id="addon-resources-heading" className="type-card-title text-ink">
+        Resources
+      </h2>
+      <ResourceLinks items={links} testId="addon-resources" />
+    </section>
+  );
+}
+
 /** A `coming` row: the explainer, with no frame and no status read. */
 function ComingAddOn({ addon }) {
   return (
@@ -257,6 +288,7 @@ function ComingAddOn({ addon }) {
             Back to home
           </Link>
         </section>
+        <AddOnResources addon={addon} />
       </div>
     </>
   );
@@ -282,6 +314,7 @@ function AddOnPane({ addon }) {
           </span>
         </PageHeader>
         <PaneBody service={service} addon={addon} />
+        <AddOnResources addon={addon} />
       </div>
     </>
   );

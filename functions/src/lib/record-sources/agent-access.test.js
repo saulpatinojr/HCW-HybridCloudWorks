@@ -55,7 +55,7 @@ describe('agentKeyIsRefused', () => {
 
   it('lets a key read each source whose own switch is on', async () => {
     const auditDenial = vi.fn();
-    expect(WITH_SWITCH.map((source) => source.id)).toEqual(['speaking', 'certifications', 'content']);
+    expect(WITH_SWITCH.map((source) => source.id)).toEqual(['speaking', 'certifications', 'content', 'designs', 'labs']);
     for (const source of WITH_SWITCH) {
       const store = storeWith({ [source.agentSection]: true });
       const refused = await agentKeyIsRefused({ store, auditDenial }, AGENT_USER, source.id, WHERE);
@@ -131,13 +131,13 @@ describe('agentKeyIsRefused', () => {
     expect(auditDenial).toHaveBeenLastCalledWith(expect.objectContaining({ reason: 'section-off' }));
 
     const store = storeWith({});
-    for (const name of ['labs', 'constructor', 'toString', '__proto__', '']) {
+    for (const name of ['workshops', 'constructor', 'toString', '__proto__', '']) {
       expect(await agentKeyIsRefused({ store, auditDenial }, AGENT_USER, name, WHERE), name).toBe(true);
       const row = auditDenial.mock.calls.at(-1)[0];
       expect(row.reason, name).toBe('route-not-allowed');
       // The name that was asked for is not written down, and no switch is named.
       expect(row, name).not.toHaveProperty('section');
-      expect(JSON.stringify(row), name).not.toContain('labs');
+      expect(JSON.stringify(row), name).not.toContain('workshops');
     }
     // Nothing was read to refuse a name that is not a source.
     expect(store.readDoc).not.toHaveBeenCalled();

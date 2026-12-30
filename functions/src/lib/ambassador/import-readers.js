@@ -112,6 +112,17 @@ export const LIVE_CONTENT_QUERY_WITH_SUMMARY = liveContentQuery([
 ]);
 
 /**
+ * The live pieces that name one record as something they cover: the same
+ * query with each piece's `relations`, kept to the pieces whose list holds
+ * the reference given as `@ref` (`{ source, id }`). The third argument of
+ * ARRAY_CONTAINS lets an entry match when it carries more than those two
+ * words. Read by cms/relations-backlinks.js, which checks each row again.
+ */
+export const LIVE_CONTENT_RELATED_QUERY =
+  `SELECT TOP 500 ${[...LIVE_CONTENT_FIELDS, 'relations'].map(selectedAs).join(', ')} FROM c ` +
+  `WHERE (${SQL_PUBLIC_DOCUMENT}) AND ARRAY_CONTAINS(c.relations, @ref, true)`;
+
+/**
  * LIVE_CONTENT_QUERY's test, for one document read by id: the import may
  * file only what the picker could have offered (review of #1890: a request
  * naming an unpublished id was filed as evidence).

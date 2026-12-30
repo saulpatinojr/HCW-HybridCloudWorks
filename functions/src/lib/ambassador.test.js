@@ -1711,7 +1711,7 @@ describe('evidence', () => {
       ['event-1', true],
     ]);
     expect(
-      (await h.importEvidence(makeRequest({ body: { sourceModule: 'labs', ids: ['x'] } }), context))
+      (await h.importEvidence(makeRequest({ body: { sourceModule: 'workshops', ids: ['x'] } }), context))
         .status
     ).toBe(400);
   });
@@ -1763,14 +1763,14 @@ describe('evidence', () => {
   });
 
   it('files only from a source the import has a reader for: a record another Page can merely pick is not importable', async () => {
-    // "labs" stands for a kind of record a picker might offer one day. Being
+    // "workshops" stands for a kind of record a picker might offer one day. Being
     // pickable gives it no reader here, so the import and its list refuse it.
-    expect(Object.hasOwn(IMPORT_READERS, 'labs')).toBe(false);
-    const store = memStore({ labs: [{ id: 'lab-1', name: 'Example Lab' }] });
+    expect(Object.hasOwn(IMPORT_READERS, 'workshops')).toBe(false);
+    const store = memStore({ workshops: [{ id: 'lab-1', name: 'Example Lab' }] });
     const h = createAmbassadorHandlers({ guard: guardAs('editor'), store, ...fixed });
-    const filed = await h.importEvidence(makeRequest({ body: { sourceModule: 'labs', ids: ['lab-1'] } }), context);
+    const filed = await h.importEvidence(makeRequest({ body: { sourceModule: 'workshops', ids: ['lab-1'] } }), context);
     expect(filed.status).toBe(400);
-    const listed = await h.listImportSources(makeRequest({ params: { sourceModule: 'labs' } }), context);
+    const listed = await h.listImportSources(makeRequest({ params: { sourceModule: 'workshops' } }), context);
     expect(listed.status).toBe(400);
     expect(store.queryDocs).not.toHaveBeenCalled();
     expect(store.readDoc).not.toHaveBeenCalled();
@@ -1933,7 +1933,7 @@ describe('evidence', () => {
 
       it('a name that is not a source is refused by the table, before the handler', async () => {
         const { h, store, tableDenials } = behindTheGuard({ 'admin.spotlight': true, 'admin.pipeline': true });
-        for (const name of ['labs', 'constructor', '__proto__']) {
+        for (const name of ['workshops', 'constructor', '__proto__']) {
           expect((await listAt(h, name)).status, name).toBe(403);
         }
         expect(tableDenials.map((row) => row.reason)).toEqual([

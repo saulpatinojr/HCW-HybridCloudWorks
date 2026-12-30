@@ -26,6 +26,7 @@ vi.mock('@/lib/api', () => ({ getJSON: (...args) => getJSON(...args) }));
 
 const {
   LINK_RECORD_SOURCE_IDS,
+  NOT_FOR_LINK_FIELDS_YET,
   RECORD_LIMIT_DEFAULT,
   RECORD_LIMIT_MAX,
   RECORD_QUERY_MAX_CHARS,
@@ -115,6 +116,13 @@ describe('the record sources', () => {
 
   it('offer a link field only the sources whose rows can carry a link, in the list’s order', () => {
     expect(LINK_RECORD_SOURCE_IDS).toEqual(['speaking', 'certifications', 'content']);
+    // The two newer sources carry a link, and are held back from the link
+    // fields of other Pages by name, with the reason beside the list.
+    expect(NOT_FOR_LINK_FIELDS_YET).toEqual(['designs', 'labs']);
+    for (const id of NOT_FOR_LINK_FIELDS_YET) {
+      expect(recordSourceById(id).hasLink, id).toBe(true);
+      expect(LINK_RECORD_SOURCE_IDS).not.toContain(id);
+    }
     expect(LINK_RECORD_SOURCE_IDS).not.toContain('recordings');
     expect(Object.isFrozen(LINK_RECORD_SOURCE_IDS)).toBe(true);
   });
@@ -144,7 +152,7 @@ describe('the record sources', () => {
 
   it('are found by id, and nothing else is', () => {
     expect(recordSourceById('content')).toMatchObject({ page: 'live-pages', label: 'Live pieces' });
-    expect(recordSourceById('labs')).toBeNull();
+    expect(recordSourceById('workshops')).toBeNull();
     expect(recordSourceById(undefined)).toBeNull();
   });
 });
