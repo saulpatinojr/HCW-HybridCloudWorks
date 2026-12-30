@@ -821,6 +821,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Scheduled updaters: the steps that get the App's token are written once.** Six jobs that open a pull request on a timer (the
+  Cloudflare ranges, the lab pins, the version floors, the Azure module pins, the Learn catalogue and the content manifest) each
+  carried their own copy of the same two steps: check that the App is configured, then get its token. They now call one shared
+  step, `.github/actions/app-token`. Nothing about who opens the pull request, which secret is read, or what the pull request
+  looks like has changed. The lab image workflow keeps its copy for now, and a test names it as the one exception.
+
 - **Drafts: the AI writer now uses the model Forge Studio drafts with.** **Start from a web link** and **Improve this draft** are
   written by Claude Sonnet 5.6 and no longer by the small Microsoft Foundry model, whose draft of the same page came out stiff
   with the same writing guidelines. Your story answers and the Second Brain notes you tick go to Claude and to no other AI

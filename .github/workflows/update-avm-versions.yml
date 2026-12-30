@@ -379,11 +379,9 @@ jobs:
             --title "chore: bump Azure Verified Module pins (checked ${AS_OF})" \
             --body-file "${RUNNER_TEMP}/pr-body.md"
 
-      # The token lives an hour; the work above takes seconds. Ending it here
-      # keeps a credential that can open pull requests on this repository from
-      # outliving the job that needed it (#641). `always()`, so a failed push
-      # or a failed `gh pr create` still cleans up; the step cannot fail the
-      # job, because a run that did its work should not turn red over cleanup.
+      # The token lives an hour; the work above takes seconds. `always()`, so a
+      # failed push or a failed pull request still cleans up, and the script
+      # exits 0 whatever GitHub answers (why: .github/actions/app-token).
       - name: Revoke the installation token
         if: always() && steps.app.outputs.token != ''
         env:

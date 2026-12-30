@@ -19,6 +19,12 @@
 #      It is not in here because a composite action has no clean-up phase that
 #      runs after the caller's later steps (`post:` exists for JavaScript and
 #      Docker actions only).
+#      Why revoke at all: the token lives an hour and the work takes seconds,
+#      so ending it keeps a credential that can open pull requests here from
+#      outliving the job that needed it (#641). `always()`, because a failed
+#      push is when a live token matters most. The script exits 0 whatever
+#      GitHub answers: a run that did its work should not turn red over
+#      clean-up.
 
 name: App token
 description: Fails when the App that opens pull requests is not configured; otherwise mints its installation token, masked.
