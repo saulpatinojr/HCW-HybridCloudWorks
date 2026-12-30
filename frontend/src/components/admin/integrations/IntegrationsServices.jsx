@@ -23,6 +23,7 @@ import CoderAutomation from './CoderAutomation';
 import ClaudeCodeNote from './ClaudeCodeNote';
 import {
   AgentKeyNote,
+  CloudflareAuditLogNote,
   CopilotReviewNote,
   HostingerMcpNote,
   MuseReaderNote,
@@ -77,6 +78,7 @@ const KEY_GROUP_PANELS = {
   replicateMcp: ReplicateMcpNote,
   hostingerMcp: HostingerMcpNote,
   copilotReview: CopilotReviewNote,
+  cloudflareAuditLog: CloudflareAuditLogNote,
   museReader: MuseReaderNote,
   terraformRunIdentity: TerraformRunIdentityNote,
   tailscaleAuthKey: TailscaleAuthKeyNote,

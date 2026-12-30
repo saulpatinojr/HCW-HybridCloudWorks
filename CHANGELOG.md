@@ -27,6 +27,27 @@ This project has not cut a tagged release; entries are grouped under
   note is never written to. It makes no AI call, publishes nothing, handles at most 240 captures an hour and has a pause switch.
   **Keep the switch on each agent key off for now:** held and dropped captures cannot be seen in the portal until step 4 is built.
   Server code: live only after the next server deploy.
+- **Admin: the Cloudflare audit-log token is on the register.** The daily
+  DNS check in GitHub reads Cloudflare's audit log with a read-only token,
+  the secret `CLOUDFLARE_AUDIT_LOG_TOKEN`, which is made with an end date at
+  most a year out. Nothing in the admin portal knew the token existed, so
+  nothing would have warned before it ran out, and the daily check would
+  then have failed every day. It now has a row in the credential register
+  (`gh-cloudflare-audit-log-token`, renewed by hand, 365 days), which gives
+  it a line on the reminders sheet by itself, and its own box on the
+  Cloudflare card under Integrations → Services: where it is stored (the
+  `automation` environment in GitHub), what it can reach (Account Settings
+  Read on the one account), that the daily check is its test, the one line
+  that replaces it, and when it expires. The site still holds no copy of it
+  and cannot write GitHub's secrets. The reminders sheet keeps one more row
+  for the register (30, and 261 in all). The standards pages and the
+  rotation schedule say the same, the environments table now lists
+  `automation`, and a test holds the row to the workflows that read the
+  secret and to the environment they read it from. The box shows as soon as
+  the website is out; the row and its reminder follow the next server
+  deploy. Owner steps: record the date the token was made on Integrations →
+  Credentials, and remove the repository-level secret of the same name,
+  which the job does not use.
 - **Site: a Designs page and an Articles page, each listing everything across providers.** **Designs** and **Articles** in the
   menu used to open the home page part-way down. Each now opens a page of its own: `/designs` shows every design under its
   provider, with a choice of provider and then of kind, and `/articles` shows every published article, newest first, with a
