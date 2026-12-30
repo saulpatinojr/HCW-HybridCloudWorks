@@ -336,6 +336,9 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **"Book time with me" shows once its link is published.** The link was in the published copy of the Speaking page, and the
+  part of the site that reads that copy dropped it, so the button never appeared. The same part now also passes on the
+  Sessionize speaker id that is saved in Admin. Website only: live with the merge.
 - **The `@claude` job runs on the server's Node.js line, 26.** It used the runner's own Node 24, where seven of the server's
   network tests fail for that reason alone, which could hide a real failure. A test now keeps the two on the same line.
 - **minimatch moved to 11.0.26 in `frontend`, `functions` and `scripts`, closing Dependabot alerts 203, 204 and 205**
