@@ -13,6 +13,7 @@ import { httpRouteByMethod } from '../lib/auth/http-route.js';
 import { getDefaultGuard } from '../lib/auth/default-guard.js';
 import { createDoc, queryDocs, readDoc, replaceDocIfMatch, upsertDoc } from '../lib/cosmos-client.js';
 import { createAdminSecretHandlers } from '../lib/admin-secrets.js';
+import { recordKeySaved } from '../lib/key-history.js';
 import { syncCredentialReminders } from '../lib/credentials/reminders.js';
 import { keysTabActivation } from '../lib/secret-activation/default.js';
 
@@ -25,7 +26,8 @@ import { keysTabActivation } from '../lib/secret-activation/default.js';
 const handlers = () =>
   createAdminSecretHandlers({
     guard: getDefaultGuard(),
-    store: { readDoc, createDoc, replaceDocIfMatch, upsertDoc },
+    store: { readDoc, createDoc, replaceDocIfMatch },
+    recordSaved: recordKeySaved({ upsertDoc }),
     activation: keysTabActivation(),
     afterSecretWrite: () =>
       syncCredentialReminders({ store: { readDoc, queryDocs, createDoc, replaceDocIfMatch } }),

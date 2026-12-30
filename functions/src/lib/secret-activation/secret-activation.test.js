@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAdminSecretHandlers } from '../admin-secrets.js';
+import { recordKeySaved } from '../key-history.js';
 import { SECRET_CATALOG } from '../secret-catalog.js';
 import { checkFor, checkedWith } from './checks.js';
 import { activationFacts, createActivationHandlers } from './handlers.js';
@@ -96,6 +97,7 @@ function buildSite({ vault: initial = { 'RESEND-API-KEY': [OLD] }, env: firstEnv
       guard, store, env, now, startedAt,
       vault: { setVaultSecret: vault.set, refreshKeyVaultReferences: async () => ({ refreshed: true, reason: null }) },
       log: {},
+      recordSaved: recordKeySaved(store),
       activation: { readSwitch: () => readActivationSwitch(store), worker, facts: activationFacts },
     });
     return {

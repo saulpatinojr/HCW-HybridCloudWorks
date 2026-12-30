@@ -3,16 +3,27 @@
  * audit rows are about a key, who may see them, and what a row says.
  *
  * The rows are written where the change is made: a save by admin-secrets.js,
- * an activation and its switch by secret-activation/handlers.js, and the
+ * through `recordKeySaved`, an activation and its switch by secret-activation/handlers.js, and the
  * labs' status token by labs/coder-automation.js. None of them holds a value.
  */
 import { isAgentUser } from './agent-content/keys.js';
+import { recordMutationAudit } from './audit.js';
 import { satisfiesRole } from './auth/roles.js';
 
 /** The name these rows go by in the history's `?setting=` filter and answers. */
 export const KEYS_SETTING = 'keys';
 
 export const SECRET_SAVED_ACTION = 'secret_saved';
+
+/** One row for one saved key: which and who, never the value. A failed write is only logged (audit.js). */
+export const recordKeySaved = (store) => ({ name, generated, actor, context }) =>
+  recordMutationAudit(store, {
+    action: SECRET_SAVED_ACTION,
+    actor,
+    resource: `secret_state:${name}`,
+    details: { secret: name, generated },
+    context,
+  });
 
 /** What an activation came to, in the words the page uses. */
 const RESULTS = Object.freeze({

@@ -62,9 +62,7 @@ import {
   settingToSecret,
 } from './secret-catalog.js';
 import { refreshKeyVaultReferences, setVaultSecret } from './secret-vault.js';
-import { recordMutationAudit } from './audit.js';
 import { errorFacts } from './http/error-response.js';
-import { SECRET_SAVED_ACTION } from './key-history.js';
 import { presentSecret, readState, updateSecretRecord } from './secret-state.js';
 import { rejectSecretValue } from './secret-value-rules.js';
 
@@ -214,6 +212,8 @@ export function createAdminSecretHandlers({
   // one and re-reads, so a rotation never leaves a stale due date on the
   // sheet (review of #1039). Best effort: it never changes the answer.
   afterSecretWrite = null,
+  // Writes the Change history's row for a save (key-history.js). It never throws.
+  recordSaved = null,
   // "Activate now" (secret-activation/): `{ readSwitch, worker, facts }`.
   // Null, or switched off, gives this page exactly as it was without it.
   activation = null,
@@ -227,6 +227,7 @@ export function createAdminSecretHandlers({
     randomSecret,
     log,
     afterSecretWrite,
+    recordSaved,
     activation,
     workerStartedAt: () => startedAt ?? processStartedAt(),
   };
@@ -317,7 +318,7 @@ async function runAfterSecretWrite(afterSecretWrite, log) {
 
 /** Seed or rotate one secret. */
 async function putSecret(deps, request, context) {
-  const { guard, store, env, now, vault, randomSecret, log, afterSecretWrite, workerStartedAt } = deps;
+  const { guard, store, env, now, vault, randomSecret, log, afterSecretWrite, recordSaved, workerStartedAt } = deps;
   const auth = await guard.requireRole(request, SECRETS_ROLE);
   if (auth.error) return auth.error;
 
@@ -340,13 +341,7 @@ async function putSecret(deps, request, context) {
   );
   if (!written.vaultWritten) return bad(written.status, written.error);
   // Who saved which key and when, for the Change history. Never the value.
-  await recordMutationAudit(store, {
-    action: SECRET_SAVED_ACTION,
-    actor: auth.user,
-    resource: `secret_state:${name}`,
-    details: { secret: name, generated: body?.generate === true },
-    context,
-  });
+  await recordSaved?.({ name, generated: body?.generate === true, actor: auth.user, context });
   const { refresh } = written;
   if (written.recorded && afterSecretWrite) await runAfterSecretWrite(afterSecretWrite, log);
 
