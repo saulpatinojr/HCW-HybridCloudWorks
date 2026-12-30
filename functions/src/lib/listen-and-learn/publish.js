@@ -2,7 +2,7 @@
  * Persist generated Listen & Learn episodes.
  *
  * Episodes land as **drafts**. They are AI-written exam guidance published
- * under Saul's name on pages people study from, so nothing reaches the site
+ * under the owner's name on pages people study from, so nothing reaches the site
  * until it is approved in the admin portal. `status` is the only gate, and the
  * public read filters on it (public-reads.js `getListenAndLearn`).
  *

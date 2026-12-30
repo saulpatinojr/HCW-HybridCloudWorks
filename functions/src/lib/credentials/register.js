@@ -943,12 +943,54 @@ const OTHER_ENTRIES = [
     rotate:
       "Run scripts/roll-cloudflare-tokens.mjs --target caddy yourself (it rolls the user token and stores the new value with hcw-vault-set); or by hand: roll it in the Cloudflare dashboard, set vault_cloudflare_api_token, and re-run bootstrap.sh. Then record the date here.",
   },
+  // The human-verification secret of each tool add-on: one Turnstile widget
+  // for each, and none expires. register.test.js holds these rows to the
+  // vault keys in lab-host/ansible/group_vars/all.yml.
   {
     id: "lab-addon-migration-turnstile-secret",
     name: "vault_addon_migration_turnstile_secret",
     store: "lab-vault",
     consumer:
       "The migration add-on’s human verification on uploads (hcw-addon-migration, ADR 0035)",
+    issuer:
+      "Cloudflare (the add-on’s own Turnstile widget, separate from the site’s)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Rotate it in the widget’s settings, set the vault key with hcw-vault-set and re-run bootstrap.sh, which recreates the container: docs/runbooks/labs-host.md, "Tool add-ons".',
+  },
+  {
+    id: "lab-addon-network-assessment-turnstile-secret",
+    name: "vault_addon_network_assessment_turnstile_secret",
+    store: "lab-vault",
+    consumer:
+      "The network assessment add-on’s human verification on uploads (hcw-addon-network-assessment, ADR 0035)",
+    issuer:
+      "Cloudflare (the add-on’s own Turnstile widget, separate from the site’s)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Rotate it in the widget’s settings, set the vault key with hcw-vault-set and re-run bootstrap.sh, which recreates the container: docs/runbooks/labs-host.md, "Tool add-ons".',
+  },
+  {
+    id: "lab-addon-cloud-assessment-turnstile-secret",
+    name: "vault_addon_cloud_assessment_turnstile_secret",
+    store: "lab-vault",
+    consumer:
+      "The cloud assessment add-on’s human verification on uploads (hcw-addon-cloud-assessment, ADR 0035)",
+    issuer:
+      "Cloudflare (the add-on’s own Turnstile widget, separate from the site’s)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Rotate it in the widget’s settings, set the vault key with hcw-vault-set and re-run bootstrap.sh, which recreates the container: docs/runbooks/labs-host.md, "Tool add-ons".',
+  },
+  {
+    id: "lab-addon-cloud-crawler-turnstile-secret",
+    name: "vault_addon_cloud_crawler_turnstile_secret",
+    store: "lab-vault",
+    consumer:
+      "The Cloud Crawler add-on’s human verification on uploads (hcw-addon-cloud-crawler, ADR 0035)",
     issuer:
       "Cloudflare (the add-on’s own Turnstile widget, separate from the site’s)",
     renewal: "hand",

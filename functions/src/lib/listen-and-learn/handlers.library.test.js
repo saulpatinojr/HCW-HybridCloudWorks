@@ -207,7 +207,7 @@ describe('books', () => {
   it('creates a book from a title, 409s a second under the same code, and reads it back as a book', async () => {
     const store = makeStore();
     const res = await handlers(store).createBook(
-      makeRequest({ body: { provider: 'azure', title: 'Zero Trust Explained', author: 'Saul' } }),
+      makeRequest({ body: { provider: 'azure', title: 'Zero Trust Explained', author: 'Sam' } }),
       context
     );
     expect(res.status).toBe(201);
@@ -215,7 +215,7 @@ describe('books', () => {
       id: 'azure_zero-trust-explained',
       kind: 'book',
       title: 'Zero Trust Explained',
-      author: 'Saul',
+      author: 'Sam',
       examCode: 'zero-trust-explained',
       areaSlugs: [],
     });

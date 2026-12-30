@@ -434,6 +434,16 @@ describe('the issue’s list', () => {
   });
 });
 
+describe('the tool add-ons (lab-host/ansible/group_vars/all.yml)', () => {
+  it('has one row for each vault key an add-on is given, and no other', () => {
+    const vars = readFileSync(new URL('../../../../lab-host/ansible/group_vars/all.yml', import.meta.url), 'utf8');
+    const given = [...vars.matchAll(/^ +[A-Z_]+: (vault_addon_\w+)$/gm)].map(([, name]) => name).sort();
+    const listed = CREDENTIAL_REGISTER.filter(({ name }) => name.startsWith('vault_addon_')).map(({ name }) => name).sort();
+    expect(given.length).toBeGreaterThan(0);
+    expect(listed).toEqual(given);
+  });
+});
+
 describe('lookups', () => {
   it('finds by id and nothing else', () => {
     expect(findCredential('kv-anthropic-api-key').name).toBe('ANTHROPIC-API-KEY');

@@ -82,7 +82,7 @@ export const DEFAULT_SPEAKERS = { a: 'Maya', b: 'Elena' };
  * Spoken first, every episode, before anything else.
  *
  * These are AI-generated summaries of an exam's objectives, published under
- * Saul's name on pages people study from. Saying so out loud — not only in
+ * the owner's name on pages people study from. Saying so out loud — not only in
  * small print under the player — is the honest thing to do, and it is the one
  * line that must never be trimmed.
  */
