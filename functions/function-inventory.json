@@ -344,6 +344,7 @@
     "publicGetCuratedImage",
     "publicGetCuratedImages",
     "publicGetFeed",
+    "publicGetHomeFeatured",
     "publicGetInterview",
     "publicGetInterviewAudio",
     "publicGetLabJob",
