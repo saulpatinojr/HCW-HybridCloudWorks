@@ -60,6 +60,9 @@ export class TrackerCursorError extends AuthoredError {
 
 const isMissing = (error) => (error?.code ?? error?.statusCode) === 404;
 
+/** A list read that ends in 404: the container itself is not there yet. */
+export const isStoreMissing = isMissing;
+
 export const RECORD_QUERY = 'SELECT * FROM c WHERE c.id = @id';
 
 /** One record, or null. */
@@ -118,8 +121,8 @@ export async function listRecordPage(store, { status, kind, limit, continuationT
   return { docs: rows.filter((row) => isRecordId(row?.id)), continuationToken: page?.continuationToken || null };
 }
 
-/** The fields a deadline is worked out from, and nothing else. */
-const OPEN_QUERY = `SELECT TOP ${OPEN_READ_MAX} c.id, c.kind, c.name, c.status, c.vouchers, c.dates, c.certificationId FROM c WHERE ARRAY_CONTAINS(@open, c.status)`;
+/** The fields a deadline is worked out from, and the name and exam code it is told by. */
+const OPEN_QUERY = `SELECT TOP ${OPEN_READ_MAX} c.id, c.kind, c.name, c.examCode, c.status, c.vouchers, c.dates, c.certificationId FROM c WHERE ARRAY_CONTAINS(@open, c.status)`;
 
 /** The open records, deadline fields only, at most OPEN_READ_MAX. */
 export async function listOpenRecords(store) {

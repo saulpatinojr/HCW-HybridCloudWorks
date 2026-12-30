@@ -146,6 +146,7 @@ import {
 } from './public-lock.js';
 import { LAB_JOBS_CONTAINER } from './rollup.js';
 import { errorFacts } from '../http/error-response.js';
+import { readTextWithin } from '../http/bounded-body.js';
 
 export * from './public-bounds.js';
 export * from './public-lock.js';
@@ -259,8 +260,9 @@ async function checkOrigin(_deps, state) {
 async function readBoundedBody(request) {
   const tooLarge = { error: `Body must be at most ${PUBLIC_MAX_BODY_BYTES} bytes` };
   if (readContentLength(request) > PUBLIC_MAX_BODY_BYTES) return tooLarge;
-  const raw = String((await request.text().catch(() => '')) ?? '');
-  return Buffer.byteLength(raw, 'utf8') > PUBLIC_MAX_BODY_BYTES ? tooLarge : { raw };
+  // Counted as it arrives, so a body over the limit is never held whole.
+  const read = await readTextWithin(request, PUBLIC_MAX_BODY_BYTES).catch(() => ({ tooLarge: false, text: '' }));
+  return read.tooLarge ? tooLarge : { raw: read.text };
 }
 
 async function readRequest(_deps, state) {

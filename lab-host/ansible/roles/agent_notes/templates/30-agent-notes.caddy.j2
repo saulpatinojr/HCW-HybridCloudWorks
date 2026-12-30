@@ -31,6 +31,13 @@ handle @agent_notes {
     reverse_proxy {{ agent_notes_publish_address }}:{{ agent_notes_guard_port }}
   }
 
+  # Koda's script asks here whether a message waits. The guard answers 404
+  # while Koda's bell has no key.
+  @agent_notes_mail path_regexp ^/mail$
+  handle @agent_notes_mail {
+    reverse_proxy {{ agent_notes_publish_address }}:{{ agent_notes_guard_port }}
+  }
+
   # The sign-in addresses, straight to the server. Only these are passed on,
   # so no other spelling of /mcp can reach the server without the guard.
   @agent_notes_open path /setup /authorize /token /register /revoke /oauth/decide /oauth/sign-ins /healthz /.well-known/oauth-authorization-server* /.well-known/oauth-protected-resource* /.well-known/openid-configuration*

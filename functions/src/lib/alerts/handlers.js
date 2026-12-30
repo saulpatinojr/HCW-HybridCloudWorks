@@ -106,8 +106,9 @@ export function createAlertLogHandlers({ guard, store, notifier }) {
       if (auth.error) return auth.error;
       try {
         // An agent key does not see the alerts sent for reminder rows of a
-        // Page whose switch is off on it (reminders/agent-visibility.js).
-        const hidden = await hiddenReminderPrefixes(store, auth.user);
+        // Page whose switch is off on it, nor an editor those of a Page that
+        // is the owner's alone (reminders/agent-visibility.js).
+        const hidden = await hiddenReminderPrefixes(store, auth);
         const alerts = (await readAlertLog(store))
           .map(present)
           .filter((alert) => !isHiddenReminderAlert(alert, hidden) && !isHiddenCreditAlert(auth.user, alert));

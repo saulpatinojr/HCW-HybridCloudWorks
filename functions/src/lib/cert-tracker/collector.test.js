@@ -1,0 +1,129 @@
+/**
+ * The Cert tracker as a Calendar source (#2436, T4b): the owner's alone, one
+ * item for each date, never twice what the Dates tab already shows, and never
+ * sent to another calendar. Placeholder data only.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { COLLECTORS, OWNER_ONLY_SOURCES, collectCalendar, collectorsFor } from '../calendar.js';
+import { SOURCES as OUTLOOK_SOURCES, blockOf } from '../outlook-calendar/blocks.js';
+import { collectTrackerDates } from './collector.js';
+import { trackerHref } from './links.js';
+
+const WINDOW = { from: new Date('2027-02-01T00:00:00.000Z'), to: new Date('2027-03-01T00:00:00.000Z') };
+const ID = 'cert_tracker_00000000-0000-4000-8000-000000000001';
+const UUID = '00000000-0000-4000-8000-0000000000';
+
+const voucher = (over = {}) => ({
+  id: 'v_1',
+  status: 'live',
+  label: '',
+  source: { kind: 'mailbox', folder: 'PRIVATE-FOLDER-SENTINEL', hint: 'PRIVATE-HINT-SENTINEL' },
+  ...over,
+});
+const record = (over = {}) => ({ id: ID, kind: 'earn', name: 'Example Cloud Associate', examCode: 'EX-100', status: 'scheduled', vouchers: [], dates: {}, ...over });
+const exam = (over) => ({ id: `cert_exam_${UUID}01`, docType: 'cert_exam', name: 'Example Cloud Associate', date: '2027-02-11', status: 'booked', ...over });
+const plannedVoucher = (over) => ({ id: `cert_voucher_${UUID}02`, docType: 'cert_voucher', name: 'Conference voucher', expiresOn: '2027-02-28', used: false, ...over });
+
+/** The tracker's records and the Dates tab's documents, as the two queries answer them. */
+const storeWith = (records, plans = []) => ({
+  queryDocs: vi.fn(async (container, _query, params) => {
+    if (container === 'cert_tracker') return structuredClone(records);
+    const type = params.find(({ name }) => name === '@type').value;
+    return structuredClone(plans.filter(({ docType }) => docType === type));
+  }),
+});
+const collect = (records, plans) => collectTrackerDates({ store: storeWith(records, plans), ...WINDOW });
+
+describe('collectTrackerDates', () => {
+  it('puts an exam and each voucher date on its own day, opening the record', async () => {
+    const vouchers = [voucher({ bookingDeadline: '2027-02-03', expires: '2027-02-28', portalCheckDate: '2027-02-05' })];
+    const items = await collect([record({ vouchers, dates: { examDate: '2027-02-11', courseAccessExpiry: '2027-02-20' } })]);
+    expect(items.map(({ kind, title, start, status }) => [kind, title, start.slice(0, 10), status])).toEqual([
+      ['voucher', 'Book by: Example Cloud Associate', '2027-02-03', 'deadline'],
+      ['voucher', 'Voucher expires: Example Cloud Associate', '2027-02-28', 'deadline'],
+      ['voucher', 'Check the portal: Example Cloud Associate', '2027-02-05', 'deadline'],
+      ['voucher', 'Course access ends: Example Cloud Associate', '2027-02-20', 'deadline'],
+      ['exam', 'Example Cloud Associate', '2027-02-11', 'booked'],
+    ]);
+    expect(new Set(items.map(({ id }) => id)).size).toBe(items.length);
+    expect(items.every(({ allDay, href }) => allDay && href === trackerHref(ID))).toBe(true);
+    expect(JSON.stringify(items)).not.toContain('SENTINEL');
+  });
+
+  it('says whether the exam is booked, only aimed for, or did not go well', async () => {
+    const dates = { examDate: '2027-02-11' };
+    const statusOf = async (status) => (await collect([record({ status, dates })]))[0].status;
+    expect(await statusOf('scheduled')).toBe('booked');
+    expect(await statusOf('studying')).toBe('pending');
+    expect(await statusOf('failed')).toBe('missed');
+  });
+
+  it('leaves out a used voucher, a day outside the window, and the renewal day the Calendar already has', async () => {
+    const vouchers = [voucher({ status: 'used', expires: '2027-02-28' }), voucher({ id: 'v_2', expires: '2027-04-01' })];
+    const store = storeWith([record({ kind: 'renewal', certificationId: 'cert-example', vouchers })]);
+    expect(await collectTrackerDates({ store, ...WINDOW })).toEqual([]);
+    expect(store.queryDocs.mock.calls.map(([container]) => container)).toEqual(['cert_tracker']);
+  });
+
+  it('is empty while its container does not exist, and says so when the read fails', async () => {
+    const failing = (code) => ({ queryDocs: vi.fn(async () => Promise.reject(Object.assign(new Error('store'), { code }))) });
+    expect(await collectTrackerDates({ store: failing(404), ...WINDOW })).toEqual([]);
+    await expect(collectTrackerDates({ store: failing(503), ...WINDOW })).rejects.toMatchObject({ code: 503 });
+  });
+});
+
+describe('a date the Dates tab already shows', () => {
+  const examOn = (over = {}) => [record({ dates: { examDate: '2027-02-11' }, ...over })];
+  const expiring = (over = {}, voucherOver = {}) => [record({ vouchers: [voucher({ expires: '2027-02-28', ...voucherOver })], ...over })];
+
+  it.each([
+    ['an exam by its name', examOn(), exam()],
+    ['an exam whose name holds the exam code', examOn({ name: 'Associate' }), exam({ name: 'EX 100, second try' })],
+    ['an exam linked to the same certification', examOn({ certificationId: 'cert-1' }), exam({ name: 'Anything', certificationId: 'cert-1' })],
+    ['a voucher called the same in both', expiring({}, { label: 'Conference Voucher' }), plannedVoucher()],
+    ['a voucher named for the exam', expiring(), plannedVoucher({ name: 'Voucher for EX-100' })],
+  ])('is not shown twice: %s', async (_what, records, plan) => {
+    expect(await collect(records, [plan])).toEqual([]);
+  });
+
+  it.each([
+    ['another day', examOn(), exam({ date: '2027-02-12' })],
+    ['another certification on the same day', examOn(), exam({ name: 'Example Security Expert (EX-1000)' })],
+    ['a cancelled exam, which is not on the Calendar', examOn(), exam({ status: 'cancelled' })],
+    ['a used voucher, which is not on the Calendar', expiring(), plannedVoucher({ name: 'Voucher for EX-100', used: true })],
+    ['two vouchers that only share their last day', expiring({}, { label: 'Retake' }), plannedVoucher()],
+  ])('stays when the Dates tab has %s', async (_what, records, plan) => {
+    expect(await collect(records, [plan])).toHaveLength(1);
+  });
+});
+
+describe('who sees them, and where they go', () => {
+  it('runs for the owner only, never for an editor or an agent key', () => {
+    expect(COLLECTORS['cert-tracker']).toBe(collectTrackerDates);
+    expect(OWNER_ONLY_SOURCES['cert-tracker']).toBe('super_admin');
+    expect(collectorsFor({ role: 'super_admin', user: {} })).toHaveProperty('cert-tracker');
+    expect(collectorsFor({ role: 'publisher', user: {} })).not.toHaveProperty('cert-tracker');
+    expect(collectorsFor({ role: 'super_admin', user: { agent: 'koda' } })).not.toHaveProperty('cert-tracker');
+  });
+
+  it('stays on this Calendar: never sent to Outlook, whichever source it came through', async () => {
+    expect(OUTLOOK_SOURCES).not.toContain('cert-tracker');
+    const [item] = await collect([record({ dates: { examDate: '2027-02-11' } })]);
+    expect(blockOf(item)).toBeNull();
+    expect(blockOf({ ...item, meta: {} })).not.toBeNull();
+  });
+
+  it('answers when only exams, or only vouchers, are asked for', async () => {
+    const records = [record({ vouchers: [voucher({ expires: '2027-02-28' })], dates: { examDate: '2027-02-11' } })];
+    const only = async (kind) => {
+      const collectors = { exam: vi.fn(async () => []), 'cert-tracker': collectTrackerDates, content: vi.fn(async () => []) };
+      const { items, warnings } = await collectCalendar({ store: storeWith(records), ...WINDOW, kinds: [kind], collectors });
+      expect(warnings).toEqual([]);
+      expect(collectors.exam).toHaveBeenCalledTimes(1);
+      expect(collectors.content).not.toHaveBeenCalled();
+      return items.map((item) => item.kind);
+    };
+    expect(await only('exam')).toEqual(['exam']);
+    expect(await only('voucher')).toEqual(['voucher']);
+  });
+});

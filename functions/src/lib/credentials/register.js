@@ -1099,6 +1099,20 @@ const OTHER_ENTRIES = [
     rotate:
       'Open the task at https://claude.ai/code/routines, choose Edit and press Regenerate beside its API token, then (PowerShell, token on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_claude_bell_key" and re-run bootstrap.sh. The old token stops working at once.',
   },
+  // Optional. Koda's script shows it to ask whether a message waits; it opens
+  // that one address. No reminder, for the reasons above.
+  {
+    id: "lab-agent-notes-koda-bell-key",
+    name: "vault_agent_notes_koda_bell_key",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: the doorbell, which tells the script on Koda’s computer, yes or no, whether Claude has left Koda a message",
+    issuer: "The owner (made in the password manager)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_koda_bell_key" and re-run bootstrap.sh. Then put the same value in the file that Koda’s script reads.',
+  },
   // Optional. The site's own copy is kv-agent-notes-site-key, which carries the
   // reminder for both; while this one is unset the site has no way in.
   {

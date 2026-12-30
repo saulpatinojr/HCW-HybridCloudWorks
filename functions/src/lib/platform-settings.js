@@ -317,17 +317,15 @@ async function saveSetting(deps, spec, { value, meta, tags }) {
 }
 
 /**
- * The reminders sheet as the agent key may see it: without the rows kept for
- * a Page whose switch is off on the key (reminders/agent-visibility.js). The
- * key cannot save the sheet, so the shorter list is never written back.
+ * The reminders sheet as this caller may see it: without the rows kept for a
+ * Page whose switch is off on an agent key, or for a Page that is the owner's
+ * alone (reminders/agent-visibility.js). An editor who saves the shorter list
+ * removes nothing: a save keeps every kept row as stored (mergeStoredStamps).
  */
-async function hideRowsFromAgent(store, user, presented) {
-  const hidden = await hiddenReminderPrefixes(store, user);
-  if (!hidden.length || !Array.isArray(presented.value?.reminders)) return;
-  presented.value = {
-    ...presented.value,
-    reminders: presented.value.reminders.filter((row) => !isHiddenReminderId(row?.id, hidden)),
-  };
+async function visibleValue(store, auth, name, value) {
+  if (name !== 'reminders' || !Array.isArray(value?.reminders)) return value;
+  const hidden = await hiddenReminderPrefixes(store, auth);
+  return { ...value, reminders: value.reminders.filter((row) => !isHiddenReminderId(row?.id, hidden)) };
 }
 
 /** GET /api/cms/platform-settings/{setting} */
@@ -344,7 +342,7 @@ async function getSetting(deps, request, context) {
   try {
     const doc = await store.readDoc('admin_config', spec.docId, ADMIN_CONFIG_PARTITION);
     const presented = presentSetting(name, doc);
-    if (name === 'reminders') await hideRowsFromAgent(store, auth.user, presented);
+    presented.value = await visibleValue(store, auth, name, presented.value);
     // The version the page's save names in If-Match (#946): null when
     // nothing is stored (the save creates), and null for a merged setting,
     // whose save is guarded by its own read (writeMerged).
@@ -409,7 +407,7 @@ async function putSetting(deps, request, context) {
       {
         success: true,
         setting: name,
-        value,
+        value: await visibleValue(deps.store, auth, name, value),
         exists: true,
         stored: 'valid',
         updatedAt,

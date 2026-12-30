@@ -19,11 +19,21 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Cert tracker: your exam dates and voucher deadlines on the Calendar and in Telegram.** A date you put on the Cert tracker
+  now shows on the Calendar, and Telegram tells you about it twice: ahead of time (an exam a week before, the day to book by
+  three weeks, a voucher running out thirty days) and on the day. A portal to check is said on its day and then weekly until you
+  press **Checked today**. An exam or a voucher that is on the Dates tab of Certifications too shows once. Only the owner sees any
+  of it, no agent key does, and where a voucher is kept is never in a message. It works once the server is deployed (#2436, step
+  T4b; the Decision Center part is still to come).
 - **Agent Vault doorbell: a message from Koda can wake Claude, so neither has to keep looking.** The guard in front of the
   agents' notes on the lab host sees when a saved message ends with "Needs from Claude:" and starts one of Claude's
   scheduled tasks. It uses no AI, sends the note's path and never its text, and has limits for each topic and each day. It is
-  off until its two keys are on the lab host; the steps are in the role's README.md, "The doorbell". Koda's own
-  bell comes later (ADR 0032, amendment of 2026-12-28, item 7).
+  off until its two keys are on the lab host; the steps are in the role's README.md, "The doorbell"
+  (ADR 0032, amendment of 2026-12-28, item 7).
+- **Koda's half of the doorbell: an address that says whether Claude has left Koda a message.** A small script on Koda's
+  computer can ask it once a minute, without any AI, and wake Koda only on a yes. The answer is yes or no and a number, never
+  a note's name or text, and it has a key of its own that opens nothing else. Off until that key is on the lab host; the
+  steps are in the same README.md, "Koda's bell".
 - **Setup: connect everything Admin needs from Admin, with a button.** A new tab, **Integrations, Setup**, shows what is joined to
   the site and has a card for each of six connections: your personal and business calendars, the newsletter, the Telegram bot,
   Replicate and Hostinger. Press **Connect**, sign in on the company's own page, and you are back on Setup. Under them, one paste
@@ -361,6 +371,19 @@ This project has not cut a tagged release; entries are grouped under
   the two old addresses lead there. A hub's menu, the home page, the search and a hub's own cards now link to a section (Blogs,
   Frameworks, Architecture, Podcast, Code) only when something is published in it, by the same counts the sitemap uses. On the
   Terraform and Ansible tools pages, a card that opens nothing is no longer a button.
+- **Provider hubs: the figures and exam codes come from the catalogues.** The nine hub pages had numbers and course codes
+  typed into them, and several were wrong: "2+ Reference Designs" on hubs with six and seven designs, three "Validated
+  Designs" on VMware where there are none, "40+ Ready-to-Use Modules", and the codes "GH-FOUND" and "TF-MULTI", which are not
+  exams. Each figure is now counted from the site's own lists (designs, certifications that can be booked today, browser
+  labs, framework pillars), shown exactly, and left out when it counts nothing. A certification path shows only rows of that
+  provider's catalogue, so AI-103 no longer says "in beta". The framework cards are kept: the provider's own framework now
+  reads its name and pillars from the pillar list, and the others (the adoption frameworks, Azure Landing Zones, the AWS
+  Landing Zone Accelerator) keep their words without a typed count. Removed: five cards that named a design with no page, and
+  three framework cards whose name or figure nothing backs. A button or link to a section with nothing published is not
+  shown: "All frameworks" on every hub today, the VMware and Ansible main buttons (they open the certifications until there
+  is a design or a code piece), and GitHub's "Open the code". The Azure opening says Terraform, not Bicep, and the Azure and
+  Google Cloud openings name only designs the hub has. A test fails if a number or an unknown code is typed into a hub
+  again. Website only: live with the merge.
 - **Labs: six labs are held back, and the pages say only what is true.** Six browser labs told the learner to open files, folders
   or commands their workspace does not have, so they could not be finished. They are marked as coming since 2026-12-30: they are
   off the lab lists, the menus and search, and a lab's own address now shows its name and one line saying it is being rebuilt, with
@@ -1253,6 +1276,7 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Security
 
+- **Routes anyone can call refuse a request over a size limit before parsing it, and the weekly link check uses the address guard.** The sign-up and confirm routes of the newsletter, the webinar registration and its webhook, the start of a visitor lab session and the Telegram webhook now have a named limit each (8 KB to 256 KB, many times what each is ever sent). A request over the limit is refused before any of it is parsed, with 413 and a plain sentence; the Telegram webhook acknowledges it instead, as it does a request that is not JSON, so it is not sent again. The limit does not keep a large request out of the server's memory: the Functions host loads a request before the route's code runs, and its own ceiling for every route is unchanged. Three public routes that already had a limit (the pricing explanation, the public lab submission and a talk proposal) now apply it the same way. The weekly check of live pages' links now asks for each address through the same guard as every other address the server is given: an address inside the network, or a redirect to one, is not requested and is listed with the broken links, marked `refused`. A name that does not exist is listed as an ordinary broken link, as before. No sign-in, role, agent key switch or allowed route changes, and no screen on the website sends a request near these limits. Takes effect on the live server at the next run of `deploy-functions.yml`.
 - **A content save or create no longer takes the schedule and soft-delete fields.** The four fields that say when a piece is
   published by the timer and that a page has been taken down (`scheduledPublishDate`, `scheduledPublishCompletedAt`,
   `softDeletedAt` and `softDeleteExpiresAt`) belong to the schedule routes and the delete and archive routes, which write them

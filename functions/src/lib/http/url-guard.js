@@ -99,7 +99,11 @@ export async function validateFetchUrl(
   try {
     ({ address } = await resolve(url.hostname));
   } catch (error) {
-    throw refusal(`Host could not be resolved: ${url.hostname} (${errorCode(error)})`);
+    // Still a refusal (fail closed), marked so a caller can tell a name that
+    // does not exist from an address the guard will not request.
+    throw Object.assign(refusal(`Host could not be resolved: ${url.hostname} (${errorCode(error)})`), {
+      unresolved: true,
+    });
   }
   if (!address || isPrivateIp(address)) throw refusal(`Private IP access denied: ${address}`);
   return { address };

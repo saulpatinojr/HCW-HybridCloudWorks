@@ -27,6 +27,7 @@ import { readDoc, upsertDoc, patchDoc, queryDocs } from '../lib/cosmos-client.js
 import { JOBS_CONTAINER, JOBS_QUEUE, newJobDoc } from '../lib/jobs.js';
 import { TELEGRAM_AI_BUDGET_MS, createTelegramBot, createSender, secretMatches } from '../lib/telegram/bot.js';
 import { errorFacts } from '../lib/http/error-response.js';
+import { readJsonUnder } from '../lib/http/public-body.js';
 
 const queueOutput = output.storageQueue({
   queueName: JOBS_QUEUE,
@@ -66,6 +67,25 @@ function makeEnqueue(context) {
   };
 }
 
+/**
+ * The most one update may be. A message is at most 4,096 characters and an
+ * update carries a few of them with their sender and chat, so this is many
+ * times what Telegram sends.
+ */
+export const TELEGRAM_MAX_UPDATE_BYTES = 256 * 1024;
+
+/**
+ * The update from the body, or null when it is not JSON or is over the
+ * limit. Both are acknowledged by the caller and never answered with an
+ * error status, for the reason in this file's header: Telegram sends a
+ * refused update again.
+ */
+async function readUpdate(request, context) {
+  const read = await readJsonUnder(request, TELEGRAM_MAX_UPDATE_BYTES);
+  if (read.tooLarge) context.warn?.('[telegram] ignored an update over the size limit.');
+  return read.tooLarge || read.malformed ? null : read.body;
+}
+
 httpRoute('telegramWebhook', {
   methods: ['POST'],
   authLevel: 'anonymous',
@@ -100,12 +120,9 @@ httpRoute('telegramWebhook', {
       return { status: 401, body: 'unauthorized' };
     }
 
-    let update;
-    try {
-      update = await request.json();
-    } catch {
-      return { status: 200, body: 'ok' }; // malformed: ack, do not retry-storm
-    }
+    // Read only after the secret matched, and only up to the limit.
+    const update = await readUpdate(request, context);
+    if (update == null) return { status: 200, body: 'ok' }; // malformed or too large: ack, do not retry-storm
 
     // Belt and braces for the invariant in this file's header (T-730).
     // handleUpdate's own JSDoc promises it never throws, and it now catches

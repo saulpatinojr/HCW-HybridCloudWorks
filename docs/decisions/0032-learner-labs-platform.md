@@ -940,8 +940,11 @@ an Obsidian sign-in isn't one.
 7. **The guard may wake an agent that has a message** (owner, 2026-12-30:
    "Build the doorbell"). For Claude it keeps two more values on this host: the
    web address that starts one scheduled task, and a key that can start that
-   task and nothing else. Both are optional. A ring carries the note's path and
-   never its text, and it is not an approval. A credential that can speak to an
+   task and nothing else. Koda can't be called without a key that could speak to
+   it, so a script on Koda's computer asks the guard once a minute instead
+   (owner, the same day: "Build it"). Its key opens one address, which answers
+   yes or no and the ring's number. All three are optional. A ring carries at
+   most the note's path, never its text, and it is not an approval. A credential that can speak to an
    agent in the owner's name (Meta's Gadget key for Koda, for example) is more
    than a doorbell needs and doesn't go on this host.
 
@@ -954,7 +957,8 @@ site has its key, someone who breaks into the site could read the shared
 notes, write in `From Owner/` and undo a pause. Someone with Claude's bell key could
 start that one task up to 30 times an hour, which spends the owner's Claude
 allowance, and could send it text, which arrives marked as untrusted. Deleting the key on the task's page
-stops both. No client data, password or key
+stops both. Someone with the key of Koda's bell, which a script has to keep in a
+file, could see when a message waits for Koda, and nothing in it. No client data, password or key
 belongs in the notes, and the guard refuses the common key formats.
 
 **Revisit when** the notes need to hold anything that is not fit for this
