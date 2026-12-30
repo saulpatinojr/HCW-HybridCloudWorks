@@ -1,21 +1,18 @@
 /**
  * Your other calendars, a tab of the Calendar (the owner's calendar design,
- * 2026-12-28): what goes from HCW to the owner's Outlook, the connection,
- * the feed that carries it on to work, and the bookings that come in from
- * there (BookedMeetings.jsx). The owner's alone.
+ * 2026-12-28): the owner's two Microsoft accounts side by side, what goes
+ * from HCW to the personal one, the feed that carries it on to work, and the
+ * bookings that come in from the business one. The owner's alone.
  *
  * HCW keeps the detail. What leaves is a short title and the time
  * (functions/src/lib/outlook-calendar/blocks.js).
  */
-import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import React from 'react';
 import { Switch } from '@/components/ui/switch';
-import { useToast } from '@/components/ui/use-toast';
-import ConfirmModal from '@/components/admin/ConfirmModal';
-import EmptyState from '@/components/admin/shared/EmptyState';
-import { TabLoading } from '@/components/admin/integrations/TabNotice';
 import BookedMeetings from './BookedMeetings';
-import ConnectOutlook from './ConnectOutlook';
+import BusinessAccount from './BusinessAccount';
+import PersonalAccount, { useOutlookSteps } from './PersonalAccount';
+import useBusiness from './useBusiness';
 import WorkInvite from './WorkInvite';
 import { SENDS } from './outsideWords';
 
@@ -30,8 +27,6 @@ const WHERE = [
     'The same block, through a feed you subscribe to. It usually takes a few hours, and sometimes more than a day.',
   ],
 ];
-
-const TIME = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 
 function Route() {
   return (
@@ -87,40 +82,6 @@ function SendList({ send, busy, onSave }) {
   );
 }
 
-function Connected({ connection, busy, onSync, onDisconnect }) {
-  const { account, last } = connection;
-  return (
-    <section aria-labelledby="outlook-connected" className="rounded-xl border bg-card p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h2 id="outlook-connected" className="type-section-title m-0">
-            Outlook is connected
-          </h2>
-          <p className="m-0 mt-1 break-words text-muted-foreground">
-            {account ? `As ${account}. ` : ''}
-            {last?.at
-              ? `${last.count} ${last.count === 1 ? 'date is' : 'dates are'} on it. Last checked ${TIME.format(new Date(last.at))}.`
-              : 'Nothing has been sent yet.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={onSync} disabled={busy}>
-            Check and send now
-          </Button>
-          <Button variant="outline" onClick={onDisconnect} disabled={busy}>
-            Disconnect
-          </Button>
-        </div>
-      </div>
-      {last?.error && (
-        <p role="alert" className="m-0 mt-4 text-bad">
-          {last.error}
-        </p>
-      )}
-    </section>
-  );
-}
-
 function WorkFeed() {
   return (
     <section aria-labelledby="work-feed" className="rounded-xl border bg-card p-6">
@@ -148,111 +109,20 @@ function WorkFeed() {
   );
 }
 
-const CLEARED = 'The HCW blocks are off your Outlook calendar.';
-const LEFT =
-  'HCW is disconnected, but Outlook did not answer, so the blocks are still there. Delete the calendar named HCW in Outlook.';
-
-/** One write at a time, with what went wrong said in words. */
-function useSteps(outlook) {
-  const { toast } = useToast();
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
-  const run = async (work) => {
-    setBusy(true);
-    setProblem('');
-    try {
-      const said = await work();
-      if (typeof said === 'string') toast({ title: said });
-    } catch (error) {
-      setProblem(error.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const connected = outlook.connection?.status === 'connected';
-  return {
-    busy,
-    problem,
-    setProblem,
-    // A changed setting reaches Outlook at once when it is connected.
-    save: (settings) =>
-      run(async () => {
-        await outlook.save(settings);
-        if (connected) await outlook.step('sync');
-        return 'Saved';
-      }),
-    connect: () =>
-      run(async () => {
-        await outlook.step('connect');
-      }),
-    sync: () =>
-      run(async () => {
-        const { connection } = await outlook.step('sync');
-        return connection?.last?.error ? null : 'Checked, and Outlook is up to date';
-      }),
-    disconnect: () =>
-      run(async () => ((await outlook.step('disconnect')).cleared ? CLEARED : LEFT)),
-  };
-}
-
-function OutlookPart({ outlook }) {
-  const steps = useSteps(outlook);
-  const [leaving, setLeaving] = useState(false);
+/** Each part stands on its own: one that cannot be read never hides another. */
+export default function OtherCalendarsTab({ outlook }) {
+  const steps = useOutlookSteps(outlook);
+  const business = useBusiness();
   const { connection } = outlook;
-
-  if (outlook.missing) {
-    return (
-      <EmptyState
-        title="This starts after the next server deploy"
-        description="Then your talks, exams and dates can go to your Outlook calendar by themselves."
-      />
-    );
-  }
-  if (outlook.error) {
-    return (
-      <EmptyState
-        variant="error"
-        title="The Outlook connection could not be read"
-        description={outlook.error}
-        onRetry={outlook.refresh}
-      />
-    );
-  }
-  if (!connection) return <TabLoading>Reading your Outlook connection…</TabLoading>;
-
-  const on = connection.status === 'connected';
   return (
     <div className="space-y-8">
-      {connection.status === 'signed-out' && (
-        <p role="alert" className="m-0 rounded-lg bg-low px-4 py-3 font-medium">
-          Outlook is signed out, so nothing goes out. Connect it again below.
-        </p>
-      )}
       <Route />
-      {on ? (
-        <Connected
-          connection={connection}
-          busy={steps.busy}
-          onSync={steps.sync}
-          onDisconnect={() => setLeaving(true)}
-        />
-      ) : (
-        <ConnectOutlook
-          connection={connection}
-          busy={steps.busy}
-          onSave={steps.save}
-          onConnect={steps.connect}
-          step={outlook.step}
-          onEnded={steps.setProblem}
-        />
-      )}
-      {steps.problem && (
-        <p role="alert" className="m-0 text-bad">
-          {steps.problem}
-        </p>
-      )}
-      <SendList send={connection.send} busy={steps.busy} onSave={steps.save} />
-      {on && (
+      <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
+        <PersonalAccount outlook={outlook} steps={steps} />
+        <BusinessAccount business={business} />
+      </div>
+      {connection && <SendList send={connection.send} busy={steps.busy} onSave={steps.save} />}
+      {connection?.status === 'connected' && (
         <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
           <WorkFeed />
           <WorkInvite
@@ -263,27 +133,7 @@ function OutlookPart({ outlook }) {
           />
         </div>
       )}
-      <ConfirmModal
-        open={leaving}
-        title="Disconnect Outlook?"
-        description="HCW takes its blocks off your Outlook calendar and forgets the sign-in. Everything stays here, and you can connect again."
-        confirmLabel="Disconnect"
-        onCancel={() => setLeaving(false)}
-        onConfirm={() => {
-          setLeaving(false);
-          steps.disconnect();
-        }}
-      />
-    </div>
-  );
-}
-
-/** The two parts stand on their own: one that cannot be read never hides the other. */
-export default function OtherCalendarsTab({ outlook }) {
-  return (
-    <div className="space-y-8">
-      <OutlookPart outlook={outlook} />
-      <BookedMeetings />
+      <BookedMeetings business={business} />
     </div>
   );
 }

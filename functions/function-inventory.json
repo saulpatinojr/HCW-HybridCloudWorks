@@ -230,7 +230,7 @@
     "cmsTransformGalleryImage",
     "cmsUploadFile",
     "cmsWorkBookings",
-    "cmsWorkBookingsCheck",
+    "cmsWorkBookingsAction",
     "codeQualitySummary",
     "completeLabJob",
     "connectionProbe",

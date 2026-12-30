@@ -114,13 +114,14 @@ export async function startSignIn({ fetch, clientId, now }) {
   };
 }
 
-/** The account's own address from the sign-in's id token, to show which account is connected. */
-function accountOf(idToken) {
+/** The account's own address from a sign-in's id token, to show which account is connected. */
+export function accountOf(idToken) {
   const claims = parse(Buffer.from(String(idToken || '').split('.')[1] || '', 'base64url').toString('utf8'));
   return String(claims.email || claims.preferred_username || '').slice(0, 200);
 }
 
-function tokensOf(body, now, kept = {}) {
+/** What to keep of a token answer; `kept` is the sign-in it renews. */
+export function tokensOf(body, now, kept = {}) {
   return {
     accessToken: body.access_token,
     refreshToken: body.refresh_token || kept.refreshToken,
