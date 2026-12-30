@@ -312,6 +312,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **minimatch moved to 11.0.26 in `frontend`, `functions` and `scripts`, closing Dependabot alerts 203, 204 and 205**
+  ([GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr), moderate, fixed in 11.0.25). Only the lint tools
+  use it, so nothing the site serves changes. The override in each `package.json` now gives a lowest version instead of one exact
+  version, so Dependabot can make the next update by itself; the exact pin had blocked it three times.
 - **The Credentials list has every tool add-on's human-verification key.** Only the migration add-on's was there; the network
   assessment, cloud assessment and Cloud Crawler add-ons' are listed now. None expires, so none sends a reminder. The rows
   appear with the next server deploy.
