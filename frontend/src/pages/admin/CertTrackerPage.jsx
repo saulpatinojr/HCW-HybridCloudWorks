@@ -15,8 +15,9 @@
  * (the Dashboard box, the Calendar and the Telegram reminders link here that
  * way).
  *
- * The pass and fail actions and the Pipeline hand-off are still to come (T4a
- * and T4c); until then Passed and Failed cannot be chosen here.
+ * Passed and Failed are never chosen in the form: **Mark as passed** and
+ * **Record a fail** set them, each in its own dialog on a scheduled record. A
+ * pass saves the certification on Certifications, hidden from the site.
  */
 import React from 'react';
 import { CalendarArrowDown, Lock, Plus, RefreshCw, Server, ShieldAlert } from 'lucide-react';
@@ -30,18 +31,26 @@ import { Button } from '@/components/ui/button';
 import { navItemById, satisfiesRole } from '@/config/adminNav';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { useAuthReady } from '@/hooks/useAuthReady';
+import FailDialog from './certTracker/FailDialog';
+import PassDialog from './certTracker/PassDialog';
 import PortalChecks from './certTracker/PortalChecks';
 import RecordForm from './certTracker/RecordForm';
 import RecordView from './certTracker/RecordView';
 import { ClosedList, PassedList, QueueList, VoucherList } from './certTracker/TrackerLists';
 import { downloadTrackerIcs } from './certTracker/trackerIcs';
-import { PRIVATE_BANNER, TRACKER_MIN_ROLE, localToday } from './certTracker/trackerModel';
+import {
+  PRIVATE_BANNER,
+  TRACKER_MIN_ROLE,
+  latestToday,
+  localToday,
+} from './certTracker/trackerModel';
 import { useTracker } from './certTracker/useTracker';
 import { useTrackerDesk } from './certTracker/useTrackerDesk';
 
 const HELP = [
   'One record per certification you are working on: earning it, or renewing it. Each holds its vouchers (any grant of access) and where each can be found again, its dates, and how studying is going.',
   'Never paste a voucher code here. Write where it is (the mailbox and folder, or the portal), and the code stays there. The server refuses text shaped like a code.',
+  'Once an exam is booked (status Scheduled), the record shows Mark as passed and Record a fail. A pass saves the certification on Certifications, hidden from the site, and can start a record for its renewal.',
   'Queue lists what is open, nearest deadline first. Portal checks lists grants that only show in a vendor portal, so they never sink to the bottom.',
   'Download calendar file saves the hard deadlines to your own computer as an .ics file for any calendar app. It never includes where a voucher is or your notes.',
 ];
@@ -159,9 +168,13 @@ function RecordPane({ tracker, desk }) {
   if (current) {
     return (
       <RecordView
+        // Once per record, so what was typed for one draft or spark never shows on another.
+        key={current.id}
         item={current}
+        voucherId={desk.voucherId}
         onEdit={desk.startEdit}
         onDelete={desk.askDelete}
+        onResult={desk.askResult}
         onAddSpark={tracker.addSpark}
         onRemoveSpark={tracker.removeSpark}
         busy={busy}
@@ -227,6 +240,23 @@ function Problems({ tracker, onReload }) {
         </Alert>
       )}
     </>
+  );
+}
+
+const RESULT_DIALOGS = { pass: PassDialog, fail: FailDialog };
+
+/** Mark as passed or Record a fail, on the record on screen. */
+function ResultQuestion({ tracker, desk }) {
+  const Result = RESULT_DIALOGS[desk.result];
+  if (!Result) return null;
+  return (
+    <Result
+      item={tracker.current}
+      today={latestToday(tracker.today)}
+      onSend={(body) => tracker.recordResult(desk.result, body)}
+      onClose={desk.closeResult}
+      onReload={desk.reloadLatest}
+    />
   );
 }
 
@@ -302,6 +332,7 @@ function TrackerDesk() {
       <PrivateBanner />
       <DeskBody tracker={tracker} desk={desk} />
       <Questions desk={desk} />
+      <ResultQuestion tracker={tracker} desk={desk} />
     </div>
   );
 }

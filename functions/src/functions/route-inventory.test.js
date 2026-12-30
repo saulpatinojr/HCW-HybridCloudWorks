@@ -318,6 +318,12 @@ const PUBLIC_ROUTES = new Set([
   // admin_config/labs_public; a read failure answers an empty link, which
   // hides the line — lib/labs/host-referral.js.
   "public/labs/host-referral",
+  // Which items the home page features, as the owner chose them (roadmap
+  // Phase 2). References only (a provider and slug, a tool id), each rebuilt
+  // from its named fields out of admin_config/home_featured; a read failure
+  // answers empty lists, which the home page shows as its default. One cached
+  // point read — lib/home/featured.js.
+  "public/home/featured",
   // Anonymous lab submission (#672, ADR 0032 decision 6): the one public
   // route that queues work on the lab host. CLOSED unless
   // LABS_PUBLIC_SUBMISSION_ENABLED is exactly "true" (the owner revised
@@ -630,6 +636,50 @@ describe("the lab start counts route", () => {
     expect(requireAgent).not.toHaveBeenCalled();
     expect(res?.status).toBe(403);
   });
+});
+
+/**
+ * The captures window of the Second Brain (#2476). Property 1 proves these
+ * reach a guard; this pins the verbs, that none is public, and the guard and
+ * role: the site's own role guard at editor, as every Second Brain route, with
+ * the owner check behind it (lib/brain/guard.js). They show what agents sent
+ * to the owner's private notes, so never the lab agents' guard or a key's.
+ */
+describe("the captures window routes (#2476)", () => {
+  const VERBS = {
+    "cms/brain/captures": ["GET"],
+    "cms/brain/captures/router": ["PUT"],
+    "cms/brain/captures/{receiptId}/rescue": ["POST"],
+    "cms/brain/captures/{receiptId}/route": ["POST"],
+  };
+
+  it.each(Object.entries(VERBS))(
+    "%s is one registration answering exactly %j",
+    (route, verbs) => {
+      const registrations = [...httpRegistrations.values()].filter(
+        (o) => o.route === route,
+      );
+      expect(registrations).toHaveLength(1);
+      expect(PUBLIC_ROUTES.has(route)).toBe(false);
+      expect(registrations[0].methods).toEqual([...verbs, "OPTIONS"]);
+    },
+  );
+
+  it.each(Object.entries(VERBS))(
+    "%s answers through requireRole at editor, and nothing runs behind a refusal",
+    async (route, [method]) => {
+      const options = [...httpRegistrations.values()].find(
+        (o) => o.route === route,
+      );
+
+      clearGuards();
+      const res = await invoke(options, makeRequest({ method }));
+      expect(requireRole).toHaveBeenCalledTimes(1);
+      expect(requireRole.mock.calls[0][1]).toBe("editor");
+      expect(requireAgent).not.toHaveBeenCalled();
+      expect(res?.status).toBe(403);
+    },
+  );
 });
 
 /**
@@ -1280,8 +1330,10 @@ describe("the Cert Tracker routes", () => {
     "cms/cert-tracker/deadlines": ["GET"],
     "cms/cert-tracker/{id}": ["GET", "PUT", "DELETE"],
     "cms/cert-tracker/{id}/sparks": ["POST"],
-    "cms/cert-tracker/{id}/sparks/{sparkId}": ["DELETE"],
+    "cms/cert-tracker/{id}/sparks/{sparkId}": ["PUT", "DELETE"],
     "cms/cert-tracker/{id}/vouchers/{voucherId}/checked": ["POST"],
+    "cms/cert-tracker/{id}/pass": ["POST"],
+    "cms/cert-tracker/{id}/fail": ["POST"],
   };
 
   it("registers exactly these, and none is public", () => {

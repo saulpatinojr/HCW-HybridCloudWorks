@@ -56,6 +56,8 @@
 
 import { assertClientIdentity, ORIGIN_NOT_VERIFIED } from '../auth/client-identity.js';
 import { createCheckLimiter } from './public-lock.js';
+import { readCoderConfig } from './coder-api.js';
+import { countBusyWorkspaces } from './visitor-host-room.js';
 import { SESSION_CONTAINER, VISITOR_READS_PER_WINDOW } from './visitor-model.js';
 import { createRetrySweep, getStatus, stopSession } from './visitor-routes.js';
 import { startSession } from './visitor-start.js';
@@ -249,6 +251,12 @@ export function createVisitorSessionHandlers({
   // instance, as the lab submission's is (#1400, item 2).
   checkLimiter = createCheckLimiter(),
   readLimiter = createCheckLimiter({ limit: VISITOR_READS_PER_WINDOW }),
+  // Refuse a start when every workspace the lab host holds is in use
+  // (visitor-host-room.js, hostRoomRefusal). The live routes switch it on
+  // (functions/labs-public-http.js, and a test holds them to it). It is off
+  // unless asked for so that a caller which gives a stand-in for Coder, as
+  // the tests of everything else here do, is not asked for a count as well.
+  enforceHostRoom = false,
 }) {
   // Not a stand-in: see assertClientIdentity (#1387).
   assertClientIdentity(identity);
@@ -259,6 +267,9 @@ export function createVisitorSessionHandlers({
     checkLimiter,
     readLimiter,
     sweep: createRetrySweep(),
+    // Counted with the status token's configuration, not the broker's
+    // (countBusyWorkspaces says why).
+    countBusy: enforceHostRoom ? () => countBusyWorkspaces(fetchImpl, readCoderConfig(process.env)) : null,
     identify: (request, context) => identifyCaller(identity, request, context),
     saveOver,
   };

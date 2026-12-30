@@ -140,6 +140,24 @@ export const ORIGIN_PAGES = Object.freeze({
       nameFields: ["title"],
     }),
   }),
+  // A record on the Cert tracker (#2436): a study piece, or how the owner
+  // passed. The label is the certification's name, never a voucher, a date, a
+  // note or a study spark.
+  //
+  // No agent switch opens it (null). The tracker is the owner's alone: no key
+  // reads a record, its reminder rows or its dates, so no key may name one
+  // here or see the reference on a piece sent from one.
+  "cert-tracker": Object.freeze({
+    container: "cert_tracker",
+    agentSection: null,
+    ideaOrigin: "certification-objective",
+    labelFields: Object.freeze(["name"]),
+    check: namedRecordCheck({
+      missing: "No Cert tracker record has that id.",
+      noParts: "A Cert tracker record has no parts to name.",
+      nameFields: ["name"],
+    }),
+  }),
 });
 
 /** The nav ids of the Pages above, for the frontend mirror test. */

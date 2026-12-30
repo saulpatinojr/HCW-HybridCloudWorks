@@ -6,16 +6,16 @@
  *
  * One list, two shapes, as on the site: from 768px every Blade is in the bar,
  * and below that the first four are tabs beside Menu, which opens the drawer
- * with everything in it. A Blade opens its first Page the role can open. The
- * other Pages of the Blade are then a row at the top of the page
- * (BladePages.jsx).
+ * with everything in it. A Blade opens its default Page (config/adminNav.js),
+ * or the first Page the role can open when that is not one of them. The
+ * Blade's Pages are then a row at the top of the page (BladePages.jsx).
  */
 import React from 'react';
 import { Link } from 'react-router';
 import { Globe, LogOut, Menu, Moon, Search, Sun } from 'lucide-react';
 import BrandLogo from '@/components/shared/BrandLogo';
 import { currentFor } from '@/components/shared/siteNavItems';
-import { roleLabel } from '@/config/adminNav';
+import { landingItemFor, roleLabel } from '@/config/adminNav';
 import { useOptionalTheme } from '@/context/ThemeContext';
 import { bladeCount, nameWithCount, shownCount } from './counts';
 
@@ -100,7 +100,11 @@ export default function AdminNav({
       </Link>
       <ul>
         {groups.map((group, index) => {
-          const [{ to }] = group.items;
+          // A Blade with no Page to open is not drawn; the registry drops an
+          // empty Blade before it gets here, so this is only a guard.
+          const landing = landingItemFor(group);
+          if (!landing) return null;
+          const { to } = landing;
           const count = bladeCount(group, counts);
           return (
             <li key={group.id} className={index < PHONE_TABS ? undefined : 'hidden md:block'}>

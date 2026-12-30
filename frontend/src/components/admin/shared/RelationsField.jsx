@@ -141,8 +141,9 @@ export default function RelationsField({
   const box = useRef(null);
   // What was just added or removed, read out once by a screen reader.
   const [said, setSaid] = useState('');
-  // The place in the list whose Remove button takes the focus next.
-  const [focusAt, setFocusAt] = useState(null);
+  // The place in the list whose Remove button takes the focus after the
+  // next draw; null when no removal is waiting.
+  const focusAt = useRef(null);
   const relations = relationsOf(value);
   const full = relations.length >= RELATIONS_MAX;
 
@@ -150,18 +151,18 @@ export default function RelationsField({
   // it. It moves to the Remove button now in that place (the next record),
   // or to Add when the last record was the one removed.
   useEffect(() => {
-    if (focusAt === null) return;
+    if (focusAt.current === null) return;
     const next =
-      box.current?.querySelectorAll('[data-remove-relation]')[focusAt] ||
+      box.current?.querySelectorAll('[data-remove-relation]')[focusAt.current] ||
       box.current?.querySelector(`button[aria-label="${ADD_LABEL}"]`);
+    focusAt.current = null;
     next?.focus();
-    setFocusAt(null);
-  }, [focusAt]);
+  });
 
   const remove = (ref, index) => {
     onChange(relations.filter((entry) => relationKey(entry) !== relationKey(ref)));
     setSaid(`Removed ${relationName(ref)}.`);
-    setFocusAt(index);
+    focusAt.current = index;
   };
   const add = (row, source) => {
     const added = relationFromRow(row, source);

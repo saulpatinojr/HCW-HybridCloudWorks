@@ -55,6 +55,7 @@ After the exam, open it, press **Change** and set **How it went**. When you
 use a voucher, tick **I've used it**, and it leaves the Calendar.
 
 A date you put on the [Cert tracker](https://hybridcloudworks.com/admin/cert-tracker)
+([how to use it](cert-tracker.md))
 shows on the Calendar by itself, and Telegram reminds you of it
 ([when, and what it says](../architecture/cert-tracker.md#deadlines-on-the-dashboard-the-calendar-and-telegram)).
 Two differences from the Dates tab: the tracker keeps no hours, so its exam is

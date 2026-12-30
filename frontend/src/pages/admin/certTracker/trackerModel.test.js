@@ -19,16 +19,27 @@ import {
   addDays,
   daysBetween,
   deadlineTone,
+  latestToday,
   lapsedVouchers,
   portalCheckRows,
   queueRows,
   passedRows,
+  renewalOf,
   closedRows,
   voucherRows,
   sourceLine,
 } from './trackerModel';
 
 const TODAY = '2026-03-01';
+
+describe('today on a page left open', () => {
+  const noon = (day) => new Date(`${day}T12:00:00`);
+  it('is the later of the day the list came with and the day on this computer', () => {
+    expect(latestToday('2026-02-28', noon('2026-03-01'))).toBe('2026-03-01');
+    expect(latestToday('2026-03-02', noon('2026-03-01'))).toBe('2026-03-02');
+    expect(latestToday(null, noon('2026-03-01'))).toBe('2026-03-01');
+  });
+});
 
 const voucher = (over = {}) => ({
   id: 'v_00000000-0000-4000-8000-000000000001',
@@ -158,6 +169,14 @@ describe('Passed and Closed', () => {
     ];
     expect(passedRows(items).map((r) => r.id)).toEqual(['p']);
     expect(closedRows(items).map((r) => r.id)).toEqual(['x']);
+  });
+});
+
+describe('renewalOf', () => {
+  it('finds the record that says it came from a passed one, and nothing once it is gone', () => {
+    const renewal = { id: 'r', previousId: 'p', status: 'holding' };
+    expect(renewalOf({ id: 'p' }, [{ id: 'p' }, renewal])).toBe(renewal);
+    expect(renewalOf({ id: 'p' }, [{ id: 'p' }])).toBeNull();
   });
 });
 

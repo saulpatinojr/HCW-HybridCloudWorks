@@ -84,6 +84,9 @@ describe('the policy table', () => {
       'cms/content/{id}', 'cms/secrets', 'cms/credentials', 'cms/admins', 'cms/admins/{id}',
       'cms/bootstrap/reset', 'cms/settings', 'cms/platform-settings/{setting}', 'cms/ai-routing',
       'cms/labs/coder-token', 'cms/labs/agents', 'cms/brain/reindex', 'cms/brain/sync',
+      // The owner's window on what the keys sent to the Second Brain (#2476).
+      'cms/brain/captures', 'cms/brain/captures/router', 'cms/brain/captures/{receiptId}/rescue',
+      'cms/brain/captures/{receiptId}/route',
       'cms/newsletters', 'cms/social-posts', 'cms/calendar', 'publishSnapshot',
       'cms/podcast/transcripts/{id}/publish', 'cms/integration-status PUT', 'cms/agent-content/key',
       'cms/config/{collection}', 'cms/keyword-config',

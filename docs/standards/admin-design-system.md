@@ -80,8 +80,9 @@ admin Page,
 The three levels are in three places, and they never change places:
 
 1. **The side bar has the Blades**, each as an icon with its name beneath.
-   Pressing one opens its first Page. The open Blade has a filled mark and bold
-   words. What waits on a Blade's Pages is counted on its corner. Under the
+   Pressing one opens its default Page (the table below), or the first Page
+   the signed-in role can open when that is not one of them. The open Blade
+   has a filled mark and bold words. What waits on a Blade's Pages is counted on its corner. Under the
    Blades are Search, Your site, the theme and Sign out.
 2. **A row at the top of the page has the Blade's Pages**, the same row of
    pages a hub has on the public site. The open one is filled. A Blade with one
@@ -101,18 +102,87 @@ out. The logo, the theme and Search are at the top.
 The menu's content is never written in the shell: it comes from `adminNav.js`,
 already cut to what the signed-in role may open.
 
+### Which Pages are under which Blade
+
+The Blades group the Pages by the task they belong to (regrouped on
+2026-12-30). No Blade was renamed and no Page's name, address, icon or role
+changed, so every bookmark and link still works. Five Pages moved: New
+content, Drafts and Interviews from Pipeline to Creative, Blogs from Enhanced
+to Creative, and the Prompt library from Creative to AI.
+
+| Blade | What it is for | Its Pages, in order | Opens on |
+|---|---|---|---|
+| Home | What is waiting | Home | Home |
+| Pipeline | The decisions on a piece | Review queue, Editor, Publish, Live pages | Review queue |
+| Enhanced | What published content is turned into | Listen & Learn, Labs, Frameworks, Coder Corner | Listen & Learn |
+| Creative | Every way to start a piece, and its images | New content, Drafts, Interviews, Blogs, Forge Studio, Image prompts, Image gallery, Second Brain, Bee | New content |
+| Amplify | Reaching an audience | Calendar, Newsletter hub, Social hub, Link hub, Recording hub | Calendar |
+| Spotlight | The owner's own visibility | Speaking, Session catalog, Events, Certifications, Cert tracker, Ambassador, Doc vault | Speaking |
+| AI | The agents and the models | Agent vault, AI engine, Agents, Prompt library | Agent vault (AI engine for a role that cannot open it) |
+| Platform | How the system is set up and watched | Platform settings, Health, Integrations, Networking, Cost, Search insights | Health |
+
+Every Page is at most two presses from Home: a Blade, then a Page in the row
+at the top (on a phone: **Menu**, then the Page). A test in
+[`AdminLayout.test.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/AdminLayout.test.jsx)
+draws the menu as the owner sees it and checks, Blade by Blade, that the Blade
+opens its default Page and that the row there has every Page of the Blade.
+Other roles are shown fewer Pages by the same code; the test does not draw the
+menu for each of them. A second test, in
+[`adminNav.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminNav.test.js),
+holds every Page's id and address to a written-out list, so a regrouping can
+never change one.
+
+### What the search finds
+
+**Search** (in the side bar, at the top of a phone's screen, or Ctrl+K) finds
+four kinds of thing:
+
+- **Pages**, by name, by the sentence under their title, by their Blade, and by
+  the Blade a Page was under before it moved. Typing "pipeline" still finds
+  Drafts.
+- **Tabs**, by name: every Tab listed in a Page's `tabs.js`. Each result says
+  the Page it is on ("Networking → DNS") and opens the Page on that Tab.
+- **Settings**, by name, from the same list **Platform settings → All
+  settings** shows. Each result says the Page and Tab that hold the setting and
+  opens it there.
+- **Content**, by title, as before.
+
+Tabs and settings appear once two characters are typed. A result is offered
+only when its Page is one the signed-in role can open. A Tab that its Page
+shows only from a certain role up (the Calendar's **Your other calendars** is
+the owner's) says so in its `tabs.js` with `minRole`; the Page and the search
+both read it, so the Tab's name is never shown to a role that cannot open it.
+Nothing is listed twice for the search: it reads every Page's own `tabs.js`
+and the settings list
+([`adminSearchIndex.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminSearchIndex.js)),
+which the browser loads the first time the search is opened.
+
 ### Adding a Page or a Tab
 
 - **A Page** is one row in `ITEMS` in `adminNav.js`. The row of Pages, the
   drawer and the search pick it up. Its label is also its title and its
   address, and its sentence is the line under the title.
-- **A Blade** is one row in `GROUPS`, with an icon for the side bar. One of its
-  Pages also goes on the contrast scan's list (see [Contrast](#contrast)); a
-  test fails until it does.
+- **A Blade** is one row in `GROUPS`, with an icon for the side bar and the id
+  of the Page it opens on. One of its Pages also goes on the contrast scan's
+  list (see [Contrast](#contrast)); a test fails until it does. A new Blade
+  name is a word the owner chooses.
+- **Moving a Page to another Blade** changes the first value of its row in
+  `ITEMS` and nothing else. Add `was: '<the old Blade's id>'` to the row, so
+  the search still finds the Page by the Blade it left, and add the move to
+  the test "names the Blade each moved Page left".
 - **Tabs for a Page** are a `tabs.js` beside the Page's components that exports
   `TABS` and `resolveTab` (the shape the existing ones share), given to
   `HubTabs`. A test, `adminNav.test.js`, reads every `tabs.js` and fails if a
-  page file writes a tab list of its own.
+  page file writes a tab list of its own. The search finds the new Tabs with
+  no other change, as long as the `tabs.js` exports the Page's route under a
+  name ending in `_PATH`, or is in a folder named for the Page's id; a test,
+  `adminSearchIndex.test.js`, fails when it can place a `tabs.js` on no Page.
+  A Tab the Page hides below a role carries `minRole` in its `tabs.js`, and
+  the Page filters on that, never on a list of its own.
+- **A setting** that should be found by name is a row in
+  [`settingsIndex.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/platform-settings/settingsIndex.js),
+  with the address of the Tab it is edited on. The same row is shown on
+  Platform settings → All settings.
 
 ## Colour
 
@@ -364,6 +434,13 @@ Four habits follow from "a colour means a state":
   It is drawn only as a dot or a coloured edge beside the event's name, which
   is always printed too, so the colour is never the only sign and never a
   state. The classes are kept in one file, listed in `admin-colour.test.js`.
+- **The year box has the colour of its year.** On the Session Catalog, the year
+  a talk was created is in a small filled box, as on the owner's own sheet: 2025
+  red, 2026 green, 2027 yellow with dark words (owner decision 2026-12-28,
+  [#2451](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2451)). It
+  says which year, never a state, and the year is always written in it. A year
+  with no colour chosen is grey. The map is one file,
+  `pages/admin/sessionCatalog/yearColors.js`, listed in `admin-colour.test.js`.
 - **A brand's logo and colour.** Owner requests of 2026-12-24: first the
   logos on Ambassador, then "add more color to the page, update the
   standard", then the same across the whole portal ("see where icons would

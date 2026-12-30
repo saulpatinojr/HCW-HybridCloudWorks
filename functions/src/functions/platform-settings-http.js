@@ -3,10 +3,12 @@
  * (#351, #352, #348, #571). Registration only; semantics in
  * lib/platform-settings.js.
  *
- * The {setting} segment is allowlisted in the lib (default-heroes,
- * social-autopost, podcast-feeds, listen-and-learn-speech, podcast-voices,
- * learning-voices, article-voice, newsletter-settings) — anything else 404s before touching Cosmos, the same
- * pattern as cms/config/{collection}.
+ * The {setting} segment is allowlisted in the lib: the names in
+ * PLATFORM_SETTINGS (lib/platform-setting-catalogue.js), which today are
+ * default-heroes, social-autopost, podcast-feeds, article-voice,
+ * podcast-voices, learning-voices, newsletter-settings, content-taxonomy,
+ * reminders, labs-public and home-featured. Anything else 404s before
+ * touching Cosmos, the same pattern as cms/config/{collection}.
  *
  * `history` is a literal segment beside that template. Which of the two the
  * Functions host picks for GET .../history is not something to rely on — its

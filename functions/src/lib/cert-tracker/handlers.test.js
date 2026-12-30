@@ -88,7 +88,10 @@ describe('every route', () => {
     ['remove', { params: { id: ID }, body: { etag: '"x"' } }],
     ['addSpark', { params: { id: ID }, body: { spark: { text: 'Example' } } }],
     ['removeSpark', { params: { id: ID, sparkId: SPARK_ID } }],
+    ['keepSparkNote', { params: { id: ID, sparkId: SPARK_ID }, body: { brainNoteRef: 'note-example' } }],
     ['portalChecked', { params: { id: ID, voucherId: VOUCHER_ID }, body: {} }],
+    ['pass', { params: { id: ID }, body: { etag: '"x"', examDate: TODAY } }],
+    ['fail', { params: { id: ID }, body: { etag: '"x"', examDate: TODAY } }],
   ];
 
   it.each(routes)('%s refuses below super_admin, reads and writes nothing, and says no-store', async (name, shape) => {
@@ -102,12 +105,13 @@ describe('every route', () => {
     expect(store.queryDocsPage).not.toHaveBeenCalled();
     expect(store.createDoc).not.toHaveBeenCalled();
     expect(store.replaceDocIfMatch).not.toHaveBeenCalled();
+    expect(store.patchDoc).not.toHaveBeenCalled();
   });
 
   it('gives no agent key a way in: no agent policy row matches any tracker route', () => {
     for (const [name, shape] of routes) {
       const path = ['cms/cert-tracker', shape.params?.id, shape.params?.sparkId ? `sparks/${shape.params.sparkId}` : null,
-        shape.params?.voucherId ? `vouchers/${shape.params.voucherId}/checked` : null, name === 'deadlines' ? 'deadlines' : null]
+        shape.params?.voucherId ? `vouchers/${shape.params.voucherId}/checked` : null, ['deadlines', 'pass', 'fail'].includes(name) ? name : null]
         .filter(Boolean)
         .join('/');
       for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) expect(matchPolicy(method, path), `${method} ${path}`).toBeNull();
@@ -222,6 +226,13 @@ describe('create, read, save and delete', () => {
 });
 
 describe('the list', () => {
+  it('a passed row carries its entry’s renewal day, read live', async () => {
+    const item = await created();
+    store.docs.set(item.id, { ...store.docs.get(item.id), status: 'passed', certificationId: 'cert-example' });
+    const [row] = parse(await h.list(req({ query: { status: 'passed' } }), context())).items;
+    expect(row).toMatchObject({ certificationId: 'cert-example', renewalDate: '2027-02-10', nearestDeadline: null });
+  });
+
   it('rows carry the nearest deadline and none of the sparks or notes, soonest first', async () => {
     const later = await created({ ...FIELDS, name: 'Example Later', vouchers: [{ ...VOUCHER, bookingDeadline: null, expires: '2027-05-01' }] });
     const sooner = await created();
@@ -262,6 +273,24 @@ describe('study sparks', () => {
     expect(parse(res).item.study.lastStudiedAt).toBe('2026-12-20');
     expect(parse(res).item.study.sparks).toHaveLength(2);
     expect(store.audits.at(-1)).toMatchObject({ action: AUDIT_ACTIONS.sparkAdded });
+  });
+
+  it('keeps the id of the note a spark was written up in, and changes nothing else of it', async () => {
+    const item = await created();
+    const { spark } = parse(await h.addSpark(req({ params: { id: item.id }, body: { spark: { text: SENTINELS.spark, minutes: 25 } } }), context()));
+    const keep = (body, sparkId = spark.id) => h.keepSparkNote(req({ params: { id: item.id, sparkId }, body }), context());
+    expect((await keep({ brainNoteRef: 'note-example' })).status).toBe(200);
+    expect(store.docs.get(item.id).study.sparks).toEqual([{ ...spark, brainNoteRef: 'note-example' }]);
+    expect(store.audits.at(-1)).toMatchObject({ action: AUDIT_ACTIONS.sparkNoteKept, details: { fields: ['study'] } });
+
+    // The same id again writes nothing.
+    const writes = store.replaceDocIfMatch.mock.calls.length;
+    expect((await keep({ brainNoteRef: 'note-example' })).status).toBe(200);
+    expect(store.replaceDocIfMatch.mock.calls.length).toBe(writes);
+
+    expect((await keep({ brainNoteRef: 'note-example', text: 'changed' })).status).toBe(400);
+    expect((await keep({ brainNoteRef: 'not an id' })).status).toBe(400);
+    expect((await keep({ brainNoteRef: 'note-example' }, 's_00000000-0000-4000-8000-999999999999')).status).toBe(404);
   });
 
   it('lands two sparks from two tabs even when the writes race', async () => {

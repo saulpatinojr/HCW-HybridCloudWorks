@@ -73,6 +73,19 @@ export async function readRecord(store, id) {
   return doc && isRecordId(doc.id) ? doc : null;
 }
 
+/**
+ * A record that is still the version `etag` names, for an action that decides
+ * from what it holds. `check` sees it before the version is compared, so a
+ * second press on a record already done is told so, not told to reload.
+ */
+export async function readRecordAt(store, id, etag, check = () => {}) {
+  const record = await readRecord(store, id);
+  if (!record) throw new TrackerNotFoundError();
+  check(record);
+  if (record._etag !== etag) throw new TrackerConflictError();
+  return record;
+}
+
 /** The list's columns: never the sparks, notes, content ticks or change log. */
 const SUMMARY_SELECT = [
   ...SUMMARY_FIELDS.map((f) => `c.${f}`),
@@ -122,9 +135,9 @@ export async function listRecordPage(store, { status, kind, limit, continuationT
 }
 
 /** The fields a deadline is worked out from, and the name and exam code it is told by. */
-const OPEN_QUERY = `SELECT TOP ${OPEN_READ_MAX} c.id, c.kind, c.name, c.examCode, c.status, c.vouchers, c.dates, c.certificationId FROM c WHERE ARRAY_CONTAINS(@open, c.status)`;
+const OPEN_QUERY = `SELECT TOP ${OPEN_READ_MAX} c.id, c.kind, c.name, c.examCode, c.status, c.vouchers, c.dates, c.certificationId FROM c WHERE ARRAY_CONTAINS(@open, c.status) ORDER BY c._ts DESC`;
 
-/** The open records, deadline fields only, at most OPEN_READ_MAX. */
+/** The open records, deadline fields only, at most OPEN_READ_MAX, the last changed first. */
 export async function listOpenRecords(store) {
   const rows = await store.queryDocs(CONTAINER, OPEN_QUERY, [{ name: '@open', value: [...OPEN_STATUSES] }]);
   return (Array.isArray(rows) ? rows : []).filter((row) => isRecordId(row?.id));

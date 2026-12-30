@@ -1,15 +1,20 @@
 /**
- * The two promises around the capture routes (#2476), each through the real
- * code on the other side: a stored candidate is in no reading of the Second
- * Brain, and a key whose switch is off (or was never stored) can neither send
- * nor ask, over REST and over MCP. Made-up ids only.
+ * The promises around the capture routes (#2476), each through the real code
+ * on the other side: a stored candidate is in no reading of the Second Brain,
+ * a key whose switch is off (or was never stored) can neither send nor ask,
+ * over REST and over MCP, and no key, whatever its switches, can use the
+ * owner's captures window. Made-up ids only.
  */
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { memoryStore as brainStore } from '../../../test/brain-store.js';
 import { memoryStore } from '../../../test/memory-store.js';
+import { POLICY, withAgentAccess } from '../agent-content/admin-access.js';
 import { createAgentContentGuard } from '../agent-content/guard.js';
 import { createAgentContentHandlers } from '../agent-content/handlers.js';
-import { AGENT_KEYS, buildKeyRecord, generateKey } from '../agent-content/keys.js';
+import { AGENT_KEYS, CAPABILITY_IDS, buildKeyRecord, generateKey } from '../agent-content/keys.js';
 import { createAgentContentMcp } from '../agent-content/mcp.js';
 import * as actions from '../brain/handler-actions.js';
 import { createBrainIndexer } from '../brain/indexing.js';
@@ -18,8 +23,10 @@ import { createBrainRepository } from '../brain/repository.js';
 import { createSourceService } from '../brain/sources.js';
 import { createCaptureHandlers } from './handlers.js';
 import { sourceNoteId } from './decide.js';
+import { createNewsCounter } from './news-signals.js';
 import { createCaptureRouter } from './router.js';
 import { hashIndexId } from './same-words.js';
+import { createCaptureWindowHandlers } from './window.js';
 
 const OWNER = '00000000-0000-0000-0000-000000000001';
 const ENV = {
@@ -36,37 +43,38 @@ const asking = (query = '', params = {}, body = {}) => ({
   json: async () => body,
 });
 
-describe('a stored candidate and the readings of the Second Brain', () => {
-  async function workspace() {
-    const { store, batch } = brainStore();
-    store.incrementIf = async () => {
-      throw Object.assign(new Error('not found'), { code: 404 });
-    };
-    const repo = createBrainRepository(store, OWNER, batch);
-    const note = {
-      id: 'note-1',
-      type: 'note',
-      title: 'Example zebrafinch note',
-      body: 'Example text.',
-      tags: [],
-      links: [],
-      collections: [],
-      urls: [],
-      archived: false,
-      inbox: false,
-    };
-    await repo.commit(note, { mutationId: 'mutation-0001' });
-    const captures = createCaptureHandlers({ store, env: ENV });
-    const sent = JSON.parse((await captures.submit(asking('', {}, CAPTURE), context, { user: { agent: 'koda' } })).body);
-    const id = `candidate_${sent.receiptId}`;
-    expect(await store.readDoc(RECORDS, id, OWNER)).toMatchObject({ text: CAPTURE.text });
-    const indexer = createBrainIndexer(repo);
-    await indexer.start();
-    while (await indexer.step());
-    return { id, store, ctx: { repo, env: ENV, sources: createSourceService(repo), indexer } };
-  }
-  const idsOf = (items) => items.map((item) => item.id);
+/** A Second Brain with one note and one stored candidate, indexed. */
+async function workspace() {
+  const { store, batch } = brainStore();
+  store.incrementIf = async () => {
+    throw Object.assign(new Error('not found'), { code: 404 });
+  };
+  const repo = createBrainRepository(store, OWNER, batch);
+  const note = {
+    id: 'note-1',
+    type: 'note',
+    title: 'Example zebrafinch note',
+    body: 'Example text.',
+    tags: [],
+    links: [],
+    collections: [],
+    urls: [],
+    archived: false,
+    inbox: false,
+  };
+  await repo.commit(note, { mutationId: 'mutation-0001' });
+  const captures = createCaptureHandlers({ store, env: ENV });
+  const sent = JSON.parse((await captures.submit(asking('', {}, CAPTURE), context, { user: { agent: 'koda' } })).body);
+  const id = `candidate_${sent.receiptId}`;
+  expect(await store.readDoc(RECORDS, id, OWNER)).toMatchObject({ text: CAPTURE.text });
+  const indexer = createBrainIndexer(repo);
+  await indexer.start();
+  while (await indexer.step());
+  return { id, store, ctx: { repo, env: ENV, sources: createSourceService(repo), indexer } };
+}
+const idsOf = (items) => items.map((item) => item.id);
 
+describe('a stored candidate and the readings of the Second Brain', () => {
   it('is in none of them, while the note beside it is in each', async () => {
     const { id, store, ctx } = await workspace();
     expect(idsOf((await actions.list(ctx, asking())).items)).toEqual(['note-1']);
@@ -108,6 +116,40 @@ describe('a stored candidate and the readings of the Second Brain', () => {
     const index = await store.readDoc(RECORDS, hashIndexId(hash), OWNER);
     expect(index).toMatchObject({ type: 'capture-index', noteId });
     await expect(actions.get(ctx, asking('', { id: index.id }))).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('the news count and the rest of the site', () => {
+  it('its records are in no reading of the Second Brain', async () => {
+    const { store, ctx } = await workspace();
+    const count = createNewsCounter({ createDoc: store.createDoc, ownerId: OWNER });
+    await count([{ url: 'https://news.example/zebrafinch', title: 'Example zebrafinch Terraform news' }]);
+    const [signal] = [...store.docs.values()].filter((doc) => doc.type === 'news-signal');
+    expect(signal.ownerId).toBe(OWNER);
+    expect(JSON.stringify(signal)).not.toMatch(/zebrafinch/i);
+    await ctx.indexer.start();
+    while (await ctx.indexer.step());
+    expect(idsOf((await actions.list(ctx, asking())).items)).toEqual(['note-1']);
+    expect(idsOf((await actions.search(ctx, asking('', {}, { q: 'devops' }))).items)).toEqual([]);
+    expect(idsOf((await actions.graph(ctx, asking())).nodes)).toEqual(['note-1']);
+    expect(idsOf((await actions.syncPull(ctx, asking('cursor=0'))).items)).toEqual(['note-1']);
+    expect(await store.readDoc(SEARCH, signal.id, OWNER)).toBeNull();
+    await expect(actions.get(ctx, asking('', { id: signal.id }))).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('is read by the owner\'s captures window and written by the RSS ingest, and by nothing else', () => {
+    const src = fileURLToPath(new URL('../..', import.meta.url));
+    const sources = readdirSync(src, { recursive: true })
+      .map((name) => String(name).replace(/\\/g, '/'))
+      .filter((name) => name.endsWith('.js') && !name.endsWith('.test.js'))
+      .map((name) => ({ name, text: readFileSync(join(src, name), 'utf8') }));
+    const importersOf = (module) => sources.filter(({ text }) => text.includes(`/${module}.js'`)).map(({ name }) => name).sort();
+    expect(importersOf('signals-read')).toEqual(['lib/brain-capture/window.js']);
+    expect(importersOf('news-signals')).toEqual([
+      'functions/rss-jobs.js',
+      'lib/brain-capture/shadow-rules.js',
+      'lib/brain-capture/signals-read.js',
+    ]);
   });
 });
 
@@ -178,5 +220,51 @@ describe('a key whose capture switch is off', () => {
     const refused = await post('tools/call', { name: 'send_capture', arguments: { text, sourceId } });
     expect(refused.error.message).toBe('authorship is required');
     expect(written(store)).toEqual([]);
+  });
+});
+
+describe('an agent key and the owner\'s captures window', () => {
+  const ROUTES = [
+    ['overview', 'GET', 'cms/brain/captures'],
+    ['setRouter', 'PUT', 'cms/brain/captures/router'],
+    ['rescue', 'POST', `cms/brain/captures/cap_${'0'.repeat(40)}/rescue`],
+    ['routeAgain', 'POST', `cms/brain/captures/cap_${'0'.repeat(40)}/route`],
+  ];
+
+  it.each(AGENT_KEYS.map((key) => key.id))('refuses every route to a key with every switch on (%s)', async (agentId) => {
+    const secret = generateKey();
+    const store = memoryStore();
+    store.incrementIf = vi.fn(async () => {
+      throw Object.assign(new Error('not found'), { code: 404 });
+    });
+    store.patchDoc = vi.fn(async () => {});
+    const record = buildKeyRecord({ secret, actor: 'owner@example.com', agentId });
+    for (const id of CAPABILITY_IDS) record.capabilities[id] = true;
+    await store.upsertDoc('admin_config', record);
+    const person = vi.fn();
+    const auditDenial = vi.fn();
+    const guard = withAgentAccess({ requireRole: person }, { agentGuard: createAgentContentGuard({ store }), auditDenial, env: ENV });
+    const routes = createCaptureWindowHandlers({ guard, repo: { store, ownerId: OWNER }, env: ENV, log: context });
+    for (const [action, method, path] of ROUTES) {
+      const answer = await routes[action](
+        {
+          method,
+          url: `https://hcw.invalid/api/${path}`,
+          params: { receiptId: `cap_${'0'.repeat(40)}` },
+          headers: { get: (name) => (name.toLowerCase() === 'authorization' ? `Bearer ${secret}` : null) },
+          json: async () => ({ paused: true }),
+        },
+        context,
+      );
+      expect([action, answer.status]).toEqual([action, 403]);
+      expect(auditDenial).toHaveBeenLastCalledWith(expect.objectContaining({ reason: 'route-not-allowed', agent: agentId }));
+    }
+    expect(person).not.toHaveBeenCalled();
+    expect(store.queryDocs).not.toHaveBeenCalled();
+    expect(await store.readDoc(RECORDS, 'capture-router', OWNER)).toBeNull();
+  });
+
+  it('has no captures route in the keys\' own table', () => {
+    expect(POLICY.filter((row) => row.route.startsWith('cms/brain/captures'))).toEqual([]);
   });
 });

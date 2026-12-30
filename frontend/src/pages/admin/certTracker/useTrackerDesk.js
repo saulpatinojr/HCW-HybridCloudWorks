@@ -39,6 +39,19 @@ function useOpenForm() {
   };
 }
 
+/**
+ * The result dialog on screen, tied to the record it was opened on, so Back or
+ * Forward to another record never shows it over that one.
+ */
+function useResultDialog(current) {
+  const [open, setOpen] = useState(null); // { result: 'pass' | 'fail', id }
+  return {
+    result: open && open.id === current?.id ? open.result : null,
+    askResult: (result) => setOpen({ result, id: current.id }),
+    closeResult: () => setOpen(null),
+  };
+}
+
 /** `?tab=` and `?tracker=<id>`: a link opens its record, once per id. */
 function useTrackerAddress({ authReady, openRecord }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -89,6 +102,9 @@ function useFormFollowsLink({ linked, open, setAsking }) {
 export function useTrackerDesk({ tracker, authReady }) {
   const open = useOpenForm();
   const address = useTrackerAddress({ authReady, openRecord: tracker.open });
+  const resultDialog = useResultDialog(tracker.current);
+  // The voucher a Vouchers or Portal checks row was opened at.
+  const [voucherId, setVoucherId] = useState(null);
   const [asking, setAsking] = useState(null); // null | 'delete' | { next }
   useFormFollowsLink({ linked: address.linked, open, setAsking });
 
@@ -104,12 +120,15 @@ export function useTrackerDesk({ tracker, authReady }) {
 
   const startEdit = () => {
     tracker.clearErrors();
+    // Back from the form, the record opens at its top again.
+    setVoucherId(null);
     open.begin('edit', formFromItem(tracker.current), tracker.current);
   };
 
-  const select = (id) =>
+  const select = (id, atVoucher = null) =>
     guard(() => {
       open.end();
+      setVoucherId(atVoucher);
       tracker.clearErrors();
       address.follow(id);
       tracker.open(id);
@@ -140,6 +159,7 @@ export function useTrackerDesk({ tracker, authReady }) {
     const id = tracker.current?.id;
     tracker.clearErrors();
     open.end();
+    resultDialog.closeResult();
     if (id) tracker.open(id);
     tracker.reload();
   };
@@ -151,6 +171,8 @@ export function useTrackerDesk({ tracker, authReady }) {
     form: open.form,
     changeForm: open.change,
     cancelForm: () => guard(open.end),
+    ...resultDialog,
+    voucherId,
     askDelete: () => setAsking('delete'),
     askingDelete: asking === 'delete',
     askingDiscard: Boolean(asking) && asking !== 'delete',

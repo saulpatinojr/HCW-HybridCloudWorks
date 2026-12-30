@@ -8,16 +8,22 @@
  * `id`, and that every provider, difficulty, tool and validation job type
  * comes from the fixed lists this file exports.
  *
- * ADDING A LAB IS ADDING A ROW — AND ONE TEMPLATE ENTRY. A new lab family
+ * ADDING A LAB IS ADDING A ROW HERE, THEN ONE COMMAND. A new lab family
  * (an AWS lab, a Kubernetes lab under Azure, a second Ansible lab) needs:
  *
  *   1. one row here, with `providers` naming the provider hub(s) it is
  *      listed under (`/<provider>/education/labs`, every provider already
  *      has that route) and `technology` naming what it exercises;
- *   2. one entry in the Coder template's lab map and parameter options
- *      (lab-host/coder/templates/hcw-lab/main.tf) and one in the launcher's
- *      LAB_WORKSPACES (lab-host/coder/launcher/launcher-config.js), both keyed by
- *      the same `id`;
+ *   2. `node scripts/generate-lab-list.mjs`, run from the repository. It
+ *      writes the lab into the workspace template's lab map, option list and
+ *      id pattern (lab-host/coder/templates/hcw-lab/main.tf), the launcher's
+ *      LAB_WORKSPACES (lab-host/coder/launcher/launcher-config.js), the
+ *      server's visitor workspace map and `labList.generated.json` beside
+ *      this file. None of those is edited by hand: scripts/lab-dry-run.test.mjs
+ *      fails when one differs from what this file gives, and this file's own
+ *      test holds the rows to `labList.generated.json`. Still typed by hand,
+ *      under lab-image/: the lab's setup script and one line of the image
+ *      smoke test's list (docs/architecture/labs-host.md, "Adding a lab");
  *   3. before it is `available`, one entry in `labNeeds.js` beside this file:
  *      the programs its steps run, the Terraform plug-ins its samples need
  *      and the files its steps name. `labNeeds.test.js` holds the steps to
@@ -41,10 +47,18 @@
  * `workspaceName` is the name the launcher gives the learner's workspace for
  * this lab, one per lab per learner. The launcher keeps the same map
  * (LAB_WORKSPACES in lab-host/coder/launcher/launcher-config.js) because it may only
- * act on names it holds itself; this test and
- * scripts/lab-host-launcher.test.mjs both fail when the two differ. At most
+ * act on names it holds itself; that map is written from these rows, and this
+ * test and scripts/lab-host-launcher.test.mjs both fail when the two differ. At most
  * 16 characters: code-server's address is `code-server--<workspace>--<owner>`,
  * one DNS label of 63, and a Coder username can be 32.
+ *
+ * `workspaceTitle` and `workspaceSource` are for the workspace, not for a
+ * page: no page prints them. `workspaceTitle` is the short name the workspace
+ * template lists the lab under. `workspaceSource` is the folder of this
+ * repository the workspace opens (the lab's setup script in the image copies
+ * it in), or `''` for a lab whose folder starts empty. Both are plain text
+ * with no quote, backslash or `$`, because the script writes them into
+ * Terraform as they are.
  *
  * `tools` names what the lab actually exercises, from the toolchain the
  * `hcw-lab` image ships (ADR 0032 §5). `status` is `available` for every lab
@@ -226,6 +240,8 @@ const HELD_BACK_REASON =
 export const LAB_FIELDS = Object.freeze([
   'id',
   'workspaceName',
+  'workspaceTitle',
+  'workspaceSource',
   'title',
   'summary',
   'providers',
@@ -482,6 +498,8 @@ export const labs = Object.freeze([
   Object.freeze({
     id: 'landing-zone-builder-output',
     workspaceName: 'lab-lzb',
+    workspaceTitle: 'Landing Zone Builder output',
+    workspaceSource: '',
     title: 'Validate a Landing Zone Builder download',
     summary:
       'Take the zip the Landing Zone Builder at /tools/landing-zone hands you, unpack it in the workspace, and run terraform init, fmt and validate against the Azure Verified Modules it declares — the same checks the lab runner applies before anything is planned.',
@@ -581,6 +599,8 @@ export const labs = Object.freeze([
   Object.freeze({
     id: 'wsl-containers-walkthrough',
     workspaceName: 'lab-wslc',
+    workspaceTitle: 'WSL Containers walkthrough',
+    workspaceSource: '',
     title: 'WSL2 Container Sandbox for Coding Agents',
     summary:
       'Supplementary Linux container simulation (no Windows 11 Azure VM): step into a rootless Linux container workspace that models a WSL2 Ubuntu distribution, inspect Dockerfile.agentic-wslc and /etc/wsl.conf isolation, and validate the Terraform harness offline.',
@@ -679,6 +699,8 @@ export const labs = Object.freeze([
   Object.freeze({
     id: 'defender-wsl-plugin-walkthrough',
     workspaceName: 'lab-mde-wsl',
+    workspaceTitle: 'Defender for Endpoint WSL2 plug-in walkthrough',
+    workspaceSource: '',
     title: 'Defender for Endpoint WSL2 Plug-in & Hunting Walkthrough',
     summary:
       'Supplementary Linux container simulation (no Windows 11 Azure VM): explore how Microsoft Defender for Endpoint monitors WSL2 Linux distributions (`<HostName>-wslc`), inspect simulated healthcheck and EDR telemetry, practise the three Advanced Hunting KQL queries, and validate the Azure policy baseline.',
@@ -779,6 +801,8 @@ export const labs = Object.freeze([
   Object.freeze({
     id: 'aws-transit-gateway-walkthrough',
     workspaceName: 'lab-aws-tgw',
+    workspaceTitle: 'AWS Transit Gateway walkthrough',
+    workspaceSource: 'lab-image/smoke/providers-only',
     title: 'AWS Multi-Account Transit Gateway Walkthrough',
     summary:
       'Inspect and validate an enterprise AWS multi-account architecture with AWS Organizations, Service Control Policies, and Transit Gateway routing in an ephemeral container sandbox.',
@@ -847,6 +871,8 @@ export const labs = Object.freeze([
   Object.freeze({
     id: 'gcp-shared-vpc-walkthrough',
     workspaceName: 'lab-gcp-vpc',
+    workspaceTitle: 'Google Cloud Shared VPC walkthrough',
+    workspaceSource: 'lab-image/smoke/providers-only',
     title: 'Google Cloud Shared VPC & Org Policies Walkthrough',
     summary:
       'Explore and validate Google Cloud Foundation Fabric Resource Manager folders, Organization Policies, and Shared VPC Host networking in a browser container workspace.',
@@ -913,6 +939,8 @@ export const labs = Object.freeze([
   Object.freeze({
     id: 'vmware-hcx-migration-walkthrough',
     workspaceName: 'lab-vmw-hcx',
+    workspaceTitle: 'VMware HCX migration walkthrough',
+    workspaceSource: 'lab-image/smoke/providers-only',
     title: 'VMware HCX Hybrid Interconnect & Migration Walkthrough',
     summary:
       'Inspect and validate VMware Cloud Foundation (VCF) and Azure VMware Solution (AVS) hybrid interconnect topology, L2 stretched network extensions, and HCX migration policies.',
@@ -979,6 +1007,8 @@ export const labs = Object.freeze([
   Object.freeze({
     id: 'terraform-validate-walkthrough',
     workspaceName: 'lab-tfv',
+    workspaceTitle: 'Terraform validate walkthrough',
+    workspaceSource: 'lab-image/smoke/providers-only',
     title: 'Terraform validate, step by step',
     summary:
       'Start from a small root that passes, see what terraform init -backend=false, terraform fmt -check and terraform validate each check, break it three different ways to learn which command catches which mistake, and find out why init works here with no registry at all.',
@@ -1086,6 +1116,8 @@ export const labs = Object.freeze([
   Object.freeze({
     id: 'ansible-syntax-check-walkthrough',
     workspaceName: 'lab-asc',
+    workspaceTitle: 'Ansible syntax-check walkthrough',
+    workspaceSource: 'lab-host/ansible',
     title: 'Ansible syntax check, step by step',
     summary:
       'Run ansible-playbook --syntax-check over the playbook that configures the Hybrid Lab host itself, see it fail until the collections it needs are installed, break a play and read what the check reports, and learn what a syntax check is not — with no host in reach and nothing executed.',
@@ -1176,6 +1208,8 @@ export const labs = Object.freeze([
   Object.freeze({
     id: 'docker-sandbox-agent-walkthrough',
     workspaceName: 'lab-dck-sbx',
+    workspaceTitle: 'Docker sandbox agent walkthrough',
+    workspaceSource: 'lab-image/smoke/providers-only',
     title: 'Docker Sandboxes & Agent Containment Walkthrough',
     summary:
       'Explore and validate rootless container execution, unprivileged user namespaces, read-only rootfs mounts, and network-isolated local AI agent sandboxes.',

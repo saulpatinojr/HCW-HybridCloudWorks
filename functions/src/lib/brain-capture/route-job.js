@@ -8,8 +8,8 @@
  *     If that message is lost, the job sweeper (functions/jobs-sweeper.js,
  *     when its timer is armed) sends it again. A capture whose job was never
  *     written, ran out of time or used up its tries stays `received` until
- *     its key sends it again (the admin window, a later step of #2476, adds a
- *     button).
+ *     its key sends it again or the owner presses Route again in the
+ *     captures window (window.js).
  *   - **Bounded retry.** A run that fails, its first read included, is tried
  *     again as a new job, up to MAX_ROUTE_ATTEMPTS in all: at once the first
  *     time, and then by the job sweeper, so the last try falls outside a
@@ -25,7 +25,8 @@
  *   - **Kill switch.** A paused router routes nothing and counts nothing.
  *     The job ends; the capture stays `received`.
  *   - **Sent again.** A capture still `received` half an hour after it came
- *     is queued again when its key sends it again (handlers.js).
+ *     is queued again when its key sends it again (handlers.js). The owner's
+ *     Route again does not wait for that.
  *
  * The router makes no model call, so the cap bounds database work, not
  * spend. Log lines are fixed sentences: no id, text or source.
@@ -149,9 +150,10 @@ export async function runRouteJob(payload, { enqueue = () => {}, signal = null, 
 }
 
 /**
- * What the intake route calls once a capture is stored: write its routing
- * job and send the message. `send` is absent where the route has no queue
- * output; the job sweeper then starts the job.
+ * What the intake route calls once a capture is stored, and the owner's
+ * Route again (window.js) for one nothing has decided: write its routing job
+ * and send the message. `send` is absent where the route has no queue output;
+ * the job sweeper then starts the job.
  *
  * @param {{ upsertDoc: Function }} store
  * @param {{ now: () => Date, uuid: () => string, send?: (message: object) => void }} options

@@ -42,7 +42,7 @@ function CheckRow({ row, onChecked, onOpen, busy, today }) {
           <button
             type="button"
             className="font-medium underline"
-            onClick={() => onOpen(row.recordId)}
+            onClick={() => onOpen(row.recordId, voucher.id)}
           >
             {row.recordName}
           </button>

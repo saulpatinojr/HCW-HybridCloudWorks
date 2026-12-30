@@ -122,6 +122,7 @@ describe('PortalChecks', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: 'Example Cloud Associate' }));
-    expect(onOpen).toHaveBeenCalledWith('cert_tracker_1');
+    // The record, at the voucher the row is about.
+    expect(onOpen).toHaveBeenCalledWith('cert_tracker_1', 'v_1');
   });
 });
