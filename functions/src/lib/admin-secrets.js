@@ -212,6 +212,8 @@ export function createAdminSecretHandlers({
   // one and re-reads, so a rotation never leaves a stale due date on the
   // sheet (review of #1039). Best effort: it never changes the answer.
   afterSecretWrite = null,
+  // Writes the Change history's row for a save (key-history.js). It never throws.
+  recordSaved = null,
   // "Activate now" (secret-activation/): `{ readSwitch, worker, facts }`.
   // Null, or switched off, gives this page exactly as it was without it.
   activation = null,
@@ -225,6 +227,7 @@ export function createAdminSecretHandlers({
     randomSecret,
     log,
     afterSecretWrite,
+    recordSaved,
     activation,
     workerStartedAt: () => startedAt ?? processStartedAt(),
   };
@@ -314,8 +317,8 @@ async function runAfterSecretWrite(afterSecretWrite, log) {
 }
 
 /** Seed or rotate one secret. */
-async function putSecret(deps, request, _context) {
-  const { guard, store, env, now, vault, randomSecret, log, afterSecretWrite, workerStartedAt } = deps;
+async function putSecret(deps, request, context) {
+  const { guard, store, env, now, vault, randomSecret, log, afterSecretWrite, recordSaved, workerStartedAt } = deps;
   const auth = await guard.requireRole(request, SECRETS_ROLE);
   if (auth.error) return auth.error;
 
@@ -337,6 +340,8 @@ async function putSecret(deps, request, _context) {
     { name, value: chosen.value, actor: auth.user?.oid ?? auth.user?.preferred_username ?? 'unknown' }
   );
   if (!written.vaultWritten) return bad(written.status, written.error);
+  // Who saved which key and when, for the Change history. Never the value.
+  await recordSaved?.({ name, generated: body?.generate === true, actor: auth.user, context });
   const { refresh } = written;
   if (written.recorded && afterSecretWrite) await runAfterSecretWrite(afterSecretWrite, log);
 

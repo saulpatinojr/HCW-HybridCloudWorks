@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Change history now lists changes to API keys.** **Admin, Platform settings, Change history** shows each time a key was saved,
+  each time one was activated and how that ended, each time the lab host renewed its own token, and each time immediate
+  activation was turned on or off, with who and when.
+  Pick **API keys (Integrations)** in the list to see only those. It names keys and never shows a value, only a super admin sees
+  these rows, and they are kept for 90 days. Saving a key was not recorded there before, so the list starts with the next server
+  deploy.
 - **Your writing guidelines: three files decide how everything the site writes sounds.** Open **Admin, Forge Studio, Voice &
   profile** to read, edit, upload or download `voice.md`, `tone.md` and `content-guidelines.md`, each by itself, and to go back
   to an earlier version. A change is used within a minute, with no deploy. The drafts, rewrites, social captions, podcast and

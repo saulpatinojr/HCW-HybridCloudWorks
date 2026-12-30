@@ -5,6 +5,7 @@
  * rather than dropped, the setting segment is allowlisted, and neither a
  * log line nor an audit row ever carries a document's contents.
  */
+import { KEY_AUDIT_ACTIONS } from './key-history.js';
 import { describe, it, expect, vi } from 'vitest';
 import {
   HERO_PROVIDERS,
@@ -1876,11 +1877,11 @@ describe('change history', () => {
     const [container, query, parameters] = store.queryDocs.mock.calls[0];
     expect(container).toBe('admin_audit_logs');
     expect(query).toBe(
-      'SELECT TOP @limit c.id, c.timestamp, c.userId, c.userName, c.details FROM c WHERE c.action = @action ORDER BY c.timestamp DESC'
+      'SELECT TOP @limit c.id, c.action, c.resource, c.after, c.timestamp, c.userId, c.userName, c.details FROM c WHERE c.action IN (@action0) ORDER BY c.timestamp DESC'
     );
     expect(parameters).toEqual([
       { name: '@limit', value: 50 },
-      { name: '@action', value: PLATFORM_SETTING_AUDIT_ACTION },
+      { name: '@action0', value: PLATFORM_SETTING_AUDIT_ACTION },
     ]);
   });
 
@@ -1898,7 +1899,7 @@ describe('change history', () => {
     expect(query).not.toContain('2026-09-14');
     expect(parameters).toEqual([
       { name: '@limit', value: 10 },
-      { name: '@action', value: PLATFORM_SETTING_AUDIT_ACTION },
+      { name: '@action0', value: PLATFORM_SETTING_AUDIT_ACTION },
       { name: '@setting', value: 'podcast-feeds' },
       { name: '@after', value: '2026-09-14T10:00:00.000Z' },
     ]);
@@ -1923,6 +1924,7 @@ describe('change history', () => {
           summary: { enabled: true, accounts: 2, scheduleDelayMinutes: 60 },
         },
       ],
+      includesKeys: false,
       nextAfter: null,
     });
     expect(res.body).not.toContain('owner@example.com');
@@ -1959,6 +1961,63 @@ describe('change history', () => {
       actor: null,
       setting: null,
       summary: {},
+    });
+  });
+
+  describe('changes to API keys', () => {
+    const as = (role, user = { oid: 'u1' }) => ({ requireRole: vi.fn(async () => ({ user, role, error: null })) });
+    const ask = async (guard, query, rows = []) => {
+      const store = historyStore(rows);
+      const res = await createPlatformSettingsHandlers({ guard, store, ...fixed }).getHistory(historyRequest(query), context);
+      const [, , parameters = []] = store.queryDocs.mock.calls[0] ?? [];
+      return { res, store, actions: parameters.filter(({ name }) => name.startsWith('@action')).map(({ value }) => value) };
+    };
+
+    it('are listed with the settings for a super admin, and alone when asked for', async () => {
+      const all = await ask(as('super_admin'), {});
+      expect(all.actions).toEqual([PLATFORM_SETTING_AUDIT_ACTION, ...KEY_AUDIT_ACTIONS]);
+      expect(parse(all.res).includesKeys).toBe(true);
+      const keys = await ask(as('super_admin'), { setting: 'keys' });
+      expect(keys.actions).toEqual([...KEY_AUDIT_ACTIONS]);
+      expect(keys.store.queryDocs.mock.calls[0][1]).not.toContain('details.setting');
+      expect((await ask(as('super_admin'), { setting: 'reminders' })).actions).toEqual([PLATFORM_SETTING_AUDIT_ACTION]);
+    });
+
+    it.each([
+      ['an editor', as('editor')],
+      ['a publisher', as('publisher')],
+      ['an agent key, whatever role it is given', as('super_admin', { agent: 'koda', isAgent: true, oid: 'agent:koda' })],
+    ])('are kept from %s', async (_who, guard) => {
+      const all = await ask(guard, {});
+      expect(all.actions).toEqual([PLATFORM_SETTING_AUDIT_ACTION]);
+      expect(parse(all.res).includesKeys).toBe(false);
+      const keys = await ask(guard, { setting: 'keys' });
+      expect(keys.res.status).toBe(403);
+      expect(keys.store.queryDocs).not.toHaveBeenCalled();
+    });
+
+    it('say which key, what was done and how it ended', () => {
+      const row = (action, details, over) => presentHistoryEntry(auditRow({ action, details, ...over }));
+      const about = (name) => ({ resource: `secret_state:${name}` });
+      expect(row('secret_saved', { secret: 'RESEND-API-KEY', generated: false })).toMatchObject({
+        setting: 'keys',
+        actor: 'Saul Patino',
+        summary: { key: 'RESEND-API-KEY', change: 'saved' },
+      });
+      expect(
+        row('secret_activation_finished', {
+          attempt: 'x', result: 'rejected', checkedByService: false, heldPrevious: true, providerStatus: 401, together: [],
+        }, about('RESEND-API-KEY')).summary
+      ).toEqual({
+        key: 'RESEND-API-KEY', change: 'activation', result: 'refused', usingEarlierKey: true, serviceStatus: 401,
+      });
+      expect(
+        row('secret_activation_finished', { result: 'active', checkedByService: true, heldPrevious: false, providerStatus: null }, about('K')).summary
+      ).toEqual({ key: 'K', change: 'activation', result: 'accepted', checkedByService: true });
+      expect(row('secret_activation_switch', {}, { after: { enabled: false } }).summary).toEqual({ change: 'immediate activation', on: false });
+      expect(row('coder_status_token_rotated', { secret: 'CODER-STATUS-TOKEN', agentId: 'a' }).summary).toEqual({
+        key: 'CODER-STATUS-TOKEN', change: 'renewed by the lab host',
+      });
     });
   });
 
