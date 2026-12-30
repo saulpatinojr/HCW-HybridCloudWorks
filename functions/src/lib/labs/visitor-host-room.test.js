@@ -15,7 +15,7 @@ import { runCosmosQuery } from '../../../test/cosmos-predicate.js';
 import { memoryStore } from '../../../test/memory-store.js';
 import { createClientIdentity } from '../auth/client-identity.js';
 import { DEFAULT_CODER_MAX_WORKSPACES } from './coder-api.js';
-import { countBusyWorkspaces } from './visitor-coder.js';
+import { countBusyWorkspaces } from './visitor-host-room.js';
 import {
   BUSY_WORKSPACE_STATUSES,
   DEFAULT_VISITOR_MAX_CONCURRENT,

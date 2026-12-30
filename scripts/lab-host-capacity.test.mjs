@@ -10,7 +10,7 @@
  * (infra/functionapp.tf), with a default for when it is not set
  * (functions/src/lib/labs/coder-api.js), and uses it for the status card and
  * to refuse a visitor's start when the host is full
- * (functions/src/lib/labs/visitor-start.js). If one of the three is changed
+ * (functions/src/lib/labs/visitor-host-room.js). If one of the three is changed
  * and the others are not, the site would publish, and enforce, a capacity the
  * host was never checked against.
  *
