@@ -331,6 +331,9 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **"Book time with me" shows once its link is published.** The link was in the published copy of the Speaking page, and the
+  part of the site that reads that copy dropped it, so the button never appeared. The same part now also passes on the
+  Sessionize speaker id that is saved in Admin. Website only: live with the merge.
 - **minimatch moved to 11.0.26 in `frontend`, `functions` and `scripts`, closing Dependabot alerts 203, 204 and 205**
   ([GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr), moderate, fixed in 11.0.25). Only the lint tools
   use it, so nothing the site serves changes. The override in each `package.json` now gives a lowest version instead of one exact

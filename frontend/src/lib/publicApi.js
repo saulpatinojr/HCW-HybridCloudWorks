@@ -168,7 +168,9 @@ export async function fetchPublicSnapshotItems(id) {
 }
 
 /**
- * GET public/snapshots/{id} as a whole — `{ generatedAt, items }` — for the
+ * GET public/snapshots/{id} as a whole — `{ generatedAt, items, meta }`, where
+ * `meta` is what a publish adds beside the rows (the speaking snapshot's
+ * speaker id, profile and booking link) or null — for the
  * Certifications Hub's Publishing tab, which has to say when the snapshot was
  * written and compare it with the admin rows. Unlike fetchPublicSnapshotItems
  * it throws on failure (the tab shows the error) and returns null when no
@@ -185,6 +187,7 @@ export async function fetchPublicSnapshot(id, { fresh = false } = {}) {
   return {
     generatedAt: typeof snapshot.generatedAt === 'string' ? snapshot.generatedAt : null,
     items: Array.isArray(snapshot.items) ? snapshot.items : [],
+    meta: snapshot.meta && typeof snapshot.meta === 'object' ? snapshot.meta : null,
   };
 }
 
