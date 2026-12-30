@@ -19,7 +19,7 @@
  */
 import { cleanTechnologies, technologiesChange } from '@/lib/technologies';
 import { EVIDENCE_SOURCES, UPKEEP_PERIODS } from './ambassadorModel';
-import { checklistChange, checklistOf } from './programChecklist';
+import { checklistChange, checklistOf } from './programChecklistModel';
 import { membershipChange, membershipForm } from './membershipModel';
 
 export const EMPTY_PROGRAM_FORM = Object.freeze({
