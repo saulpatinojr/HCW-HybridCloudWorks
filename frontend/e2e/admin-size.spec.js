@@ -8,6 +8,29 @@ import { test, expect } from './fixtures/entra.js';
  * every size in rem follows. This file measures what a browser makes of it.
  */
 
+/** The size of every box a Page draws, in the order they are drawn. */
+const boxSizes = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('#admin-main *, .site-nav, .site-nav *')]
+      // A drawing's own parts follow the drawing. Code-style letters are set to
+      // whole pixels on Linux, so their width moves in steps.
+      .filter((el) => !el.closest('.sr-only, .font-mono, code') && !el.parentElement.closest('svg'))
+      .map((el) => {
+        const { width, height } = el.getBoundingClientRect();
+        return { name: `${el.tagName} ${el.getAttribute('class')}`, width, height };
+      })
+  );
+
+const GUIDELINE = {
+  id: 'example',
+  name: 'example.md',
+  purpose: 'An example guideline.',
+  etag: '"e1"',
+  active: 1,
+  text: '# Example',
+  versions: [{ version: 1, label: '1.0', savedAt: '2026-12-30T12:00:00.000Z' }],
+};
+
 /** The page's own text size in pixels, which every size in rem is a share of. */
 const rootSize = (page) =>
   page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
@@ -76,3 +99,48 @@ test('under a finger, buttons stay 44px and a field’s text 16px', async ({
   const text = await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(text).toBeGreaterThanOrEqual(16);
 });
+
+for (const { route, query = '', shows } of [
+  { route: '/admin/calendar', shows: 'Calendar' },
+  { route: '/admin/forge-studio', query: '?tab=voice', shows: 'example.md' },
+  { route: '/admin/bee', shows: 'Bee' },
+]) {
+  test(`${route}${query} is what a browser at 90% would draw`, async ({
+    page,
+    identity,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'a phone keeps its buttons and fields at full size');
+    // Fails if: a size is written in pixels, so it stays big while what is
+    // around it shrinks.
+    identity.answerApi('cms/writing-guidelines', {
+      success: true,
+      files: [GUIDELINE],
+      readers: [{ id: 'example', label: 'Example tool', reads: true, why: '' }],
+      maxChars: 1000,
+    });
+    identity.answerApi('cms/brain/status', { enabled: true });
+    await identity.signIn(route);
+    if (query) await page.goto(route + query);
+    await expect(page.getByRole('heading', { name: shows, exact: true }).first()).toBeVisible();
+    await page.waitForTimeout(500);
+    const portal = await boxSizes(page);
+
+    // The site's own size, in a window as much larger as a browser at 90% has.
+    const { width, height } = page.viewportSize();
+    await page.addStyleTag({ content: 'html[data-admin] { font-size: 100% !important; }' });
+    await page.setViewportSize({
+      width: Math.round(width / 0.9),
+      height: Math.round(height / 0.9),
+    });
+    await page.waitForTimeout(500);
+    const zoomed = await boxSizes(page);
+
+    expect(portal.length).toBe(zoomed.length);
+    const near = (size, full) => Math.abs(size - full * 0.9) <= Math.max(6, full * 0.04);
+    const off = portal.filter(
+      (box, i) => !near(box.width, zoomed[i].width) || !near(box.height, zoomed[i].height)
+    );
+    expect(off).toEqual([]);
+  });
+}
