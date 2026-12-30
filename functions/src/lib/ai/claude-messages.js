@@ -6,12 +6,14 @@
  * cut-off or refused answer are written once.
  *
  * AN ANSWER IS USED ONLY WHEN CLAUDE FINISHED IT. A refusal, a cut-off and an
- * answer in the wrong shape all arrive as an ordinary 200. Each becomes a
- * ClaudeAnswerError here, which the router moves on from to the next provider
- * (`answerUnusable`, router-transport.js). The tokens are billed all the same,
- * so usage is noted before the answer is judged.
+ * answer in the wrong shape all arrive as an ordinary 200. Each becomes an
+ * AiAnswerError (answer-check.js, the check every provider shares), which the
+ * router moves on from to the next provider (`answerUnusable`,
+ * router-transport.js). The tokens are billed all the same, so usage is noted
+ * before the answer is judged.
  */
 import { AuthoredError } from '../http/error-response.js';
+import { AiAnswerError, assertFinished, assertText } from './answer-check.js';
 import { claudeModelRules } from './claude-models.js';
 import { CLAUDE_CACHE_RATES, CLAUDE_WEB_SEARCH_USD, isPriced, modelRatesFor } from './model-tables.js';
 import { JSON_ONLY, KEY_ENV, readKey } from './router-base.js';
@@ -31,50 +33,24 @@ export const CLAUDE_CAPABILITIES_URL = 'https://platform.claude.com/settings/cap
  */
 export const CLAUDE_MIN_OUTPUT = 1024;
 
-/** Claude answered, but there is nothing to use. The router tries the next provider. */
-export class ClaudeAnswerError extends AuthoredError {
-  /**
-   * @param {string} message - the authored sentence
-   * @param {string} code
-   */
-  constructor(message, code) {
-    super(message, { code, status: 502 });
-    this.answerUnusable = true;
-  }
-}
+/**
+ * Claude answered, but there is nothing to use. The shared error
+ * (answer-check.js), under the name this module has always exported.
+ */
+export { AiAnswerError as ClaudeAnswerError };
 
 /** The account has no credit left, or web search is switched off in it. */
 export class ClaudeAccountError extends AuthoredError {}
 
-const cutOff = () =>
-  new ClaudeAnswerError('Claude ran out of room before it finished its answer, so the answer was not used.', 'AI_ANSWER_CUT_OFF');
-
-/** How each unfinished end reads. Anything not listed, and not a finished end, is "unfinished". */
-const STOP_ERRORS = Object.freeze({
-  refusal: () => new ClaudeAnswerError('Claude declined to answer this request.', 'AI_ANSWER_REFUSED'),
-  schema_enforcement_failed: () =>
-    new ClaudeAnswerError('Claude could not give its answer in the shape asked for, so it was not used.', 'AI_ANSWER_BAD_SHAPE'),
-  max_tokens: cutOff,
-  model_context_window_exceeded: cutOff,
-});
-
-const FINISHED = Object.freeze(['end_turn', 'stop_sequence']);
-
 /**
- * Throw unless Claude finished its answer.
+ * Throw unless Claude finished its answer. Which stop reason is which is one
+ * row of a table every provider shares (answer-check.js STOP_REASONS).
  *
  * @param {object} data - the response
  * @param {{ allowCutOff?: boolean }} [options] - true only for plain text whose
  *   length the caller itself capped (the Playground)
  */
-export function assertClaudeFinished(data, { allowCutOff = false } = {}) {
-  const stop = data?.stop_reason;
-  // A response with no stop reason is not one the API sends; it is judged by its text.
-  if (stop === undefined || stop === null || FINISHED.includes(stop)) return;
-  if (allowCutOff && stop === 'max_tokens') return;
-  const known = STOP_ERRORS[stop];
-  throw known ? known() : new ClaudeAnswerError('Claude stopped before it finished its answer, so it was not used.', 'AI_ANSWER_UNFINISHED');
-}
+export const assertClaudeFinished = (data, options) => assertFinished('anthropic', data?.stop_reason, options);
 
 /** The text blocks among `blocks`, joined. Thinking and tool blocks are never part of an answer. */
 export function claudeText(blocks) {
@@ -85,10 +61,7 @@ export function claudeText(blocks) {
 }
 
 /** An empty answer is no answer: thinking alone, or nothing. */
-export function assertClaudeText(text) {
-  if (!text.trim()) throw new ClaudeAnswerError('Claude returned no answer.', 'AI_ANSWER_EMPTY');
-  return text;
-}
+export const assertClaudeText = (text) => assertText('anthropic', text);
 
 /**
  * The request body for a model: what it accepts and nothing else.
