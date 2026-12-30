@@ -21,7 +21,7 @@
 import { recordRun } from './source-run.js';
 import { guardedFetch } from '../http/guarded-fetch.js';
 import { randomUUID } from 'node:crypto';
-import { recordedFailure } from '../http/error-response.js';
+import { errorCode, recordedFailure } from '../http/error-response.js';
 import { feedErrorCode } from './feed-error-code.js';
 import {
   PROVIDER_FEEDS,
@@ -32,6 +32,7 @@ import {
   buildRssContentDoc,
   buildHomepageFeedItems,
   cacheDocId,
+  cleanFeedTitle,
   truncateText,
 } from './feeds.js';
 
@@ -98,7 +99,7 @@ async function cacheFeed(d, provider, feed, items) {
   return cacheItems.length;
 }
 
-/** Draft one feed item as new content unless it is already there. True when it was new. */
+/** Draft one feed item as new content unless it is already there. Answers the duplicate check. */
 async function draftItem(d, provider, feed, item, sourceUrl) {
   const { store, dedup, now } = d;
   const title = item.title || 'Untitled';
@@ -108,7 +109,7 @@ async function draftItem(d, provider, feed, item, sourceUrl) {
     title,
     publishedMs: Number.isNaN(publishedMs) ? now().getTime() : publishedMs,
   });
-  if (dup.duplicate) return false;
+  if (dup.duplicate) return dup;
   const doc = buildRssContentDoc({
     item,
     sourceUrl,
@@ -121,8 +122,19 @@ async function draftItem(d, provider, feed, item, sourceUrl) {
     uuid: d.uuid,
   });
   await store.upsertDoc('content', doc);
-  return true;
+  return dup;
 }
+
+/** Another site telling a story the site already has is not drafted again, but it is one more site with that story. */
+const isNews = ({ duplicate, reason }) => !duplicate || reason === 'title_within_window';
+
+/** The parts of a feed item the news count reads. */
+const newsItem = ({ item, sourceUrl }) => ({
+  url: sourceUrl,
+  title: cleanFeedTitle(item.title),
+  summary: truncateText(item.contentSnippet || item.content || '', 300),
+  publishedAt: item.isoDate,
+});
 
 /** Draft the newest items of one feed as content, counting new ones and duplicates. */
 async function draftNewContent(d, { provider, feed, results, signal }, items) {
@@ -130,8 +142,10 @@ async function draftNewContent(d, { provider, feed, results, signal }, items) {
     stopIfAborted(signal);
     const sourceUrl = item.link || '';
     if (!sourceUrl) continue;
-    if (await draftItem(d, provider, feed, item, sourceUrl)) results.newContent += 1;
-    else results.duplicates += 1;
+    const dup = await draftItem(d, provider, feed, item, sourceUrl);
+    if (dup.duplicate) results.duplicates += 1;
+    else results.newContent += 1;
+    if (isNews(dup)) d.news.push({ item, sourceUrl });
   }
 }
 
@@ -200,6 +214,19 @@ async function rebuildHomepage(d, feeds) {
   return items.length;
 }
 
+/**
+ * Hand the run's news to the Second Brain's count (brain-capture/news-signals.js),
+ * after everything else is done. A count that fails is one log line: it never
+ * fails the run, and nothing about it is in the run's result.
+ */
+async function countNews(d, signal) {
+  try {
+    await d.countNews(d.news.map(newsItem), { signal });
+  } catch (err) {
+    d.log.warn?.(`[rssFetcher] The news of this run was not counted: ${errorCode(err)}`);
+  }
+}
+
 /** Every [provider, feed] pair to run, in order; only the one source when `sourceId` is given. */
 function selectedFeeds(feeds, sourceId) {
   return Object.entries(feeds).flatMap(([provider, list]) =>
@@ -208,13 +235,14 @@ function selectedFeeds(feeds, sourceId) {
 }
 
 /**
- * @param {object} d - createRssIngest's dependencies
+ * @param {object} wiring - createRssIngest's dependencies
  * @param {object} [options]
  * @param {Record<string, {name: string, url: string}[]>} [options.feeds]
  * @param {AbortSignal} [options.signal]
  * @returns {Promise<{processed: number, cached: number, newContent: number, duplicates: number, skipped: number, homepageItems: number|null, errors: string[]}>}
  */
-async function processRssFeeds(d, { feeds = PROVIDER_FEEDS, signal = d.defaultSignal, sourceId = null } = {}) {
+async function processRssFeeds(wiring, { feeds = PROVIDER_FEEDS, signal = wiring.defaultSignal, sourceId = null } = {}) {
+  const d = { ...wiring, news: [] };
   const { store, now, log } = d;
   stopIfAborted(signal);
   const results = {
@@ -253,6 +281,7 @@ async function processRssFeeds(d, { feeds = PROVIDER_FEEDS, signal = d.defaultSi
   d.info(
     `[rssFetcher] Complete: ${results.processed} feeds, ${results.cached} cached, ${results.newContent} new, ${results.duplicates} duplicates, ${results.errors.length} errors`
   );
+  await countNews(d, signal);
   return results;
 }
 
@@ -261,6 +290,7 @@ async function processRssFeeds(d, { feeds = PROVIDER_FEEDS, signal = d.defaultSi
  * @param {{ queryDocs: Function, upsertDoc: Function }} deps.store
  * @param {{ parseURL: (url: string) => Promise<{items: object[]}> }} deps.parser
  * @param {{ findDuplicateContent: Function, buildDedupFields: Function }} deps.dedup
+ * @param {(items: object[], options: object) => Promise<void>} [deps.countNews] counts the run's new items; its failure is only logged
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
  * @param {{ log?: Function, warn?: Function, error?: Function }} [deps.log]
@@ -269,13 +299,14 @@ export function createRssIngest({
   store,
   parser,
   dedup,
+  countNews: count = async () => {},
   now = () => new Date(),
   uuid = randomUUID,
   log = {},
   signal: defaultSignal = null,
 }) {
   const info = (...a) => log.log?.(...a);
-  const d = { store, parser, dedup, now, uuid, log, info, defaultSignal };
+  const d = { store, parser, dedup, countNews: count, now, uuid, log, info, defaultSignal };
   return {
     processRssFeeds: (options) => processRssFeeds(d, options),
   };

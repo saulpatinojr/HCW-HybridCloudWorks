@@ -34,7 +34,8 @@ const NEWEST_DECIDED = listSql('c.decision.decidedAt');
 
 const COUNTS = `SELECT c.status, COUNT(1) AS n ${CAPTURES} AND c.receivedAt > @from AND c.receivedAt <= @until GROUP BY c.status`;
 
-const ask = ({ store, ownerId }, sql, parameters) =>
+/** One query in the brain's own container and the owner's partition: the only way the captures window reads a list. */
+export const askOwner = ({ store, ownerId }, sql, parameters) =>
   store.queryDocs(RECORDS, sql, [{ name: '@owner', value: ownerId }, ...parameters], { partitionKey: ownerId });
 
 /** The start of a text, never ending in half a character (one that takes two units, such as an emoji). */
@@ -72,13 +73,13 @@ export function presentCapture(doc) {
 
 async function newest(deps, status) {
   const sql = status === 'received' ? NEWEST_RECEIVED : NEWEST_DECIDED;
-  const found = await ask(deps, sql, [{ name: '@status', value: status }]);
+  const found = await askOwner(deps, sql, [{ name: '@status', value: status }]);
   return { items: found.slice(0, LIST_LENGTH).map(presentCapture), more: found.length > LIST_LENGTH };
 }
 
 /** How many of each status, how many were decided, and the share of those that were admitted (null when none was). */
 async function counted(deps, fromMs, untilMs) {
-  const rows = await ask(deps, COUNTS, [
+  const rows = await askOwner(deps, COUNTS, [
     { name: '@from', value: new Date(fromMs).toISOString() },
     { name: '@until', value: new Date(untilMs).toISOString() },
   ]);

@@ -80,7 +80,7 @@ function checkRecordHead(input) {
       'bee-settings',
       'capture-router',
     ].includes(input.id) ||
-    /^(ref|revision|mutation|event|provenance|beemark|candidate|capturehash)_/.test(
+    /^(ref|revision|mutation|event|provenance|beemark|candidate|capturehash|newssignal)_/.test(
       input.id,
     )
   )

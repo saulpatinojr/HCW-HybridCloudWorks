@@ -2,7 +2,7 @@
  * brain-capture/window.js — the captures window's four routes (#2476,
  * Part A, slice one, step 4), for the Second Brain's owner:
  *
- *   GET  cms/brain/captures                      the lists, the counts and the pause state
+ *   GET  cms/brain/captures                      the lists, the counts, the pause state and what the news is about
  *   PUT  cms/brain/captures/router               pause the router or let it run
  *   POST cms/brain/captures/{receiptId}/rescue   hold a dropped capture as proposed
  *   POST cms/brain/captures/{receiptId}/route    one more routing job for a capture nothing decided
@@ -27,6 +27,7 @@ import { createCandidateStore } from './candidate-store.js';
 import { createRoutingQueuer } from './route-job.js';
 import { createCaptureRouter } from './router.js';
 import { readSwitch, setPaused } from './router-switch.js';
+import { readSignals } from './signals-read.js';
 import { presentCapture, readCaptures } from './window-read.js';
 
 /** Presses of Route again within this time make one job. A routing job has two minutes to run. */
@@ -43,8 +44,8 @@ async function captureOf({ candidates }, request) {
 }
 
 async function overview(ctx) {
-  const [router, captures] = await Promise.all([readSwitch(ctx), readCaptures(ctx)]);
-  return { router, ...captures };
+  const [router, captures, signals] = await Promise.all([readSwitch(ctx), readCaptures(ctx), readSignals(ctx)]);
+  return { router, ...captures, signals };
 }
 
 async function setRouter(ctx, request, auth) {
