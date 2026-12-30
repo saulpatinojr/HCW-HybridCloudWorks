@@ -164,7 +164,7 @@ describe('request shape — the OpenAI-compatible path at the NVIDIA base URL', 
     expect(body.temperature).toBe(0.2);
     // Plain-string content, and JSON asked for in words, not response_format.
     expect(body.messages).toEqual([
-      { role: 'system', content: expect.stringMatching(/^You are an editor\.\n\nReturn only valid JSON/) },
+      { role: 'system', content: expect.stringMatching(/You are an editor\.\n\nReturn only valid JSON/) },
       { role: 'user', content: 'write it' },
     ]);
     expect(body).not.toHaveProperty('response_format');

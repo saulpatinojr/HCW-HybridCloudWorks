@@ -153,7 +153,7 @@ function DailyChart({ daily }) {
             width={52}
           />
           <Tooltip contentStyle={CHART_TOOLTIP} itemStyle={CHART_TOOLTIP_ITEM} />
-          <Legend wrapperStyle={{ fontSize: 12 }} />
+          <Legend wrapperStyle={{ fontSize: CHART_TICK.fontSize }} />
           {/* Two lines told apart by their stroke, not by a colour: clicks is
               a solid ink line, impressions a dashed grey one. The legend
               draws each the same way and says which axis it reads. */}

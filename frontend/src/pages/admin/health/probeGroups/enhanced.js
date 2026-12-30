@@ -120,6 +120,14 @@ export const ENHANCED_PROBES = [
     impact: 'The Tailscale card cannot say whether the lab host is on the private network.',
     action: 'Replace the Tailscale client ID and client secret on Keys.',
   }),
+  // ADR 0058: does Bee still accept the token.
+  fromService('bee', {
+    hub: 'enhanced',
+    covers: 'Whether Bee accepts the site’s token.',
+    impact:
+      'New voice notes stop coming into the Second Brain, and the Bee view cannot show conversations. Notes already saved stay.',
+    action: 'Make a new token with Bee’s own tool and paste it on Keys.',
+  }),
   fromService('migration-addon', {
     hub: 'enhanced',
     covers: 'Whether the migration add-on answers.',

@@ -154,6 +154,7 @@ export async function runProbe({ probe, request_, step, secrets, fetchImpl, repo
   try {
     response = await fetchImpl(withQuery(request_.url, minted.query), {
       method: 'GET',
+      redirect: probe.redirect,
       headers: { ...request_.headers, ...minted.headers },
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });
@@ -191,6 +192,9 @@ export async function runProbe({ probe, request_, step, secrets, fetchImpl, repo
   // it: the key verdict's lastFailDetail, which only the super_admin
   // API-keys page reads.
   if (response.ok) {
+    if (typeof probe.accepts === 'function' && !probe.accepts(data)) {
+      return json(200, { ok: false, status: response.status, error: `${probe.service} gave an answer that could not be read (HTTP ${response.status}).` });
+    }
     const relayed = typeof probe.summarize === 'function' ? probe.summarize(data) : data;
     return json(200, { ok: true, status: response.status, data: relayed });
   }

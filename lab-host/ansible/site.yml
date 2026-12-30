@@ -125,6 +125,11 @@
     # it runs after the lab services are configured.
     - role: addons
       tags: [addons]
+    # The Obsidian vault the owner's two agents share. Needs docker and caddy,
+    # and nothing of the lab's, so it runs after the lab services: it stops on
+    # a missing vault key, and they should be configured by then.
+    - role: agent_notes
+      tags: [agent_notes]
     # The owner's tools, after the lab services: nothing above needs either,
     # so a failure here leaves them configured. Both are off until the owner turns
     # them on, and both listen on the loopback only (ADR 0032, amendment of

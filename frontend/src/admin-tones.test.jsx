@@ -75,7 +75,7 @@ describe('the calendar: a colour for the sort of thing, a shape for your time', 
       expect(chip, kind).toHaveAccessibleName(
         new RegExp(`^${kindMeta(kind).label}: Example piece`)
       );
-      expect(chip.className, kind).toMatch(/cal-k-(talk|exam|out|trip|note|site) cal-s-\w+/);
+      expect(chip.className, kind).toMatch(/cal-k-(talk|meet|exam|out|trip|note|site) cal-s-\w+/);
       expect(chip.className, kind).not.toMatch(STATUS_CLASS);
       unmount();
     }
@@ -86,6 +86,7 @@ describe('the calendar: a colour for the sort of thing, a shape for your time', 
     ['speaking', 'pending', 'cal-k-talk cal-s-hold'],
     ['speaking', 'declined', 'cal-k-site cal-s-quiet'],
     ['opportunity', 'pending', 'cal-k-talk cal-s-hold'],
+    ['booking', 'booked', 'cal-k-meet cal-s-busy'],
     ['exam', 'booked', 'cal-k-exam cal-s-busy'],
     ['voucher', 'deadline', 'cal-k-out cal-s-flag'],
     ['certification', 'deadline', 'cal-k-out cal-s-flag'],
@@ -383,9 +384,9 @@ describe('Integrations: each light names its state and says it in words', () => 
     }
   });
 
-  it('draws a state it does not know as "Not set", in grey', () => {
+  it('draws a state it does not know as "Disabled (not set)", in grey', () => {
     render(<StateDot state="something-else" />);
-    expect(within(document.body).getByRole('img', { name: 'Not set' })).toHaveAttribute(
+    expect(within(document.body).getByRole('img', { name: 'Disabled (not set)' })).toHaveAttribute(
       'data-tone',
       'neutral'
     );

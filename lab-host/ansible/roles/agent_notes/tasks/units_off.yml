@@ -1,0 +1,20 @@
+---
+- name: Look for the version keeper's timer
+  ansible.builtin.stat:
+    path: /etc/systemd/system/hcw-agent-notes-history.timer
+  register: agent_notes_timer_file
+
+- name: Stop the timer
+  ansible.builtin.systemd_service:
+    name: hcw-agent-notes-history.timer
+    enabled: false
+    state: stopped
+  when: agent_notes_timer_file.stat.exists
+
+- name: Remove its units
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}"
+    state: absent
+  loop:
+    - hcw-agent-notes-history.timer
+    - hcw-agent-notes-history.service

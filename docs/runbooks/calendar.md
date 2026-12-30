@@ -4,7 +4,8 @@
 shows, where each thing on it is kept, and how to add an exam date or a
 voucher. The owner's own alerts have a page of their own:
 [Calendar Alerts](calendar-alerts.md). Sending your time to Outlook and to
-work is in [Your other calendars](outlook-calendar.md).
+work is in [Your other calendars](outlook-calendar.md), and meetings people
+book with you are in [Bookings](work-bookings.md).
 
 ## How to read it
 
@@ -13,7 +14,7 @@ thing it is.
 
 | Shape | What it means |
 |---|---|
-| Solid | Your time is taken: a talk that was accepted, an exam, an event you go to |
+| Solid | Your time is taken: a talk that was accepted, a meeting booked with you, an exam, an event you go to |
 | Dashed | Held until you hear back: an idea, a proposal, an event you applied to |
 | Flag | A day to remember. The day stays open |
 | Quiet grey | The site does it by itself: an article, a newsletter, a social post |
@@ -34,8 +35,10 @@ that leads to its own page.
 |---|---|
 | Talk, and when its call for speakers closes | [Speaking](https://hybridcloudworks.com/admin/speaking) |
 | Event you applied to, or whose call you want to answer | [Events to apply to](https://hybridcloudworks.com/admin/speaking?tab=apply), by its status there. Once it is a talk on Speaking with the same name and day, only the talk shows |
+| Meeting somebody booked with you | Your Microsoft 365 calendar, where Bookings puts it. Read each time and never saved here: [Bookings](work-bookings.md) |
 | Exam, and a voucher's last day | [Certifications, Dates](https://hybridcloudworks.com/admin/certifications?tab=dates) |
-| A certification running out | [Certifications](https://hybridcloudworks.com/admin/certifications) |
+| A certification of yours running out | [Certifications](https://hybridcloudworks.com/admin/certifications) |
+| A certification its provider is retiring, a week before the last day | Read from the provider's own page: [Retiring certifications](retiring-certifications.md) |
 | Event you attend, its trip and its reminders | [Events](https://hybridcloudworks.com/admin/events) |
 | Articles, newsletters, social posts, audio | Their own hubs. Drag an article to another day to move it |
 
@@ -55,6 +58,8 @@ use a voucher, tick **I've used it**, and it leaves the Calendar.
 - Exams and vouchers are the owner's: the server answers them, and shows them
   on the Calendar, to the **super admin** role only. No agent key reads them
   and no public page has them.
+- Meetings booked with you are the owner's too, and are read from Microsoft for
+  the **super admin** role only.
 - A voucher's **code** is never saved on the site
   ([decision 3 of the Certification Tracker](../architecture/cert-tracker.md)).
   Write **where its code is**, such as a mail folder or the vendor's portal. A
@@ -68,6 +73,8 @@ use a voucher, tick **I've used it**, and it leaves the Calendar.
 |---|---|
 | The calendar's read | `GET cms/calendar` (`functions/src/lib/calendar.js`, `functions/src/lib/calendar/collectors.js`) |
 | Exams and vouchers | `cms/cert-plans` (`functions/src/lib/cert-plans/`): one document each in `admin_config`, ids `cert_exam_…` and `cert_voucher_…`. The [Certification Tracker](../architecture/cert-tracker.md) takes them over when it is built |
+| Retiring certifications | `functions/src/lib/cert-retirements/collector.js`, kind `cert-retirement` |
+| Meetings booked with you | `functions/src/lib/work-bookings/`, kind `booking` |
 | Hours and time zones | `functions/src/lib/wall-time.js`, and its copy for the website, `frontend/src/lib/wallTime.js` |
 | How a thing looks | `frontend/src/lib/calendarLook.js` and `frontend/src/styles/calendar.css` |
 | The Calendar page | `frontend/src/pages/admin/CalendarPage.jsx`, `frontend/src/components/admin/calendar/` |

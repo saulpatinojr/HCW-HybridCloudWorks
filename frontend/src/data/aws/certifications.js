@@ -212,7 +212,26 @@
  *
  * Only this row was re-read, so `DATA_AS_OF` stays.
  *
+ * RE-READ 2026-12-29 of MLA-C01, by the check that now reads every exam page
+ * for a last day (functions/src/lib/cert-retirements). AWS contradicts itself.
+ * The exam page (/certification/certified-machine-learning-engineer-associate/)
+ * says "The last day to take the current exam (MLA-C01) in all languages is
+ * January 13, 2027.", and that it "remains available in all languages until
+ * general availability of MLA-C02". On 2026-09-25 the same page still said
+ * that English ended on September 28, 2026 and that Korean, Japanese and
+ * Simplified Chinese go on, so those two sentences are newer. But its list of
+ * key dates still reads "September 28, 2026: Last day to take MLA-C01 in
+ * English", as do AWS's September announcement
+ * (/blogs/training-and-certification/september-2026-new-offerings/, not
+ * changed since 2026-09-01) and the MLA-C02 exam guide, and no announcement
+ * says that English was opened again. So the row carries both: `expiryDate`
+ * 2027-01-13, the newest and the last day in any language, and `otherLastDay`,
+ * which the Learn page shows as a warning to check with AWS. It is stored
+ * `retired` ahead of its day: it shows "Retiring" through 2027-01-13. Only
+ * this row was re-read, so `DATA_AS_OF` stays.
+ *
  * Field notes: `expiryDate` is the last day the exam can be taken;
+ * `otherLastDay` another last day the vendor's own page gives for it;
  * `availableDate` the first GA day of a new version; `previousSlugs` keeps
  * old detail-page links resolving after a version bump.
  */
@@ -501,12 +520,14 @@ export const certifications = [
     title: 'AWS Certified Machine Learning Engineer – Associate',
     level: 'Associate',
     status: 'retired',
-    retiredDate: '2026-09-28',
+    expiryDate: '2027-01-13',
+    otherLastDay: { date: '2026-09-28', inEnglish: true },
+    statusReadDate: '2026-12-29',
     replacement: { code: 'MLA-C02', slug: 'mla-c02' },
     description:
       'Implement ML solutions on AWS including model deployment, automation, and MLOps practices.',
     longDescription:
-      'Validate your ability to implement, operationalize, and maintain ML solutions on AWS. Covers SageMaker, model deployment, MLOps pipelines, automation, and monitoring of production ML workloads. The last day to take MLA-C01 in English was September 28, 2026, and MLA-C02 is its successor. MLA-C01 remains available in Japanese, Korean and Simplified Chinese until MLA-C02 reaches general availability. Certifications already earned stay valid for their full three years.',
+      'Validate your ability to implement, operationalize, and maintain ML solutions on AWS. Covers SageMaker, model deployment, MLOps pipelines, automation, and monitoring of production ML workloads. AWS gives January 13, 2027 as the last day to take MLA-C01 in every language, but its key dates still say that the exam in English ended on September 28, 2026: check with AWS before you book. MLA-C02 is its successor. Certifications already earned stay valid for their full three years.',
     topics: ['Amazon SageMaker', 'MLOps', 'Model Deployment', 'Automation', 'Monitoring'],
     hours: 40,
     prepTime: '~3 months',

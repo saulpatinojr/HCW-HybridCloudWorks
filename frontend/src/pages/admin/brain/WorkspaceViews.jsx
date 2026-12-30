@@ -21,6 +21,7 @@ import { nodeHeading } from './mapPreferences';
 const HELP = [
   'A private workspace for your notes, ideas, topics and projects. Only an account given access to it can open it.',
   'Inbox holds new ideas, Library searches everything indexed, Map shows how notes connect, and Ask answers from your notes with their sources.',
+  'Bee shows the conversations your Bee recorded, for you to keep or dismiss. Its voice notes come into the Inbox by themselves.',
 ];
 
 export function ItemList({
@@ -94,7 +95,7 @@ function ReferencePreview({ item, backlinks, onSelect, onClose, onCapture }) {
   );
 }
 
-export function WorkspaceUnavailable({ access }) {
+export function WorkspaceUnavailable({ access, title = 'Second Brain' }) {
   const [error, setError] = useState('');
   const needsRenewal =
     access.errorStatus === 401 && access.wwwAuthenticate?.error === 'invalid_token';
@@ -107,7 +108,7 @@ export function WorkspaceUnavailable({ access }) {
   }
   return (
     <div className="rounded-xl border p-4 md:p-6">
-      <h1 className="type-page-title">Second Brain</h1>
+      <h1 className="type-page-title">{title}</h1>
       <p className="mt-3">
         This private workspace is unavailable for this account or has not been enabled.
       </p>
@@ -333,6 +334,7 @@ export function SelectionPanel({
           candidates={editor.candidates}
           backlinks={backlinks}
           onSaved={editor.onSaved}
+          onErased={editor.onErased}
           onSelect={onSelect}
           onClose={onClose}
           onDirty={editor.onDirty}

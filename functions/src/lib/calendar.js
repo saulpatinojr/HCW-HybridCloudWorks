@@ -5,10 +5,10 @@
  *
  * One read unions everything in ContentForge that has a date: content
  * schedules and publishes, newsletter sends, social posts, speaking events and
- * their CFP deadlines, certification expirations and renewals, Ambassador
- * deadlines, Listen & Learn releases, the owner's own calendar alerts and,
- * for the owner alone, the events they mean to attend (#2228), their exam dates
- * and their vouchers. Each source is ONE collector
+ * their CFP deadlines, certification expirations and renewals, the
+ * certifications providers are retiring, Ambassador deadlines, Listen & Learn releases, the owner's own calendar alerts and,
+ * for the owner alone, the events they mean to attend (#2228), their exam dates,
+ * their vouchers and the meetings booked with them. Each source is ONE collector
  * (./calendar/collectors.js) — a small function over the store that answers
  * calendar items — so adding a source is adding a collector to COLLECTORS and
  * nothing else. The item shape and the date arithmetic are
@@ -30,6 +30,7 @@ import { CERT_PLANS_ROLE } from './cert-plans/fields.js';
 import { satisfiesRole } from './auth/roles.js';
 import { COLLECTORS } from './calendar/collectors.js';
 import { errorCode } from './http/error-response.js';
+import { BOOKINGS_ROLE } from './work-bookings/collector.js';
 
 export {
   COLLECTORS,
@@ -51,6 +52,7 @@ export const CALENDAR_KINDS = Object.freeze([
   'speaking',
   'opportunity',
   'certification',
+  'cert-retirement',
   'exam',
   'voucher',
   'ambassador',
@@ -59,6 +61,7 @@ export const CALENDAR_KINDS = Object.freeze([
   'renewal',
   'attend',
   'attend-deadline',
+  'booking',
 ]);
 
 /**
@@ -82,10 +85,10 @@ function collectorsWanted(collectors, kinds) {
 
 /**
  * Sources only some callers may see, with the lowest role that sees them.
- * The owner's events to attend (#2228), exam dates and vouchers are the owner's own: an editor
+ * The owner's events to attend (#2228), exam dates, vouchers and booked meetings are the owner's own: an editor
  * reading the Calendar, or an agent key, gets the other sources without them.
  */
-export const OWNER_ONLY_SOURCES = Object.freeze({ attend: EVENTS_ROLE, exam: CERT_PLANS_ROLE });
+export const OWNER_ONLY_SOURCES = Object.freeze({ attend: EVENTS_ROLE, exam: CERT_PLANS_ROLE, booking: BOOKINGS_ROLE });
 
 /**
  * The collectors a caller may run. An owner-only source needs a person (never

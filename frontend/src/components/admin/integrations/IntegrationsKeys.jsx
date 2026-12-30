@@ -1,83 +1,70 @@
 /**
- * Keys tab — every Key Vault credential in the catalogue, in one place (#570).
+ * Keys tab — every Key Vault credential in the catalogue, in one place (#570),
+ * with the Agent Vault's lab-host keys listed beside the site's own.
  *
- * Each row is its light (live, going live, rejected, not set), its name, the
- * services that use it, and somewhere to paste a new value or generate one.
- * The paste and generate behaviour is SecretRow's, unchanged: a PUT to
- * `cms/secrets` with `{ secret, value }` or `{ secret, generate: true }`.
- * Keys are grouped by the catalogue's sections; a section this page does not
- * know yet goes under "Other credentials" rather than off the page.
+ * A row is folded to its name, vendor, service, type, light and last check,
+ * and opens for the rest (SecretRow). The filters above are keysModel.js's.
+ * Saving is a PUT to `cms/secrets` with `{ secret, value }` or
+ * `{ secret, generate: true }`, as it always was. "Activate now" is a second
+ * step the server offers only while its switch is on (ADR 0059); a server
+ * that does not know it sends no `activation`, and the tab then has neither
+ * the switch nor the button.
  *
  * ## What this tab will not show you
  *
- * A credential value. `cms/secrets` returns state only and the app's vault
- * role cannot read a secret, so there is nothing to render. A row renders the
- * fields it names and nothing else, so even a value that somehow arrived in
- * the response would not reach the screen.
+ * A credential value. No answer carries one, so there is nothing to render. A
+ * row renders the fields it names and nothing else, so even a value that
+ * somehow arrived in the response would not reach the screen.
  *
  * ## Race-safety
  *
  * The status read is generation-guarded (useSecretStatus) and a failed refresh
- * clears the rows rather than leaving lights that are no longer true. One write
- * at a time: an in-flight ref refuses a second submit while the first is still
- * going, so a double press cannot send two PUTs, and the refresh after a write
- * goes through the same guarded load.
+ * clears the rows rather than leaving lights that are no longer true. One
+ * change at a time (useKeyActions).
  */
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
-import { useToast } from '@/components/ui/use-toast';
+import { Switch } from '@/components/ui/switch';
 import { RefreshCw } from 'lucide-react';
-import { sendJSON } from '@/lib/api';
-import { buildKeyGroups } from './integrationView';
+import { EMPTY_FILTERS, buildKeyRows, lastValidation, matches } from './keysModel';
+import KeysFilters from './KeysFilters';
 import { SecretRow } from './SecretRow';
-import { StateCounts } from './StateDot';
-import useSecretStatus, { SECRETS_ROUTE } from './useSecretStatus';
+import useKeyActions from './useKeyActions';
+import useSecretStatus from './useSecretStatus';
 import { TabError, TabLoading } from './TabNotice';
 
-function KeyGroup({ title, blurb, items, onSubmit, busySecret }) {
-  return (
-    <section className="space-y-2" aria-label={title}>
-      <SectionHeading as="h2" className="text-lg" title={title}>
-        {blurb}
-      </SectionHeading>
-      <Card className="px-4">
-        {items.map((item) => (
-          <SecretRow
-            key={item.secret}
-            item={item}
-            onSubmit={onSubmit}
-            busy={busySecret === item.secret}
-          />
-        ))}
+function KeyGroup({ group, renderRow }) {
+  const rows = group.items.map(renderRow);
+  if (group.other) {
+    return (
+      <Card>
+        <CardHeading title={group.title}>{group.blurb}</CardHeading>
+        <CardContent className="pt-0">{rows}</CardContent>
       </Card>
+    );
+  }
+  return (
+    <section className="space-y-2" aria-label={group.title}>
+      <SectionHeading as="h2" className="text-lg" title={group.title}>
+        {group.blurb}
+      </SectionHeading>
+      <Card className="px-4">{rows}</Card>
     </section>
   );
 }
 
-function OtherCredentials({ sections, onSubmit, busySecret }) {
-  if (!sections.length) return null;
+function OtherCredentials({ groups, renderRow }) {
+  if (!groups.length) return null;
   return (
     <section className="space-y-3">
       <SectionHeading as="h2" className="text-lg" title="Other credentials">
         Keys whose group this page does not know about yet.
       </SectionHeading>
-      {sections.map((section) => (
-        <Card key={section.id}>
-          <CardHeading title={section.title}>{section.blurb}</CardHeading>
-          <CardContent className="pt-0">
-            {section.items.map((item) => (
-              <SecretRow
-                key={item.secret}
-                item={item}
-                onSubmit={onSubmit}
-                busy={busySecret === item.secret}
-              />
-            ))}
-          </CardContent>
-        </Card>
+      {groups.map((group) => (
+        <KeyGroup key={group.id} group={group} renderRow={renderRow} />
       ))}
     </section>
   );
@@ -85,10 +72,9 @@ function OtherCredentials({ sections, onSubmit, busySecret }) {
 
 /**
  * What the Keys tab does with a value, where the names come from and what
- * "Not set" means. It is what the question mark beside the tab's heading
- * opens: until #1951 the first sentence opened the tab and the other two
- * closed it, in grey. Kept short on purpose: the card must fit a small
- * phone (360 by 740) without scrolling inside itself.
+ * "not set" means, behind the question mark beside the heading (#1951). Kept
+ * short on purpose: the card must fit a small phone (360 by 740) without
+ * scrolling inside itself.
  */
 function KeysExplanation() {
   return (
@@ -101,52 +87,71 @@ function KeysExplanation() {
         add its reference there in the same change that teaches the code to read it.
       </p>
       <p className="mb-0">
-        <strong>Not set</strong> means nobody has saved a key, or the server can’t read it from Key
-        Vault. The site can’t tell which, so both look the same.
+        <strong>Disabled (not set)</strong> means nobody has saved a key, or the server can’t read
+        it from Key Vault. The site can’t tell which, so both look the same.
       </p>
     </>
   );
 }
 
-/** The one write this tab makes, guarded so only one runs at a time. */
-function useSecretWrite(reload) {
-  const { toast } = useToast();
-  const [busySecret, setBusySecret] = useState(null);
-  const writing = useRef(false);
-
-  const submitSecret = async (secret, payload) => {
-    if (writing.current) return false;
-    writing.current = true;
-    setBusySecret(secret);
-    try {
-      const response = await sendJSON(SECRETS_ROUTE, 'PUT', { secret, ...payload });
-      toast({ title: `${secret} stored`, description: response?.message });
-      await reload();
-      return true;
-    } catch (err) {
-      toast({
-        title: `${secret} was not stored`,
-        description: err?.message ?? 'The write was refused.',
-        variant: 'destructive',
-      });
-      return false;
-    } finally {
-      writing.current = false;
-      setBusySecret(null);
-    }
-  };
-
-  return { busySecret, submitSecret };
+/** The switch for "Activate now". What it lets the server do is said beside it, not hidden. */
+function ActivationSwitch({ activation, busy, onChange }) {
+  const id = useId();
+  if (!activation) return null;
+  return (
+    <Card className="flex items-start gap-4 p-4">
+      <Switch
+        id={id}
+        checked={activation.enabled}
+        disabled={busy}
+        onCheckedChange={onChange}
+        aria-describedby={`${id}-help`}
+      />
+      <div className="min-w-0 text-sm">
+        <label htmlFor={id} className="font-medium">
+          Immediate activation: {activation.enabled ? 'on' : 'off'}
+        </label>
+        <p id={`${id}-help`} className="mb-0 mt-1 text-muted-foreground">
+          {activation.enabled
+            ? 'A saved key is checked with its service and used at once. Turn this off to go back to waiting for the server to restart. Keys in use stay in use.'
+            : 'A saved key waits until the server next restarts. Turn this on to check and use it at once. The server then reads that one key from Key Vault itself; the key is still never shown.'}
+        </p>
+      </div>
+    </Card>
+  );
 }
 
-export default function IntegrationsKeys() {
+export default function IntegrationsKeys({ tests = null }) {
   const { data, loading, error, reload } = useSecretStatus();
-  const { busySecret, submitSecret } = useSecretWrite(reload);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const activation = data?.activation ?? null;
+  const actions = useKeyActions({ reload, tests, activationOn: activation?.enabled === true });
+  const { doing } = actions;
 
-  const { groups, otherSections } = buildKeyGroups({
-    sections: data?.sections ?? [],
-    secrets: data?.secrets ?? [],
-  });
+  const ensurePersisted = tests?.ensurePersisted;
+  useEffect(() => ensurePersisted?.(), [ensurePersisted]);
+
+  const groups = buildKeyRows({ sections: data?.sections ?? [], secrets: data?.secrets ?? [] });
+  const rows = groups.flatMap((group) => group.items);
+  const visible = groups
+    .map((group) => ({ ...group, items: group.items.filter((row) => matches(row, filters)) }))
+    .filter((group) => group.items.length > 0);
+  const shown = visible.reduce((total, group) => total + group.items.length, 0);
+
+  const isDoing = (kind, item) => doing?.kind === kind && doing.secret === item.secret;
+  const renderRow = (item) => (
+    <SecretRow
+      key={item.secret}
+      item={item}
+      onSubmit={(_secret, payload) => actions.save(item, payload)}
+      busy={isDoing('save', item)}
+      activating={isDoing('activate', item)}
+      testing={Boolean(item.testedByIds?.some((id) => tests?.testing.has(id)))}
+      onActivate={activation?.enabled ? actions.activate : null}
+      onTest={actions.test}
+      validation={lastValidation(item, tests?.persisted)}
+    />
+  );
 
   return (
     <div className="space-y-4">
@@ -162,20 +167,26 @@ export default function IntegrationsKeys() {
       {loading && !data ? <TabLoading>Reading key status…</TabLoading> : null}
       <TabError message={error} onRetry={reload} />
 
-      {data ? <StateCounts secrets={data.secrets} /> : null}
+      <ActivationSwitch
+        activation={activation}
+        busy={Boolean(doing)}
+        onChange={actions.setActivation}
+      />
+      {data ? (
+        <KeysFilters rows={rows} shown={shown} filters={filters} onChange={setFilters} />
+      ) : null}
 
-      {groups.map((group) => (
-        <KeyGroup
-          key={group.id}
-          title={group.title}
-          blurb={group.blurb}
-          items={group.items}
-          onSubmit={submitSecret}
-          busySecret={busySecret}
-        />
-      ))}
-
-      <OtherCredentials sections={otherSections} onSubmit={submitSecret} busySecret={busySecret} />
+      {data && rows.length > 0 && shown === 0 ? (
+        <p className="py-6 text-center text-muted-foreground">
+          No key matches all of these filters. Untick one, or clear them all.
+        </p>
+      ) : null}
+      {visible
+        .filter((group) => !group.other)
+        .map((group) => (
+          <KeyGroup key={group.id} group={group} renderRow={renderRow} />
+        ))}
+      <OtherCredentials groups={visible.filter((group) => group.other)} renderRow={renderRow} />
     </div>
   );
 }

@@ -1,0 +1,78 @@
+// Agent notes guard: the only way to /mcp. No dependencies. Runs on Node.js 26.
+//
+//   Koda   -> its own key      -> swapped here for the vault server's token
+//   Claude -> OAuth sign-in    -> passed on, checked by the vault server
+//   Site   -> the site's key   -> swapped like Koda's; off while no key is set
+//
+// It adds what the vault server (Vault Cortex 1.11.1) cannot do itself: limit
+// which folder each agent may write to. Anything not listed below is refused,
+// so a tool added by an update stays off until it is reviewed here. Those rules
+// are in rules.mjs.
+//
+// The site (the owner's admin portal) also gets /control: the state, the last
+// writes, and a switch per agent to pause it or stop only its writing. The
+// switches (switches.mjs) can only take away. Whether anyone may write at all is WRITES,
+// which the playbook sets, and nothing here changes it.
+
+import http from "node:http"
+import { writeSync } from "node:fs"
+import { activity } from "./activity.mjs"
+import { Answer, send } from "./answers.mjs"
+import { control } from "./control.mjs"
+import { mcp } from "./mcp.mjs"
+import { openSwitches } from "./switches.mjs"
+import { vaultServer } from "./vault-server.mjs"
+
+const checkKeys = (keys) => {
+  for (const [name, value] of Object.entries(keys)) {
+    if (!value || value.length < 32) throw new Error(`${name} must have at least 32 characters`)
+  }
+  if (new Set(Object.values(keys)).size !== Object.keys(keys).length) throw new Error("every key must be different")
+}
+
+const route = async (guard, req, res) => {
+  const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? "")?.[1]
+  if (req.url === "/guard-health") throw new Answer(200, { ok: true })
+  if (req.url === "/control") return control(guard, req, bearer)
+  if (req.url.split("?")[0] === "/mcp") return mcp(guard, req, res, bearer)
+  throw new Answer(404, { error: "not found" })
+}
+
+export const createGuard = ({ kodaKey, ownerToken, siteKey, upstream, auditFile, switchesFile, writesOn = false }) => {
+  const keys = { kodaKey, ownerToken, ...(siteKey && { siteKey }) }
+  checkKeys(keys)
+  const guard = {
+    keys, writesOn, startedAt: new Date().toISOString(),
+    vault: vaultServer(upstream), switches: openSwitches(switchesFile), log: activity(auditFile),
+  }
+  return http.createServer({ requestTimeout: 60_000 }, (req, res) => {
+    route(guard, req, res).catch((e) => {
+      if (e instanceof Answer) return send(res, e)
+      console.error("guard error:", e.message)
+      send(res, { status: 500, body: { error: "guard error" } })
+    })
+  })
+}
+
+// A Node.js too old for the flag below would start nothing and end with exit 0.
+// scripts/entrypoint-form.test.mjs holds this block to the repository's copy.
+if (typeof import.meta.main !== 'boolean') {
+  const tooOld = `This Node.js (${process.version}) is too old to run this script: it needs Node.js 26.13 or newer. Nothing was run.\n`;
+  // writeSync(2, ...) waits until the message is written; process.stderr.write can be cut off by process.exit.
+  try {
+    writeSync(2, tooOld);
+  } catch {
+    process.stderr.write(tooOld);
+  }
+  process.exit(1);
+}
+if (import.meta.main) {
+  const { KODA_KEY, MCP_AUTH_TOKEN, SITE_KEY, UPSTREAM = "http://hcw-agent-notes-server:8000", AUDIT_FILE, SWITCHES_FILE, WRITES } = process.env
+  const writesOn = WRITES === "on" // anything else means read-only
+  const server = createGuard({
+    kodaKey: KODA_KEY, ownerToken: MCP_AUTH_TOKEN, siteKey: SITE_KEY, upstream: UPSTREAM,
+    auditFile: AUDIT_FILE, switchesFile: SWITCHES_FILE, writesOn,
+  })
+  server.listen(8080, () => console.log(`guard ready, writing is ${writesOn ? "on" : "off"}`))
+  for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => server.close(() => process.exit(0)))
+}

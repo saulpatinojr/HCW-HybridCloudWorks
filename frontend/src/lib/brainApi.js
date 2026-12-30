@@ -1,4 +1,4 @@
-import { getJSON, postJSON } from '@/lib/api';
+import { getJSON, postJSON, sendJSON } from '@/lib/api';
 const path = (action, params = {}) => {
   const query = new URLSearchParams(
     Object.entries(params)
@@ -20,4 +20,17 @@ export const brainApi = {
   context: (contentId) => getJSON(path('context', { contentId })),
   draft: (id, fields, requestId) =>
     postJSON(path(`draft/${encodeURIComponent(id)}`), { fields, requestId }),
+};
+/** The Bee view (ADR 0058). `decide` takes keep, dismiss or restore. */
+export const beeApi = {
+  overview: () => getJSON(path('bee')),
+  waiting: (cursor) => getJSON(path('bee/waiting', { cursor })),
+  conversation: (id) => getJSON(path(`bee/conversations/${encodeURIComponent(id)}`)),
+  decideConversation: (id, action, fields) =>
+    postJSON(path(`bee/conversations/${encodeURIComponent(id)}`), { ...fields, action }),
+  decideVoiceNote: (id, action) =>
+    postJSON(path(`bee/voice-notes/${encodeURIComponent(id)}`), { action }),
+  saveHoldWords: (words) => sendJSON(path('bee/hold-words'), 'PUT', { words }),
+  collect: () => postJSON(path('bee/collect'), {}),
+  erase: (id) => postJSON(path(`bee/erase/${encodeURIComponent(id)}`), {}),
 };

@@ -51,6 +51,10 @@ export const ADMIN_CONFIG_KEEP = Object.freeze({
     // The writing tool's voice profile and prompts (content/forge-studio/config.js).
     'forge_profile',
     'forge_prompts',
+    // The owner's voice.md, tone.md and content-guidelines.md, with their earlier versions (writing-guidelines/files.js).
+    'writing_guideline_voice',
+    'writing_guideline_tone',
+    'writing_guideline_content',
     // Running totals of the writing tool (content/forge.js): numbers only.
     'forge_stats',
     // The owner's calendar alerts (calendar-alerts/model.js).
@@ -84,8 +88,12 @@ export const ADMIN_CONFIG_LEAVE_OUT = Object.freeze({
     'agent_content_key:hermes': REASONS.secret,
     // The owner's Outlook sign-in and what goes out to it (outlook-calendar/store.js).
     outlook_calendar: REASONS.secret,
+    // The owner's business sign-in, and which meetings on that calendar are bookings (work-bookings/settings.js).
+    work_bookings: REASONS.secret,
     // When each Key Vault secret was last written (admin-secrets.js): a picture of the vault on one day.
     secret_state: REASONS.workingState,
+    // The "Activate now" switch (secret-activation/store.js): a restored site starts with it off.
+    secret_activation: REASONS.workingState,
     // Coder's last answers to the status token (labs/coder-status.js).
     coder_status_token: REASONS.workingState,
     // Reports the lab host and the lab checks write about themselves.
@@ -112,6 +120,8 @@ export const ADMIN_CONFIG_LEAVE_OUT = Object.freeze({
     // Aikido's open-finding counts and what Telegram was last told (security-findings/watch.js), read every six hours.
     security_findings_watch: REASONS.workingState,
     cloudflare_rate_limit_watch: REASONS.workingState,
+    // The retirements the certification providers announce (cert-retirements/watch.js), read from their pages every day.
+    cert_retirements: REASONS.derived,
     // The writing tool's queue of web addresses, in its earlier single-document form.
     forge_queue: REASONS.workingState,
   }),
@@ -185,8 +195,8 @@ export const ADMIN_SETTINGS_KEEP = Object.freeze({
     'agentic-engine': null,
     // Which commands the site's Telegram bot answers (telegram/bot.js): on/off switches.
     telegram_bot: null,
-    // The owner's speaker id, speaker profile and Future Events choices (admin-integrations.js INTEGRATIONS_SETTINGS_FIELDS).
-    integrations: Object.freeze({ ...keep('scalar', ['id', 'sessionizeSpeakerId', 'updatedAt']), speakerProfile: 'nested', futureEvents: 'nested' }),
+    // The owner's speaker id, booking link, speaker profile and Future Events choices (admin-integrations.js INTEGRATIONS_SETTINGS_FIELDS).
+    integrations: Object.freeze({ ...keep('scalar', ['id', 'sessionizeSpeakerId', 'bookingUrl', 'updatedAt']), speakerProfile: 'nested', futureEvents: 'nested' }),
   }),
   prefixes: Object.freeze([
     // One news source each: its name, web addresses and limits (rss/source-handlers.js).

@@ -9,7 +9,9 @@
  */
 export const CHART_INK = 'hsl(var(--foreground))';
 export const CHART_GREY = 'hsl(var(--muted-foreground))';
-export const CHART_TICK = Object.freeze({ fontSize: 12, fill: CHART_GREY });
+// In rem, so a chart's words follow the portal's size (`html[data-admin]` in index.css).
+const CHART_TEXT = '0.75rem';
+export const CHART_TICK = Object.freeze({ fontSize: CHART_TEXT, fill: CHART_GREY });
 
 /**
  * The box that appears when the pointer is over a chart. The chart library's
@@ -19,7 +21,7 @@ export const CHART_TICK = Object.freeze({ fontSize: 12, fill: CHART_GREY });
  * box in the dark theme.
  */
 export const CHART_TOOLTIP = Object.freeze({
-  fontSize: 12,
+  fontSize: CHART_TEXT,
   backgroundColor: 'hsl(var(--popover))',
   borderColor: 'hsl(var(--border))',
   color: 'hsl(var(--popover-foreground))',

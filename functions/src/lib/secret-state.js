@@ -23,15 +23,24 @@ export const SECRET_STATE_DOC_ID = 'secret_state';
  * @param {Record<string, unknown>} ctx.env
  * @param {object} ctx.record per-secret state, may be empty
  * @param {number} ctx.startedAt when this worker started, epoch ms
+ * @param {{ applied: Map<string, {version: string}> }|null} [ctx.activation]
+ *        what "Activate now" has put into this worker, or null while that
+ *        workflow is off. Null gives exactly the lights there were before it.
  * @returns {'never'|'pending'|'failing'|'live'}
  */
-export function computeSecretState(entry, { env = {}, record = {}, startedAt = 0 } = {}) {
+export function computeSecretState(entry, { env = {}, record = {}, startedAt = 0, activation = null } = {}) {
+  const outcome = activation ? activationLight(entry.secret, record, activation.applied) : null;
+  // The newest saved value was refused. Said even while the previous value
+  // still works, because the one that was saved is the one to replace.
+  if (outcome === 'rejected') return 'failing';
+
   const written = Date.parse(record?.lastWriteAt ?? '');
 
   // A write this worker cannot yet have seen. Checked BEFORE the env read: a
   // rotation over an already-live key leaves a real value in env, and calling
   // that green would report the OLD credential as the new one's status.
-  if (Number.isFinite(written) && written > startedAt) return 'pending';
+  // An activation that put the new value into this worker answers that doubt.
+  if (outcome !== 'active' && Number.isFinite(written) && written > startedAt) return 'pending';
 
   const value = env?.[entry.setting];
   if (typeof value !== 'string' || !value.trim() || isUnresolvedReference(value)) return 'never';
@@ -42,6 +51,24 @@ export function computeSecretState(entry, { env = {}, record = {}, startedAt = 0
     if (!Number.isFinite(okAt) || failedAt > okAt) return 'failing';
   }
   return 'live';
+}
+
+/**
+ * Whether a recorded activation is about the value saved now. Each names the
+ * write it judged, so saving another value makes it history at once.
+ */
+export function isCurrentActivation(record) {
+  const activation = record?.activation;
+  if (!activation || typeof activation !== 'object') return false;
+  return (activation.for ?? null) === (record.lastWriteVersion ?? null);
+}
+
+/** 'active' when this worker runs the activated value, 'rejected' when it was refused, else null. */
+function activationLight(name, record, applied) {
+  if (!isCurrentActivation(record)) return null;
+  const { result, version } = record.activation;
+  if (result === 'rejected') return 'rejected';
+  return result === 'active' && applied?.get(name)?.version === version ? 'active' : null;
 }
 
 const strOrNull = (value) => (typeof value === 'string' && value ? value : null);
@@ -110,9 +137,19 @@ const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * `code: 'CONFLICT'` when every attempt lost, and with no id or name in the
  * message, which a caller may log.
  */
-export async function updateSecretRecord(
+export async function updateSecretRecord(store, name, change, options = {}) {
+  const records = await updateSecretRecords(store, [name], (_name, record) => change(record), options);
+  return records[name];
+}
+
+/**
+ * The same, for several secrets in ONE write: a client id and its secret go
+ * live together or not at all. `change(name, record)`; resolves to the new
+ * records by name.
+ */
+export async function updateSecretRecords(
   store,
-  name,
+  names,
   change,
   { attempts = SECRET_STATE_WRITE_ATTEMPTS, sleep = defaultSleep } = {}
 ) {
@@ -120,11 +157,11 @@ export async function updateSecretRecord(
     if (attempt > 0) await sleep(20 * 2 ** Math.min(attempt, 5) + Math.random() * 20);
     const current = await store.readDoc(STATE_CONTAINER, SECRET_STATE_DOC_ID, ADMIN_CONFIG_PARTITION);
     const secrets = secretsOf(current);
-    const record = change({ ...(secrets[name] ?? {}) });
+    const changed = Object.fromEntries(names.map((name) => [name, change(name, { ...(secrets[name] ?? {}) })]));
     const next = {
       id: SECRET_STATE_DOC_ID,
       configScope: ADMIN_CONFIG_PARTITION,
-      secrets: { ...secrets, [name]: record },
+      secrets: { ...secrets, ...changed },
     };
     try {
       if (current) {
@@ -132,7 +169,7 @@ export async function updateSecretRecord(
       } else {
         await store.createDoc(STATE_CONTAINER, next);
       }
-      return record;
+      return changed;
     } catch (error) {
       // 412: replaced since our read. 409: created since our read found
       // nothing. Either way, read again and change again.

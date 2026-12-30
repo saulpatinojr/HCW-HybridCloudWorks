@@ -335,4 +335,48 @@ describe('beside the calendar', () => {
     expect(await screen.findByRole('region', { name: 'Coming up' })).toBeInTheDocument();
     narrow();
   });
+
+  it('opens a retiring certification: its last day, the provider’s page, and a way to add the exam', async () => {
+    getJSON.mockResolvedValue({
+      ok: true,
+      items: [
+        {
+          ...ITEMS[4],
+          id: 'cert-retirement:azure:devops-engineer',
+          kind: 'cert-retirement',
+          title: 'DevOps Engineer Expert (AZ-400) is retiring',
+          start: at(20, 0),
+          end: null,
+          allDay: true,
+          status: 'deadline',
+          href: '/azure/education#retiring',
+          meta: {
+            provider: 'azure',
+            examCode: 'AZ-400',
+            retiresOn: '2027-02-01',
+            vendorUrl:
+              'https://learn.microsoft.com/en-us/credentials/certifications/devops-engineer/',
+          },
+        },
+      ],
+      warnings: [],
+    });
+    render(<SharedCalendar today={TODAY} />);
+    const [entry] = await screen.findAllByRole('button', { name: /AZ-400\) is retiring/ });
+    fireEvent.click(entry);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Feb 1, 2027')).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'Add an exam date' })).toHaveAttribute(
+      'href',
+      '/admin/certifications?tab=dates'
+    );
+    expect(within(dialog).getByRole('link', { name: 'Read the provider’s page' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('devops-engineer')
+    );
+    expect(within(dialog).getByRole('link', { name: 'Open the Learn page' })).toHaveAttribute(
+      'href',
+      '/azure/education#retiring'
+    );
+  });
 });

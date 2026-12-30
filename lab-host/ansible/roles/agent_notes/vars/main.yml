@@ -1,0 +1,33 @@
+---
+# Derived values, not meant to be overridden, which is why they are vars.
+# Docker writes its own rules for a published port ahead of ufw's, so this
+# address is the only thing between the internet and the two containers.
+agent_notes_publish_address: 127.0.0.1
+agent_notes_etc_dir: /etc/hcw/agent-notes
+agent_notes_history_dir: /var/lib/hcw-agent-notes
+agent_notes_network: hcw-agent-notes
+agent_notes_network_bridge: br-hcw-notes
+agent_notes_notes_volume: hcw-agent-notes-vault
+# One value for all of the guard's files, so a change to any of them makes a
+# new container.
+agent_notes_guard_sha256: >-
+  {{ query('ansible.builtin.file', *(query('ansible.builtin.fileglob', role_path ~ '/files/guard/*.mjs') | sort), rstrip=false)
+  | join | hash('sha256') }}
+agent_notes_switches_volume: hcw-agent-notes-switches
+agent_notes_egress_script: /usr/local/libexec/hcw-agent-notes-egress
+agent_notes_ufw_after_init: /etc/ufw/after.init
+# Who signs Vault Cortex's releases: this workflow, on this branch, as GitHub
+# vouches for it. A change of either is a change of publisher, so read why
+# before moving them.
+agent_notes_signer_identity: https://github.com/aliasunder/vault-cortex/.github/workflows/manual_release.yml@refs/heads/main
+agent_notes_signer_issuer: https://token.actions.githubusercontent.com
+# The release is the image tag without the "-remote" of its Obsidian Sync build.
+agent_notes_release: "{{ agent_notes_server_image_tag | regex_replace('-remote$', '') }}"
+agent_notes_release_url: "https://github.com/aliasunder/vault-cortex/releases/download/{{ agent_notes_release }}"
+# The vault keys, by name only, for the check that all four are set. The
+# site's key, vault_agent_notes_site_key, is optional and so not listed.
+agent_notes_vault_keys:
+  - vault_agent_notes_server_token
+  - vault_agent_notes_claude_secret
+  - vault_agent_notes_koda_key
+  - vault_agent_notes_obsidian_password

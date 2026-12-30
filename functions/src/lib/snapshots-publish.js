@@ -69,9 +69,9 @@ export function sanitizeCertification(doc) {
 }
 
 /**
- * What the public speaking widget needs beside the rows: the Sessionize
- * speaker id it should read live, and the speaker profile (bio, headshot,
- * links). Both are saved on `admin_settings/integrations`; publishing copies
+ * What the public pages need beside the rows: the Sessionize speaker id the
+ * widget should read live, the speaker profile (bio, headshot, links), and
+ * the page the "Book time with me" button opens. All are saved on `admin_settings/integrations`; publishing copies
  * them into the snapshot so the widget never carries a hard-coded id and
  * reads nothing admin-gated. Only when the store can read documents.
  */
@@ -86,8 +86,10 @@ async function speakerMeta(store) {
   if (!settings) return undefined;
   const speakerId = String(settings.sessionizeSpeakerId || '').trim();
   const profile = settings.speakerProfile;
+  const bookingUrl = String(settings.bookingUrl || '').trim();
   return compactObject({
     speakerId: speakerId || undefined,
+    bookingUrl: /^https:\/\//i.test(bookingUrl) ? bookingUrl : undefined,
     speakerProfile:
       profile && typeof profile === 'object'
         ? compactObject({

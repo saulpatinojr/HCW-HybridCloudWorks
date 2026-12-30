@@ -7,9 +7,9 @@
  */
 import React from 'react';
 import { Link } from 'react-router';
-import { resolveMediaUrl } from '@/lib/functionsBase';
 import { certDates, isRetiredCert } from './certificationDates';
 import { certificationHref } from './certificationLinks';
+import { useBadgePicture } from './useBadgePicture';
 
 /**
  * The two icons beside the verify tick: Evidence (a document) and
@@ -47,11 +47,12 @@ const CertificationCard = ({ cert, onOpen }) => {
   const isRetired = isRetiredCert(cert);
   const { isExpired, dateLabel, dateValue } = certDates(cert);
   const over = isRetired || isExpired;
+  const picture = useBadgePicture(cert);
 
   return (
     <article className="flex h-full flex-col gap-4 rounded-lg border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
-        {cert.image_url ? (
+        {picture.src ? (
           <button
             type="button"
             onClick={() => onOpen(cert, 'badge')}
@@ -59,16 +60,13 @@ const CertificationCard = ({ cert, onOpen }) => {
             aria-label={`View badge for ${cert.name}`}
           >
             <img
-              src={resolveMediaUrl(cert.image_url)}
+              key={picture.src}
+              src={picture.src}
               alt={`${cert.issuer} badge`}
               loading="lazy"
               decoding="async"
               className={`size-full object-contain ${over ? 'opacity-60 grayscale' : ''}`}
-              onError={(e) => {
-                console.error('Image load failed for:', cert.name, cert.image_url);
-                e.target.style.opacity = '0.5';
-                e.target.setAttribute('alt', 'Image Failed');
-              }}
+              onError={picture.onError}
             />
           </button>
         ) : (

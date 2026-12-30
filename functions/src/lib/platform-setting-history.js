@@ -9,6 +9,7 @@ import { errorFacts } from './http/error-response.js';
 import { DEFAULT_NEWSLETTER_SETTINGS } from './newsletter/settings.js';
 import { summarizeReminders } from './reminders/settings.js';
 import { isPlainObject } from './platform-setting-checks.js';
+import { KEYS_SETTING, historyActions, keySummary, maySeeKeyHistory } from './key-history.js';
 
 // ── change history ─────────────────────────────────────────────────────────
 
@@ -27,7 +28,7 @@ const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
  * `?setting=&limit=&after=` → `{ setting, limit, after }` or `{ error }`.
  * Every refusal happens here, before the store is touched: `setting` must be
  * a name in the spec registry (an own key, so `constructor` is refused like
- * any typo), `limit` a whole number 1..100 when given, and `after` an ISO
+ * any typo) or `keys`, `limit` a whole number 1..100 when given, and `after` an ISO
  * timestamp of the shape the audit writer stores.
  */
 export function parseHistoryQuery(query) {
@@ -36,8 +37,8 @@ export function parseHistoryQuery(query) {
     return raw === null || raw === undefined ? '' : String(raw).trim();
   };
   const setting = get('setting');
-  if (setting !== '' && !resolveSetting(setting)) {
-    return { error: `setting must be one of ${PLATFORM_SETTING_NAMES.join(', ')}` };
+  if (setting !== '' && setting !== KEYS_SETTING && !resolveSetting(setting)) {
+    return { error: `setting must be one of ${[...PLATFORM_SETTING_NAMES, KEYS_SETTING].join(', ')}` };
   }
   const limitRaw = get('limit');
   let limit = HISTORY_DEFAULT_LIMIT;
@@ -87,12 +88,14 @@ export function presentHistoryEntry(row) {
     if (isSummaryScalar(value)) summary[key] = value;
     else if (Array.isArray(value) && value.every(isSummaryScalar)) summary[key] = [...value];
   }
+  const about = keySummary(row);
+  const setting = typeof details.setting === 'string' ? details.setting : null;
   return {
     id: String(row?.id ?? ''),
     at: typeof row?.timestamp === 'string' ? row.timestamp : null,
     actor: actorOf(row ?? {}),
-    setting: typeof details.setting === 'string' ? details.setting : null,
-    summary,
+    setting: about ? KEYS_SETTING : setting,
+    summary: about ?? summary,
   };
 }
 
@@ -101,20 +104,22 @@ export function presentHistoryEntry(row) {
  * `admin_audit_logs` (scripts/generate-cosmos-container-spec.mjs), so the
  * action is an index seek and the order and the `after` cursor use the range
  * index. `details.setting` is not indexed; it is evaluated only over the rows
- * the action already matched, which is a few per save.
+ * the action already matched, which is a few per save. `withKeys` adds the
+ * rows about API keys (key-history.js), which only a super admin is given.
  *
  * Paging is by timestamp: `after` is the `at` of the last row a page returned,
  * and the next page is the rows strictly older. Two saves in the same
  * millisecond could straddle a page boundary and one would be skipped, which
  * for a person clicking Save is not a case that arises.
  */
-export function buildHistoryQuery({ setting, limit, after }) {
-  const where = ['c.action = @action'];
+export function buildHistoryQuery({ setting, limit, after, withKeys = false }) {
+  const actions = historyActions(PLATFORM_SETTING_AUDIT_ACTION, { setting, withKeys });
+  const where = [`c.action IN (${actions.map((_, index) => `@action${index}`).join(', ')})`];
   const parameters = [
     { name: '@limit', value: limit },
-    { name: '@action', value: PLATFORM_SETTING_AUDIT_ACTION },
+    ...actions.map((value, index) => ({ name: `@action${index}`, value })),
   ];
-  if (setting) {
+  if (setting && setting !== KEYS_SETTING) {
     where.push('c.details.setting = @setting');
     parameters.push({ name: '@setting', value: setting });
   }
@@ -123,7 +128,7 @@ export function buildHistoryQuery({ setting, limit, after }) {
     parameters.push({ name: '@after', value: after });
   }
   return {
-    query: `SELECT TOP @limit c.id, c.timestamp, c.userId, c.userName, c.details FROM c WHERE ${where.join(' AND ')} ORDER BY c.timestamp DESC`,
+    query: `SELECT TOP @limit c.id, c.action, c.resource, c.after, c.timestamp, c.userId, c.userName, c.details FROM c WHERE ${where.join(' AND ')} ORDER BY c.timestamp DESC`,
     parameters,
   };
 }
@@ -202,7 +207,10 @@ export const auditDetailsForLog = (details) =>
  *
  * The `platform_setting_updated` audit rows, newest first. Editor, the same
  * as reading a setting. The response carries `{ id, at, actor, setting,
- * summary }` per row and `nextAfter` when a full page came back; the log
+ * summary }` per row and `nextAfter` when a full page came back. A super
+ * admin's also lists changes to API keys, and says so in `includesKeys`, which
+ * is how the page knows to offer that filter; for anyone else, and for every
+ * agent key, they are left out and asking for them is a 403. The log
  * line on failure names no query value.
  */
 export async function getHistory({ guard, store }, request, context) {
@@ -210,14 +218,19 @@ export async function getHistory({ guard, store }, request, context) {
   if (auth.error) return auth.error;
   const parsed = parseHistoryQuery(request.query);
   if (parsed.error) return json(400, { error: parsed.error });
+  const withKeys = maySeeKeyHistory(auth);
+  if (parsed.setting === KEYS_SETTING && !withKeys) {
+    return json(403, { error: 'Only a super admin can see changes to API keys.' });
+  }
   try {
-    const { query, parameters } = buildHistoryQuery(parsed);
+    const { query, parameters } = buildHistoryQuery({ ...parsed, withKeys });
     const rows = await store.queryDocs('admin_audit_logs', query, parameters);
     const entries = (rows ?? []).slice(0, parsed.limit).map(presentHistoryEntry);
     const last = entries.at(-1);
     return json(200, {
       success: true,
       entries,
+      includesKeys: withKeys,
       nextAfter: entries.length === parsed.limit && last?.at ? last.at : null,
     });
   } catch (error) {
