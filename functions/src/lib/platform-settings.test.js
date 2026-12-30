@@ -1257,7 +1257,7 @@ describe('handlers', () => {
       const { put, written } = await save(rows);
       expect(put.status).toBe(400);
       // The owner's share runs out first: the providers' rows stay theirs (review of #1039, #1886).
-      expect(parse(put).error).toMatch(/at most 180 of your own entries; 50 are kept for the rows other parts of the platform keep/);
+      expect(parse(put).error).toMatch(/at most 180 of your own entries; 80 are kept for the rows other parts of the platform keep/);
       expect(written).toBeUndefined();
     });
   });
@@ -2120,5 +2120,35 @@ describe('the reminders sheet as the agent key reads it (#1886)', () => {
     expect(await rowIds(AGENT_USER, false)).toEqual(['my-own-row']);
     expect(await rowIds(AGENT_USER, true)).toEqual(['my-own-row', 'ambassador-0123456789abcdef']);
     expect(await rowIds({ oid: 'u1' }, false)).toEqual(['my-own-row', 'ambassador-0123456789abcdef']);
+  });
+
+  it('shows the Cert tracker’s rows to the owner only, and an editor’s save neither answers with them nor removes them (#2436)', async () => {
+    const own = { id: 'my-own-row', title: 'Own', dueDate: '2027-02-01' };
+    const kept = { id: 'cert-tracker-0123456789abcdef', title: 'Exam: Example Cloud Associate', dueDate: '2027-02-11' };
+    const written = [];
+    const sheetAs = (role) => {
+      const store = makeStore({
+        readDoc: vi.fn(async () => ({ id: 'reminders', _etag: '"1"', reminders: [own, kept] })),
+        replaceDocIfMatch: vi.fn(async (_c, doc) => {
+          written.push(doc.reminders.map((row) => row.id));
+          return doc;
+        }),
+      });
+      const guard = { requireRole: vi.fn(async () => ({ user: { oid: 'u1' }, role, error: null })) };
+      const handlers = createPlatformSettingsHandlers({ guard, store, ...fixed });
+      const ids = async (res) => parse(await res).value.reminders.map((row) => row.id);
+      const params = { setting: 'reminders' };
+      return {
+        read: () => ids(handlers.getSetting(makeRequest({ params }), context)),
+        save: () => ids(handlers.putSetting(makeRequest({ params, body: { reminders: [own] } }), context)),
+      };
+    };
+    expect(await sheetAs('super_admin').read()).toEqual([own.id, kept.id]);
+    expect(await sheetAs('super_admin').save()).toEqual([own.id, kept.id]);
+    for (const role of ['editor', 'publisher']) {
+      expect(await sheetAs(role).read()).toEqual([own.id]);
+      expect(await sheetAs(role).save()).toEqual([own.id]);
+    }
+    expect(written).toEqual(Array(3).fill([own.id, kept.id]));
   });
 });

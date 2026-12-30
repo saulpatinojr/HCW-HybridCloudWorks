@@ -534,8 +534,9 @@ describe('what each key may see on other Pages', () => {
   it('hides kept reminder rows by the asking key’s own switches', async () => {
     const prefixes = PROVIDED_ROWS.map(({ prefix }) => prefix).sort();
     const store = memoryStore(kodaRecord(allSwitches(true)), claudeRecord(allSwitches(false)));
-    expect(await hiddenReminderPrefixes(store, AGENT_USER)).toEqual([]);
-    expect((await hiddenReminderPrefixes(store, agentUserOf(CLAUDE))).sort()).toEqual(prefixes);
+    // The Cert tracker is under no switch (#2436), so its rows are hidden from every key.
+    expect(await hiddenReminderPrefixes(store, { user: AGENT_USER })).toEqual(['cert-tracker-']);
+    expect((await hiddenReminderPrefixes(store, { user: agentUserOf(CLAUDE) })).sort()).toEqual(prefixes);
   });
 
   it('fails closed for a key with no record and for an agent id not on the list', async () => {

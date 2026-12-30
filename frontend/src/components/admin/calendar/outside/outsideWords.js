@@ -84,6 +84,7 @@ const WORDS = Object.freeze({
 
 /** The words an item goes out with, or null when it stays here. */
 export function outsideWords(item, send = {}) {
+  if (item.meta?.inHcwOnly) return null;
   const words = Object.hasOwn(WORDS, item.kind)
     ? WORDS[item.kind]({ ...item, meta: item.meta || {} })
     : null;

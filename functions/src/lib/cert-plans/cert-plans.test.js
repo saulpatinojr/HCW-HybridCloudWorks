@@ -197,6 +197,7 @@ describe('on the Calendar', () => {
 const ALLOWED = Object.freeze({
   'functions/cert-plans-http.js': 'registers the owner-only routes',
   'lib/calendar.js': 'runs the Calendar source for the owner only (OWNER_ONLY_SOURCES)',
+  'lib/cert-tracker/collector.js': 'leaves out a date this source already shows; owner only itself (#2436)',
   'lib/calendar/collectors.js': 'lists the Calendar source; calendar.js decides who may run it',
   'lib/backup/archive-classification-admin.js': 'keeps the documents in the private backup',
 });
