@@ -180,7 +180,10 @@ describe('Direction', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.getByRole('button', { name: 'New note' })).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Open Priorities' }));
-    expect(await body()).toHaveFocus();
+    // The note is read first, so the form is drawn outside this test's own click, and React
+    // moves the focus just after the box appears. Wait for the focus, not only for the box.
+    const box = await body();
+    await waitFor(() => expect(box).toHaveFocus());
   });
 
   it('does not ask about leaving when a link only changes the tab', async () => {
