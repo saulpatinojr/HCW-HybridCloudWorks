@@ -1,17 +1,20 @@
 /**
  * Nothing in the shipped data still renders as a broken image (#518).
  *
- * `frontend/data/content-manifest.json` carries 28 distinct URLs into
+ * `frontend/data/content-manifest.json` carried 28 distinct URLs into
  * `hybridcloudworks-61e8d.appspot.com`, a Firebase Storage bucket that was
  * decommissioned with the migration to Azure. Every one of those addresses
- * returns 404 (checked 2026-09-12).
+ * returns 404 (checked 2026-09-12). They left with the articles the owner
+ * took down on 2026-12-30.
  *
  * The files were copied to Azure first, so an address in a public folder is
  * read from its copy there (legacyImageUrl.js). Checked 2026-12-24: 21 of the
  * 28 open. The rest are left out, or hidden when they fail to load.
  *
- * The rows still hold the old addresses, so this asserts what matters whatever
- * the data holds: none of them reaches an `<img>` as it is.
+ * A record in the database, or a restored backup, can still hold one, so this
+ * asserts what matters whatever the data holds: none of them reaches an
+ * `<img>` as it is. Two examples keep the check from being empty while the
+ * manifest has none.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -31,24 +34,22 @@ const manifest = readFileSync(join(process.cwd(), 'data', 'content-manifest.json
  * is the opposite of correct for a URL that resolves perfectly well.
  */
 const RETIRED_BUCKET_URL = /https?:\/\/(?:storage|firebasestorage)\.googleapis\.com\/[^"]+/gi;
-const deadUrls = [...new Set(manifest.match(RETIRED_BUCKET_URL) ?? [])];
+const BUCKET = 'https://firebasestorage.googleapis.com/v0/b/hybridcloudworks-61e8d.appspot.com/o';
+const EXAMPLES = [
+  `${BUCKET}/covers%2Fexample-hero.png?alt=media`,
+  `${BUCKET}/articles%2Fmanual%2Fexample-hero.png?alt=media`,
+];
+const deadUrls = [...new Set([...EXAMPLES, ...(manifest.match(RETIRED_BUCKET_URL) ?? [])])];
 
 describe('the retired Firebase Storage bucket', () => {
-  it('is still referenced by the manifest — this test exists because it is', () => {
-    // If this ever reaches zero the data has been cleaned up, which is welcome.
-    // Relax it to `toBeGreaterThanOrEqual(0)` then; do not delete the file,
-    // because the normalizer is what keeps a restored backup harmless.
-    expect(deadUrls.length).toBeGreaterThan(0);
+  it('is recognised by its two host names', () => {
+    expect(EXAMPLES.join('"').match(RETIRED_BUCKET_URL)).toEqual(EXAMPLES);
   });
 
   it('renders none of them as it is: each is read from Azure, or left out', () => {
     const shown = deadUrls.map(normalizePublicImageUrl).filter(Boolean);
     expect(shown.length).toBeGreaterThan(0);
     expect(shown.filter((url) => !url.startsWith('/api/public/media/covers/'))).toEqual([]);
-  });
-
-  it('names the bucket that is gone, so the next reader can check for themselves', () => {
-    expect(manifest).toContain('hybridcloudworks-61e8d.appspot.com');
   });
 
   // The narrowing above is the point of this case: a Google API that is not the

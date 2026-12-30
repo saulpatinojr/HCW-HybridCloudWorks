@@ -151,33 +151,16 @@ export function useProviderLandingContent(provider) {
   const providerKey = canonicalizeProvider(provider);
   // Visibility is enforced server-side — the public API only returns
   // published documents — so the client filters are scoped to provider/type.
-  const { data: contentDocs, loading: contentLoading } = usePublicData(
+  // Read from `content` only, as the article lists are (useBlogData.js): the
+  // older `blogs` container still holds copies of articles taken down since.
+  const { data: docs, loading } = usePublicData(
     () => fetchPublicContentList({ limit: PUBLIC_CORPUS_LIMIT }),
     'landing:content'
   );
 
-  const contentItems = useMemo(
-    () => collectProviderItems(contentDocs, providerKey),
-    [contentDocs, providerKey]
-  );
+  const items = useMemo(() => collectProviderItems(docs, providerKey), [docs, providerKey]);
 
-  const shouldLoadLegacy = !contentLoading && contentItems.length === 0;
-  const { data: blogDocs, loading: blogLoading } = usePublicData(
-    () => fetchPublicContentList({ limit: PUBLIC_CORPUS_LIMIT, source: 'blogs' }),
-    shouldLoadLegacy ? 'landing:legacy' : ''
-  );
-
-  const blogItems = useMemo(
-    () => collectProviderItems(blogDocs, providerKey),
-    [blogDocs, providerKey]
-  );
-
-  const items = contentItems.length > 0 ? contentItems : blogItems;
-
-  return {
-    items,
-    loading: contentLoading || (shouldLoadLegacy && blogLoading),
-  };
+  return { items, loading };
 }
 
 export default useProviderLandingContent;
