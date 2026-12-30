@@ -821,6 +821,17 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Checks: a merge no longer cancels the Terraform checks of the merge before it, and a superseded docs build stops.**
+  `iac-validate.yml` (two of the five required checks) now treats a push to `main` as `ci.yml` does: each merged commit
+  has a run of its own that a later merge cannot cancel. `design-terraform.yml` and `second-brain-plugin.yml` get the
+  same rule. `docs-pages.yml` now cancels a pull request's older build when a newer push arrives; a deploy on `main` is
+  still never cancelled. Check names, jobs and triggers are unchanged. The workflow audit of 2026-12-30 counted 1,002
+  docs builds on pull requests in 30 days (about 0.7 minutes each) and four pushes to a pull request branch on average;
+  how many of those builds a newer push will now stop was not measured. The repository is public, so this is waiting
+  time, not a bill. Left as they were, with the reasons in the
+  [required checks runbook](docs/runbooks/required-checks.md): the docs build still runs when only `CHANGELOG.md`
+  changed (the changelog is a page of the site, and that build is what checks its links), and the lab image still builds
+  when the Landing Zone Builder's code changes (the image check runs that code).
 - **Code scanning: a merge analyses only the languages it changed.** Code scanning (CodeQL) has three jobs, one for each
   language: JavaScript and TypeScript, the workflow files, and Python. Every merge used to analyse all three again, minutes
   after the pull request had analysed the ones it changed. A merge now follows the pull request's rule: a language the merge
