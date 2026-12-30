@@ -10,6 +10,8 @@ argument_specs:
       - Opens /control and a way to write in From Owner/ to the site, only while the optional vault key
         vault_agent_notes_site_key is set.
       - Wakes Claude when Koda has left it a message, only while the two optional vault keys of Claude's bell are set.
+      - Answers Koda's script at /mail, yes or no, whether a message waits, only while the optional vault key
+        vault_agent_notes_koda_bell_key is set.
       - Saves every change in the notes as a version in a git repository on the host.
       - Refuses to run while any of its four vault keys is unset, or a sign-in key is short, shared or
         holds anything but letters and digits.

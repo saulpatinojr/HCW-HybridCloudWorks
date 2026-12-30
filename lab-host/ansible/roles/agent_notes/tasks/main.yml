@@ -71,6 +71,24 @@
       (vault_agent_notes_claude_bell_address | default('', true) ~ vault_agent_notes_claude_bell_key | default('', true))
       | length > 0
 
+# Koda's bell is optional as well: with no key there is no /mail to ask at.
+- name: Refuse a key for Koda's bell that is short, shared or holds anything but letters and digits
+  ansible.builtin.assert:
+    that:
+      - vault_agent_notes_koda_bell_key is match('^[A-Za-z0-9]{40,}$')
+      - >-
+        vault_agent_notes_koda_bell_key not in
+        [vault_agent_notes_server_token, vault_agent_notes_claude_secret, vault_agent_notes_koda_key,
+        vault_agent_notes_site_key | default('', true)]
+    fail_msg: >-
+      vault_agent_notes_koda_bell_key must be at least 40 letters and digits, nothing else, and different
+      from the other keys, Koda's own included. Make a new one and set it again
+      (roles/agent_notes/README.md, "Koda's bell").
+    quiet: true
+  when:
+    - agent_notes_enabled | bool and agent_notes_doorbell_enabled | bool
+    - vault_agent_notes_koda_bell_key | default('', true) | length > 0
+
 - name: Create the folders for the guard's program and the saved versions
   ansible.builtin.file:
     path: "{{ item }}"
@@ -226,6 +244,7 @@
       DOORBELL_AGENT_PER_DAY: "{{ agent_notes_doorbell_agent_per_day | string }}"
       CLAUDE_BELL_ADDRESS: "{{ vault_agent_notes_claude_bell_address | default('', true) }}"
       CLAUDE_BELL_KEY: "{{ vault_agent_notes_claude_bell_key | default('', true) }}"
+      KODA_BELL_KEY: "{{ vault_agent_notes_koda_bell_key | default('', true) }}"
     comparisons:
       env: strict
       published_ports: strict
@@ -328,6 +347,8 @@
       {{ 'set' if vault_agent_notes_site_key | default('', true) | length > 0 else 'not set, so the site has no way in' }}.
       Claude's bell is {{ 'on' if agent_notes_doorbell_enabled | bool
       and vault_agent_notes_claude_bell_key | default('', true) | length > 0 else 'off' }}.
+      Koda's bell is {{ 'on' if agent_notes_doorbell_enabled | bool
+      and vault_agent_notes_koda_bell_key | default('', true) | length > 0 else 'off' }}.
       State: sudo hcw-agent-notes status.
       {% else %}
       The agents' notes are off (agent_notes_enabled is false in group_vars/all.yml).

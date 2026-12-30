@@ -18,24 +18,33 @@ const journal = (entry) => console.log(JSON.stringify({ at: new Date().toISOStri
  * bells: one function for each agent that can be woken. It is given the notes'
  * paths and answers { started, again, why } (bells.mjs): started is true, false
  * or "unsure", and again means that one more try is worth it.
+ * mailboxes: one for each agent whose bell is asked for, not called (mailbox.mjs).
  */
-export const openDoorbell = ({ bells, mayAnswer = () => true, log = journal, ...own }) => {
+export const openDoorbell = ({ bells = {}, mailboxes = {}, mayAnswer = () => true, log = journal, ...own }) => {
   const settings = { ...LIMITS, ...own }
   const limits = openLimits({ mayAnswer, log, ...settings })
-  const seats = new Map(Object.entries(bells).map(([agent, bell]) => [agent, openSeat({ agent, bell, limits, log, ...settings })]))
+  const seatFor = (agent, bell) => openSeat({ agent, bell, limits, log, ...settings })
+  // For each agent, all that has to hear what happens to a note.
+  const desks = new Map([
+    ...Object.entries(bells).map(([agent, bell]) => [agent, [seatFor(agent, bell)]]),
+    ...Object.entries(mailboxes).map(([agent, mailbox]) => [agent, [seatFor(agent, mailbox.bell), mailbox]]),
+  ])
+  const tell = (agent, what, path) => { for (const listener of desks.get(agent) ?? []) listener[what](path) }
 
   return {
     /** An agent has read a note. */
-    read: (agent, path) => seats.get(agent)?.read(path),
+    read: (agent, path) => tell(agent, "read", path),
     /** A write has been saved. text is only what was added. */
     saved: (writer, path, text) => {
-      seats.get(writer)?.wrote(path)
+      tell(writer, "wrote", path)
       const asked = isMessage(writer, path) ? askedIn(text) : null
       if (!asked) return
-      for (const [agent, seat] of seats) {
-        if (agent !== writer) seat[asked.includes(agent) ? "ask" : "forget"](path)
+      for (const agent of desks.keys()) {
+        if (agent !== writer) tell(agent, asked.includes(agent) ? "ask" : "forget", path)
       }
     },
-    close: () => { for (const seat of seats.values()) seat.close() },
+    /** What an agent's script is told: "yes" only while the agent may answer. */
+    mailFor: (agent) => (mayAnswer(agent) ? mailboxes[agent].state() : { ...mailboxes[agent].state(), mail: "no" }),
+    close: () => { for (const [seat] of desks.values()) seat.close() },
   }
 }
