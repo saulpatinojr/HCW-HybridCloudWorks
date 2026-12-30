@@ -1446,29 +1446,12 @@ describe('ci.yml: a newer run replaces an older one on a pull request, never on 
     );
   });
 
-  it('gives every commit on main a group of its own, and keeps one group for each pull request', () => {
-    // What the two expressions in the block answer for an event.
-    const group = ({ event, sha, ref }) => `ci-CI-${event === 'push' ? sha : ref}`;
-    const cancels = ({ event }) => event !== 'push';
-    const first = { event: 'push', sha: 'a'.repeat(40), ref: 'refs/heads/main' };
-    const second = { event: 'push', sha: 'b'.repeat(40), ref: 'refs/heads/main' };
-    // Two merges: different groups, so the second can neither cancel the first nor take its place in a queue.
-    expect(group(first)).not.toBe(group(second));
-    expect(cancels(first)).toBe(false);
-    // Two pushes to one pull request: the same group, and the newer cancels the older.
-    const pull = { event: 'pull_request', sha: 'c'.repeat(40), ref: 'refs/pull/7/merge' };
-    expect(group(pull)).toBe(group({ ...pull, sha: 'd'.repeat(40) }));
-    expect(cancels(pull)).toBe(true);
-    // Another pull request, a merge queue entry and main are each in a group of their own.
-    const queued = { event: 'merge_group', sha: 'e'.repeat(40), ref: 'refs/heads/gh-readonly-queue/main/pr-7-abc' };
-    expect(new Set([group(pull), group({ ...pull, ref: 'refs/pull/8/merge' }), group(queued), group(first)]).size).toBe(4);
-    expect(cancels(queued)).toBe(true);
-  });
-
   it('is the only concurrency rule in the file, and the only event that pushes is a push to main', () => {
     expect(CI.split('\n').filter((line) => /^\s*concurrency:/.test(line))).toEqual(['concurrency:']);
     const on = CI.slice(CI.indexOf('\non:\n') + 1, CI.indexOf('\npermissions:\n'));
     expect(on.split('\n').filter((line) => /^ {2}[^\s#]/.test(line))).toEqual(['  pull_request:', '  push:', '  merge_group:']);
-    expect(on).toContain('  push:\n    branches: [main]\n');
+    // The whole push entry, up to the next event: a tag or another branch added under it fails here.
+    const push = on.slice(on.indexOf('\n  push:\n') + 1, on.indexOf('\n  merge_group:\n') + 1);
+    expect(push.split('\n').filter((line) => line.trim() && !line.trim().startsWith('#'))).toEqual(['  push:', '    branches: [main]']);
   });
 });

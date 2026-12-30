@@ -485,14 +485,25 @@ that lets up to 100 runs wait in one group; that was not used, because it
 would make each run on `main` wait for the one before it.
 
 What it costs: the runs that used to be cancelled now finish. That is at most
-134 more runs a month, each up to about 28 minutes of runner time added up
-over its jobs, so at most about 3,750 minutes (62 hours) a month, and less in
-practice because a cancelled run had already used part of that before it was
-stopped. The repository is public and the jobs run on GitHub's standard
+134 more runs a month. A full run on `main` adds up to about 28 to 34 minutes
+of runner time over its jobs (28 is the average of sampled runs; one run
+measured on 2026-12-30 came to 34), so at most about 3,750 to 4,600 minutes a
+month, and less in practice because a cancelled run had already used part of
+that before it was stopped. The repository is public and the jobs run on GitHub's standard
 runners, which GitHub does not bill for public repositories
 ([About billing for GitHub Actions](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions)).
 The Qlty coverage upload also runs once for every merge now, not only for the
 ones that were not cancelled.
+
+Runs on `main` now overlap, where before a cancelled run gave its runners
+back. A run on `main` starts 19 jobs, and GitHub limits how many jobs an
+account runs at once (20 on the Free plan, 40 on Pro:
+[Actions limits](https://docs.github.com/en/actions/reference/limits)). So
+during a burst of merges, pull request checks and the newest run on `main`
+wait longer for a runner. The server deploy's own check waits 15 minutes for
+`CI` on its commit; after a burst it may give up and ask for the deploy to be
+started again. That is the safe direction: it never deploys a commit whose
+checks have not finished green.
 
 A cancelled `CI` run on `main` is unusual from now on. It means someone
 pressed **Cancel workflow**, or GitHub stopped the run. Open the run and
