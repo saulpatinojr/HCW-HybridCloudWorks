@@ -1,0 +1,90 @@
+# The App's token, for a job that is about to open a pull request.
+#
+# Seven jobs open a pull request as the repository's GitHub App (so the
+# required checks run on it; a pull request opened with GITHUB_TOKEN starts no
+# workflow). Each used to carry its own copy of the two steps below. They are
+# written once here, and scripts/app-token-action.test.mjs holds every job
+# that reads the App's key to this action, or to a named exception.
+#
+# A composite action (a list of steps that runs inside the calling job), not a
+# reusable workflow (which runs as a job of its own), so nothing about who
+# acts changes: the calling job keeps its `environment: automation`, its
+# `permissions:` and its own reading of the secret, which it passes in as an
+# input because an action cannot read `secrets` itself:
+# https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#secrets-context
+#
+# THE CALLER KEEPS TWO THINGS, and the test holds it to both:
+#   1. a "Set up Node.js" step before this one (the minter runs on node);
+#   2. a last step that revokes the token, `if: always() && steps.<id>.outputs.token != ''`.
+#      It is not in here because a composite action has no clean-up phase that
+#      runs after the caller's later steps (`post:` exists for JavaScript and
+#      Docker actions only).
+
+name: App token
+description: Fails when the App that opens pull requests is not configured; otherwise mints its installation token, masked.
+
+inputs:
+  app-id:
+    description: The App's id. Pass the variable MANIFEST_APP_ID.
+    required: true
+  private-key:
+    description: The App's private key. Pass the secret MANIFEST_APP_PRIVATE_KEY.
+    required: true
+  what:
+    description: What the run found, as the start of the error's sentence ("A floor moved").
+    required: true
+
+outputs:
+  armed:
+    description: "'true' once the key and the id are both set."
+    value: ${{ steps.app.outputs.armed }}
+  token:
+    description: The installation token, already masked. Revoke it in the job's last step.
+    value: ${{ steps.token.outputs.token }}
+
+runs:
+  using: composite
+  steps:
+    # An empty key or id fails the run, and the error names which one and
+    # where it is set. Until 2026-12-26 this warned and ended green, which
+    # was right only before the App existed: since then a deleted or renamed
+    # secret would have stopped these pull requests with no red run. The
+    # caller runs this only when there is a pull request to open, so a run
+    # with nothing to do never fails here.
+    - name: Is the App configured?
+      id: app
+      shell: bash
+      env:
+        MANIFEST_APP_PRIVATE_KEY: ${{ inputs.private-key }}
+        MANIFEST_APP_ID: ${{ inputs.app-id }}
+        WHAT: ${{ inputs.what }}
+      run: |
+        set -euo pipefail
+        missing=""
+        if [ -z "${MANIFEST_APP_PRIVATE_KEY}" ]; then missing="the secret MANIFEST_APP_PRIVATE_KEY"; fi
+        if [ -z "${MANIFEST_APP_ID}" ]; then missing="${missing:+${missing} and }the variable MANIFEST_APP_ID"; fi
+        if [ -z "${missing}" ]; then
+          echo "armed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "armed=false" >> "$GITHUB_OUTPUT"
+          echo "**No pull request was opened.** ${WHAT}, but the App that opens the pull request is not configured. Empty here: ${missing}." >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=The App is not configured::${WHAT}, but no pull request was opened. Empty here: ${missing}. The secret is set as a repository secret at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions), or as a secret of the \`automation\` environment at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/environments. The variable is set at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/variables/actions, or as a variable of the same environment. This job reads either place. What each holds is in docs/standards/required-inputs.md, sections 4.2 and 4.3."
+          exit 1
+        fi
+
+    # No `npm ci`: the minter imports only node:crypto and node:url and uses
+    # global fetch. The job holds the most powerful credential in the
+    # pipeline for the length of a few API calls, so it installs nothing.
+    - name: Mint an App installation token
+      id: token
+      shell: bash
+      env:
+        GITHUB_APP_ID: ${{ inputs.app-id }}
+        GITHUB_APP_PRIVATE_KEY: ${{ inputs.private-key }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        token=$(node scripts/github-app-token.mjs)
+        # Masked BEFORE it is written anywhere, including to GITHUB_OUTPUT.
+        echo "::add-mask::${token}"
+        echo "token=${token}" >> "$GITHUB_OUTPUT"

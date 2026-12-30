@@ -64,15 +64,17 @@ describe('cloudflare-ranges.yml', () => {
     expect(pullRequest).toContain("if: needs.propose.outputs.changed == 'true'");
     const judge = pullRequest.indexOf("- name: The patch touches only the set's recorded paths, and no code this job runs");
     const apply = pullRequest.indexOf('- name: Apply the patch');
-    const mint = pullRequest.indexOf('- name: Mint an App installation token');
+    // The token comes from the shared action (app-token-action.test.mjs holds its masking), after the patch is applied.
+    const mint = pullRequest.indexOf("- name: Get the App's token");
     expect(judge).toBeGreaterThan(-1);
     expect(judge).toBeLessThan(apply);
+    expect(mint).toBeGreaterThan(-1);
     expect(apply).toBeLessThan(mint);
     expect(pullRequest).toContain('git apply --numstat "${patch}"');
     expect(pullRequest).toContain(`grep -E '^(\\.github/|scripts/)' "\${RUNNER_TEMP}/cloudflare-ranges/patched.txt"`);
     expect(pullRequest).toContain('node scripts/open-lab-pin-pr.mjs --set cloudflare-ranges');
-    expect(pullRequest.indexOf('::add-mask::')).toBeGreaterThan(-1);
-    expect(pullRequest.indexOf('::add-mask::')).toBeLessThan(pullRequest.indexOf('token=${token}'));
+    expect(pullRequest).toContain('uses: ./.github/actions/app-token');
+    expect(pullRequest).toContain("if: always() && steps.app.outputs.token != ''");
     expect(pullRequest).toContain('node scripts/github-app-token.mjs --revoke');
   });
 
@@ -80,7 +82,8 @@ describe('cloudflare-ranges.yml', () => {
     expect(lines.some((l) => /contents:\s*write/.test(l))).toBe(false);
     expect(lines.some((l) => /pull-requests:\s*write/.test(l))).toBe(false);
     expect(lines.some((l) => /^permissions:\s*\{\}/.test(l))).toBe(true);
-    const uses = lines.filter((l) => /^\s*(- )?uses:\s/.test(l));
+    // The repository's own action is named by its path and read from the same commit as this file: there is no SHA to pin.
+    const uses = lines.filter((l) => /^\s*(- )?uses:\s/.test(l) && l.trim() !== 'uses: ./.github/actions/app-token');
     expect(uses.length).toBeGreaterThan(4);
     for (const line of uses) expect(line, line.trim()).toMatch(/@[0-9a-f]{40}\s+#\s*v\d/);
   });
