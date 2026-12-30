@@ -3,18 +3,21 @@
  *
  * Owner decision 2026-11-24 (#1545): CodeQL runs on pull requests again, and
  * skips a language the pull request did not touch. It is NOT a required
- * check. This file holds the parts of that arrangement that are easy to undo
- * by accident:
+ * check. Owner decision 2026-12-30: a push to `main` (a merge) skips a
+ * language the same way, and the weekly run analyses everything. This file
+ * holds the parts of that arrangement that are easy to undo by accident:
  *
  * 1. The three triggers: pull requests to `main`, pushes to `main`, and the
  *    weekly schedule. No trigger-level `paths:` filter (the skip is inside
  *    the job, so the job always reports).
- * 2. A run that is not a pull request never skips: the detect step answers
- *    "analyse" before it looks at any file.
+ * 2. Only a pull request and a push look at the changed files. Any other run
+ *    (the weekly one) answers "analyse" before it looks at any file, and so
+ *    does a push that names no earlier commit to compare with.
  * 3. The skip is per language and skips only the two CodeQL steps, so a
  *    skipped language uploads nothing (an empty upload would close alerts).
- * 4. One run at a time per pull request or branch, so a pull request cannot
- *    cancel a run on `main` or on another pull request.
+ * 4. A newer run replaces an older one on the same pull request, never on
+ *    `main`: every merged commit keeps a run of its own, and a pull request
+ *    cannot cancel a run on `main` or on another pull request.
  * 5. Nothing lets a failure pass as green (`continue-on-error`).
  * 6. The folders the detect step leaves out are the ones the CodeQL settings
  *    file tells CodeQL not to read.
@@ -75,19 +78,40 @@ describe('codeql.yml: the job and its steps', () => {
     expect(checkout).toMatch(/\n {10}fetch-depth: 0\n/);
   });
 
-  it('a run that is not a pull request never skips: the detect step answers "analyse" before it reads any file', () => {
+  it('a pull request is compared with its base and a push with the commit main was at before it (owner decision 2026-12-30)', () => {
+    const { env } = step('Detect language changes');
+    expect(env.BASE_SHA).toBe('${{ github.event.pull_request.base.sha }}');
+    expect(env.BEFORE_SHA).toBe('${{ github.event.before }}');
+    // One diff, against whichever of the two the event chose. No `github.` value is written into the shell itself.
+    const run = step('Detect language changes').run;
+    expect(run.split('\n').filter((line) => !/^\s*#/.test(line) && line.includes('git diff'))).toEqual(['changed="$(git diff --name-only --no-renames "${base}" HEAD)" || {']);
+    expect(run).not.toContain('${{');
+  });
+
+  it('only a pull request and a push read the changed files: any other run, and a push with no earlier commit, answers "analyse" first', () => {
     const lines = step('Detect language changes')
       .run.split('\n')
       .map((line) => line.trim())
       .filter((line) => line !== '' && !line.startsWith('#'));
-    expect(lines.slice(0, 6)).toEqual([
+    expect(lines.slice(0, 15)).toEqual([
       'set -euo pipefail',
-      'if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then',
+      'base="${BASE_SHA}"',
+      'if [ "${GITHUB_EVENT_NAME}" = "push" ]; then',
+      'base="${BEFORE_SHA}"',
+      'if [ -z "${base//0/}" ]; then',
       'echo "relevant=true" >> "$GITHUB_OUTPUT"',
-      'echo "non-pull_request event — analysing everything"',
+      'echo "this push names no earlier commit to compare with — analysing rather than guessing"',
       'exit 0',
       'fi',
+      'elif [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then',
+      'echo "relevant=true" >> "$GITHUB_OUTPUT"',
+      'echo "${GITHUB_EVENT_NAME} run — analysing every language in full"',
+      'exit 0',
+      'fi',
+      'changed="$(git diff --name-only --no-renames "${base}" HEAD)" || {',
     ]);
+    // Everything that can go wrong before the filter is read answers "analyse": three places write relevant=true early.
+    expect(lines.slice(0, 19).filter((line) => line === 'echo "relevant=true" >> "$GITHUB_OUTPUT"')).toHaveLength(3);
     // The only way to write relevant=false is the one branch that follows a grep answer of 1.
     expect(lines.filter((line) => line.includes('relevant=false'))).toHaveLength(1);
     expect(lines[lines.findIndex((line) => line.includes('relevant=false')) - 1]).toBe('elif [ "${status}" -eq 1 ]; then');
@@ -126,15 +150,26 @@ describe('codeql.yml: the job and its steps', () => {
   });
 });
 
-describe('codeql.yml: one run at a time per pull request or branch', () => {
-  it('groups runs by the ref, so a pull request cannot cancel a run on main or on another pull request', () => {
+describe('codeql.yml: a newer run replaces an older one on a pull request, never on main', () => {
+  it('names the group after the commit on a push and after the ref otherwise, and cancels only on a pull request', () => {
+    // A push to main gets a group of its own for each commit, so a later merge can neither cancel its run nor
+    // take its place in a queue. A pull request keeps one group (refs/pull/<number>/merge), where a newer run
+    // cancels the older one. The Monday run is neither, so it is alone in the branch's group and is not cancelled.
     const block = TEXT.slice(TEXT.indexOf('\nconcurrency:\n') + 1, TEXT.indexOf('\njobs:'));
-    expect(block).toBe('concurrency:\n  group: codeql-${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\n');
-    // github.ref is refs/pull/<number>/merge on a pull request and refs/heads/main on a push or the schedule,
-    // so the group differs between any two pull requests and between a pull request and main.
-    const group = (ref) => `codeql-CodeQL-${ref}`;
-    const refs = ['refs/pull/1/merge', 'refs/pull/2/merge', 'refs/heads/main'];
-    expect(new Set(refs.map(group)).size).toBe(refs.length);
+    expect(block).toBe(
+      [
+        'concurrency:',
+        "  group: codeql-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}",
+        "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('listens for a push to main only, so the per-commit group cannot apply to another branch or a tag', () => {
+    const on = TEXT.slice(TEXT.indexOf('\non:\n') + 1, TEXT.indexOf('\npermissions:\n'));
+    const push = on.slice(on.indexOf('\n  push:\n') + 1, on.indexOf('\n  schedule:\n') + 1);
+    expect(push.split('\n').filter((line) => line.trim() && !line.trim().startsWith('#'))).toEqual(['  push:', '    branches: [main]']);
   });
 });
 

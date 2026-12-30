@@ -6,9 +6,12 @@
  * `ci-workflow-steps.test.mjs`). These two workflows had the same weakness.
  * `codeql.yml` had no detect step from 2026-11-04 to 2026-11-24, while CodeQL
  * did not run on pull requests (#1545); the owner turned it back on with the
- * per-language skip on 2026-11-24, and its step is tested here again. What
- * else `codeql.yml` must hold (its triggers, that a run on `main` never
- * skips, its concurrency group) is in `codeql-workflow.test.mjs`.
+ * per-language skip on 2026-11-24, and its step is tested here again. Since
+ * the owner's decision of 2026-12-30 a push to `main` (a merge) follows the
+ * same rule, compared with the commit `main` was at before the push; those
+ * runs are here too. What else `codeql.yml` must hold (its triggers, that the
+ * weekly run never skips, its concurrency group) is in
+ * `codeql-workflow.test.mjs`.
  *
  * ## The weakness
  *
@@ -169,12 +172,11 @@ function decisionsIn(run) {
 }
 
 /** Every change-detection step this test knows about, in the three workflows, with the decisions it should hold. */
+// ci.yml's eleven detect steps all run one script since 2026-12-30, so its shell is read once, from the script.
+const CI_DETECT_SCRIPT = 'scripts/ci-what-changed.sh';
+const CI_DETECT_STEPS = CI.flatMap((job) => job.steps.filter((step) => step.run?.includes(CI_DETECT_SCRIPT)).map((step) => ({ job: job.key, step })));
 const ALL_DETECT_STEPS = [
-  ...CI.flatMap((job) =>
-    job.steps
-      .filter((step) => step.run?.includes('git diff --name-only'))
-      .map((step) => ({ file: 'ci.yml', job: job.key, step, decisions: [{ filterVar: 'FILTER', output: 'relevant' }] }))
-  ),
+  { file: 'ci.yml', job: CI_DETECT_SCRIPT, step: { run: readFileSync(join(REPO, CI_DETECT_SCRIPT), 'utf8').replace(/\r\n/g, '\n') }, decisions: [{ filterVar: 'FILTER', output: 'relevant' }] },
   { file: 'codeql.yml', job: 'analyze', step: stepOf(CODEQL, 'analyze', CODEQL_STEP), decisions: [{ filterVar: 'FILTER', output: 'relevant' }] },
   { file: 'iac-validate.yml', job: 'terraform', step: stepOf(IAC, 'terraform', IAC_STEP), decisions: IAC_DECISIONS },
   { file: 'iac-validate.yml', job: 'trivy', step: stepOf(IAC, 'trivy', IAC_STEP), decisions: IAC_DECISIONS },
@@ -193,10 +195,13 @@ describe('codeql.yml and iac-validate.yml change-detection steps: what they are 
       'iac-validate.yml / trivy',
     ]);
     // ci.yml has its eleven, all in its `changes` job since #1545 (five for the
-    // jobs with an `if:`, six for the rows of the verify matrix), so the
-    // "one shape" test below really compares fourteen steps.
+    // jobs with an `if:`, six for the rows of the verify matrix). Each runs the
+    // one script and nothing else, so the "one shape" test below compares the
+    // script and the three steps that still hold their own shell.
+    expect(CI_DETECT_STEPS.map(({ job }) => job)).toEqual(Array(11).fill('changes'));
+    for (const { step } of CI_DETECT_STEPS) expect(step.run, step.name).toMatch(/^bash scripts\/ci-what-changed\.sh "[^"]+" "[^"]+"$/);
     expect(ALL_DETECT_STEPS.map(({ file, job }) => `${file}: ${job}`)).toEqual([
-      ...Array(11).fill('ci.yml: changes'),
+      `ci.yml: ${CI_DETECT_SCRIPT}`,
       'codeql.yml: analyze',
       'iac-validate.yml: terraform',
       'iac-validate.yml: trivy',
@@ -282,7 +287,7 @@ describe.skipIf(!TOOLS.ready)(`codeql.yml and iac-validate.yml change-detection 
   function cleanEnv(extra) {
     const env = { ...process.env };
     for (const name of Object.keys(env)) {
-      if (name.startsWith('GIT_') || ['FILTER', 'INFRA_FILTER', 'LAB_FILTER', 'LANGUAGE', 'IGNORED', 'BASE_SHA'].includes(name)) delete env[name];
+      if (name.startsWith('GIT_') || ['FILTER', 'INFRA_FILTER', 'LAB_FILTER', 'LANGUAGE', 'IGNORED', 'BASE_SHA', 'BEFORE_SHA'].includes(name)) delete env[name];
     }
     return { ...env, ...extra };
   }
@@ -342,9 +347,11 @@ describe.skipIf(!TOOLS.ready)(`codeql.yml and iac-validate.yml change-detection 
    * Run the step's shell the way a runner does (`bash -e`), on the commit that
    * changes only `path`, as a pull request whose base is `base`. `filters`
    * replaces the filter settings it names; the others keep the workflow's own.
+   * For a push, `before` is the commit the branch was at before it (only
+   * codeql.yml reads it), and `ref` checks out another commit than `path`'s.
    */
-  function run(entry, { path, filters = {}, base = baseSha, event = 'pull_request' }) {
-    git('checkout', '-q', '--detach', tagFor(path));
+  function run(entry, { path, ref, filters = {}, base = baseSha, before = baseSha, event = 'pull_request' }) {
+    git('checkout', '-q', '--detach', ref ?? tagFor(path));
     const output = `${outputs}/out-${(counter += 1)}.txt`;
     const real = Object.fromEntries(entry.decisions.map((decision) => [decision.filterVar, decision.filter]));
     // A filter the workflow does not have (the step still has its pattern inline) is simply not passed; the tests that need it say so.
@@ -352,7 +359,7 @@ describe.skipIf(!TOOLS.ready)(`codeql.yml and iac-validate.yml change-detection 
     const result = spawnSync('bash', ['-e', '-c', entry.step.run], {
       cwd: repo,
       encoding: 'utf8',
-      env: cleanEnv({ GITHUB_EVENT_NAME: event, GITHUB_JOB: entry.job, GITHUB_OUTPUT: output, BASE_SHA: base, ...entry.settings, ...real, ...filters }),
+      env: cleanEnv({ GITHUB_EVENT_NAME: event, GITHUB_JOB: entry.job, GITHUB_OUTPUT: output, BASE_SHA: base, BEFORE_SHA: before, ...entry.settings, ...real, ...filters }),
     });
     return { status: result.status, log: `${result.stdout}${result.stderr}`, written: existsSync(output) ? readFileSync(output, 'utf8') : '' };
   }
@@ -415,11 +422,119 @@ describe.skipIf(!TOOLS.ready)(`codeql.yml and iac-validate.yml change-detection 
       }
     });
 
-    it.each([['schedule'], ['push'], ['workflow_dispatch']])('a %s run analyses every language, whatever changed', (event) => {
+    it.each([['schedule'], ['workflow_dispatch']])('a %s run analyses every language, whatever changed', (event) => {
       for (const entry of CODEQL_ENTRIES) {
-        const result = run(entry, { path: 'notes/zz-unrelated.txt', event });
+        // BASE_SHA and BEFORE_SHA are empty on these events, as on the runner.
+        const result = run(entry, { path: 'notes/zz-unrelated.txt', event, base: '', before: '' });
         expect(result.status, result.log).toBe(0);
         expect(result.written).toBe('relevant=true\n');
+        expect(result.log).toContain(`${event} run — analysing every language in full`);
+      }
+    });
+  });
+
+  describe('codeql.yml: a push to main analyses the languages the merge changed (owner decision 2026-12-30)', () => {
+    const CODEQL_ENTRIES = ENTRIES.filter((entry) => entry.file === 'codeql.yml');
+    const PYTHON = CODEQL_MATCHING_PATH.python;
+    // On a push the pull request's base is empty, as on the runner: only `before` can be the base.
+    const push = (entry, options) => run(entry, { event: 'push', base: '', ...options });
+
+    it.each(Object.entries(CODEQL_MATCHING_PATH))('a merge that changes only a %s file analyses that language and no other', (language, path) => {
+      for (const entry of CODEQL_ENTRIES) {
+        const result = push(entry, { path });
+        expect(result.status, result.log).toBe(0);
+        expect(result.written, `${entry.label} on ${path}`).toBe(`relevant=${entry.settings.LANGUAGE === language}\n`);
+      }
+    });
+
+    it('a merge that changes no analysed language analyses nothing, ends green, and each job says it skipped', () => {
+      for (const entry of CODEQL_ENTRIES) {
+        const result = push(entry, { path: 'notes/zz-unrelated.txt' });
+        expect(result.status, result.log).toBe(0);
+        expect(result.written).toBe('relevant=false\n');
+        expect(result.log).toContain(`no ${entry.settings.LANGUAGE} change`);
+        expect(result.log).toContain('uploading nothing');
+      }
+    });
+
+    it.each([
+      ['is all zeros', '0'.repeat(40), 'names no earlier commit'],
+      ['is empty', '', 'names no earlier commit'],
+      ['is a commit this clone does not have', 'f'.repeat(40), 'could not compute the diff'],
+      ['is not a commit id at all', 'zz-not-a-commit', 'could not compute the diff'],
+    ])('a push whose earlier commit %s analyses every language', (_what, before, message) => {
+      for (const entry of CODEQL_ENTRIES) {
+        const result = push(entry, { path: 'notes/zz-unrelated.txt', before });
+        expect(result.status, result.log).toBe(0);
+        expect(result.written).toBe('relevant=true\n');
+        expect(result.log).toContain(message);
+      }
+    });
+
+    it('a push that carries several commits is compared with where main was before all of them', () => {
+      // A Python commit, then a commit on top of it that changes only a text file.
+      git('checkout', '-q', '--detach', tagFor(PYTHON));
+      writeFileSync(join(repo, 'zz-later.txt'), 'later\n');
+      git('add', '-A');
+      git('commit', '-q', '--no-verify', '-m', 'later');
+      git('tag', 'zz-python-then-text');
+      for (const entry of CODEQL_ENTRIES) {
+        // Both commits arrive in one push: the Python change is seen, though the last commit holds none.
+        const both = push(entry, { ref: 'zz-python-then-text' });
+        expect(both.status, both.log).toBe(0);
+        expect(both.written, `${entry.label}, both commits`).toBe(`relevant=${entry.settings.LANGUAGE === 'python'}\n`);
+        // Only the second commit arrives (main was already at the Python one): nothing to analyse.
+        const second = push(entry, { ref: 'zz-python-then-text', before: git('rev-parse', tagFor(PYTHON)) });
+        expect(second.status, second.log).toBe(0);
+        expect(second.written, `${entry.label}, second commit only`).toBe('relevant=false\n');
+      }
+      // Six runs of bash: more than the default five seconds on a slow machine.
+    }, 30_000);
+
+    it('a file renamed out of a language counts as a change in that language, on a merge and on a pull request', () => {
+      // The Python commit, then a commit that only renames its file to .txt. git would print just the new
+      // name; --no-renames lists the old one too, so the language whose file went away is analysed.
+      git('checkout', '-q', '--detach', tagFor(PYTHON));
+      git('mv', PYTHON, PYTHON.replace(/\.py$/, '.txt'));
+      git('commit', '-q', '--no-verify', '-m', 'renamed');
+      git('tag', 'zz-python-renamed-to-text');
+      const before = git('rev-parse', tagFor(PYTHON));
+      // Without --no-renames git reports this commit as one rename and prints only the .txt name.
+      expect(git('diff', '--name-only', '-M', before, 'zz-python-renamed-to-text')).toBe(PYTHON.replace(/\.py$/, '.txt'));
+      for (const entry of CODEQL_ENTRIES) {
+        const wanted = `relevant=${entry.settings.LANGUAGE === 'python'}\n`;
+        const merge = push(entry, { ref: 'zz-python-renamed-to-text', before });
+        expect(merge.status, merge.log).toBe(0);
+        expect(merge.written, `${entry.label}, merge`).toBe(wanted);
+        const pullRequest = run(entry, { ref: 'zz-python-renamed-to-text', base: before, before: '' });
+        expect(pullRequest.status, pullRequest.log).toBe(0);
+        expect(pullRequest.written, `${entry.label}, pull request`).toBe(wanted);
+      }
+      // Six runs of bash: more than the default five seconds on a slow machine.
+    }, 30_000);
+
+    it.each(OWN_PATHS['codeql.yml'].map((path) => [path]))('a merge that changes %s analyses every language', (path) => {
+      for (const entry of CODEQL_ENTRIES) {
+        const result = push(entry, { path });
+        expect(result.status, result.log).toBe(0);
+        expect(result.written, `${entry.label} on ${path}`).toBe('relevant=true\n');
+      }
+    });
+
+    it.each(CODEQL_IGNORED_PATHS.map((path) => [path]))('a merge that changes only %s analyses nothing (CodeQL is told not to read that folder)', (path) => {
+      for (const entry of CODEQL_ENTRIES) {
+        const result = push(entry, { path });
+        expect(result.status, result.log).toBe(0);
+        expect(result.written, `${entry.label} on ${path}`).toBe('relevant=false\n');
+      }
+    });
+
+    it('a filter grep cannot read fails the job on a push too: it does not pass for "nothing changed"', () => {
+      for (const entry of CODEQL_ENTRIES) {
+        const result = push(entry, { path: 'notes/zz-unrelated.txt', filters: { FILTER: '^(unclosed' } });
+        expect(result.status, result.log).not.toBe(0);
+        expect(result.written).toBe('');
+        expect(result.log).toContain('The filter: ^(unclosed');
       }
     });
   });
@@ -478,7 +593,10 @@ describe.skipIf(!TOOLS.ready)(`codeql.yml and iac-validate.yml change-detection 
       }
     });
 
-    it.each(byLabel(DISTINCT))('%s: a push to main runs everything', (_label, entry) => {
+    // codeql.yml looks at what a push changed since 2026-12-30; its push runs are in their own block above.
+    const NOT_CODEQL = DISTINCT.filter((entry) => entry.file !== 'codeql.yml');
+
+    it.each(byLabel(NOT_CODEQL))('%s: a push to main runs everything', (_label, entry) => {
       const result = run(entry, { path: 'notes/zz-unrelated.txt', event: 'push' });
       expect(result.status, result.log).toBe(0);
       expect(result.written).toBe(answers(entry, everyOutput(entry)));
@@ -487,7 +605,8 @@ describe.skipIf(!TOOLS.ready)(`codeql.yml and iac-validate.yml change-detection 
 
     it.each(byLabel(DISTINCT))('%s: a broken filter does not matter on a push or when the diff cannot be computed (those paths never read it)', (_label, entry) => {
       const broken = Object.fromEntries(entry.decisions.map((decision) => [decision.filterVar, '^(unclosed']));
-      const push = run(entry, { path: 'notes/zz-unrelated.txt', event: 'push', filters: broken });
+      // On a push iac-validate.yml never reads the filter; codeql.yml does not read it when the push names no earlier commit.
+      const push = run(entry, { path: 'notes/zz-unrelated.txt', event: 'push', before: '0'.repeat(40), filters: broken });
       expect(push.status, push.log).toBe(0);
       expect(push.written).toBe(answers(entry, everyOutput(entry)));
       const noDiff = run(entry, { path: 'notes/zz-unrelated.txt', base: '0'.repeat(40), filters: broken });

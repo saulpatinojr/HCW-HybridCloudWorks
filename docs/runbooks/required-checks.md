@@ -63,6 +63,12 @@ were required, so every pull request waited for them. From 2026-11-04 to
 was seen only on `main`, after the merge. Now it runs on pull requests but
 nothing waits for it.
 
+**Owner decision 2026-12-30** ("code scanning for changed languages on merge
+plus the weekly full scan"): a push to `main`, which is what every merge is,
+now analyses only the languages the merge changed, by the same rule a pull
+request uses. The Monday run still analyses all three in full. See "What a
+merge pays" below.
+
 ### What a pull request pays
 
 Each of the three jobs checks out the repository and looks at the files the
@@ -82,8 +88,52 @@ all three languages waits about five minutes for the slowest, not the sum.
 | `codeql.yml` itself, or anything in `.github/codeql/` | All three, so a change to the scan tests itself |
 | Only files under `.claude/` or `.agents/` | Nothing: the CodeQL settings file tells CodeQL not to read those folders |
 
-A push to `main` and the Monday run never skip: they analyse every language
-in full, as before.
+### What a merge pays (owner decision 2026-12-30)
+
+A push to `main` runs the same three jobs and the same step. It looks at the
+files that differ between the commit `main` was at before the push and the
+commit it is at now, so a push that carries several commits is compared as a
+whole, and the table above applies to a merge as it does to a pull request. A
+merge that changes only Python analyses only Python; a merge that changes only
+documentation analyses nothing and ends in three short green jobs.
+
+Until then every merge analysed all three languages again, a few minutes
+after the pull request had analysed the changed ones. The workflow audit of
+2026-12-30 measured about 8.6 job minutes for a merge run against 3.5 for a
+pull request run, over about 450 merges in 30 days, and put the avoidable
+part at about 2,300 job minutes a month. That is an estimate from sampled
+runs, and it is time, not a bill: the repository is public.
+
+When the step cannot tell what a push changed, it analyses: a push that names
+no earlier commit, or a comparison git cannot make, analyses all three
+languages. The Monday run never looks at the changed files at all; it
+analyses every language in full, as before.
+
+**A newer merge does not cancel the run on `main`.** Each run looks only at
+its own push, so a run that was cancelled would leave its language
+unanalysed on `main` until the next merge that changes it, or Monday. For
+that reason a push to `main` has a concurrency group of its own, named after
+its commit, the same rule `ci.yml` uses (see the last section of this page):
+a later merge neither cancels it nor takes its place in a queue. If a run on
+`main` fails, or is cancelled by hand or by GitHub, first read the log of
+each later run on `main` for the same language. Re-run the failed run
+(**Re-run all jobs** on that run; a re-run keeps its own before and after
+commits) only when none of them says it analysed that language. If a later
+run did analyse it, leave the old run alone: that later analysis already
+covers the older commit's code, and a re-run now would upload the older
+commit's analysis last.
+
+**What to look at after this change merges.** Take the first pull request
+that changes a language the newest commit on `main` did not analyse (for
+example a Python change opened after a documentation-only merge). Its code
+scanning roll-up, the `CodeQL` line among the checks, should read "No new
+alerts" or list alerts. It may also carry the "configurations not found"
+warning for languages the pull request skipped, as it always has. If it says
+"Analysis not found" instead, code scanning could not find an analysis on
+`main` to compare with, and this change should be undone: revert the two
+commits that made it ("Code scanning: a merge analyses the languages it
+changed" and "Code scanning: a later merge does not cancel the run on
+main"), newest first, in one pull request.
 
 ### What a skip looks like, and why it is safe
 
@@ -93,7 +143,18 @@ in full, as before.
 - **A skipped language uploads nothing.** That matters: an empty result
   would tell code scanning the language has no findings and close its open
   alerts for the pull request. With nothing uploaded, the alerts stay as
-  they are.
+  they are. The same holds on `main`: code scanning keeps a separate list of
+  analyses for each branch, tool and category (here one category per
+  language), and a language with no new analysis keeps the alerts its last
+  analysis left. GitHub Docs describes the cost of that as alert statuses
+  that "may become out-of-date for infrequent or stale configurations"
+  ([Resolving code scanning alerts](https://docs.github.com/en/code-security/how-tos/manage-security-alerts/manage-code-scanning-alerts/resolve-alerts),
+  "Removing stale configurations and alerts from a branch"; the three-part
+  key is on the
+  [REST API page for code scanning](https://docs.github.com/en/rest/code-scanning/code-scanning),
+  under "Delete a code scanning analysis from a repository"). Here a
+  language is out of date for a week at most, and only for what the skip
+  does not see (next paragraph but one).
 - **GitHub's own "CodeQL" line may show a warning.** When some languages ran
   and others skipped, code scanning's roll-up check (named `CodeQL`, also not
   required) says it "cannot determine the alerts introduced by this pull
@@ -108,8 +169,31 @@ in full, as before.
 What the skip does not see: JavaScript analysis also reads JSON and YAML
 files for a few configuration queries, and those file types do not count as
 "JavaScript changed" here (nearly every pull request would). A finding of
-that kind is caught by the run on `main` after the merge, as every finding
-was between 2026-11-04 and 2026-11-24.
+that kind is caught by the Monday run, or sooner by the next pull request or
+merge that changes a JavaScript file. Until 2026-12-30 the run on `main`
+after each merge caught it within minutes; waiting up to a week for this
+small group of findings is the cost of that day's decision.
+
+**An accepted risk: two merges close together may upload out of order.**
+Every merged commit now has a run of its own, so when two merges change the
+same language within a few minutes, the older commit's analysis can finish
+and upload after the newer one's. GitHub Docs does not say whether the time
+of the upload or the order of the commits decides which analysis the alert
+list for `main` shows (not found on the pages read on 2026-12-30). If the
+time of the upload decides, the list for that language describes the older
+commit until the next merge that changes the language, or the Monday run,
+which analyses everything and puts it right. To check, list the newest
+analyses on `main` and compare their order with the order of the commits
+(bash):
+
+```bash
+gh api "repos/saulpatinojr/HCW-HybridCloudWorks/code-scanning/analyses?ref=refs/heads/main&per_page=10" --jq '.[] | "\(.created_at) \(.commit_sha[0:8]) \(.category)"'
+```
+
+The newest line for each `/language:…` category should carry the newest
+commit that changed that language. Queueing the runs so they cannot overlap
+was left out on purpose: it would make each merge wait for the one before
+it.
 
 ### Advisory, not required: what that means for a merge
 
@@ -140,23 +224,32 @@ was between 2026-11-04 and 2026-11-24.
 
 ### What does not change
 
-- Every language is analysed in full on every merge to `main` and every
-  Monday. The weekly run is what finds a newly published query's matches in
-  code nobody touched.
+- Every language is analysed in full every Monday. The weekly run is what
+  finds a newly published query's matches in code nobody touched. (Until
+  2026-12-30 every merge to `main` did the same; a merge now analyses the
+  languages it changed.)
 - After a merge, the session that merged still looks at
   [code scanning](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/code-scanning)
   once the push run is green (a cloud session cannot read that list and hands
-  the owner the page). The pull request run covers only the languages it
-  touched; the run on `main` covers everything.
+  the owner the page). The pull request run and the run on `main` each cover
+  the languages that were changed; a green `Analyze` job on either means
+  "analysed" or "skipped", and its log says which.
 - Runs do not cancel each other across pull requests or between a pull
-  request and `main`: each pull request and each branch has its own queue. A
-  new push to the same pull request cancels that pull request's older run.
+  request and `main`: each pull request has its own queue, and each commit
+  on `main` has its own. A new push to the same pull request cancels that
+  pull request's older run; nothing cancels a run on `main`.
 
 ### To change it
 
 - **Off pull requests again:** remove the `pull_request:` trigger from
   `codeql.yml`. The detect step can stay; it answers "analyse everything" on
-  any run that is not a pull request.
+  any run that is neither a pull request nor a push.
+- **Every language on every merge again:** in the step "Detect language
+  changes" of `codeql.yml`, take out the `if` branch for `push`, so a push
+  falls through to "analysing every language in full", and put back the
+  tests in `scripts/iac-workflow-steps.test.mjs` and
+  `scripts/codeql-workflow.test.mjs` that held that. Reverting the commit
+  that made the change does all of it.
 - **Required again:** that is the owner's ruleset change, and it brings back
   the wait on every pull request. The skip keeps it safe (the job always
   reports), but update `scripts/ruleset-contexts.test.mjs` and
@@ -315,7 +408,18 @@ Two things to know when editing it:
   ever created with `'true'`. On a push to `main` every row is created and
   relevant, as before.
 
-`scripts/ci-workflow-steps.test.mjs` runs the five detect steps and the build
+Every detect step runs one script,
+[`scripts/ci-what-changed.sh`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-what-changed.sh),
+since 2026-12-30 (until then the same shell was pasted into each of the
+eleven steps). A step gives it three settings in its `env:` block: `FILTER`
+(the pattern for the paths the job cares about), `BASE_SHA` (the commit to
+compare with) and `WORKFLOW_SELF_TRIGGER` (whether a change to `ci.yml` alone
+counts). The script writes `relevant=true` or `relevant=false` for the later
+steps. Its two arguments are only the sentences the step prints in its log.
+To change which files run a job, edit that step's `FILTER`; to change how the
+question is answered, edit the script, once.
+
+`scripts/ci-workflow-steps.test.mjs` runs the eleven detect steps and the build
 step with bash (where `jq` and `yq` exist; always on GitHub Actions) and
 checks the matrix for a docs-only change (the scripts row alone), a frontend
 change and a push, against the same answer worked out in JavaScript
