@@ -79,6 +79,8 @@ describe('the navigation registry', () => {
       // #2228: events the owner means to attend, beside the talks.
       'Events',
       'Certifications',
+      // #2436: the certifications being worked on, beside the earned ones. The owner's alone.
+      'Cert tracker',
       'Ambassador',
       'Doc vault',
     ]);
@@ -409,13 +411,20 @@ describe('cut to the signed-in role (AP-F4)', () => {
   it('shows an editor everything but Publish, the Doc vault and the owner-only Pages', async () => {
     renderAdmin('/admin', 'editor');
     const offered = await everyHref();
-    for (const kept of ['publish', 'doc-vault', 'session-catalog', 'events', 'agent-vault']) {
+    for (const kept of [
+      'publish',
+      'doc-vault',
+      'session-catalog',
+      'events',
+      'cert-tracker',
+      'agent-vault',
+    ]) {
       expect(offered).not.toContain(`/admin/${kept}`);
     }
     expect(offered).toContain('/admin/integrations');
     expect(offered).toContain('/admin/review-queue');
     expect(offered).toHaveLength(
-      NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.requiresBrain).length - 5
+      NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.requiresBrain).length - 6
     );
   });
 

@@ -55,6 +55,7 @@ export function contentItemHref(item) {
  *   zone         Networking → every tab acts on that managed zone (#1911)
  *   event        Events → that event open (#2228)
  *   session      Session catalog → that entry open (#2228)
+ *   tracker      Cert tracker → that record open (#2436)
  *   service      Integrations → Services, with that service's card marked (with its `group`)
  *   subscription  Cost → Services, with that row of the subscriptions ledger open to fill in
  */
@@ -78,6 +79,8 @@ const LINK_PARAM_NAMES = [
   'event',
   // One entry in the Session catalog (#2228), opened from an event or a talk.
   'session',
+  // One record on the owner's Cert tracker (#2436), from the Dashboard box and the calendar file.
+  'tracker',
   // One service's card on Integrations → Services, marked and scrolled to.
   'service',
   // One row of the subscriptions ledger on Cost → Services, open to fill in.
@@ -116,6 +119,17 @@ export const subscriptionHref = (id) =>
  * a piece at its pipeline stage.
  */
 export const editorHref = (id) => ADMIN_ROUTES.EDITOR.replace(':id', enc(String(id)));
+
+/**
+ * One record open on the owner's Cert tracker (#2436), on a tab when given
+ * (the Portal checks line of the Dashboard box opens that tab).
+ */
+export function trackerHref(id, { tab = null } = {}) {
+  const at = tab ? `tab=${enc(tab)}` : '';
+  if (id === null || id === undefined || id === '')
+    return `/admin/cert-tracker${at ? `?${at}` : ''}`;
+  return `/admin/cert-tracker?${at ? `${at}&` : ''}${LINK_PARAMS.tracker}=${enc(String(id))}`;
+}
 
 /**
  * One certification's editor open on the Certifications page. `tab` keeps
