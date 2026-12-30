@@ -28,35 +28,40 @@ const LABEL = Object.fromEntries(DEADLINE_KINDS.map((k) => [k.kind, k.label]));
 /** The link back to one record, on the site the file was made on. */
 const recordLink = (origin, id) => `${origin}/admin/cert-tracker?tracker=${encodeURIComponent(id)}`;
 
+const asList = (value) => (Array.isArray(value) ? value : []);
+
+/** One record's dated deadlines as [kind, day, voucher id] rows; only a live voucher raises any. */
+function recordDays(record) {
+  const { dates, nearestDeadline } = record;
+  const live = asList(record.vouchers).filter((v) => v.status === 'live');
+  const renewalDay = nearestDeadline?.kind === 'renewalDue' ? nearestDeadline.date : null;
+  return [
+    ...live.flatMap((v) => [
+      ['bookingDeadline', v.bookingDeadline, v.id],
+      ['eligibilityExpiry', v.expires, v.id],
+    ]),
+    ['courseAccessExpiry', dates?.courseAccessExpiry],
+    ['examDate', dates?.examDate],
+    ['renewalDue', renewalDay],
+  ].filter(([, day]) => isDayText(day));
+}
+
 /**
  * The hard deadlines of the open records as Calendar Alerts rows
  * ({ id, dueDate, title, link }): every typed deadline but the portal check.
  */
 export function trackerDeadlineRows(items, origin) {
-  const rows = [];
-  const push = (record, kind, date, part = '') => {
-    if (!isDayText(date)) return;
-    rows.push({
-      id: `${record.id}-${kind}${part ? `-${part}` : ''}`,
-      dueDate: date,
-      title: `${LABEL[kind]}: ${record.name}`,
-      link: recordLink(origin, record.id),
-    });
-  };
-  for (const record of Array.isArray(items) ? items : []) {
-    if (!OPEN_STATUSES.includes(record.status)) continue;
-    for (const v of Array.isArray(record.vouchers) ? record.vouchers : []) {
-      if (v.status !== 'live') continue;
-      push(record, 'bookingDeadline', v.bookingDeadline, v.id);
-      push(record, 'eligibilityExpiry', v.expires, v.id);
-    }
-    push(record, 'courseAccessExpiry', record.dates?.courseAccessExpiry);
-    push(record, 'examDate', record.dates?.examDate);
-    if (record.nearestDeadline?.kind === 'renewalDue') {
-      push(record, 'renewalDue', record.nearestDeadline.date);
-    }
-  }
-  return rows.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
+  return asList(items)
+    .filter((record) => OPEN_STATUSES.includes(record.status))
+    .flatMap((record) =>
+      recordDays(record).map(([kind, dueDate, voucherId]) => ({
+        id: [record.id, kind, voucherId].filter(Boolean).join('-'),
+        dueDate,
+        title: `${LABEL[kind]}: ${record.name}`,
+        link: recordLink(origin, record.id),
+      }))
+    )
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
 }
 
 /** The file's text. */

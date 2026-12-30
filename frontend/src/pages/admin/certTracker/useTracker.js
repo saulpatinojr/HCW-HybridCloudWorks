@@ -139,131 +139,87 @@ function useTrackerRecord(setError, setServerMissing) {
   return { current, setCurrent, opening, open, close };
 }
 
+/**
+ * The writes. Each answers the API's answer, or null when it was refused
+ * (the refusal is then on screen), and reloads the list when it saved.
+ */
+function useTrackerWrites({ list, record, setters }) {
+  const { current, setCurrent, close } = record;
+
+  /** An answer that carries the record replaces the one on screen when it is the same record. */
+  const showIfOpen = ({ item }) => {
+    if (item) setCurrent((shown) => (shown && shown.id !== item.id ? shown : item));
+  };
+
+  const write = async (send, fallback, show = showIfOpen) => {
+    const answer = await runWrite(send, writeOptions(fallback), setters);
+    if (answer) {
+      show(answer);
+      if (!answer.unchanged) list.reload();
+    }
+    return answer;
+  };
+
+  return {
+    create: (fields) =>
+      write(
+        () => postJSON(TRACKER_ROUTE, { fields }),
+        'The record could not be saved.',
+        ({ item }) => setCurrent(item)
+      ),
+
+    /**
+     * A save of the record the form was opened on. `target` is that record's
+     * id and etag as they were when Edit was pressed, never the record on
+     * screen now: Back or Forward may have opened another record meanwhile,
+     * and a **Checked today** may have moved the etag on, which must end in
+     * the 409 and "Reload latest", not in the form's old values winning.
+     */
+    update: (fields, target = current) =>
+      write(
+        () => sendJSON(recordRoute(target.id), 'PUT', { fields, etag: target.etag }),
+        'The record could not be saved.'
+      ),
+
+    remove: () =>
+      write(
+        () => sendJSON(recordRoute(current.id), 'DELETE', { etag: current.etag }),
+        'The record could not be deleted.',
+        close
+      ),
+
+    addSpark: (spark) =>
+      write(() => postJSON(sparksRoute(current.id), { spark }), 'The spark could not be added.'),
+
+    removeSpark: (sparkId) =>
+      write(
+        () => sendJSON(sparkRoute(current.id, sparkId), 'DELETE'),
+        'The spark could not be removed.'
+      ),
+
+    /** **Checked today** on one voucher; `nextCheck` (YYYY-MM-DD) or nothing for 14 days on. */
+    checkPortal: (recordId, voucherId, nextCheck = null) =>
+      write(
+        () => postJSON(portalCheckedRoute(recordId, voucherId), nextCheck ? { nextCheck } : {}),
+        'The portal check could not be recorded.'
+      ),
+  };
+}
+
 export function useTracker({ authReady }) {
   const [error, setError] = useState(null);
   const [conflict, setConflict] = useState(null);
   const [busy, setBusy] = useState(false);
   const [serverMissing, setServerMissing] = useState(false);
   const list = useTrackerList(authReady, setError, setServerMissing);
-  const record = useTrackerRecord(setError, setServerMissing);
-  const { current, setCurrent, close } = record;
+  const { setCurrent, ...record } = useTrackerRecord(setError, setServerMissing);
   const setters = { setBusy, setError, setConflict, setServerMissing };
-
-  /** An answer that carries the record replaces the one on screen when it is the same record. */
-  const showIfOpen = (item) => {
-    if (item) setCurrent((shown) => (shown && shown.id !== item.id ? shown : item));
-  };
-
-  const create = async (fields) => {
-    const answer = await runWrite(
-      () => postJSON(TRACKER_ROUTE, { fields }),
-      writeOptions('The record could not be saved.'),
-      setters
-    );
-    if (answer) {
-      setCurrent(answer.item);
-      list.reload();
-    }
-    return answer;
-  };
-
-  /**
-   * A save of the record the form was opened on. `target` is that record's
-   * id and etag as they were when Edit was pressed, never the record on
-   * screen now: Back or Forward may have opened another record meanwhile,
-   * and a **Checked today** may have moved the etag on, which must end in
-   * the 409 and "Reload latest", not in the form's old values winning.
-   */
-  const update = async (fields, target = current) => {
-    const answer = await runWrite(
-      () => sendJSON(recordRoute(target.id), 'PUT', { fields, etag: target.etag }),
-      writeOptions('The record could not be saved.'),
-      setters
-    );
-    if (answer) showIfOpen(answer.item);
-    if (answer && !answer.unchanged) list.reload();
-    return answer;
-  };
-
-  const remove = async () => {
-    const answer = await runWrite(
-      () => sendJSON(recordRoute(current.id), 'DELETE', { etag: current.etag }),
-      writeOptions('The record could not be deleted.'),
-      setters
-    );
-    if (answer) {
-      close();
-      list.reload();
-    }
-    return Boolean(answer);
-  };
-
-  const addSpark = async (spark) => {
-    const answer = await runWrite(
-      () => postJSON(sparksRoute(current.id), { spark }),
-      writeOptions('The spark could not be added.'),
-      setters
-    );
-    if (answer) {
-      showIfOpen(answer.item);
-      list.reload();
-    }
-    return answer;
-  };
-
-  const removeSpark = async (sparkId) => {
-    const answer = await runWrite(
-      () => sendJSON(sparkRoute(current.id, sparkId), 'DELETE'),
-      writeOptions('The spark could not be removed.'),
-      setters
-    );
-    if (answer) {
-      showIfOpen(answer.item);
-      list.reload();
-    }
-    return answer;
-  };
-
-  /** **Checked today** on one voucher; `nextCheck` (YYYY-MM-DD) or nothing for 14 days on. */
-  const checkPortal = async (recordId, voucherId, nextCheck = null) => {
-    const answer = await runWrite(
-      () => postJSON(portalCheckedRoute(recordId, voucherId), nextCheck ? { nextCheck } : {}),
-      writeOptions('The portal check could not be recorded.'),
-      setters
-    );
-    if (answer) {
-      showIfOpen(answer.item);
-      list.reload();
-    }
-    return answer;
-  };
+  const writes = useTrackerWrites({ list, record: { setCurrent, ...record }, setters });
 
   const clearErrors = () => {
     setError(null);
     setConflict(null);
   };
 
-  return {
-    items: list.items,
-    today: list.today,
-    complete: list.complete,
-    loading: list.loading,
-    notProvisioned: list.notProvisioned,
-    serverMissing,
-    error,
-    conflict,
-    current,
-    opening: record.opening,
-    busy,
-    reload: list.reload,
-    open: record.open,
-    close,
-    create,
-    update,
-    remove,
-    addSpark,
-    removeSpark,
-    checkPortal,
-    clearErrors,
-  };
+  return { ...list, ...record, ...writes, serverMissing, error, conflict, busy, clearErrors };
 }

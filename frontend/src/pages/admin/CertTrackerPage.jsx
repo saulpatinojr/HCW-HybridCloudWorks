@@ -17,42 +17,26 @@
  * The pass and fail actions, the Pipeline hand-off and the reminders are
  * T4; until then Passed and Failed cannot be chosen here.
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
-import {
-  CalendarArrowDown,
-  Database,
-  Lock,
-  Plus,
-  RefreshCw,
-  Server,
-  ShieldAlert,
-} from 'lucide-react';
+import React from 'react';
+import { CalendarArrowDown, Lock, Plus, RefreshCw, Server, ShieldAlert } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import HubTabs from '@/components/admin/HubTabs';
+import { TABS } from '@/components/admin/cert-tracker/tabs';
 import EmptyState from '@/components/admin/shared/EmptyState';
+import NoStorageYet from '@/components/admin/shared/NoStorageYet';
 import SharedPageHeader from '@/components/admin/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { navItemById, satisfiesRole } from '@/config/adminNav';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { useAuthReady } from '@/hooks/useAuthReady';
-import { LINK_PARAMS } from '@/lib/itemLinks';
-import { TABS, resolveTab } from '@/components/admin/cert-tracker/tabs';
 import PortalChecks from './certTracker/PortalChecks';
 import RecordForm from './certTracker/RecordForm';
 import RecordView from './certTracker/RecordView';
 import { ClosedList, PassedList, QueueList, VoucherList } from './certTracker/TrackerLists';
-import {
-  PRIVATE_BANNER,
-  TRACKER_MIN_ROLE,
-  emptyForm,
-  formFromItem,
-  isDirty,
-  localToday,
-  payloadFromForm,
-} from './certTracker/trackerModel';
 import { downloadTrackerIcs } from './certTracker/trackerIcs';
+import { PRIVATE_BANNER, TRACKER_MIN_ROLE, localToday } from './certTracker/trackerModel';
 import { useTracker } from './certTracker/useTracker';
+import { useTrackerDesk } from './certTracker/useTrackerDesk';
 
 const HELP = [
   'One record per certification you are working on: earning it, or renewing it. Each holds its vouchers (any grant of access) and where each can be found again, its dates, and how studying is going.',
@@ -61,7 +45,6 @@ const HELP = [
   'Download calendar file saves the hard deadlines to your own computer as an .ics file for any calendar app. It never includes where a voucher is or your notes.',
 ];
 
-const RUNS_URL = 'https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs';
 const SERVER_DEPLOY_URL =
   'https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml';
 
@@ -85,28 +68,6 @@ function ServerNotUpdated({ onRetry }) {
           </a>
           , press Run workflow on the main branch, then approve the deployment. When it has
           finished, press Try again.
-        </>
-      }
-    />
-  );
-}
-
-function NoStorage({ onRetry }) {
-  return (
-    <EmptyState
-      icon={Database}
-      title="The Cert tracker has no storage yet"
-      onRetry={onRetry}
-      description={
-        <>
-          The tracker keeps its records in its own Cosmos DB container, <code>cert_tracker</code>,
-          which is created by a Terraform apply. In{' '}
-          <a href={RUNS_URL} target="_blank" rel="noopener noreferrer" className="underline">
-            HCP Terraform (opens in a new tab)
-          </a>
-          , open the latest run for the main branch, check that it adds the{' '}
-          <code>cert_tracker</code> container and changes or destroys nothing else, then confirm it.
-          When it has applied, press Try again.
         </>
       }
     />
@@ -140,293 +101,206 @@ function Alert({ children, tone = 'error' }) {
   );
 }
 
+/** The list each tab draws. Portal checks acts on a voucher, so it takes more than the others. */
+const TAB_LISTS = {
+  queue: QueueList,
+  vouchers: VoucherList,
+  passed: PassedList,
+  closed: ClosedList,
+};
+
 /** The open tab's list. */
-function TabList({ tab, tracker, selectedId, onSelect }) {
-  const props = { items: tracker.items, selectedId, onSelect };
-  if (tracker.loading && tracker.items.length === 0) {
+function TabList({ tab, tracker, onSelect }) {
+  const { items, today } = tracker;
+  if (tracker.loading && items.length === 0) {
     return <p className="text-sm text-muted-foreground">Loading…</p>;
   }
   if (tab === 'portal-checks') {
     return (
       <PortalChecks
-        items={tracker.items}
-        today={tracker.today}
+        items={items}
+        today={today}
         onChecked={tracker.checkPortal}
         onOpen={onSelect}
         busy={tracker.busy}
       />
     );
   }
-  if (tab === 'vouchers') return <VoucherList {...props} />;
-  if (tab === 'passed') return <PassedList {...props} />;
-  if (tab === 'closed') return <ClosedList {...props} />;
-  return <QueueList {...props} today={tracker.today} />;
+  const List = TAB_LISTS[tab] ?? QueueList;
+  return (
+    <List
+      items={items}
+      today={today}
+      selectedId={tracker.current?.id ?? null}
+      onSelect={onSelect}
+    />
+  );
 }
 
-function Pane({ mode, form, setForm, tracker, today, onSubmit, onCancel, onEdit, onDelete }) {
-  if (mode && form) {
+/** What the right-hand column shows: the form, a record, or a prompt. */
+function RecordPane({ tracker, desk }) {
+  const { current, busy } = tracker;
+  if (desk.form) {
     return (
       <RecordForm
-        mode={mode}
-        form={form}
-        onChange={setForm}
-        onSubmit={onSubmit}
-        onCancel={onCancel}
-        busy={tracker.busy}
-        storedStatus={mode === 'edit' ? (tracker.current?.status ?? null) : null}
-        today={today}
+        mode={desk.mode}
+        form={desk.form}
+        onChange={desk.changeForm}
+        onSubmit={desk.submit}
+        onCancel={desk.cancelForm}
+        busy={busy}
+        storedStatus={desk.mode === 'edit' ? (current?.status ?? null) : null}
+        // The server's day when it has answered; this computer's until then.
+        today={tracker.today || localToday()}
       />
     );
   }
-  if (tracker.opening) return <p className="text-sm text-muted-foreground">Opening…</p>;
-  if (tracker.current) {
+  if (current) {
     return (
       <RecordView
-        item={tracker.current}
-        onEdit={onEdit}
-        onDelete={onDelete}
+        item={current}
+        onEdit={desk.startEdit}
+        onDelete={desk.askDelete}
         onAddSpark={tracker.addSpark}
         onRemoveSpark={tracker.removeSpark}
-        busy={tracker.busy}
+        busy={busy}
       />
     );
   }
   return (
     <p className="text-sm text-muted-foreground">
-      Choose a record to read it, or press New record.
+      {tracker.opening ? 'Opening…' : 'Choose a record to read it, or press New record.'}
     </p>
   );
 }
 
-/**
- * Back or Forward to another `?tracker=` while a form is open: the form is
- * ended first (asking when it has changes), so it is never left showing over
- * a different record. Worked out while drawing, when the link changes
- * (React's pattern for state that follows a value), not in an effect.
- */
-function useFormFollowsLink({ linked, mode, editingId, dirty, setAsking, endForm }) {
-  const [seenLink, setSeenLink] = useState(linked);
-  if (linked === seenLink) return;
-  setSeenLink(linked);
-  if (!linked || !mode || linked === editingId) return;
-  if (dirty) setAsking({ next: () => {} });
-  else endForm();
+function HeaderActions({ tracker, desk, blocked }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button size="sm" onClick={desk.startNew} disabled={blocked} className="gap-1">
+        <Plus className="h-4 w-4" aria-hidden="true" /> New record
+      </Button>
+      {desk.tab === 'queue' && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => downloadTrackerIcs(tracker.items)}
+          disabled={blocked || tracker.loading}
+          className="gap-1"
+        >
+          <CalendarArrowDown className="h-4 w-4" aria-hidden="true" /> Download calendar file
+        </Button>
+      )}
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={tracker.reload}
+        disabled={tracker.loading}
+        className="gap-1"
+      >
+        <RefreshCw className="h-4 w-4" aria-hidden="true" /> Refresh
+      </Button>
+    </div>
+  );
+}
+
+/** What went wrong with the last read or save, above the lists. */
+function Problems({ tracker, onReload }) {
+  return (
+    <>
+      {tracker.error && <Alert>{tracker.error}</Alert>}
+      {tracker.conflict && (
+        <Alert tone="conflict">
+          <span>
+            {tracker.conflict} Your changes are still in the form; copy anything you want to keep
+            before reloading.
+          </span>
+          <Button size="sm" variant="outline" onClick={onReload}>
+            Reload latest
+          </Button>
+        </Alert>
+      )}
+      {!tracker.complete && (
+        <Alert tone="conflict">
+          Only the first records could be read; the lists may be missing some.
+        </Alert>
+      )}
+    </>
+  );
+}
+
+function Questions({ desk }) {
+  return (
+    <>
+      <ConfirmModal
+        open={desk.askingDelete}
+        title="Delete this record?"
+        description="The record, its vouchers, sparks and change log are removed from the tracker. The Certifications page and any draft are not touched. This cannot be undone from this page."
+        confirmLabel="Delete"
+        destructive
+        onConfirm={desk.confirmDelete}
+        onCancel={desk.stopAsking}
+      />
+      <ConfirmModal
+        open={desk.askingDiscard}
+        title="Discard what you typed?"
+        description="The form has changes that are not saved. Leave it and lose them?"
+        confirmLabel="Discard"
+        onConfirm={desk.confirmDiscard}
+        onCancel={desk.stopAsking}
+      />
+    </>
+  );
+}
+
+/** The tabs and lists, or what stands in the way of reading them. */
+function DeskBody({ tracker, desk }) {
+  if (tracker.serverMissing) return <ServerNotUpdated onRetry={tracker.reload} />;
+  if (tracker.notProvisioned) {
+    return (
+      <NoStorageYet
+        title="The Cert tracker has no storage yet"
+        keeps="The tracker keeps its records"
+        container="cert_tracker"
+        onRetry={tracker.reload}
+      />
+    );
+  }
+  return (
+    <HubTabs
+      tabs={TABS}
+      active={desk.tab}
+      onSelect={desk.setTab}
+      idPrefix="cert-tracker"
+      label={navItemById('cert-tracker').label}
+    >
+      <div className="space-y-4">
+        <Problems tracker={tracker} onReload={desk.reloadLatest} />
+        <div className="grid gap-4 lg:grid-cols-[minmax(18rem,24rem)_1fr]">
+          <TabList tab={desk.tab} tracker={tracker} onSelect={desk.select} />
+          <div className="min-w-0">
+            <RecordPane tracker={tracker} desk={desk} />
+          </div>
+        </div>
+      </div>
+    </HubTabs>
+  );
 }
 
 function TrackerDesk() {
   const { authReady } = useAuthReady();
   const tracker = useTracker({ authReady });
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = resolveTab(searchParams.get('tab'));
-  const [mode, setMode] = useState(null); // null | 'new' | 'edit'
-  const [form, setForm] = useState(null);
-  const [original, setOriginal] = useState(null);
-  // The record the edit form was opened on, as it was then: { id, etag, certificationId }.
-  const [editing, setEditing] = useState(null);
-  const [asking, setAsking] = useState(null); // null | 'delete' | { next }
-  const dirty = useMemo(() => Boolean(form) && isDirty(form, original), [form, original]);
-  // The server's day when it has answered; this computer's until then.
-  const today = tracker.today || localToday();
-
-  // `?tracker=<id>` opens that record, once per id.
-  const linked = searchParams.get(LINK_PARAMS.tracker);
-  const openedLink = useRef(null);
-  const { open: openRecord } = tracker;
-  useEffect(() => {
-    if (!authReady || !linked || openedLink.current === linked) return;
-    openedLink.current = linked;
-    (async () => {
-      await openRecord(linked);
-    })();
-  }, [authReady, linked, openRecord]);
-
-  const setParam = (name, value) => {
-    const next = new URLSearchParams(searchParams);
-    if (value) next.set(name, value);
-    else next.delete(name);
-    setSearchParams(next);
-  };
-
-  const endForm = () => {
-    setMode(null);
-    setForm(null);
-    setOriginal(null);
-    setEditing(null);
-  };
-  const guard = (next) => (dirty ? setAsking({ next }) : next());
-
-  useFormFollowsLink({ linked, mode, editingId: editing?.id, dirty, setAsking, endForm });
-
-  const startNew = () =>
-    guard(() => {
-      tracker.clearErrors();
-      tracker.close();
-      openedLink.current = null;
-      setParam(LINK_PARAMS.tracker, null);
-      const blank = emptyForm();
-      setMode('new');
-      setForm(blank);
-      setOriginal(blank);
-    });
-  const startEdit = () => {
-    const filled = formFromItem(tracker.current);
-    const { id, etag, certificationId } = tracker.current;
-    setEditing({ id, etag, certificationId });
-    tracker.clearErrors();
-    setMode('edit');
-    setForm(filled);
-    setOriginal(filled);
-  };
-  const select = (id) =>
-    guard(() => {
-      endForm();
-      tracker.clearErrors();
-      // The link follows the record on screen, so a reload opens the same one.
-      openedLink.current = id;
-      setParam(LINK_PARAMS.tracker, id);
-      tracker.open(id);
-    });
-
-  const submit = async () => {
-    const fields = payloadFromForm(form, mode === 'edit' ? editing : null);
-    const saved =
-      mode === 'new' ? await tracker.create(fields) : await tracker.update(fields, editing);
-    if (saved) {
-      endForm();
-      if (mode === 'new' && saved.item?.id) {
-        openedLink.current = saved.item.id;
-        setParam(LINK_PARAMS.tracker, saved.item.id);
-      }
-    }
-  };
-
-  const answer = async () => {
-    const asked = asking;
-    setAsking(null);
-    if (asked === 'delete') {
-      const removed = await tracker.remove();
-      if (removed) {
-        openedLink.current = null;
-        setParam(LINK_PARAMS.tracker, null);
-      }
-    } else {
-      endForm();
-      asked?.next?.();
-    }
-  };
-
-  const reloadLatest = () => {
-    const id = tracker.current?.id;
-    tracker.clearErrors();
-    endForm();
-    if (id) tracker.open(id);
-    tracker.reload();
-  };
-
+  const desk = useTrackerDesk({ tracker, authReady });
   const blocked = tracker.serverMissing || tracker.notProvisioned;
-
   return (
     <div className="space-y-6">
       <SharedPageHeader
         help={HELP}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" onClick={startNew} disabled={blocked} className="gap-1">
-              <Plus className="h-4 w-4" aria-hidden="true" /> New record
-            </Button>
-            {activeTab === 'queue' && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => downloadTrackerIcs(tracker.items)}
-                disabled={blocked || tracker.loading}
-                className="gap-1"
-              >
-                <CalendarArrowDown className="h-4 w-4" aria-hidden="true" /> Download calendar file
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={tracker.reload}
-              disabled={tracker.loading}
-              className="gap-1"
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" /> Refresh
-            </Button>
-          </div>
-        }
+        actions={<HeaderActions tracker={tracker} desk={desk} blocked={blocked} />}
       />
       <PrivateBanner />
-      {tracker.serverMissing && <ServerNotUpdated onRetry={tracker.reload} />}
-      {!tracker.serverMissing && tracker.notProvisioned && <NoStorage onRetry={tracker.reload} />}
-      {!blocked && (
-        <HubTabs
-          tabs={TABS}
-          active={activeTab}
-          onSelect={(id) => setParam('tab', id)}
-          idPrefix="cert-tracker"
-          label={navItemById('cert-tracker').label}
-        >
-          <div className="space-y-4">
-            {tracker.error && <Alert>{tracker.error}</Alert>}
-            {tracker.conflict && (
-              <Alert tone="conflict">
-                <span>
-                  {tracker.conflict} Your changes are still in the form; copy anything you want to
-                  keep before reloading.
-                </span>
-                <Button size="sm" variant="outline" onClick={reloadLatest}>
-                  Reload latest
-                </Button>
-              </Alert>
-            )}
-            {!tracker.complete && (
-              <Alert tone="conflict">
-                Only the first records could be read; the lists may be missing some.
-              </Alert>
-            )}
-            <div className="grid gap-4 lg:grid-cols-[minmax(18rem,24rem)_1fr]">
-              <TabList
-                tab={activeTab}
-                tracker={tracker}
-                selectedId={tracker.current?.id ?? null}
-                onSelect={select}
-              />
-              <div className="min-w-0">
-                <Pane
-                  mode={mode}
-                  form={form}
-                  setForm={setForm}
-                  tracker={tracker}
-                  today={today}
-                  onSubmit={submit}
-                  onCancel={() => guard(endForm)}
-                  onEdit={startEdit}
-                  onDelete={() => setAsking('delete')}
-                />
-              </div>
-            </div>
-          </div>
-        </HubTabs>
-      )}
-      <ConfirmModal
-        open={asking === 'delete'}
-        title="Delete this record?"
-        description="The record, its vouchers, sparks and change log are removed from the tracker. The Certifications page and any draft are not touched. This cannot be undone from this page."
-        confirmLabel="Delete"
-        destructive
-        onConfirm={answer}
-        onCancel={() => setAsking(null)}
-      />
-      <ConfirmModal
-        open={Boolean(asking && asking !== 'delete')}
-        title="Discard what you typed?"
-        description="The form has changes that are not saved. Leave it and lose them?"
-        confirmLabel="Discard"
-        onConfirm={answer}
-        onCancel={() => setAsking(null)}
-      />
+      <DeskBody tracker={tracker} desk={desk} />
+      <Questions desk={desk} />
     </div>
   );
 }

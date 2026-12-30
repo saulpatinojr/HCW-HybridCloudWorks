@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import AdminField from '@/components/admin/shared/AdminField';
 import CopyButton from './CopyButton';
+import { emptyVoucher, statusChoices } from './trackerForm';
 import {
   CONTENT_HOOKS,
   HOOK_LABELS,
@@ -33,8 +34,6 @@ import {
   STATUS_LABELS,
   VOUCHER_STATUSES,
   VOUCHER_STATUS_LABELS,
-  emptyVoucher,
-  statusChoices,
 } from './trackerModel';
 
 const selectClass =

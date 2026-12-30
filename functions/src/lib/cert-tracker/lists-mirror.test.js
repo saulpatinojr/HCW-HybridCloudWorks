@@ -25,9 +25,13 @@ describe("the browser copy of the Cert Tracker lists", () => {
     "DEADLINE_KINDS",
     "RECORD_DATE_FIELDS",
     "CONTENT_HOOKS",
-    "LIMITS",
   ])("%s matches lists.js", (name) => {
     expect(plain(browser[name])).toEqual(plain(server[name]));
+  });
+
+  it("has the server's own number for every limit it keeps", () => {
+    expect(Object.keys(browser.LIMITS).length).toBeGreaterThan(0);
+    expect(plain(server.LIMITS)).toMatchObject(plain(browser.LIMITS));
   });
 
   it("has the same portal check step and urgent days", () => {

@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RecordForm from './RecordForm';
-import { emptyForm, formFromItem } from './trackerModel';
+import { emptyForm, formFromItem } from './trackerForm';
 
 const TODAY = '2026-03-01';
 

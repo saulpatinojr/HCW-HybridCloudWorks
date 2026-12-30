@@ -1,26 +1,29 @@
 /**
  * The Cert tracker Page's rules (#2436, T3a). That its fixed lists are the
  * server's is held by functions/src/lib/cert-tracker/lists-mirror.test.js.
+ * How a record becomes the form, and the form a save, is trackerForm.js.
  * Every record here is made up (Example Cloud Associate, EX-100, Example Vendor).
  */
 import { describe, expect, it } from 'vitest';
 import {
-  addDays,
-  daysBetween,
-  deadlineTone,
   emptyForm,
   emptyVoucher,
   formFromItem,
   isDirty,
-  lapsedVouchers,
   payloadFromForm,
+  splitResources,
+  splitTags,
+  statusChoices,
+} from './trackerForm';
+import {
+  addDays,
+  daysBetween,
+  deadlineTone,
+  lapsedVouchers,
   portalCheckRows,
   queueRows,
   passedRows,
   closedRows,
-  splitResources,
-  splitTags,
-  statusChoices,
   voucherRows,
   sourceLine,
 } from './trackerModel';
