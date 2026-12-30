@@ -14,6 +14,7 @@ import { getDefaultGuard } from '../lib/auth/default-guard.js';
 import { createDoc, queryDocs, readDoc, replaceDocIfMatch } from '../lib/cosmos-client.js';
 import { createAdminSecretHandlers } from '../lib/admin-secrets.js';
 import { syncCredentialReminders } from '../lib/credentials/reminders.js';
+import { keysTabActivation } from '../lib/secret-activation/default.js';
 
 // createDoc and replaceDocIfMatch, not upsertDoc: the state document is
 // written under its ETag, one secret's record at a time (updateSecretRecord).
@@ -24,6 +25,7 @@ const handlers = () =>
   createAdminSecretHandlers({
     guard: getDefaultGuard(),
     store: { readDoc, createDoc, replaceDocIfMatch },
+    activation: keysTabActivation(),
     afterSecretWrite: () =>
       syncCredentialReminders({ store: { readDoc, queryDocs, createDoc, replaceDocIfMatch } }),
   });

@@ -436,7 +436,7 @@ not a placeholder or an allow-listed public constant.
 
 | Role | Grants | Consumer |
 | --- | --- | --- |
-| `HCW Key Vault Secret Writer` | `setSecret` and nothing else: no get, no list, no delete, no purge | The API Keys page, so a pasted credential cannot be read back out |
+| `HCW Key Vault Secret Writer` | `setSecret` and nothing else: no get, no list, no delete, no purge | The Keys tab, to save a pasted credential. The app can read a secret only through its other role, *Key Vault Secrets User*; no route returns a value ([ADR 0059](../decisions/0059-activate-a-saved-key.md)) |
 | `HCW Function Config Refresh` | `Microsoft.Web/sites/config/Write`, with `config/list/action` excluded | The API Keys page, so a seeded secret goes live in seconds rather than on App Service's 24-hour cache cycle |
 | `HCW Function Settings Reader` | `Microsoft.Web/sites/config/list/action` and nothing else | `monitor-functions-registered.yml`, the one thing the `Reader` role cannot express: listing app settings is an action, not a read |
 | `HCW Static Web App Deployer` | `Microsoft.Web/staticSites/listSecrets/action` and nothing else | `deploy-azure-frontend.yml` via OIDC to retrieve just-in-time deployment token |

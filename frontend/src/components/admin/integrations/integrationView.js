@@ -135,13 +135,14 @@ export function buildKeyGroups({
   for (const service of services) {
     if (!service.test) continue;
     for (const name of service.testedSecrets ?? service.secrets ?? []) {
-      testedBy.set(name, [...(testedBy.get(name) ?? []), service.name]);
+      testedBy.set(name, [...(testedBy.get(name) ?? []), service]);
     }
   }
   const rows = (secrets ?? []).map((item) => ({
     ...item,
     usedBy: usedBy.get(item.secret) ?? [],
-    testedBy: testedBy.get(item.secret) ?? [],
+    testedBy: (testedBy.get(item.secret) ?? []).map((service) => service.name),
+    testedByIds: (testedBy.get(item.secret) ?? []).map((service) => service.id),
   }));
   const groupIds = new Set(groups.map((group) => group.id));
   const byId = new Map((sections ?? []).map((section) => [section.id, section]));

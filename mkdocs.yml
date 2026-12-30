@@ -223,6 +223,7 @@ nav:
           - 0056 Article audio and intro music: decisions/0056-article-audio-and-intro-music.md
           - 0057 Agent Vault page: decisions/0057-agent-vault-page.md
           - 0058 Bee in the Second Brain: decisions/0058-bee-in-the-second-brain.md
+          - 0059 Activate a saved key: decisions/0059-activate-a-saved-key.md
       - Runbooks:
           - Deployment: runbooks/deployment-runbook.md
           - Admin sign-in rollback: runbooks/admin-signin-rollback.md

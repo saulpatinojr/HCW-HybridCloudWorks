@@ -2,16 +2,18 @@
  * The Keys tab's row: the page's own half of the no-readback promise (moved
  * from IntegrationsPage.test.jsx, #570).
  *
- * The API cannot return a value and the vault role cannot read one, so the only
+ * No answer of the API carries a value, so the only
  * way a credential could reach a screen is if this row rendered something the
  * operator typed back at them. The input is `type="password"` and is cleared on
  * success; these hold that.
  */
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 import { SecretRow } from './SecretRow';
+import { AGENT_VAULT_REFERENCES } from './agentVaultReferences';
 import { STATE_PRESENTATION } from './StateDot';
 
 // The API's real shape. `section` is a GROUP id now - the same vocabulary the
@@ -36,7 +38,9 @@ const item = (overrides = {}) => ({
 
 describe('the pasted value stays out of the DOM', () => {
   it('uses a password input, so it is never legible on screen', () => {
-    const { container } = render(<SecretRow item={item()} onSubmit={vi.fn()} busy={false} />);
+    const { container } = render(
+      <SecretRow defaultOpen item={item()} onSubmit={vi.fn()} busy={false} />
+    );
     const input = container.querySelector('input');
     expect(input.getAttribute('type')).toBe('password');
     // Autofill would put a credential into a browser's password manager under
@@ -46,7 +50,9 @@ describe('the pasted value stays out of the DOM', () => {
 
   it('clears the field once the write succeeded', async () => {
     const onSubmit = vi.fn().mockResolvedValue(true);
-    const { container } = render(<SecretRow item={item()} onSubmit={onSubmit} busy={false} />);
+    const { container } = render(
+      <SecretRow defaultOpen item={item()} onSubmit={onSubmit} busy={false} />
+    );
     const input = container.querySelector('input');
 
     fireEvent.change(input, { target: { value: 'sk-real-credential-value' } });
@@ -58,7 +64,9 @@ describe('the pasted value stays out of the DOM', () => {
 
   it('keeps what was typed when the write was refused, so it can be corrected', async () => {
     const onSubmit = vi.fn().mockResolvedValue(false);
-    const { container } = render(<SecretRow item={item()} onSubmit={onSubmit} busy={false} />);
+    const { container } = render(
+      <SecretRow defaultOpen item={item()} onSubmit={onSubmit} busy={false} />
+    );
     const input = container.querySelector('input');
 
     fireEvent.change(input, { target: { value: 'sk-typo ' } });
@@ -78,7 +86,13 @@ describe('saving a value', () => {
     // PUBLER-WORKSPACE-ID, which is not generatable and so had no button of
     // any kind beside it.
     const onSubmit = vi.fn().mockResolvedValue(true);
-    render(<SecretRow item={item({ state: 'live', generatable: false })} onSubmit={onSubmit} />);
+    render(
+      <SecretRow
+        defaultOpen
+        item={item({ state: 'live', generatable: false })}
+        onSubmit={onSubmit}
+      />
+    );
 
     const save = screen.getByRole('button', { name: /save/i });
     expect(save).toBeTruthy();
@@ -100,7 +114,13 @@ describe('saving a value', () => {
   });
 
   it('shows only an icon, never the word Save, but stays named for screen readers', () => {
-    render(<SecretRow item={item({ state: 'live', generatable: false })} onSubmit={vi.fn()} />);
+    render(
+      <SecretRow
+        defaultOpen
+        item={item({ state: 'live', generatable: false })}
+        onSubmit={vi.fn()}
+      />
+    );
     const save = screen.getByRole('button', { name: /^Save / });
     // No visible text: the label lives on aria-label so the control is still
     // named without the word competing with the icon.
@@ -114,7 +134,12 @@ describe('saving a value', () => {
     // phone, so the row says so in words too - without it the page reads as
     // frozen.
     render(
-      <SecretRow item={item({ state: 'live', generatable: false })} onSubmit={vi.fn()} busy />
+      <SecretRow
+        defaultOpen
+        item={item({ state: 'live', generatable: false })}
+        onSubmit={vi.fn()}
+        busy
+      />
     );
     expect(screen.getByText(/Saving/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Saving / })).toBeTruthy();
@@ -122,17 +147,23 @@ describe('saving a value', () => {
 
   it('hides the old status while saving, so it cannot be read as the new one', () => {
     const props = { state: 'failing', lastFailStatus: 401, lastFailDetail: 'nope' };
-    const { rerender } = render(<SecretRow item={item(props)} onSubmit={vi.fn()} />);
+    const { rerender } = render(<SecretRow defaultOpen item={item(props)} onSubmit={vi.fn()} />);
     expect(screen.getByText(/HTTP 401/)).toBeTruthy();
 
-    rerender(<SecretRow item={item(props)} onSubmit={vi.fn()} busy />);
+    rerender(<SecretRow defaultOpen item={item(props)} onSubmit={vi.fn()} busy />);
     expect(screen.queryByText(/HTTP 401/)).toBeNull();
-    expect(screen.queryByText(/Rejected/)).toBeNull();
+    expect(screen.queryByText(/^Error$/)).toBeNull();
     expect(screen.getByText(/Saving/)).toBeTruthy();
   });
 
   it('stays disabled for whitespace, which is not a credential', () => {
-    render(<SecretRow item={item({ state: 'live', generatable: false })} onSubmit={vi.fn()} />);
+    render(
+      <SecretRow
+        defaultOpen
+        item={item({ state: 'live', generatable: false })}
+        onSubmit={vi.fn()}
+      />
+    );
     fireEvent.change(screen.getByLabelText(/New value for/), { target: { value: '   ' } });
     expect(screen.getByRole('button', { name: /save/i }).disabled).toBe(true);
   });
@@ -142,7 +173,13 @@ describe('saving a value', () => {
     // form's onSubmit, so the guard has to live there as well or the keyboard
     // path fires a write the button refuses to (Copilot review of 215eeb5b).
     const onSubmit = vi.fn().mockResolvedValue(true);
-    render(<SecretRow item={item({ state: 'live', generatable: false })} onSubmit={onSubmit} />);
+    render(
+      <SecretRow
+        defaultOpen
+        item={item({ state: 'live', generatable: false })}
+        onSubmit={onSubmit}
+      />
+    );
     const input = screen.getByLabelText(/New value for/);
 
     fireEvent.submit(input.closest('form'));
@@ -155,7 +192,13 @@ describe('saving a value', () => {
 
   it('still submits on Enter, so the keyboard path is not lost', async () => {
     const onSubmit = vi.fn().mockResolvedValue(true);
-    render(<SecretRow item={item({ state: 'never', generatable: false })} onSubmit={onSubmit} />);
+    render(
+      <SecretRow
+        defaultOpen
+        item={item({ state: 'never', generatable: false })}
+        onSubmit={onSubmit}
+      />
+    );
     const input = screen.getByLabelText(/New value for/);
     fireEvent.change(input, { target: { value: 'a-real-looking-value' } });
     fireEvent.submit(input.closest('form'));
@@ -173,11 +216,17 @@ describe('the lights', () => {
   });
 
   it('carries words as well as a colour', () => {
-    render(<SecretRow item={item({ state: 'failing', lastFailStatus: 401 })} onSubmit={vi.fn()} />);
-    expect(screen.getByText('Rejected')).toBeTruthy();
+    render(
+      <SecretRow
+        defaultOpen
+        item={item({ state: 'failing', lastFailStatus: 401 })}
+        onSubmit={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Error')).toBeTruthy();
     expect(screen.getByText(/HTTP 401/)).toBeTruthy();
     // The dot is labelled for anyone not reading colour.
-    expect(screen.getByRole('img', { name: 'Rejected' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Error' })).toBeTruthy();
   });
 
   it("shows the provider's own sentence beside the status, not just the number", () => {
@@ -186,6 +235,7 @@ describe('the lights', () => {
     // and a revoked-key message says it is not; both are the same red light.
     render(
       <SecretRow
+        defaultOpen
         item={item({
           state: 'failing',
           lastFailStatus: 401,
@@ -199,13 +249,23 @@ describe('the lights', () => {
   });
 
   it('shows nothing extra when the provider gave no reason', () => {
-    render(<SecretRow item={item({ state: 'failing', lastFailStatus: 500 })} onSubmit={vi.fn()} />);
+    render(
+      <SecretRow
+        defaultOpen
+        item={item({ state: 'failing', lastFailStatus: 500 })}
+        onSubmit={vi.fn()}
+      />
+    );
     expect(screen.getByText(/HTTP 500/).textContent).not.toMatch(/—/);
   });
 
   it('says so when a green light is not backed by a liveness check', () => {
     render(
-      <SecretRow item={item({ state: 'live', hasLivenessCheck: false })} onSubmit={vi.fn()} />
+      <SecretRow
+        defaultOpen
+        item={item({ state: 'live', hasLivenessCheck: false })}
+        onSubmit={vi.fn()}
+      />
     );
     expect(screen.getByText(/no liveness check/)).toBeTruthy();
   });
@@ -213,16 +273,23 @@ describe('the lights', () => {
   it('names the service test that checks the key instead, where one exists (ADR 0033)', () => {
     render(
       <SecretRow
+        defaultOpen
         item={item({ state: 'live', hasLivenessCheck: false, testedBy: ['Resend'] })}
         onSubmit={vi.fn()}
       />
     );
     expect(screen.queryByText(/no liveness check/)).toBeNull();
-    expect(screen.getByText(/checked by the Resend test on the Services tab/)).toBeTruthy();
+    expect(screen.getByText(/The Resend test on the Services tab, not a timer/)).toBeTruthy();
   });
 
   it('does not add that caveat where a check does exist', () => {
-    render(<SecretRow item={item({ state: 'live', hasLivenessCheck: true })} onSubmit={vi.fn()} />);
+    render(
+      <SecretRow
+        defaultOpen
+        item={item({ state: 'live', hasLivenessCheck: true })}
+        onSubmit={vi.fn()}
+      />
+    );
     expect(screen.queryByText(/no liveness check/)).toBeNull();
   });
 });
@@ -236,19 +303,19 @@ describe('generate', () => {
 
   it('is offered only for values this estate invents', () => {
     const { rerender } = render(
-      <SecretRow item={item({ generatable: false })} onSubmit={vi.fn()} />
+      <SecretRow defaultOpen item={item({ generatable: false })} onSubmit={vi.fn()} />
     );
     expect(generateButton()).toBeNull();
     // ...while Save is there either way, since any row can be pasted into.
     expect(screen.getByRole('button', { name: /save/i })).toBeTruthy();
 
-    rerender(<SecretRow item={item({ generatable: true })} onSubmit={vi.fn()} />);
+    rerender(<SecretRow defaultOpen item={item({ generatable: true })} onSubmit={vi.fn()} />);
     expect(generateButton()).toBeTruthy();
   });
 
   it('sends generate without a value', async () => {
     const onSubmit = vi.fn().mockResolvedValue(true);
-    render(<SecretRow item={item({ generatable: true })} onSubmit={onSubmit} />);
+    render(<SecretRow defaultOpen item={item({ generatable: true })} onSubmit={onSubmit} />);
     fireEvent.click(generateButton());
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith('GEMINI-API-KEY', { generate: true })
@@ -259,11 +326,115 @@ describe('generate', () => {
 describe('used by (#570)', () => {
   it('names the services that use the key, and says nothing when none do', () => {
     const { rerender } = render(
-      <SecretRow item={item({ usedBy: ['Publer', 'Social hub'] })} onSubmit={vi.fn()} />
+      <SecretRow defaultOpen item={item({ usedBy: ['Publer', 'Social hub'] })} onSubmit={vi.fn()} />
     );
     expect(screen.getByText('Publer, Social hub')).toBeTruthy();
 
-    rerender(<SecretRow item={item({ usedBy: [] })} onSubmit={vi.fn()} />);
+    rerender(<SecretRow defaultOpen item={item({ usedBy: [] })} onSubmit={vi.fn()} />);
     expect(screen.queryByText(/Used by/)).toBeNull();
+  });
+});
+
+describe('folded and opened', () => {
+  it('starts folded, with the light, the names and the last check in view', () => {
+    render(
+      <SecretRow
+        item={item({ state: 'live', vendor: 'Google', service: 'Google Gemini', type: 'API key' })}
+        validation={{ ok: true, at: new Date().toISOString(), by: 'the site' }}
+        onSubmit={vi.fn()}
+      />
+    );
+    const chevron = screen.getByRole('button', { name: 'Details of Google Gemini' });
+    expect(chevron).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Google · Google Gemini · API key')).toBeVisible();
+    expect(screen.getByText(/checked .*: passed/)).toBeVisible();
+    expect(screen.getByLabelText('New value for Google Gemini')).not.toBeVisible();
+
+    fireEvent.click(chevron);
+    expect(chevron).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById(chevron.getAttribute('aria-controls'))).toBeVisible();
+    expect(screen.getByText('GEMINI_API_KEY')).toBeVisible();
+  });
+
+  it('opens at the box for the new value from Replace key', async () => {
+    render(<SecretRow item={item({ state: 'live' })} onSubmit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Replace Google Gemini' }));
+    await waitFor(() => expect(screen.getByLabelText('New value for Google Gemini')).toHaveFocus());
+  });
+});
+
+describe('Activate now', () => {
+  const activation = (extra = {}) => ({ available: true, checkedWith: [], last: null, ...extra });
+  const button = () => screen.queryByRole('button', { name: 'Activate Google Gemini now' });
+  const row = (props, rowProps = {}) => (
+    <SecretRow
+      item={item({ activation: activation(), ...props })}
+      onSubmit={vi.fn()}
+      onActivate={vi.fn()}
+      {...rowProps}
+    />
+  );
+
+  it('is offered for a saved key that is not in use, and not for one that is', () => {
+    const { rerender } = render(row({ state: 'pending' }));
+    expect(button()).toBeTruthy();
+    rerender(row({ state: 'failing' }));
+    expect(button()).toBeTruthy();
+    rerender(row({ state: 'live' }));
+    expect(button()).toBeNull();
+    rerender(row({ state: 'never' }));
+    expect(button()).toBeNull();
+  });
+
+  it('is not offered while the switch is off, or where the server says it cannot', () => {
+    const { rerender } = render(row({ state: 'pending' }, { onActivate: null }));
+    expect(button()).toBeNull();
+    const reason = 'The server reads this once, when it starts.';
+    rerender(
+      row({
+        state: 'pending',
+        activation: activation({ available: false, unavailableReason: reason }),
+      })
+    );
+    expect(button()).toBeNull();
+    expect(screen.getByText(reason)).toBeTruthy();
+  });
+
+  it('cannot be pressed again while it runs, and the row says what it is doing', () => {
+    render(row({ state: 'pending' }, { activating: true }));
+    expect(button()).toBeDisabled();
+    expect(screen.getByText('Checking the key…')).toBeVisible();
+  });
+
+  it('keeps what the last attempt said', () => {
+    const last = {
+      result: 'unreachable',
+      at: new Date().toISOString(),
+      sentence: 'Gemini could not check the key just now.',
+    };
+    render(row({ state: 'pending', activation: activation({ last }) }));
+    expect(screen.getByText(/Gemini could not check the key just now/)).toBeTruthy();
+  });
+});
+
+describe('a key kept elsewhere', () => {
+  it('shows where it is and how to replace it, with no box to paste into', () => {
+    const [reference] = AGENT_VAULT_REFERENCES;
+    const { container } = render(
+      <MemoryRouter>
+        <SecretRow
+          item={{ ...reference, state: 'elsewhere' }}
+          validation={{ ok: true, at: new Date().toISOString() }}
+          onSubmit={vi.fn()}
+          defaultOpen
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('img', { name: 'Kept elsewhere' })).toBeTruthy();
+    expect(screen.getByText(reference.replaceLine)).toBeVisible();
+    // The vault was tested, not this key.
+    expect(screen.getByText(/the Agent Vault answered/)).toBeVisible();
+    expect(screen.queryByText(/passed/)).toBeNull();
+    expect(container.querySelector('input')).toBeNull();
   });
 });

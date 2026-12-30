@@ -817,54 +817,64 @@ export function createConnectionProbe({
   return async function handler(request, context) {
     const auth = await guard.requireRole(request, 'editor');
     if (auth.error) return auth.error;
-
-    const chosen = probeAndValues(await request.json().catch(() => null), env, readKey);
-    if (chosen.answer) return chosen.answer;
-    const { probe, values } = chosen;
-
-    // Per request, so a failed verdict write warns into this invocation's log.
-    const reportVerdict = createKeyVerdictReporter({
-      onKeyVerdict: probe.reportsKeyVerdict ? onKeyVerdict : null,
-      log: context,
-      source: `${probe.name}Probe`,
-    });
-    const secrets = Object.values(values);
-
-    let request_;
-    try {
-      request_ = probe.buildRequest({ values, env });
-    } catch (error) {
-      // A credential that cannot go in a URL is a configuration state, not a
-      // fault: 200 with ok:false, and a sentence that names the setting so the
-      // operator knows which box to look in. The value itself is never quoted.
-      const setting = probe.settings[0];
-      context.warn?.(`${probe.name}Probe refused ${setting} (${errorCode(error)})`);
-      return json(200, {
-        ok: false,
-        error: `${probe.service} cannot be tested: ${setting} ${authoredMessage(error, 'cannot be used in the request')}`,
-        code: 'INTEGRATION_NOT_CONFIGURED',
-      });
-    }
-
-    // The token exchange, for the one kind of probe that needs it (see
-    // `createProbe`). What it mints joins the request built above, and its
-    // values join the redaction list before anything else is sent or said.
-    const step = await probeStep({ probe, values, fetchImpl, secrets }, request, context);
-    if (step.refused) {
-      // A refused exchange is a credential state, not a fault: 200 with
-      // ok:false, like a refused GET, so the page renders "not connected"
-      // with the provider's own sentence. No `data`: nothing past this point
-      // needs the token endpoint's body.
-      // The sentence is this module's; the token endpoint's own words
-      // (`detail`) are the provider's and stay out of the answer (#945).
-      const { refused } = step;
-      context.warn?.(`${probe.name}Probe: token exchange refused (${refused.status ?? 'no status'})`);
-      return json(200, {
-        ok: false,
-        ...(refused.status ? { status: refused.status } : {}),
-        error: `${authoredMessage(refused, 'The token exchange was refused')}.`,
-      });
-    }
-    return runProbe({ probe, request_, step, secrets, fetchImpl, reportVerdict }, request, context);
+    const body = await request.json().catch(() => null);
+    return answerProbe({ body, env, fetchImpl, readKey, onKeyVerdict }, request, context);
   };
+}
+
+/**
+ * The probe itself, after the role check: what the Test button's route runs,
+ * and what "Activate now" runs on a value that is stored and not yet in use
+ * (lib/secret-activation/checks.js passes an `env` holding that value). It
+ * authorises nothing, so only a caller that already has may use it.
+ */
+export async function answerProbe({ body, env, fetchImpl, readKey, onKeyVerdict = null }, request, context) {
+  const chosen = probeAndValues(body, env, readKey);
+  if (chosen.answer) return chosen.answer;
+  const { probe, values } = chosen;
+
+  // Per request, so a failed verdict write warns into this invocation's log.
+  const reportVerdict = createKeyVerdictReporter({
+    onKeyVerdict: probe.reportsKeyVerdict ? onKeyVerdict : null,
+    log: context,
+    source: `${probe.name}Probe`,
+  });
+  const secrets = Object.values(values);
+
+  let request_;
+  try {
+    request_ = probe.buildRequest({ values, env });
+  } catch (error) {
+    // A credential that cannot go in a URL is a configuration state, not a
+    // fault: 200 with ok:false, and a sentence that names the setting so the
+    // operator knows which box to look in. The value itself is never quoted.
+    const setting = probe.settings[0];
+    context.warn?.(`${probe.name}Probe refused ${setting} (${errorCode(error)})`);
+    return json(200, {
+      ok: false,
+      error: `${probe.service} cannot be tested: ${setting} ${authoredMessage(error, 'cannot be used in the request')}`,
+      code: 'INTEGRATION_NOT_CONFIGURED',
+    });
+  }
+
+  // The token exchange, for the one kind of probe that needs it (see
+  // `createProbe`). What it mints joins the request built above, and its
+  // values join the redaction list before anything else is sent or said.
+  const step = await probeStep({ probe, values, fetchImpl, secrets }, request, context);
+  if (step.refused) {
+    // A refused exchange is a credential state, not a fault: 200 with
+    // ok:false, like a refused GET, so the page renders "not connected"
+    // with the provider's own sentence. No `data`: nothing past this point
+    // needs the token endpoint's body.
+    // The sentence is this module's; the token endpoint's own words
+    // (`detail`) are the provider's and stay out of the answer (#945).
+    const { refused } = step;
+    context.warn?.(`${probe.name}Probe: token exchange refused (${refused.status ?? 'no status'})`);
+    return json(200, {
+      ok: false,
+      ...(refused.status ? { status: refused.status } : {}),
+      error: `${authoredMessage(refused, 'The token exchange was refused')}.`,
+    });
+  }
+  return runProbe({ probe, request_, step, secrets, fetchImpl, reportVerdict }, request, context);
 }
