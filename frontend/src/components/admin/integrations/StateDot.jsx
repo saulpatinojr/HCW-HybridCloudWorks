@@ -40,7 +40,7 @@ export const STATE_PRESENTATION = Object.freeze({
   pending: {
     tone: 'warn',
     label: 'Pending',
-    hint: 'Saved. The server uses the old key until it next restarts, or until you activate this one.',
+    hint: 'Saved. A running server uses the old key until it restarts, or until this one is activated where that is offered.',
   },
   failing: {
     tone: 'bad',

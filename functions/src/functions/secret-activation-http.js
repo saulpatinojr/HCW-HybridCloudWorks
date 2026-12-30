@@ -20,8 +20,7 @@ httpRouteByMethod('cmsSecretActivation', {
 });
 
 // Every other worker learns of an activation here, whatever it is running: a
-// page, a timer or a queued job. It does not hold the work up and cannot fail
-// it, and while the switch is off it is one small read every 45 seconds.
-app.hook?.preInvocation?.(({ invocationContext }) => {
-  workerKeys.syncSoon(invocationContext);
-});
+// page, a timer or a queued job. Only a worker's first piece of work waits for
+// it, for two seconds at most. It cannot fail the work, and while the switch
+// is off it is one small read every 45 seconds.
+app.hook?.preInvocation?.(({ invocationContext }) => workerKeys.beforeWork(invocationContext));

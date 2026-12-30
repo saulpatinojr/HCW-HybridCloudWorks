@@ -13,7 +13,7 @@ import { checkFor, checkedWith } from './checks.js';
 import { RUN_LOCK_MS, activationFacts, createActivationHandlers } from './handlers.js';
 import { NOT_ACTIVATABLE, readActivationSwitch } from './store.js';
 import { createVaultReader } from './vault-reader.js';
-import { ACTIVE_PIN_MS, SYNC_EVERY_MS, createWorkerKeys } from './worker.js';
+import { ACTIVE_PIN_MS, FIRST_SYNC_MS, SYNC_EVERY_MS, createWorkerKeys } from './worker.js';
 
 const STARTED = Date.parse('2026-12-30T10:00:00.000Z');
 const OLD = 'old-resend-key-000000';
@@ -200,8 +200,9 @@ describe('a key the service accepts', () => {
     const two = site.startWorker({ RESEND_API_KEY: OLD });
     await one.activate();
     site.vault.reader.read.mockClear();
-    two.worker.syncSoon();
-    await vi.waitFor(() => expect(two.env.RESEND_API_KEY).toBe(NEW));
+    // Its first piece of work already has the key: the look is waited for.
+    await two.worker.beforeWork();
+    expect(two.env.RESEND_API_KEY).toBe(NEW);
     expect(site.vault.reader.read).toHaveBeenCalledTimes(1);
     await two.worker.sync();
     expect(site.vault.reader.read).toHaveBeenCalledTimes(1);
@@ -358,6 +359,138 @@ describe('a pair that is checked together', () => {
   });
 });
 
+describe('two halves that no service can check', () => {
+  const ID = 'AWS-ACCESS-KEY-ID';
+  const SECRET = 'AWS-SECRET-ACCESS-KEY';
+  const was = { AWS_ACCESS_KEY_ID: 'old-access-key-id', AWS_SECRET_ACCESS_KEY: 'old-secret-access-key' };
+
+  beforeEach(async () => {
+    site = buildSite({ vault: { [ID]: [was.AWS_ACCESS_KEY_ID], [SECRET]: [was.AWS_SECRET_ACCESS_KEY] }, env: was });
+    one = site.one;
+    await one.turn(true);
+  });
+
+  it('are never changed one at a time', async () => {
+    await one.save('new-access-key-id', ID);
+    const { jsonBody } = await one.activate(ID);
+    expect(jsonBody).toMatchObject({ activated: false, result: 'unreachable' });
+    expect(jsonBody.message).toMatch(/only works together with AWS-SECRET-ACCESS-KEY.*Save both/);
+    expect(one.env).toMatchObject(was);
+    await one.save('new-secret-access-key', SECRET);
+    expect((await one.activate(ID)).jsonBody.activated).toBe(true);
+    expect(one.env).toMatchObject({ AWS_ACCESS_KEY_ID: 'new-access-key-id', AWS_SECRET_ACCESS_KEY: 'new-secret-access-key' });
+  });
+
+  it('reach another worker together or not at all', async () => {
+    await one.save('new-access-key-id', ID);
+    await one.save('new-secret-access-key', SECRET);
+    await one.activate(ID);
+    const two = site.startWorker(was);
+    two.env.AWS_ACCESS_KEY_ID = was.AWS_ACCESS_KEY_ID;
+    const read = site.vault.reader.read.getMockImplementation();
+    site.vault.reader.read.mockImplementation(async (name, version) => {
+      if (name === SECRET) throw new Error('down');
+      return read(name, version);
+    });
+    await two.worker.sync();
+    expect(two.env.AWS_ACCESS_KEY_ID).toBe(was.AWS_ACCESS_KEY_ID);
+    site.vault.reader.read.mockImplementation(read);
+    await two.worker.sync();
+    expect(two.env).toMatchObject({ AWS_ACCESS_KEY_ID: 'new-access-key-id', AWS_SECRET_ACCESS_KEY: 'new-secret-access-key' });
+  });
+
+  it('are pairs of keys that exist', () => {
+    for (const name of [ID, SECRET, 'PLAUD-EMBEDDED-CLIENT-ID', 'PLAUD-EMBEDDED-API-KEY']) {
+      const [other] = checkedWith(name);
+      expect(checkedWith(other)).toEqual([name]);
+      expect(SECRET_CATALOG.some((entry) => entry.secret === other)).toBe(true);
+    }
+  });
+});
+
+/** What happens to a result when things moved while the service was being asked. */
+describe('something changes during the check', () => {
+  const during = (work) =>
+    site.provider.mockImplementationOnce(async (_url, init) => {
+      await work();
+      const key = init.headers.Authorization.replace('Bearer ', '');
+      return new Response('{}', { status: site.accepted.has(key) ? 200 : 401 });
+    });
+  beforeEach(() => one.turn(true));
+
+  it.each([[BAD, NEW], [NEW, BAD]])('another value saved: the verdict is not given to it', async (first, second) => {
+    await one.save(first);
+    during(() => one.save(second));
+    const answer = await one.activate();
+    expect(answer).toMatchObject({ status: 409, jsonBody: { code: 'SAVED_MEANWHILE' } });
+    expect(one.env.RESEND_API_KEY).toBe(OLD);
+    expect((await one.row()).state).toBe('pending');
+    expect(site.store.audit.at(-1).details).toMatchObject({ result: 'overtaken', reason: 'SAVED_MEANWHILE' });
+    // Not left locked: the new value can be checked at once.
+    expect((await one.activate()).jsonBody.activated).toBe(second === NEW);
+  });
+
+  it('the switch turned off: nothing is recorded or used', async () => {
+    await one.save(NEW);
+    during(() => one.turn(false));
+    expect((await one.activate()).jsonBody.code).toBe('ACTIVATION_OFF');
+    expect(one.env.RESEND_API_KEY).toBe(OLD);
+    expect(site.store.docs.get('secret_state').secrets['RESEND-API-KEY'].activation).toBeUndefined();
+  });
+
+  it('a run that lost its turn writes nothing', async () => {
+    await one.save(NEW);
+    during(async () => {
+      site.store.docs.get('secret_state').secrets['RESEND-API-KEY'].activationRun = { id: 'another', at: new Date(site.clock.ms).toISOString() };
+    });
+    expect((await one.activate()).jsonBody.code).toBe('ALREADY_RUNNING');
+    expect(one.env.RESEND_API_KEY).toBe(OLD);
+    expect(site.store.docs.get('secret_state').secrets['RESEND-API-KEY'].activationRun.id).toBe('another');
+  });
+});
+
+describe('the key to fall back on', () => {
+  beforeEach(() => one.turn(true));
+  const fresh = async () => {
+    const worker = site.startWorker({ RESEND_API_KEY: 'given-by-the-platform' });
+    await worker.worker.sync();
+    return worker.env.RESEND_API_KEY;
+  };
+
+  it('is still found after two bad keys in a row', async () => {
+    await one.save(BAD);
+    await one.activate();
+    await one.save('bad-resend-key-333333');
+    expect((await one.activate()).jsonBody.secret.activation.last.held).toBe(true);
+    expect(await fresh()).toBe(OLD);
+  });
+
+  it('is held even when the service stops answering before it can be checked', async () => {
+    await one.save(BAD);
+    site.provider
+      .mockResolvedValueOnce(new Response('{}', { status: 401 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 503 }));
+    expect((await one.activate()).jsonBody.message).toMatch(/could not be checked just now/);
+    expect(await fresh()).toBe(OLD);
+  });
+
+  it.each([BAD, NEW])('gives way to a key replaced straight in Key Vault', async (judged) => {
+    await one.save(judged);
+    await one.activate();
+    await site.vault.set('RESEND-API-KEY', 'replaced-by-a-script');
+    expect(await fresh()).toBe('given-by-the-platform');
+  });
+
+  it('asks again about a key that has failed since it was accepted', async () => {
+    await one.save(NEW);
+    await one.activate();
+    site.accepted.delete(NEW);
+    const record = site.store.docs.get('secret_state').secrets['RESEND-API-KEY'];
+    record.lastFailAt = new Date(site.clock.ms + 500).toISOString();
+    expect((await one.activate()).jsonBody).toMatchObject({ activated: false, result: 'rejected' });
+  });
+});
+
 describe('rolling back', () => {
   it('gives the old page back exactly, with nothing to restore', async () => {
     const plain = async (worker) => {
@@ -442,14 +575,24 @@ describe('the worker nudge', () => {
   it('reads at most once in a while, and never throws', async () => {
     const warn = vi.fn();
     site.store.readDoc.mockRejectedValue(new Error('down'));
-    one.worker.syncSoon({ warn });
-    one.worker.syncSoon({ warn });
-    await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
-    one.worker.syncSoon({ warn });
+    await Promise.all([one.worker.beforeWork({ warn }), one.worker.beforeWork({ warn })]);
+    await one.worker.beforeWork({ warn });
     expect(site.store.readDoc).toHaveBeenCalledTimes(1);
     site.clock.ms += SYNC_EVERY_MS;
-    one.worker.syncSoon({ warn });
+    await one.worker.beforeWork({ warn });
     expect(site.store.readDoc).toHaveBeenCalledTimes(2);
+  });
+
+  it('holds the first piece of work up for two seconds at most', async () => {
+    vi.useFakeTimers();
+    site.store.readDoc.mockImplementation(() => new Promise(() => {}));
+    const done = vi.fn();
+    one.worker.beforeWork().then(done);
+    await vi.advanceTimersByTimeAsync(FIRST_SYNC_MS - 1);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toHaveBeenCalled();
+    vi.useRealTimers();
   });
 });
 
@@ -499,6 +642,22 @@ describe('which keys, and which check', () => {
   ])('%s: 401 is a refusal, and a service fault is not', async (secret) => {
     expect((await run(secret, 401)).outcome).toBe('rejected');
     expect((await run(secret, 503)).outcome).toBe('unreachable');
+  });
+
+  it.each([
+    ['YOUTUBE-API-KEY', 403],
+    ['COMMUNITY-DAYS-API-KEY', 403],
+    ['CLOUDFLARE-ADMIN-TOKEN', 404],
+    ['CLOUDFLARE-ADMIN-TOKEN', 400],
+    ['RESEND-API-KEY', 404],
+  ])('%s: HTTP %i is not about the key, so it is no verdict', async (secret, status) => {
+    const settings = {
+      ...env, YOUTUBE_API_KEY: 'k'.repeat(20), COMMUNITY_DAYS_API_KEY: 'k'.repeat(40), RESEND_API_KEY: 'k'.repeat(20),
+      CLOUDFLARE_ADMIN_TOKEN: 'k'.repeat(40), CF_ZONE_ID: '0'.repeat(32),
+    };
+    const answer = (code) => checkFor(secret).run({ env: settings, fetch: async () => new Response('{}', { status: code }) });
+    expect((await answer(status)).outcome).toBe('unreachable');
+    expect((await answer(401)).outcome).toBe('rejected');
   });
 
   it('reads a pass from each kind of check', async () => {

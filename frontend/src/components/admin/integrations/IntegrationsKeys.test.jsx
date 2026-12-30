@@ -465,6 +465,37 @@ describe('immediate activation', () => {
   });
 });
 
+describe('when an activation does not go to plan', () => {
+  const waiting = item({
+    state: 'pending',
+    activation: { available: true, checkedWith: [], last: null },
+  });
+  const show = async (rows) => {
+    getJSON.mockResolvedValue({ ...payload(rows), activation: { enabled: true } });
+    renderKeys();
+    await heading('Google Gemini');
+  };
+
+  it('reads the status again after an error, because the server may have finished', async () => {
+    await show([waiting]);
+    const before = getJSON.mock.calls.length;
+    sendJSON.mockRejectedValue(new Error('timed out'));
+    fireEvent.click(screen.getByRole('button', { name: 'Activate Google Gemini now' }));
+    await waitFor(() => expect(getJSON.mock.calls.length).toBe(before + 1));
+  });
+
+  it('says so when another key is pressed meanwhile', async () => {
+    await show([waiting, { ...waiting, secret: 'OPENAI-API-KEY', label: 'OpenAI' }]);
+    sendJSON.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(screen.getByRole('button', { name: 'Activate Google Gemini now' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Activate OpenAI now' }));
+    expect(sendJSON).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Another key is still being handled' })
+    );
+  });
+});
+
 describe('Test connection', () => {
   it('runs the service’s own test and reports it, apart from activation', async () => {
     getJSON.mockResolvedValue(payload([item({ state: 'live' })]));

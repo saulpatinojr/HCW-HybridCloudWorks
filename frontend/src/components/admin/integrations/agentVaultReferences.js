@@ -9,7 +9,7 @@
  * (AGENT-NOTES-SITE-KEY) is a different one, and is an ordinary row.
  *
  * The facts are the credential register's (functions/src/lib/credentials/
- * register.js); agentVaultReferences.test.js holds the two together.
+ * register.js); keysModel.test.js holds the two together.
  */
 
 /** The one line (PowerShell) that stores a new value from the clipboard in the lab host's vault. */

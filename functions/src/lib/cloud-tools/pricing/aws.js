@@ -304,10 +304,19 @@ export const AWS_SERVICE_LOOKUPS = {
 };
 
 let cachedClient = null;
+let cachedFor = null;
 
-/** Lazily construct the SDK client. Credentials come from the environment. */
+/**
+ * Lazily construct the SDK client. Credentials come from the environment, and
+ * the SDK keeps the ones it first read, so a new pair needs a new client:
+ * "Activate now" can change them while the server runs (ADR 0059).
+ */
 export function getPricingClient() {
-  if (!cachedClient) cachedClient = new PricingClient({ region: PRICING_API_REGION });
+  const pair = JSON.stringify([process.env.AWS_ACCESS_KEY_ID, process.env.AWS_SECRET_ACCESS_KEY]);
+  if (!cachedClient || cachedFor !== pair) {
+    cachedClient = new PricingClient({ region: PRICING_API_REGION });
+    cachedFor = pair;
+  }
   return cachedClient;
 }
 

@@ -21,7 +21,13 @@ export default function useKeyActions({ reload, tests = null, activationOn = fal
 
   /** Run one change; a second while it runs is refused. Resolves to its result, or null. */
   const once = async (what, work, failedTitle) => {
-    if (inFlight.current) return null;
+    if (inFlight.current) {
+      toast({
+        title: 'Another key is still being handled',
+        description: 'Try again when it is done.',
+      });
+      return null;
+    }
     inFlight.current = true;
     setDoing(what);
     try {
@@ -32,6 +38,8 @@ export default function useKeyActions({ reload, tests = null, activationOn = fal
         description: err?.message ?? 'The server refused it.',
         variant: 'destructive',
       });
+      // The server may have finished after all (a timeout), or know something newer (a refusal).
+      if (what.kind !== 'save') await reload();
       return null;
     } finally {
       inFlight.current = false;
@@ -57,12 +65,22 @@ export default function useKeyActions({ reload, tests = null, activationOn = fal
       `${item.label} was not activated`
     );
 
+  /** What to do next when the key just saved is only one half of a pair. */
+  const halfOfAPair = (item) => {
+    const partners = item.activation?.checkedWith ?? [];
+    if (!activationOn || !item.activation?.available || !partners.length) return null;
+    return `It works together with ${partners.join(' and ')}. If you are replacing both, save both, then press Activate now.`;
+  };
+
   const save = async (item, payload) => {
     const stored = await once(
       { kind: 'save', secret: item.secret },
       async () => {
         const response = await sendJSON(SECRETS_ROUTE, 'PUT', { secret: item.secret, ...payload });
-        toast({ title: `${item.secret} stored`, description: response?.message });
+        toast({
+          title: `${item.secret} stored`,
+          description: [response?.message, halfOfAPair(item)].filter(Boolean).join(' '),
+        });
         await reload();
         return true;
       },

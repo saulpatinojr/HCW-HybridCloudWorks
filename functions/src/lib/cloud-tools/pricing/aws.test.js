@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  getPricingClient,
   AWS_SERVICE_LOOKUPS,
   fetchAwsPrice,
   firstOnDemandDimension,
@@ -380,5 +381,16 @@ describe('coverage of the service catalog', () => {
       expect(Object.keys(config.lookups).length, id).toBeGreaterThan(0);
       expect(typeof config.price, id).toBe('function');
     }
+  });
+});
+
+describe('the pricing client', () => {
+  it('is kept, and made again when the credentials change while the server runs', () => {
+    vi.stubEnv('AWS_ACCESS_KEY_ID', 'example-id-one');
+    const first = getPricingClient();
+    expect(getPricingClient()).toBe(first);
+    vi.stubEnv('AWS_ACCESS_KEY_ID', 'example-id-two');
+    expect(getPricingClient()).not.toBe(first);
+    vi.unstubAllEnvs();
   });
 });

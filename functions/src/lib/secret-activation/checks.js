@@ -43,8 +43,24 @@ const refusedBy = (service, status) =>
 const noAnswer = (service, why) =>
   verdict('unreachable', `${service} could not check the key just now (${why}).`);
 
-/** Statuses that say "not this credential". 429 and 5xx say nothing about it. */
-const REFUSALS = new Set([400, 401, 403, 404]);
+/** Statuses that say "not this credential". 429 and 5xx never do. */
+const REFUSALS = new Set([401, 403]);
+
+/**
+ * The probes whose service says it another way. A status left out of a set
+ * means something else there, so it is no verdict: YouTube's 403 can be the
+ * day's quota, Community Days' is "not approved yet", Qlty's depends on the
+ * project, and a 404 from Cloudflare is the zone's id.
+ */
+const PROBE_REFUSALS = {
+  telegram: new Set([401, 404]),
+  podbean: new Set([400, 401, 403]),
+  aikido: new Set([400, 401, 403]),
+  tailscale: new Set([400, 401, 403]),
+  youtube: new Set([400, 401]),
+  communityDays: new Set([401]),
+  qlty: new Set([401]),
+};
 
 function judge(service, status, refusals = REFUSALS) {
   if (status >= 200 && status < 300) return valid(service);
@@ -67,6 +83,7 @@ async function ask(service, fetchImpl, url, init, { refusals, read } = {}) {
 /** The Test button's own probe. Its answers are already redacted and written by the site. */
 function probeCheck(name) {
   const { service, settings } = PROBES[name];
+  const refusals = PROBE_REFUSALS[name] ?? REFUSALS;
   return {
     service,
     settings,
@@ -80,7 +97,7 @@ function probeCheck(name) {
       const body = JSON.parse(answer.body);
       if (body.ok) return valid(service);
       if (body.code === 'INTEGRATION_NOT_CONFIGURED') return verdict('incomplete', body.error);
-      return verdict(REFUSALS.has(body.status) ? 'rejected' : 'unreachable', body.error, body.status ?? null);
+      return verdict(refusals.has(body.status) ? 'rejected' : 'unreachable', body.error, body.status ?? null);
     },
   };
 }
@@ -172,7 +189,10 @@ const telegramChat = {
       return verdict('rejected', 'The Telegram bot token has characters that cannot be used in an address.');
     }
     const chat = encodeURIComponent(readKey(env, 'TELEGRAM_CHAT_ID'));
-    return ask('Telegram', fetchImpl, `https://api.telegram.org/bot${token}/getChat?chat_id=${chat}`, {});
+    // 400 is "chat not found"; 401 and 404 are the bot's token.
+    return ask('Telegram', fetchImpl, `https://api.telegram.org/bot${token}/getChat?chat_id=${chat}`, {}, {
+      refusals: new Set([400, 401, 403, 404]),
+    });
   },
 };
 
@@ -184,7 +204,9 @@ const googleBilling = {
       'Google Cloud Billing',
       fetchImpl,
       `https://cloudbilling.googleapis.com/v1/services?pageSize=1&key=${encodeURIComponent(readKey(env, 'GCP_BILLING_API_KEY'))}`,
-      {}
+      {},
+      // Google answers 400 for a key it does not know.
+      { refusals: new Set([400, 401, 403]) }
     ),
 };
 
@@ -268,8 +290,16 @@ export function checkFor(secretName) {
   return CHECKS.find((check) => check.settings.includes(setting)) ?? null;
 }
 
-/** The other Key Vault secrets a key is checked together with: a client id's secret, for one. */
+/** Two halves of one credential that no service here can check. Half of one alone never works. */
+const UNCHECKED_PAIRS = [
+  ['AWS-ACCESS-KEY-ID', 'AWS-SECRET-ACCESS-KEY'],
+  ['PLAUD-EMBEDDED-CLIENT-ID', 'PLAUD-EMBEDDED-API-KEY'],
+];
+
+/** The other Key Vault secrets a key goes together with: a client id's secret, for one. */
 export function checkedWith(secretName) {
+  const pair = UNCHECKED_PAIRS.find((names) => names.includes(secretName));
+  if (pair) return pair.filter((name) => name !== secretName);
   return (checkFor(secretName)?.settings ?? [])
     .map(settingToSecret)
     .filter((name) => name && name !== secretName && findBySecretName(name));

@@ -11,10 +11,13 @@
  *
  *   accepted     this worker uses the new value from now on, and the record
  *                tells every other worker to (worker.js)
- *   refused      workers running the old key keep it. If the version before
- *                the refused one still passes the same check, the record also
- *                tells workers that start later to use that one
+ *   refused      workers running the old key keep it. The record also tells
+ *                workers that start later to use the last version the service
+ *                accepted (or the one before the refused one), unless the
+ *                service refuses that too
  *   no verdict   nothing. The key stays saved and waiting, as before
+ *   overtaken    nothing. Another value was saved, another run took over or
+ *                the switch was turned off while the service was being asked
  *
  * Nothing writes to Key Vault. Turning the switch off stops all of it: keys
  * then reach workers as they always did, when a worker starts. The stored
@@ -120,6 +123,17 @@ const endRun = (record, runId) => {
   return activationRun?.id === runId ? rest : record;
 };
 
+/** Why a result was thrown away, by the code the page gets with it. */
+const OVERTAKEN = Object.freeze({
+  SAVED_MEANWHILE:
+    'Another value was saved while this one was being checked, so nothing was changed. Press Activate now again to check the new one.',
+  ACTIVATION_OFF: 'Immediate activation was turned off while this key was being checked, so nothing was changed.',
+  ALREADY_RUNNING: 'This took too long and another activation of the key took over, so this one changed nothing.',
+});
+
+/** Thrown when what was judged is no longer what is saved, so its result must not be written. */
+const overtakenBy = (code) => Object.assign(new Error('An activation was overtaken'), { overtaken: code });
+
 async function activate(deps, request, context) {
   const { guard, store, env, worker, startedAt, now, uuid } = deps;
   const auth = await guard.requireRole(request, ROLE);
@@ -142,12 +156,14 @@ async function activate(deps, request, context) {
   const audit = (action, extra) =>
     recordMutationAudit(store, { action, actor: auth.user, resource: `secret_state:${name}`, context, ...extra });
 
-  const before = lights((await readState(store))[name] ?? {});
+  // Read before the vault is: a value saved from here on is noticed when the result is written.
+  const judged = await readState(store);
+  const before = lights(judged[name] ?? {});
   await audit('secret_activation_requested', { before: { state: before }, details: { attempt: run.id } });
 
   let outcome;
   try {
-    outcome = await decide(deps, name);
+    outcome = await decide(deps, name, judged);
   } catch (error) {
     context?.error?.(`[secret-activation] an activation failed (${errorCode(error)})`);
     outcome = {
@@ -162,8 +178,20 @@ async function activate(deps, request, context) {
 
   let records;
   try {
-    records = await settle(deps, { name, run, outcome, actor: actorOf(auth) });
+    if (!(await readActivationSwitch(store)).enabled) throw overtakenBy('ACTIVATION_OFF');
+    records = await settle(deps, { name, run, outcome, judged, actor: actorOf(auth) });
   } catch (error) {
+    const overtaken = Object.keys(OVERTAKEN).find((code) => code === error?.overtaken);
+    if (overtaken) {
+      await audit('secret_activation_finished', {
+        before: { state: before },
+        after: { state: before },
+        details: { attempt: run.id, result: 'overtaken', reason: overtaken },
+      });
+      // Best effort: a mark left behind only makes the next try wait two minutes.
+      await updateSecretRecords(store, [name], (_name, record) => endRun(record, run.id)).catch(() => {});
+      return refuse(409, overtaken, OVERTAKEN[overtaken]);
+    }
     // Recorded first, used second: a result that could not be written changed nothing.
     context?.error?.(`[secret-activation] a result could not be recorded (${errorCode(error)})`);
     await audit('secret_activation_finished', {
@@ -207,15 +235,16 @@ async function activate(deps, request, context) {
  * `{ value, version }` workers should run: the new ones when accepted, the
  * ones before them when refused and those still pass.
  */
-async function decide({ store, env, reader, worker, startedAt, runCheck }, name) {
-  const records = await readState(store);
+async function decide({ env, reader, worker, startedAt, runCheck }, name, records) {
   const newest = await reader.read(name);
   const shape = rejectSecretValue(newest.value);
   if (shape) return { result: 'rejected', sentence: `The saved key cannot be right: ${shape}.`, status: null };
 
   const record = records[name] ?? {};
   const current = isCurrentActivation(record) ? record.activation : null;
-  if (current?.result === 'active' && current.version === newest.version) {
+  // A failure seen since then is a reason to ask again, not to repeat "accepted".
+  const failedSince = Date.parse(record.lastFailAt ?? '') > Date.parse(current?.at ?? '');
+  if (current?.result === 'active' && current.version === newest.version && !failedSince) {
     // Pressed twice, or by two people: the same answer, and the service is not asked again.
     return { ...current, status: null, repeated: true, values: { [name]: newest } };
   }
@@ -228,6 +257,13 @@ async function decide({ store, env, reader, worker, startedAt, runCheck }, name)
   }
 
   const check = checkFor(name);
+  if (!check && partners.some((partner) => !values[partner])) {
+    return {
+      result: 'unreachable',
+      status: null,
+      sentence: `This key only works together with ${partners.join(' and ')}, and no new value of that is waiting. Nothing was changed. Save both, then activate.`,
+    };
+  }
   if (!check) {
     return {
       result: 'active',
@@ -248,15 +284,17 @@ async function decide({ store, env, reader, worker, startedAt, runCheck }, name)
       sentence: `${verdict.sentence} Nothing was changed. ${verdict.outcome === 'incomplete' ? 'Save what is missing, then try again.' : 'Try again in a few minutes.'}`,
     };
   }
-  const held = await previousThatWorks({ env, reader, runCheck }, check, values);
+  const held = await previousToHold({ env, reader, runCheck }, check, values, records);
   return {
     result: 'rejected',
     status: verdict.status,
-    values: held ?? {},
+    values: held?.values ?? {},
+    refused: values,
     held: Boolean(held),
+    heldWorks: held?.works === true,
     sentence: `${verdict.sentence} ${
       held
-        ? 'The site goes on using the previous key, which still works.'
+        ? `The site goes on using the previous key, ${held.works ? 'which still works' : 'which could not be checked just now'}.`
         : 'A server that is running keeps the key it has.'
     } ${
       partners.length
@@ -283,46 +321,73 @@ const withValues = (env, values) => ({
   ...Object.fromEntries(Object.entries(values).map(([secret, { value }]) => [findBySecretName(secret).setting, value])),
 });
 
-/** The versions before the refused ones, if the service still accepts them; else null. */
-async function previousThatWorks({ env, reader, runCheck }, check, refused) {
+/**
+ * What to hold instead of the refused values: the last versions the service
+ * accepted, or the ones saved just before. Null when the service refuses
+ * those too, or there are none. When it gives no answer they are held all the
+ * same (`works: false`), because the only other choice is a key it refused.
+ */
+async function previousToHold({ env, reader, runCheck }, check, refused, records) {
   try {
-    const previous = {};
+    const values = {};
     for (const [secret, { version }] of Object.entries(refused)) {
-      const older = await reader.previousVersion(secret, version);
+      const accepted = records[secret]?.acceptedVersion ?? null;
+      const older = accepted && accepted !== version ? accepted : await reader.previousVersion(secret, version);
       if (!older) return null;
-      previous[secret] = await reader.read(secret, older);
+      values[secret] = await reader.read(secret, older);
     }
-    return (await runCheck(check, withValues(env, previous))).outcome === 'valid' ? previous : null;
+    const { outcome } = await runCheck(check, withValues(env, values));
+    return ['valid', 'unreachable'].includes(outcome) ? { values, works: outcome === 'valid' } : null;
   } catch {
     // Holding the old key is a bonus. Failing to must not hide that the new one was refused.
     return null;
   }
 }
 
+/** Refuse to write a result about a value that is no longer the saved one, or for a run that lost its turn. */
+function assertStillCurrent(secret, stored, { name, run, judged }) {
+  if ((stored.lastWriteVersion ?? null) !== (judged[secret]?.lastWriteVersion ?? null)) {
+    throw overtakenBy('SAVED_MEANWHILE');
+  }
+  if (secret === name && stored.activationRun?.id !== run.id) throw overtakenBy('ALREADY_RUNNING');
+}
+
 /**
  * Write the outcome, then use the values. In that order: a value in use that
  * no record explains would be a key only one worker has.
  */
-async function settle({ store, worker, now }, { name, run, outcome, actor }) {
+async function settle({ store, worker, now }, { name, run, outcome, judged, actor }) {
   const { result, sentence, status = null, checked = false, held = false, values = {} } = outcome;
+  const turn = { name, run, judged };
   if (outcome.repeated) {
-    const records = await updateSecretRecords(store, [name], (_name, record) => endRun(record, run.id));
+    const records = await updateSecretRecords(store, [name], (secret, record) => {
+      assertStillCurrent(secret, record, turn);
+      return endRun(record, run.id);
+    });
     worker.apply(name, values[name].value, values[name].version);
     return records;
   }
   const at = now();
-  const names = [...new Set([name, ...Object.keys(values)])];
+  const refused = outcome.refused ?? {};
+  const proven = result === 'active' ? checked : outcome.heldWorks === true;
+  const names = [...new Set([name, ...Object.keys(values), ...Object.keys(refused)])];
   const records = await updateSecretRecords(store, names, (secret, stored) => {
+    assertStillCurrent(secret, stored, turn);
     const record = secret === name ? endRun(stored, run.id) : stored;
     const previous = isCurrentActivation(record) ? record.activation : null;
     // No verdict replaces no verdict: an earlier refusal, and the key held for it, still stand.
     const kept = result === 'unreachable' && previous?.result === 'rejected' ? previous : null;
+    const version = values[secret]?.version ?? kept?.version ?? null;
     const next = {
       ...record,
+      // Outlives the next save, so two bad pastes in a row still lead back to a key that works.
+      ...(proven && values[secret] ? { acceptedVersion: version } : {}),
       activation: {
         for: record.lastWriteVersion ?? null,
         result: kept ? 'rejected' : result,
-        version: values[secret]?.version ?? kept?.version ?? null,
+        version,
+        // The vault's newest version when this was decided; worker.js compares it.
+        judged: (refused[secret] ?? values[secret])?.version ?? kept?.judged ?? null,
         held: kept ? kept.held === true : held,
         checked,
         sentence,

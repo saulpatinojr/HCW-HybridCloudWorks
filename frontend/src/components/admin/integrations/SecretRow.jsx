@@ -196,7 +196,7 @@ function detailsOf(item, usedBy) {
     ['Signs in with', item.authentication],
     ['Checked by', watchedBy(item)],
     [
-      'Checked with',
+      'Goes together with',
       item.activation?.checkedWith?.length ? item.activation.checkedWith.join(', ') : null,
     ],
     ['Last saved', when(item.lastWriteAt, item.lastWriteBy)],
