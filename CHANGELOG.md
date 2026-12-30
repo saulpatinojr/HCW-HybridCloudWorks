@@ -1344,6 +1344,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Security
 
+- **A content create now leaves alone the fields the server sets itself, the same fields a save already refuses.** A new piece
+  is stored without them, and the answer lists the ones it left out (`ignoredFields`), as it already did for the schedule and
+  delete fields. They are the review and publish stamps, the slug, the link to an older blog record and the reject, archive and
+  delete stamps. The list is worked out from the save's own list
+  (`functions/src/lib/cms/content-create-fields.js`), so a field added there is left alone by a create with no second edit, and
+  a test holds the two together. Nothing is refused, no screen on the website sends any of these fields, and no agent key's
+  switches or allowed routes change. Also: an older blog record that names a page back is archived, restored and cleaned up only
+  with the page it names; one that names no page goes with the page that names it, as before. Takes effect on the live server
+  at the next run of `deploy-functions.yml`.
 - **Routes anyone can call refuse a request over a size limit before parsing it, and the weekly link check uses the address guard.** The sign-up and confirm routes of the newsletter, the webinar registration and its webhook, the start of a visitor lab session and the Telegram webhook now have a named limit each (8 KB to 256 KB, many times what each is ever sent). A request over the limit is refused before any of it is parsed, with 413 and a plain sentence; the Telegram webhook acknowledges it instead, as it does a request that is not JSON, so it is not sent again. The limit does not keep a large request out of the server's memory: the Functions host loads a request before the route's code runs, and its own ceiling for every route is unchanged. Three public routes that already had a limit (the pricing explanation, the public lab submission and a talk proposal) now apply it the same way. The weekly check of live pages' links now asks for each address through the same guard as every other address the server is given: an address inside the network, or a redirect to one, is not requested and is listed with the broken links, marked `refused`. A name that does not exist is listed as an ordinary broken link, as before. No sign-in, role, agent key switch or allowed route changes, and no screen on the website sends a request near these limits. Takes effect on the live server at the next run of `deploy-functions.yml`.
 - **A content save or create no longer takes the schedule and soft-delete fields.** The four fields that say when a piece is
   published by the timer and that a page has been taken down (`scheduledPublishDate`, `scheduledPublishCompletedAt`,

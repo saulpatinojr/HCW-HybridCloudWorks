@@ -1546,3 +1546,120 @@ describe("updateContentItem and the schedule and soft-delete fields", () => {
     for (const field of SCHEDULE_AND_DELETE_FIELDS) expect(written).not.toHaveProperty(field);
   });
 });
+
+/**
+ * Which blog goes with which page (linked-blogs.js blogGoesWithPiece): a
+ * blog that names a page back goes with that page only; one that names none
+ * goes with the page that names it, as before.
+ */
+describe("transitionContentStatus and a blog that names a page back", () => {
+  const transitionAs = (store) =>
+    createContentTransitionHandler({
+      guard: guardAs("publisher"),
+      store,
+      ...fixed,
+    });
+  const livePage = (id, publishedBlogId) => ({
+    id,
+    Title: "Ten things about Azure",
+    contentStatus: "published",
+    Live: true,
+    publishedBlogId,
+    publishedAt: "2026-10-01T00:00:00.000Z",
+  });
+  const archive = (store, contentId) =>
+    transitionAs(store)(
+      makeRequest({ contentId, newStatus: "archived", markLive: false }),
+      context,
+    );
+
+  it.each([
+    ["sourceContentId", { sourceContentId: "c9" }],
+    ["publishedContentId", { publishedContentId: "c9" }],
+  ])("leaves a blog as it is when its %s names a different page", async (_field, backReference) => {
+    const store = contentAndBlogsStore({
+      "content/c1": livePage("c1", "b1"),
+      "blogs/b1": { id: "b1", Live: true, Status: "Live", ...backReference },
+    });
+    const before = store.get("blogs", "b1");
+
+    const res = await archive(store, "c1");
+
+    expect(res.status).toBe(200);
+    expect(store.get("content", "c1").contentStatus).toBe("archived");
+    expect(store.get("blogs", "b1")).toEqual(before);
+    expect(auditCalls(store)[0][1].metadata).not.toHaveProperty("linkedBlogIds");
+  });
+
+  it.each([
+    ["names the page back as sourceContentId", { sourceContentId: "c1" }],
+    ["names the page back as publishedContentId", { publishedContentId: "c1" }],
+    ["names the page back in one field and another page in the other", { sourceContentId: "c9", publishedContentId: "c1" }],
+    ["names no page", {}],
+  ])("archives the blog a page names when the blog %s", async (_case, backReference) => {
+    const store = contentAndBlogsStore({
+      "content/c1": livePage("c1", "b1"),
+      "blogs/b1": { id: "b1", Live: true, Status: "Live", ...backReference },
+    });
+
+    const res = await archive(store, "c1");
+
+    expect(res.status).toBe(200);
+    expect(store.get("blogs", "b1")).toMatchObject({
+      Live: false,
+      Status: "Archived",
+      contentStatus: "archived",
+      archivedWithContentId: "c1",
+    });
+    expect(auditCalls(store)[0][1].metadata.linkedBlogIds).toEqual(["b1"]);
+  });
+});
+
+describe("the page an older call's blogId stands for", () => {
+  /** A store whose content query answers `rows` and whose blog read answers `blog`. */
+  const storeWith = (rows, blog) =>
+    makeStore({
+      queryDocs: vi.fn(async () => rows),
+      readDoc: vi.fn(async (container, id) => {
+        if (container === "blogs") return blog;
+        return { id, contentStatus: "inspected" };
+      }),
+    });
+  const transitionByBlog = (store) =>
+    createContentTransitionHandler({
+      guard: guardAs("editor"),
+      store,
+      ...fixed,
+    })(makeRequest({ blogId: "blog-9", newStatus: "in_review" }), context);
+
+  it("is the page the blog names back, when more than one page names the blog", async () => {
+    const store = storeWith([{ id: "other" }, { id: "named-back" }], {
+      id: "blog-9",
+      sourceContentId: "named-back",
+    });
+    const res = await transitionByBlog(store);
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body).contentId).toBe("named-back");
+  });
+
+  it("is the first page that names the blog when the blog names none, as before", async () => {
+    const store = storeWith([{ id: "first" }, { id: "second" }], { id: "blog-9" });
+    const res = await transitionByBlog(store);
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body).contentId).toBe("first");
+  });
+
+  it("is the first page that names the blog when the blog is gone, as before", async () => {
+    const store = storeWith([{ id: "first" }], null);
+    const res = await transitionByBlog(store);
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body).contentId).toBe("first");
+  });
+
+  it("is not found when the blog names a page that is not among them", async () => {
+    const store = storeWith([{ id: "other" }], { id: "blog-9", publishedContentId: "elsewhere" });
+    const res = await transitionByBlog(store);
+    expect(res.status).toBe(404);
+    expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+});
