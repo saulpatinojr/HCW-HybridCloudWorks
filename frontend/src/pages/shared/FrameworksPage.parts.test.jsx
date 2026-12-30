@@ -89,6 +89,6 @@ describe('the framework explorer', () => {
     expect(
       screen.getByRole('heading', { name: 'Architecture Recommendation' })
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /example\.com\/framework/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'https://example.com/framework' })).toBeInTheDocument();
   });
 });
