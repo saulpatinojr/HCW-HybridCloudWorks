@@ -144,7 +144,7 @@ describe('factRows', () => {
       sourceUrl: 'https://example.com/a.png',
       archivedAt: '2026-09-02T10:00:00Z',
       softDeletedAt: '2026-09-03T10:00:00Z',
-      createdBy: 'saul',
+      createdBy: 'sam',
     });
     const labels = rows.map((row) => row.label);
     expect(labels).toEqual([

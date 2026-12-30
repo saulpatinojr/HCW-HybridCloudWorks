@@ -1778,7 +1778,7 @@ describe('change history', () => {
     id: 'a1',
     action: 'platform_setting_updated',
     userId: 'oid-1',
-    userName: 'Saul Patino',
+    userName: 'Sam Example',
     userEmail: 'owner@example.com',
     timestamp: '2026-09-14T10:00:00.000Z',
     details: { setting: 'social-autopost', enabled: true, accounts: 2, scheduleDelayMinutes: 60 },
@@ -1919,7 +1919,7 @@ describe('change history', () => {
         {
           id: 'a1',
           at: '2026-09-14T10:00:00.000Z',
-          actor: 'Saul Patino',
+          actor: 'Sam Example',
           setting: 'social-autopost',
           summary: { enabled: true, accounts: 2, scheduleDelayMinutes: 60 },
         },
@@ -2001,7 +2001,7 @@ describe('change history', () => {
       const about = (name) => ({ resource: `secret_state:${name}` });
       expect(row('secret_saved', { secret: 'RESEND-API-KEY', generated: false })).toMatchObject({
         setting: 'keys',
-        actor: 'Saul Patino',
+        actor: 'Sam Example',
         summary: { key: 'RESEND-API-KEY', change: 'saved' },
       });
       expect(
@@ -2072,7 +2072,7 @@ describe('change history', () => {
     const store = makeStore();
     const guard = {
       requireRole: vi.fn(async () => ({
-        user: { oid: 'u1', name: 'Saul Patino', email: 'owner@example.com' },
+        user: { oid: 'u1', name: 'Sam Example', email: 'owner@example.com' },
         error: null,
       })),
     };
@@ -2082,11 +2082,11 @@ describe('change history', () => {
       context
     );
     const audit = store.upsertDoc.mock.calls.find(([c]) => c === 'admin_audit_logs')[1];
-    expect(audit.userName).toBe('Saul Patino');
+    expect(audit.userName).toBe('Sam Example');
     expect(presentHistoryEntry(audit)).toEqual({
       id: 'fixed-uuid',
       at: '2026-09-07T12:00:00.000Z',
-      actor: 'Saul Patino',
+      actor: 'Sam Example',
       setting: 'podcast-feeds',
       summary: { feeds: 0, mainFeed: false },
     });

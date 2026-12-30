@@ -40,9 +40,8 @@ export const URL_INSPECTION_RESULT_URL =
 
 /**
  * The page's tabs and where a `?tab=` value lands. They live in
- * components/admin/search-console/tabs.js, which the admin shell's Tabs
- * sidebar reads without loading this file (#1951), and are passed on here
- * so the page and its tests read them from one place as before.
+ * components/admin/search-console/tabs.js, like every Page's (#1951), and are
+ * passed on here so the page and its tests read them from one place as before.
  */
 export { DEFAULT_TAB, MOVED_TABS, TABS, resolveTab } from '@/components/admin/search-console/tabs';
 

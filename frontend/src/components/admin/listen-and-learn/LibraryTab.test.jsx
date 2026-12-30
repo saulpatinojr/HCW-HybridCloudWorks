@@ -51,7 +51,7 @@ describe('LibraryTab', () => {
           examCode: 'zero-trust',
           kind: 'book',
           title: 'Zero Trust',
-          author: 'Saul',
+          author: 'Sam',
         }),
       ],
     });
