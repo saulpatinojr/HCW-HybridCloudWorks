@@ -600,10 +600,12 @@ the optional steps.
   new entry's id is worked out from the tracker record's id, so a second try
   finds it even when nothing can be matched.
 - **The exam day** cannot be after today, and it becomes the record's
-  `dates.examDate`, so the Calendar shows the day the exam was sat.
+  `dates.examDate`, so the record says when it was sat. The Calendar shows
+  open records only, so a passed exam leaves it.
 - **A renewal record is started** only when the entry has a renewal day after
-  the exam day. Without a new day the entry still carries the one just
-  renewed, and a record for that would be wrong from the start. It is not
+  the exam day. When the record passed is itself a renewal, only a new day
+  given in the dialog counts: the entry still carries the one just renewed,
+  and a record for that would be wrong from the start. It is not
   started when the Certifications step is unticked.
 - **An entry that ran out before the exam day** is refused with a sentence
   that asks for its new expiry day.

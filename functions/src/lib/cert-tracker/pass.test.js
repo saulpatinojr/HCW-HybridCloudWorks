@@ -220,6 +220,19 @@ describe('the renewal record', () => {
     expect(saved()).toMatchObject({ status: 'passed', transition: { renewalId: renewal.id } });
   });
 
+  it('does not start for the day an early renewal has just renewed, and starts for a new one', async () => {
+    const linked = { id: 'cert-example', name: 'Example', issuer: 'Example Vendor', code: 'EX-100', renewalDate: '2027-01-31' };
+    const renewal = { kind: 'renewal', certificationId: 'cert-example' };
+    const started = () => [...store.docs.values()].filter((doc) => doc.previousId === ID);
+    setup(renewal, [linked]);
+    expect((await press({})).status).toBe(200);
+    expect(started()).toEqual([]);
+    expect(saved().transition.renewalId).toBeNull();
+    setup(renewal, [linked]);
+    expect((await press({ renewalDate: '2028-01-31' })).status).toBe(200);
+    expect(started()).toHaveLength(1);
+  });
+
   it('starts from the renewal day the entry already has', async () => {
     setup({}, [{ id: 'cert-example', name: 'Example', issuer: 'Example Vendor', code: 'EX-100', renewalDate: '2027-08-01T00:00:00.000Z' }]);
     await press();
