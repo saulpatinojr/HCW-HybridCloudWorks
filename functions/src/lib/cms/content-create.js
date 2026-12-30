@@ -305,20 +305,22 @@ export async function createContentDocument({
   // New doc with a fresh uuid — upsert can never overwrite (matches .add()).
   await store.upsertDoc("content", doc);
 
-  // A caller that sent a schedule or delete field is told it was left out,
-  // so nobody takes a 200 to mean "scheduled". Only fields sent with a value
-  // are named: a copied document often carries them as null.
+  return { status: 200, body: createdAnswer(doc.id, data) };
+}
+
+/**
+ * The answer to a create. A caller that sent a schedule or delete field is
+ * told it was left out (`ignoredFields`), so nobody takes a 200 to mean
+ * "scheduled". Only fields sent with a value are named: a copied document
+ * often carries them as null.
+ */
+function createdAnswer(contentId, data) {
   const ignoredFields = SCHEDULE_AND_DELETE_FIELDS.filter(
     (field) => Object.hasOwn(data, field) && data[field] != null,
   );
-  return {
-    status: 200,
-    body: {
-      success: true,
-      contentId: doc.id,
-      ...(ignoredFields.length > 0 ? { ignoredFields } : {}),
-    },
-  };
+  const answer = { success: true, contentId };
+  if (ignoredFields.length > 0) answer.ignoredFields = ignoredFields;
+  return answer;
 }
 
 /**
