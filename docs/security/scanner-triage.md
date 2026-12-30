@@ -379,9 +379,12 @@ On 2026-09-18, when this was written, each of these three jobs self-armed: an ab
 made it report "not set — skipping" and pass **green**. None does now. Since
 2026-12-25 an empty `TFC_TOKEN` fails the `tfc-plan-check.yml` run, and since
 2026-12-26 an empty `MANIFEST_APP_PRIVATE_KEY` (or an empty `MANIFEST_APP_ID`
-variable) fails the "Is the App configured?" step of the other two, and of
-the five other jobs that open a pull request with the App, whenever there is
-a pull request to open. Each error names what is missing and where it is set.
+variable) fails the other two, and the five other jobs that open a pull
+request with the App, whenever there is a pull request to open. In the run
+the failed step is "Get the App's token" (the shared action
+`.github/actions/app-token`; in `publish-lab-image.yml`, which still has its
+own copy, it is "Is the App configured?"). Each error is titled "The App is
+not configured" and names what is missing and where it is set.
 The order still matters, and only one order is safe:
 
 1. **This PR first.** A job that declares an environment can still read a
@@ -411,6 +414,51 @@ these three workflows is called through `workflow_call`. zizmor also cannot
 see where a secret is actually stored, so it will report this clear once the
 `environment:` key exists whether or not step 2 ever happens. The key is the
 evidence that step 2 is possible, not that it was done.
+
+### self-repository (7, low): silenced on the line
+
+Recorded 2026-12-30, on the pull request that added the shared step
+`.github/actions/app-token` ([#2521](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2521)).
+
+**What zizmor says.** Seven steps call an action kept in this repository by
+its path in the job's checkout (`uses: ./.github/actions/app-token` in six
+workflows, `./.github/actions/app-token-proof` in `app-token-proof.yml`).
+zizmor 1.31.1 reports each one: "use GitHub's dedicated self-repository
+syntax: use '$/...' instead of './...'". Its
+[audit page](https://docs.zizmor.sh/audits/#self-repository) gives the
+reason: the `./` form is read from the files on the runner, so it can run an
+action that an earlier step put there, and the `$/` form cannot. GitHub
+added `$/` on 2026-07-30
+([changelog](https://github.blog/changelog/2026-07-30-reference-same-repository-actions-with-self-repository-syntax/));
+[GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsuses)
+say it "resolves to that repository at the running commit" and "must not
+include an `@{ref}` suffix".
+
+**Why it is not fixed yet.** actionlint 1.7.12, the newest release
+(2026-03-30) and the one `ci.yml` pins, does not know `$/`. Its
+[rule for `uses:`](https://github.com/rhysd/actionlint/blob/v1.7.12/rule_action.go)
+treats only `./` and `docker://` specially and reports anything else that
+has no `@` as "invalid format because ref is missing". So `$/` would fail the
+same lint job that zizmor runs in.
+
+**What was done.** The seven lines keep `./` and each carries zizmor's own
+inline note, `# zizmor: ignore[self-repository]`, with the reason after it.
+Nothing else is silenced: no rule is turned off and no file is excluded.
+`scripts/app-token-action.test.mjs` holds the note to exactly those seven
+lines.
+
+**The risk that stays.** The action is read from the job's checkout after
+the job has applied a patch made by a job that ran fetched code. Each of the
+six jobs judges that patch first and refuses, or cannot reach, anything under
+`.github/` (a list of allowed paths, fixed file copies, or an artifact
+unpacked into `frontend/data`), and each already ran
+`scripts/github-app-token.mjs` from the same checkout before this change.
+
+**When to take it off.** When an actionlint release accepts `$/` and
+`ci.yml` pins it: change the seven lines to `uses: $/.github/actions/...`,
+delete the seven notes, and update the comments that say the action is read
+from the checkout. The pull request check `App token proof` then shows the
+new form works before any scheduled job depends on it.
 
 ### TFC_TOKEN has no OIDC alternative
 

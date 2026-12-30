@@ -821,6 +821,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Scheduled updaters: the steps that get the App's token are written once.** Six jobs that open a pull request on a timer (the
+  Cloudflare ranges, the lab pins, the version floors, the Azure module pins, the Learn catalogue and the content manifest) each
+  carried their own copy of the same two steps: check that the App is configured, then get its token. They now call one shared
+  step, `.github/actions/app-token`. Nothing about who opens the pull request, which secret is read, or what the pull request
+  looks like has changed. The lab image workflow keeps its copy for now, and a test names it as the one exception. A small
+  check, `app-token-proof.yml`, runs on any pull request that changes the shared step and shows, with a made-up value and no
+  credential, that a hidden value still reaches the job that asked for it.
+
 - **Checks: a merge no longer cancels the Terraform checks of the merge before it, and a superseded docs build stops.**
   `iac-validate.yml` (two of the five required checks) now treats a push to `main` as `ci.yml` does: each merged commit
   has a run of its own that a later merge cannot cancel. `design-terraform.yml` and `second-brain-plugin.yml` get the
@@ -847,6 +855,7 @@ This project has not cut a tagged release; entries are grouped under
   list of paths. Nothing a pull request sees changes: the same jobs run or are skipped, and a push to `main` still runs
   everything. A test runs the old shell beside the new script, case by case, and expects the same answer. `ci.yml` is 368 lines
   shorter.
+
 - **Drafts: the AI writer now uses the model Forge Studio drafts with.** **Start from a web link** and **Improve this draft** are
   written by Claude Sonnet 5.6 and no longer by the small Microsoft Foundry model, whose draft of the same page came out stiff
   with the same writing guidelines. Your story answers and the Second Brain notes you tick go to Claude and to no other AI

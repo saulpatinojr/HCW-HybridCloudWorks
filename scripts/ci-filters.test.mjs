@@ -134,8 +134,8 @@ const REVIEWED_READS = [
     expression: "readFileSync(file, 'utf8')",
     reason:
       'The composite-action version floor (floorProblems) reads the version file a set-up step names with ' +
-      'python-version-file or node-version-file, so its name is only known once the action is read. The website has no ' +
-      'composite action today, so nothing is read. The usual files (.python-version, .nvmrc, .node-version, anywhere) are ' +
+      'python-version-file or node-version-file, so its name is only known once the action is read. The website has one ' +
+      'composite action and it sets up no runtime, so nothing is read. The usual files (.python-version, .nvmrc, .node-version, anywhere) are ' +
       'matched by the scripts filter by pattern, and so is .github/actions/, where the actions that name them live. ' +
       'versionFile confines the path to the checkout: it reads only a file with one of those three names, at a relative ' +
       'path with no .. and no symbolic link on the way, so no other file can be read.',
@@ -145,8 +145,8 @@ const REVIEWED_READS = [
     expression: 'lstatSync(path)',
     reason:
       'The composite-action version floor (floorProblems) reads the version file a set-up step names with ' +
-      'python-version-file or node-version-file, so its name is only known once the action is read. The website has no ' +
-      'composite action today, so nothing is read. The usual files (.python-version, .nvmrc, .node-version, anywhere) are ' +
+      'python-version-file or node-version-file, so its name is only known once the action is read. The website has one ' +
+      'composite action and it sets up no runtime, so nothing is read. The usual files (.python-version, .nvmrc, .node-version, anywhere) are ' +
       'matched by the scripts filter by pattern, and so is .github/actions/, where the actions that name them live. ' +
       'versionFile confines the path to the checkout: it reads only a file with one of those three names, at a relative ' +
       'path with no .. and no symbolic link on the way, so no other file can be read.',
