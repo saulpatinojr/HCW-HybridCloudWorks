@@ -79,6 +79,16 @@ export async function startSession(deps, request, context) {
   });
 }
 
+/** The start request's JSON body, or the refusal for one that is over the limit or is not JSON. */
+async function startBody(request, context) {
+  const read = await readPublicJson(request, context, VISITOR_START_MAX_BODY_BYTES);
+  if (read.tooLarge) return { refusal: read.response };
+  if (read.malformed) {
+    return { refusal: jsonResponse({ ok: false, error: 'Malformed JSON body' }, 400) };
+  }
+  return { body: read.body };
+}
+
 /** The lab and the Turnstile token from a request that came from the site, or the refusal. */
 async function readStartRequest(request, context) {
   // Origin check
@@ -91,11 +101,8 @@ async function readStartRequest(request, context) {
       }, 403),
     };
   }
-  const read = await readPublicJson(request, context, VISITOR_START_MAX_BODY_BYTES);
-  if (read.tooLarge) return { refusal: read.response };
-  if (read.malformed) {
-    return { refusal: jsonResponse({ ok: false, error: 'Malformed JSON body' }, 400) };
-  }
+  const read = await startBody(request, context);
+  if (read.refusal) return read;
   const { labId, turnstileToken } = read.body || {};
   if (typeof labId !== 'string' || !Object.hasOwn(VALID_LAB_WORKSPACES, labId)) {
     return { refusal: doorRefusal(DOOR_CODES.invalid_lab, 400) };

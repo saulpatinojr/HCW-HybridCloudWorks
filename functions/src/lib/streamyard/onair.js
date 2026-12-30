@@ -225,15 +225,25 @@ function webhookRefusal(env, request, context) {
   return null;
 }
 
+/**
+ * The registrant in the request's body, read under `maxBytes`: `{ value }`,
+ * or `{ response }` for a body over the limit (413) or one that is not a
+ * registrant (400).
+ */
+async function registrantFrom(request, context, maxBytes) {
+  const read = await readPublicJson(request, context, maxBytes);
+  if (read.tooLarge) return { response: read.response };
+  const parsed = parseRegistrantPayload(read.body);
+  return parsed.error ? { response: json(400, { ok: false, error: parsed.error }) } : { value: parsed.value };
+}
+
 async function webhook({ env, deps }, request, context) {
   const refused = webhookRefusal(env, request, context);
   if (refused) return refused;
 
   // After the key check, so a caller without the key costs no read.
-  const read = await readPublicJson(request, context, WEBHOOK_MAX_BODY_BYTES);
-  if (read.tooLarge) return read.response;
-  const parsed = parseRegistrantPayload(read.body);
-  if (parsed.error) return json(400, { ok: false, error: parsed.error });
+  const parsed = await registrantFrom(request, context, WEBHOOK_MAX_BODY_BYTES);
+  if (parsed.response) return parsed.response;
 
   const { entry } = await recordRegistrantEvent(
     deps,
@@ -276,10 +286,8 @@ async function publicRegister(h, request, context) {
   if (visitor === null) return json(403, { ok: false, error: "Forbidden" });
   const clientKey = visitor.key;
 
-  const read = await readPublicJson(request, context, REGISTER_MAX_BODY_BYTES);
-  if (read.tooLarge) return read.response;
-  const parsed = parseRegistrantPayload(read.body);
-  if (parsed.error) return json(400, { ok: false, error: parsed.error });
+  const parsed = await registrantFrom(request, context, REGISTER_MAX_BODY_BYTES);
+  if (parsed.response) return parsed.response;
 
   // Honeypot filled by a bot: answer 200 without writing or sending anything.
   if (parsed.value.honeypot) {
