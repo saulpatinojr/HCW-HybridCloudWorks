@@ -1,26 +1,18 @@
 /**
  * gemini-answer.js — when a reply from Gemini may be used (router-callers.js).
  *
- * The same rule as Claude's (claude-messages.js): a blocked, cut-off or empty
+ * The rule every provider shares (answer-check.js): a blocked, cut-off or empty
  * answer arrives as an ordinary 200, and is never used. The router asks the
  * next provider instead (`answerUnusable`, router-transport.js).
  */
-import { AuthoredError } from '../http/error-response.js';
+import { AiAnswerError, answerError, assertFinished, assertText } from './answer-check.js';
 
-/** Gemini answered, but there is nothing to use. */
-export class GeminiAnswerError extends AuthoredError {
-  /**
-   * @param {string} message - the authored sentence
-   * @param {string} code
-   */
-  constructor(message, code) {
-    super(message, { code, status: 502 });
-    this.answerUnusable = true;
-  }
-}
+/** Gemini answered, but there is nothing to use: the shared error, under this module's name. */
+export { AiAnswerError as GeminiAnswerError };
 
 /**
- * The answer's text; throws when Gemini did not finish one.
+ * The answer's text; throws when Gemini did not finish one. Which finish
+ * reason is which is Gemini's row of the shared table (answer-check.js).
  *
  * @param {object} data - the response
  * @param {{ allowCutOff?: boolean }} [options] - true only for plain text whose
@@ -28,20 +20,13 @@ export class GeminiAnswerError extends AuthoredError {
  */
 export function geminiAnswer(data, { allowCutOff = false } = {}) {
   const candidate = data?.candidates?.[0];
-  const reason = candidate?.finishReason;
-  const cutOff = reason === 'MAX_TOKENS';
-  if (cutOff && !allowCutOff) {
-    throw new GeminiAnswerError('Gemini ran out of room before it finished its answer, so the answer was not used.', 'AI_ANSWER_CUT_OFF');
-  }
-  if (data?.promptFeedback?.blockReason || (reason && reason !== 'STOP' && !cutOff)) {
-    throw new GeminiAnswerError('Gemini stopped without a finished answer, so it was not used.', 'AI_ANSWER_REFUSED');
-  }
+  assertFinished('gemini', candidate?.finishReason, { allowCutOff });
+  if (data?.promptFeedback?.blockReason) throw answerError('gemini', 'blocked');
   const text = (candidate?.content?.parts || [])
     .filter((part) => typeof part?.text === 'string' && !part.thought)
     .map((part) => part.text)
     .join('');
-  if (!text.trim()) throw new GeminiAnswerError('Gemini returned no answer.', 'AI_ANSWER_EMPTY');
-  return text;
+  return assertText('gemini', text);
 }
 
 /**

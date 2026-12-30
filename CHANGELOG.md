@@ -375,6 +375,21 @@ This project has not cut a tagged release; entries are grouped under
   the site shows it only with a source link and the date that source was checked; a framework with no such score shows no
   score and no chart. Older scores with no source stay stored and are not shown. The website part works with the server as it
   is today.
+- **AI: a backup provider's cut-off answer is no longer used as if it were whole.** When an AI answer stops at its length
+  limit, is withheld by a filter or comes back empty, the site is meant to throw it away and ask the next provider. That was
+  checked for Claude and Gemini only. Microsoft Foundry, OpenAI and NVIDIA share one piece of code, and it used whatever came
+  back, so a shortened draft or summary could be saved with no error. Foundry is the backup for 15 tasks and the only provider
+  for the Second Brain assistant and the Document reader. Now one check, with one small table of each provider's stop reasons,
+  covers every provider wherever it sits in a task's order. A refused answer moves on to the next provider as any other failure
+  does; with none left, the screen gets a clear error, and the public Explain button answers "Something went wrong. Please
+  try again." as it did for an empty answer. No provider, task, backup step or setting was removed, and the Test and
+  Playground buttons still take a short answer. Each usage row the router writes also gains five optional facts: how long the
+  provider took, its place in the task's order, whether a backup wrote it, why the step before it failed, and, on the row of an
+  attempt that failed and was billed anyway, why it failed. A reason is one of four fixed words (`timeout`, `refused`,
+  `cut-off`, `error`), never text. Older rows read as before and the Usage tab shows what
+  it showed; a page for these facts is a later step. Server code: it is live after the next server deploy
+  (ADR 0055, item 5).
+
 - **Site: planned tools are labelled, and no link opens an empty section.** The FinOps and GitHub tools pages showed eight
   tools that are not built, with usage figures nobody measured and buttons that did nothing. Both pages are gone; the eight are
   listed, with what each will do, under **Planned** on the [Tools page](https://hybridcloudworks.com/tools#planned), and
