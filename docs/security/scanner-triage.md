@@ -379,9 +379,12 @@ On 2026-09-18, when this was written, each of these three jobs self-armed: an ab
 made it report "not set — skipping" and pass **green**. None does now. Since
 2026-12-25 an empty `TFC_TOKEN` fails the `tfc-plan-check.yml` run, and since
 2026-12-26 an empty `MANIFEST_APP_PRIVATE_KEY` (or an empty `MANIFEST_APP_ID`
-variable) fails the "Is the App configured?" step of the other two, and of
-the five other jobs that open a pull request with the App, whenever there is
-a pull request to open. Each error names what is missing and where it is set.
+variable) fails the other two, and the five other jobs that open a pull
+request with the App, whenever there is a pull request to open. In the run
+the failed step is "Get the App's token" (the shared action
+`.github/actions/app-token`; in `publish-lab-image.yml`, which still has its
+own copy, it is "Is the App configured?"). Each error is titled "The App is
+not configured" and names what is missing and where it is set.
 The order still matters, and only one order is safe:
 
 1. **This PR first.** A job that declares an environment can still read a
