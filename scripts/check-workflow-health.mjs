@@ -74,6 +74,9 @@
  *              is `failing` after one failed nightly run, and only a full
  *              run (its nightly run, or one started by hand) clears it,
  *              because its runs on merges test only what the merge changed.
+ *              `checks-weekly.yml`, four weekly checks in one file, has a
+ *              row too: a run started by hand clears it only when it ran
+ *              every check, and its finding names the jobs that failed.
  *              A workflow that is `broken` is
  *              reported as `broken` and not also as `failing`: `broken` is
  *              the stronger claim (it has never worked in the sample), and
@@ -156,13 +159,13 @@
  * it is fine" are opposite conclusions and a single exit code would merge them.
  */
 import './lib/require-new-node.mjs';
-import { assessAll, assessWorkflow, hasFinding, MAX_PER_PAGE, selfWorkflowPath } from './lib/workflow-health-assess.mjs';
+import { assessAll, assessWorkflow, hasFinding, MAX_PER_PAGE, ruleFor, selfWorkflowPath } from './lib/workflow-health-assess.mjs';
 import { renderReport } from './lib/workflow-health-report.mjs';
-import { listingRefusal, partitionByPresence, readDefaultBranchTree, readFailingDetails, readOrStop, readTuning, readWorkflowRuns, stop } from './lib/workflow-health-github.mjs';
+import { listingRefusal, partitionByPresence, readDefaultBranchTree, readFailedJobs, readFailingDetails, readOrStop, readTuning, readWorkflowRuns, stop } from './lib/workflow-health-github.mjs';
 // The parts below now live in their own files; they are exported from here too, so callers keep their imports.
-export { DEFAULT_STALE_DAYS, MAX_PER_PAGE, DEFAULT_SAMPLE, FAILING_CONCLUSIONS, PASSING_CONCLUSIONS, FAILING_SCHEDULED_RUNS, FINDING_VERDICTS, hasFinding, consecutiveScheduledFailures, selfWorkflowPath, assessWorkflow, hasScheduleTrigger, assessAll } from './lib/workflow-health-assess.mjs';
+export { DEFAULT_STALE_DAYS, MAX_PER_PAGE, DEFAULT_SAMPLE, FAILING_CONCLUSIONS, PASSING_CONCLUSIONS, FAILING_SCHEDULED_RUNS, FINDING_VERDICTS, hasFinding, consecutiveScheduledFailures, selfWorkflowPath, assessWorkflow, hasScheduleTrigger, assessAll, failedJobNames, isFullRun } from './lib/workflow-health-assess.mjs';
 export { renderReport, findingsKey } from './lib/workflow-health-report.mjs';
-export { positiveIntOr, listingRefusal, runsRefusal, treeRefusal, partitionByPresence, readTuning } from './lib/workflow-health-github.mjs';
+export { positiveIntOr, listingRefusal, runsRefusal, treeRefusal, partitionByPresence, readTuning, readFailedJobs } from './lib/workflow-health-github.mjs';
 
 export async function main() {
   const token = process.env.GITHUB_TOKEN;
@@ -204,6 +207,11 @@ export async function main() {
   for (const [i, r] of results.entries()) {
     if (r.verdict !== 'failing') continue;
     await readFailingDetails(workflows[i], r.path, { repo, token, defaultBranch });
+    results[i] = assessWorkflow(workflows[i], options);
+    // A workflow that is several checks in one file names the jobs that
+    // failed (WORKFLOW_RULES): one more read, only while it is still failing.
+    if (results[i].verdict !== 'failing' || !ruleFor(r.path).namesFailedJobs) continue;
+    workflows[i].failedJobs = await readFailedJobs(results[i].newestFailedRunId, { repo, token });
     results[i] = assessWorkflow(workflows[i], options);
   }
 

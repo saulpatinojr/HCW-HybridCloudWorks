@@ -196,7 +196,7 @@ jobs:
       # secrets since #1618, so this public log shows them as ***.
       #
       # No `subscription-id`, and `allow-no-subscriptions`, as in
-      # verify-alert-state.yml: the identity's only role is at resource-group
+      # checks-weekly.yml: the identity's only role is at resource-group
       # scope, and whether that makes the subscription selectable at sign-in
       # is not documented, so pinning one could fail the login with "No
       # subscriptions found" before anything runs. Each az call names the

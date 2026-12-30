@@ -102,7 +102,7 @@
 # scheduled runs" (label and exact title are how the step finds it again, so
 # the title does not change). It opens it on the first finding, comments when
 # the list of findings changes, and closes it with a comment at the first
-# clean check. The same create-or-comment shape as check-drill-age.yml. A
+# clean check. The same create-or-comment shape as checks-weekly.yml's drill job. A
 # check that could not read the history (exit 2), or that ended on an error
 # it did not expect, opens and closes nothing; the job just goes red, as
 # before.
@@ -187,7 +187,7 @@ jobs:
           set -uo pipefail
           # Captured, then written to BOTH the summary and stdout. The summary is
           # readable from the GitHub mobile app; stdout is what the REST logs API
-          # exposes. verify-alert-state.yml's first run wrote only the summary
+          # exposes. The alert check's first run wrote only the summary
           # and could not be diagnosed without a browser.
           #
           # `|| status=$?` IS LOAD-BEARING. GitHub runs this step as
@@ -250,7 +250,7 @@ jobs:
           status=0
           report=$(node scripts/check-workflow-health.mjs 2>&1) || status=$?
           # Both destinations: the summary is readable from the mobile app, and
-          # stdout is what the REST logs API exposes. verify-alert-state.yml's
+          # stdout is what the REST logs API exposes. The alert check's
           # first run wrote only the summary and could not be diagnosed without
           # opening a browser.
           echo "$report" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -265,7 +265,7 @@ jobs:
           echo "exit=${status}" >> "$GITHUB_OUTPUT"
           exit 0
 
-      # One issue, kept current, the way check-drill-age.yml keeps its
+      # One issue, kept current, the way checks-weekly.yml keeps its
       # drill-overdue one: created when none is open, commented on when one is,
       # and here also closed at the first clean check. It carries the existing
       # `Platform` label (type: platform, operations and cloud infra), and it is
@@ -280,7 +280,8 @@ jobs:
       # The check runs every four hours and a workflow can stay failing for a
       # week, so commenting on every run would post dozens of identical
       # comments. The report ends with a hidden line naming the findings
-      # (`findingsKey` in the script, one `path:verdict` each); a comment is
+      # (`findingsKey` in the script, one `path:verdict` each, with the failed
+      # jobs added for a workflow that is several checks in one file); a comment is
       # posted only when the newest report the workflow itself posted
       # (`github-actions[bot]`) does not carry this exact one. Nobody else's
       # text counts as the issue's last report (#1688).

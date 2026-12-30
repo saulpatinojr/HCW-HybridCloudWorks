@@ -93,7 +93,7 @@ name: Update AVM Versions
 on:
   workflow_dispatch:
   schedule:
-    # Tuesdays 06:30 UTC. Not Monday: audit-published-pages (06:00), codeql
+    # Tuesdays 06:30 UTC. Not Monday: checks-weekly (07:20), codeql
     # (04:31) and update-learn-catalogue (06:30) already share that morning,
     # and a pull request from this workflow should not land in the same hour
     # as the catalogue's.

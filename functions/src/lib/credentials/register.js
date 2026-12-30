@@ -845,7 +845,7 @@ const OTHER_ENTRIES = [
     name: "github_reader federated credential (main branch)",
     store: "entra",
     consumer:
-      "monitor-functions-registered.yml, monitor-unresolved-secrets.yml, verify-alert-state.yml, publish-content-manifest.yml",
+      "monitor-functions-registered.yml, monitor-unresolved-secrets.yml, publish-content-manifest.yml",
     issuer: "GitHub OIDC, trusted by Entra",
     renewal: "self",
     lifetimeDays: null,

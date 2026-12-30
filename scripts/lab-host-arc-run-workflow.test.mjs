@@ -93,7 +93,7 @@ describe('lab-host-arc-run.yml', () => {
 
   it('signs in without selecting a subscription, and names it on every az connectedmachine call', () => {
     // The identity's only grant is at resource-group scope, so a pinned
-    // subscription could fail the login (as verify-alert-state.yml says).
+    // subscription could fail the login (as checks-weekly.yml says).
     expect(job.lines.some((line) => /^\s+allow-no-subscriptions: true$/.test(line))).toBe(true);
     expect(job.lines.some((line) => /^\s+subscription-id:/.test(line))).toBe(false);
     // The id comes from the repository secret, step by step, so the log

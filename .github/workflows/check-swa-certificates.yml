@@ -143,7 +143,7 @@ jobs:
             printf '## Static Web App certificates\n\nThe check job (%s) passed on no report; see its log.\n' "${CHECK_RESULT}" > "${RUNNER_TEMP}/swa-certs.md"
           fi
 
-      # One issue, kept current, in the shape of check-drill-age.yml: labelled
+      # One issue, kept current, in the shape of the checks-weekly.yml drill job: labelled
       # `Platform` and found again by that label, its exact title and its
       # author, read from the issue list rather than from search (fuzzy, and
       # its index lags behind a just-created issue). Only an issue this
