@@ -12,7 +12,7 @@
  *
  * IT REFUSES NOTHING TODAY. content-field-list.js reads this list in
  * report-only mode: a write naming a field that is not here still succeeds,
- * and the fact is recorded. See docs/standards/content-writable-fields.md
+ * and once it has succeeded the fact is recorded. See docs/standards/content-writable-fields.md
  * for what is recorded and how the list is later enforced.
  *
  * WHAT IS HERE, AND WHY NOT MORE. Each group names its evidence: a screen
@@ -242,9 +242,9 @@ export const CREATE_HANDLED_FIELDS = Object.freeze([
 ]);
 
 /**
- * Protected names a create still stores as sent today, because the create
- * has no list of its own for them. They are outside the list, so the report
- * names them if anything sends one; enforcing the list closes them.
+ * Fields the server sets itself. A save refuses each by name
+ * (FORBIDDEN_CONTENT_UPDATE_KEYS); none is on the create list, so the report
+ * names one if a create sends it.
  */
 export const CREATE_STORED_PROTECTED_FIELDS = Object.freeze([
   "approvedForNews",

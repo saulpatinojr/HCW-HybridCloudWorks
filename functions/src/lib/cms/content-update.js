@@ -45,7 +45,7 @@ import {
   normalizeStatusForBlogOnly,
 } from "./content-update-validation.js";
 import { validateTransitionRequest } from "./content-status.js";
-import { checkFieldList } from "./content-field-list.js";
+import { planFieldCheck, recordFieldCheck } from "./content-field-list.js";
 import {
   TaxonomyFieldError,
   hasTaxonomyFields,
@@ -188,17 +188,16 @@ export function createContentUpdateHandler({
       const { contentId, normalizedUpdates } = parsed;
 
       // The list of writable fields (content-writable-fields.js). Report-only
-      // by default: a field outside it is recorded and the save goes on.
-      const offList = await checkFieldList({
+      // by default: a field outside it is noted here and recorded once the
+      // save has succeeded, at the end of this handler.
+      const fieldCheck = planFieldCheck({
         route: "update",
         sent: parsed.sentUpdates,
         user,
-        store,
         context,
         env,
-        now,
       });
-      if (offList) return offList;
+      if (fieldCheck.refusal) return fieldCheck.refusal;
 
       const target = await readUpdateTarget(
         store,
@@ -256,6 +255,7 @@ export function createContentUpdateHandler({
         },
       });
 
+      await recordFieldCheck(fieldCheck, { user, store, context, now });
       return json(200, { success: true, contentId });
     } catch (error) {
       return errorResponse(context, "Failed to update content item", error, 500, request);

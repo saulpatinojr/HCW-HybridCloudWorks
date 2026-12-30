@@ -8,13 +8,15 @@ import { describe, expect, it, vi } from "vitest";
 import {
   FIELD_LIST_AUDIT_ACTION,
   FIELD_LIST_MODE_SETTING,
+  RECORD_TIMEOUT_MS,
   actorKind,
   auditNames,
-  checkFieldList,
   fieldListMode,
   fieldsOutsideList,
   logSummary,
   nameDigest,
+  planFieldCheck,
+  recordFieldCheck,
 } from "./content-field-list.js";
 import { FORBIDDEN_CONTENT_UPDATE_KEYS } from "./content-update-validation.js";
 import { createContentCreateHandler } from "./content-create.js";
@@ -61,8 +63,16 @@ describe("fieldsOutsideList", () => {
     expect(fieldsOutsideList("create", { qa: [], title: "y" })).toEqual(["qa"]);
   });
 
-  it("names each unknown field once, trimmed, in the order sent", () => {
+  it("on a save names each unknown field once, trimmed as the save trims it, in the order sent", () => {
     expect(fieldsOutsideList("update", { zeta: 1, " alpha ": 2, alpha: 3 })).toEqual(["zeta", "alpha"]);
+    expect(fieldsOutsideList("update", { " title ": "x", "  ": 1 })).toEqual([]);
+  });
+
+  // A create stores a name exactly as sent, so " title" is a field of its
+  // own there and not the listed `title`.
+  it("on a create compares a name exactly as sent", () => {
+    expect(fieldsOutsideList("create", { " title": "x", title: "y" })).toEqual([" title"]);
+    expect(fieldsOutsideList("create", { "": 1, " id": 2 })).toEqual(["", " id"]);
   });
 
   it("does not count a field a create drops or overwrites", () => {
@@ -75,10 +85,19 @@ describe("fieldsOutsideList", () => {
     }
   });
 
+  // JSON.parse makes `__proto__` a key of the body's own, as a request does;
+  // written in an object literal it would set the prototype and name nothing.
   it("is not fooled by a field named like an Object member", () => {
-    expect(fieldsOutsideList("update", { constructor: 1, toString: 2, __proto__: 3 })).toEqual(
-      expect.arrayContaining(["constructor", "toString"]),
-    );
+    const sent = JSON.parse('{"constructor":1,"toString":2,"__proto__":3,"hasOwnProperty":4}');
+    expect(Object.hasOwn(sent, "__proto__")).toBe(true);
+    for (const route of ["create", "update"]) {
+      expect(fieldsOutsideList(route, sent)).toEqual([
+        "constructor",
+        "toString",
+        "__proto__",
+        "hasOwnProperty",
+      ]);
+    }
   });
 });
 
@@ -117,38 +136,58 @@ describe("what may be recorded", () => {
     expect(logSummary(many).otherCount).toBe(70);
   });
 
-  it("says a person or an agent key, never which one", () => {
+  it("says a person or an agent key", () => {
     expect(actorKind(PERSON)).toBe("person");
     expect(actorKind(AGENT_USER)).toBe("agent-key");
     expect(actorKind(null)).toBe("person");
   });
 });
 
-describe("checkFieldList", () => {
+const check = async ({ route = "update", sent, user = PERSON, store, context, env = REPORT, timeoutMs }) => {
+  const plan = planFieldCheck({ route, sent, user, context, env });
+  if (!plan.refusal) await recordFieldCheck(plan, { user, store, context, now, timeoutMs });
+  return plan;
+};
+const throwingContext = () => ({
+  log: vi.fn(),
+  error: vi.fn(),
+  warn: vi.fn(() => {
+    throw new Error("the logger is broken");
+  }),
+});
+/** A store whose writes never answer. */
+const silentStore = (over = {}) => ({ upsertDoc: vi.fn(() => new Promise(() => {})), ...over });
+
+describe("planFieldCheck and recordFieldCheck", () => {
   const store = () => ({ upsertDoc: vi.fn(async (_container, row) => row) });
 
   it("records nothing and refuses nothing when every field is on the list", async () => {
     const s = store();
     const context = makeContext();
-    const answer = await checkFieldList({ route: "update", sent: { title: "x" }, user: PERSON, store: s, context, env: ENFORCE, now });
-    expect(answer).toBeNull();
+    const plan = await check({ sent: { title: "x" }, store: s, context, env: ENFORCE });
+    expect(plan.refusal).toBeNull();
+    expect(plan.outside).toEqual([]);
     expect(s.upsertDoc).not.toHaveBeenCalled();
     expect(context.warn).not.toHaveBeenCalled();
   });
 
-  it("in report mode lets the write go on and records it once in each place", async () => {
+  it("writes and logs nothing in the plan step of report mode", () => {
+    const context = makeContext();
+    const plan = planFieldCheck({ route: "update", sent: { madeUpByCaller: 1 }, user: PERSON, context, env: REPORT });
+    expect(plan).toEqual({ route: "update", mode: "report", actor: "person", outside: ["madeUpByCaller"], refusal: null });
+    expect(context.warn).not.toHaveBeenCalled();
+  });
+
+  it("in report mode records the write once in each place", async () => {
     const s = store();
     const context = makeContext();
-    const answer = await checkFieldList({
-      route: "update",
+    const plan = await check({
       sent: { title: "x", sourceUrl: "https://example.com/private", madeUpByCaller: "a secret value" },
       user: AGENT_USER,
       store: s,
       context,
-      env: REPORT,
-      now,
     });
-    expect(answer).toBeNull();
+    expect(plan.refusal).toBeNull();
     const [row] = auditRows(s);
     expect(auditRows(s)).toHaveLength(1);
     expect(row.details).toEqual({
@@ -163,16 +202,20 @@ describe("checkFieldList", () => {
     expect(logLines(context)).toHaveLength(1);
   });
 
-  it("keeps values, ids and caller-chosen names out of the log line", async () => {
+  it("puts who made the request on the audit row, as every row from that helper has it", async () => {
+    const s = store();
+    await check({ sent: { madeUpByCaller: 1 }, store: s, context: makeContext() });
+    expect(auditRows(s)[0].userId).toBe("oid-1");
+    expect(auditRows(s)[0].userEmail).toBe("editor@example.com");
+  });
+
+  it("keeps values, ids, the caller and caller-chosen names out of the log line", async () => {
     const context = makeContext();
-    await checkFieldList({
+    await check({
       route: "create",
       sent: { qa: [], madeUpByCaller: "a secret value", "someone@example.com": 1 },
-      user: PERSON,
       store: store(),
       context,
-      env: REPORT,
-      now,
     });
     const [line] = logLines(context);
     expect(line).toBe(
@@ -185,31 +228,78 @@ describe("checkFieldList", () => {
 
   it("keeps values out of the audit row", async () => {
     const s = store();
-    await checkFieldList({ route: "update", sent: { madeUpByCaller: "a secret value" }, user: PERSON, store: s, context: makeContext(), env: REPORT, now });
+    await check({ sent: { madeUpByCaller: "a secret value" }, store: s, context: makeContext() });
     expect(JSON.stringify(auditRows(s)[0].details)).not.toContain("a secret value");
   });
 
-  it("in enforce mode answers 400, names the fields and still records", async () => {
+  it("in enforce mode answers 400 and names the fields, with a log line and no write to the store", async () => {
     const s = store();
     const context = makeContext();
-    const answer = await checkFieldList({ route: "update", sent: { title: "x", madeUpByCaller: 1 }, user: PERSON, store: s, context, env: ENFORCE, now });
-    expect(answer.status).toBe(400);
-    expect(JSON.parse(answer.body)).toEqual({
+    const plan = await check({ sent: { title: "x", madeUpByCaller: 1 }, store: s, context, env: ENFORCE });
+    expect(plan.refusal.status).toBe(400);
+    expect(JSON.parse(plan.refusal.body)).toEqual({
       success: false,
       code: "FIELD_NOT_WRITABLE",
       error: "These fields cannot be written through this route: madeUpByCaller",
       fields: ["madeUpByCaller"],
     });
-    expect(auditRows(s)[0].details.mode).toBe("enforce");
+    expect(s.upsertDoc).not.toHaveBeenCalled();
+    expect(logLines(context)).toHaveLength(1);
     expect(logLines(context)[0]).toContain("[content-fields] enforce: update by person");
   });
 
-  it("does not fail the write when the record cannot be written", async () => {
+  it("does not throw when the store refuses the audit row, and logs no text of the error", async () => {
     const failing = { upsertDoc: vi.fn(async () => { throw Object.assign(new Error("the database said no about doc 42"), { code: 503 }); }) };
     const context = makeContext();
-    const answer = await checkFieldList({ route: "update", sent: { madeUpByCaller: 1 }, user: PERSON, store: failing, context, env: REPORT, now });
-    expect(answer).toBeNull();
+    const plan = await check({ sent: { madeUpByCaller: 1 }, store: failing, context });
+    expect(plan.refusal).toBeNull();
     expect(logLines(context).join("\n")).not.toContain("doc 42");
+  });
+
+  it("does not throw when the logger throws, and still writes the audit row", async () => {
+    const s = store();
+    await expect(check({ sent: { madeUpByCaller: 1 }, store: s, context: throwingContext() })).resolves.toBeDefined();
+    expect(auditRows(s)).toHaveLength(1);
+  });
+
+  it("does not throw when both the logger and the store throw", async () => {
+    const failing = { upsertDoc: vi.fn(async () => { throw new Error("no"); }) };
+    await expect(check({ sent: { madeUpByCaller: 1 }, store: failing, context: throwingContext() })).resolves.toBeDefined();
+  });
+
+  it("does not throw when there is no store or no context at all", async () => {
+    const plan = planFieldCheck({ route: "update", sent: { madeUpByCaller: 1 } });
+    await expect(recordFieldCheck(plan, { user: PERSON, store: null })).resolves.toBeUndefined();
+    await expect(recordFieldCheck(null, { user: PERSON, store: null })).resolves.toBeUndefined();
+  });
+
+  it("carries on after the time limit when the store never answers, and says so in a fixed line", async () => {
+    const context = makeContext();
+    const started = Date.now();
+    await check({ sent: { madeUpByCaller: 1 }, store: silentStore(), context, timeoutMs: 20 });
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(logLines(context)).toContain(
+      "[content-fields] the audit row was not confirmed in time; the write went ahead",
+    );
+  });
+
+  it("waits about two seconds by default", () => {
+    expect(RECORD_TIMEOUT_MS).toBe(2000);
+  });
+
+  it("in report mode reads a list that cannot be checked as nothing outside it", () => {
+    const hostile = new Proxy({}, { ownKeys: () => { throw Object.assign(new Error("keys of doc 42"), { code: "EBROKEN" }); } });
+    const context = makeContext();
+    const plan = planFieldCheck({ route: "update", sent: hostile, user: PERSON, context, env: REPORT });
+    expect(plan.outside).toEqual([]);
+    expect(plan.refusal).toBeNull();
+    expect(logLines(context)).toEqual(["[content-fields] the field list could not be checked (EBROKEN)"]);
+    expect(() => planFieldCheck({ route: "update", sent: hostile, context: throwingContext(), env: REPORT })).not.toThrow();
+  });
+
+  it("in enforce mode lets no write past a list that cannot be checked", () => {
+    const hostile = new Proxy({}, { ownKeys: () => { throw new Error("no keys"); } });
+    expect(() => planFieldCheck({ route: "update", sent: hostile, context: makeContext(), env: ENFORCE })).toThrow();
   });
 });
 
@@ -234,6 +324,23 @@ const createStore = () => ({
   upsertDoc: vi.fn(async (_container, row) => row),
   readDoc: vi.fn(async () => null),
 });
+/** Answers every write but the field-list audit row, which it never answers. */
+const neverAnswersTheReport = (base) => ({
+  ...base,
+  upsertDoc: vi.fn((container, row) =>
+    row?.action === FIELD_LIST_AUDIT_ACTION ? new Promise(() => {}) : Promise.resolve(row),
+  ),
+});
+/** Runs a request to its answer while the clock is moved past the time limit. */
+async function answerPastTheLimit(pending) {
+  vi.useFakeTimers();
+  try {
+    await vi.advanceTimersByTimeAsync(RECORD_TIMEOUT_MS + 50);
+    return await pending;
+  } finally {
+    vi.useRealTimers();
+  }
+}
 const NEW_PIECE = {
   title: "A new piece about a made-up subject",
   sourceUrl: "https://example.com/a-new-piece",
@@ -286,6 +393,51 @@ describe("updateContentItem and the list", () => {
     expect(store.patchDoc).toHaveBeenCalledTimes(1);
   });
 
+  it("records nothing for a save that is refused because the record is not there", async () => {
+    const store = { ...updateStore(), readDoc: vi.fn(async () => null) };
+    const context = makeContext();
+    const response = await save(store, { madeUpByCaller: "x" }, { context });
+    expect(response.status).toBe(404);
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+    expect(logLines(context)).toEqual([]);
+  });
+
+  it("records nothing for a save the validator refuses", async () => {
+    const store = updateStore();
+    const context = makeContext();
+    const response = await save(store, { madeUpByCaller: "x", cloudProvider: "not a provider" }, { context });
+    expect(response.status).toBe(400);
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+    expect(logLines(context)).toEqual([]);
+  });
+
+  it("records only after the document has been written", async () => {
+    const store = updateStore();
+    await save(store, { madeUpByCaller: "kept" });
+    const order = store.upsertDoc.mock.invocationCallOrder;
+    const reportAt = order[store.upsertDoc.mock.calls.findIndex(([, row]) => row.action === FIELD_LIST_AUDIT_ACTION)];
+    expect(store.patchDoc.mock.invocationCallOrder[0]).toBeLessThan(reportAt);
+  });
+
+  it("still saves when the logger throws", async () => {
+    const store = updateStore();
+    const response = await save(store, { title: "New", madeUpByCaller: "kept" }, { context: throwingContext() });
+    expect(response.status).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({ success: true, contentId: "c1" });
+    expect(store.patchDoc.mock.calls[0][2].madeUpByCaller).toBe("kept");
+  });
+
+  it("still saves when the store never answers the report's audit row", async () => {
+    const store = neverAnswersTheReport(updateStore());
+    const context = makeContext();
+    const response = await answerPastTheLimit(save(store, { madeUpByCaller: "kept" }, { context }));
+    expect(response.status).toBe(200);
+    expect(store.patchDoc).toHaveBeenCalledTimes(1);
+    expect(logLines(context)).toContain(
+      "[content-fields] the audit row was not confirmed in time; the write went ahead",
+    );
+  });
+
   it("in enforce mode refuses the save before it reads or writes the document", async () => {
     const store = updateStore();
     const response = await save(store, { title: "New", madeUpByCaller: "x" }, { env: ENFORCE });
@@ -293,6 +445,7 @@ describe("updateContentItem and the list", () => {
     expect(JSON.parse(response.body).fields).toEqual(["madeUpByCaller"]);
     expect(store.readDoc).not.toHaveBeenCalled();
     expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.upsertDoc).not.toHaveBeenCalled();
   });
 
   it("in enforce mode still saves listed fields", async () => {
@@ -371,7 +524,7 @@ describe("createContentItem and the list", () => {
     expect(auditRows(store)).toHaveLength(0);
   });
 
-  it("records a protected name a create still stores as sent", async () => {
+  it("records a field the server sets itself when a create names one", async () => {
     const store = createStore();
     const response = await create(store, { ...NEW_PIECE, reviewedBy: "someone" });
     expect(response.status).toBe(200);
@@ -393,12 +546,64 @@ describe("createContentItem and the list", () => {
     expect(auditRows(store)).toHaveLength(0);
   });
 
+  it("records nothing for a create refused as a duplicate", async () => {
+    const store = { ...createStore(), queryDocs: vi.fn(async () => [{ id: "existing" }]) };
+    const context = makeContext();
+    const response = await create(store, { ...NEW_PIECE, madeUpByCaller: "x" }, { context });
+    expect(response.status).toBe(409);
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+    expect(logLines(context)).toEqual([]);
+  });
+
+  it("records nothing for a create the quality gate refuses", async () => {
+    const store = createStore();
+    const context = makeContext();
+    const response = await create(store, { ...NEW_PIECE, contentStatus: "approved", madeUpByCaller: "x" }, { context });
+    expect(response.status).toBe(422);
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+    expect(logLines(context)).toEqual([]);
+  });
+
+  it("records only after the piece has been written", async () => {
+    const store = createStore();
+    await create(store, { ...NEW_PIECE, madeUpByCaller: "kept" });
+    expect(store.upsertDoc.mock.calls.map(([container]) => container)).toEqual([
+      "content",
+      "admin_audit_logs",
+    ]);
+  });
+
+  it("compares a name exactly as sent, as the create stores it", async () => {
+    const store = createStore();
+    const response = await create(store, { ...NEW_PIECE, " title": "x" });
+    expect(response.status).toBe(200);
+    expect(stored(store)[" title"]).toBe("x");
+    expect(auditRows(store)[0].details.count).toBe(1);
+  });
+
+  it("still creates the piece when the logger throws", async () => {
+    const store = createStore();
+    const response = await create(store, { ...NEW_PIECE, madeUpByCaller: "kept" }, { context: throwingContext() });
+    expect(response.status).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({ success: true, contentId: "new-id" });
+    expect(stored(store).madeUpByCaller).toBe("kept");
+  });
+
+  it("still creates the piece when the store never answers the report's audit row", async () => {
+    const store = neverAnswersTheReport(createStore());
+    const response = await answerPastTheLimit(create(store, { ...NEW_PIECE, madeUpByCaller: "kept" }));
+    expect(response.status).toBe(200);
+    expect(stored(store).madeUpByCaller).toBe("kept");
+  });
+
   it("in enforce mode refuses the create and writes no piece", async () => {
     const store = createStore();
     const response = await create(store, { ...NEW_PIECE, madeUpByCaller: "x" }, { env: ENFORCE });
     expect(response.status).toBe(400);
     expect(JSON.parse(response.body).code).toBe("FIELD_NOT_WRITABLE");
     expect(stored(store)).toBeUndefined();
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+    expect(store.queryDocs).not.toHaveBeenCalled();
   });
 
   it("in enforce mode still creates a piece of listed fields", async () => {

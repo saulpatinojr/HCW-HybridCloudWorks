@@ -22,8 +22,9 @@ This project has not cut a tagged release; entries are grouped under
 - **Content create and save: a list of the fields a request may write, in report-only mode.** The two oldest content routes
   refused a list of protected names and stored any other field. They now also have a list of allowed fields, one file with the
   reason for each group. Nothing is refused yet: a create or a save that names a field outside the list goes ahead exactly as
-  before, for a person and for an agent key alike, and the fact is recorded (a log line with counts, and a row in the private
-  audit container with the field names; no ids and no values). One app setting, `CONTENT_FIELD_LIST_MODE`, switches the list to
+  before, for a person and for an agent key alike, and once it has succeeded the fact is recorded (a log line with counts, and a
+  row in the private audit container with the field names and who made the request; no record ids and no values). Recording
+  cannot fail or hold up a write. One app setting, `CONTENT_FIELD_LIST_MODE`, switches the list to
   refusing; nothing sets it. The protected names are refused as before. It works once the server is deployed
   ([Content fields a request may write](docs/standards/content-writable-fields.md)).
 - **Cert tracker: your exam dates and voucher deadlines on the Calendar and in Telegram.** A date you put on the Cert tracker

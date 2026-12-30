@@ -124,8 +124,8 @@ describe("the protected names and the list cannot drift apart", () => {
 
   // A name added to FORBIDDEN_CONTENT_UPDATE_KEYS fails here until someone
   // decides what a CREATE does with it: writable (in a create group), dropped
-  // or overwritten (CREATE_HANDLED_FIELDS), or still stored as sent and to be
-  // closed by enforcing (CREATE_STORED_PROTECTED_FIELDS).
+  // or overwritten (CREATE_HANDLED_FIELDS), or one of the fields the server
+  // sets itself (CREATE_STORED_PROTECTED_FIELDS).
   it("has a decision for a create on every protected name", () => {
     const decided = (name) =>
       create.has(name) ||
@@ -145,7 +145,7 @@ describe("the protected names and the list cannot drift apart", () => {
     }
   });
 
-  it("lists as stored-as-sent only names that are protected on a save", () => {
+  it("lists as fields the server sets itself only names a save refuses", () => {
     for (const name of CREATE_STORED_PROTECTED_FIELDS) {
       expect(FORBIDDEN_CONTENT_UPDATE_KEYS.has(name), name).toBe(true);
     }

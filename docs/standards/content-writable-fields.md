@@ -42,11 +42,15 @@ report-only mode shows that before any request is refused.
 
 ## What is recorded
 
-Two things, each time a create or a save names a field outside the list:
+Two things, each time a create or a save that names a field outside the list
+**has succeeded**. A request the route refuses for any other reason (the record
+is not there, a value is not valid, the piece is a duplicate, the quality check
+failed) records nothing, so the report counts real writes only.
 
 1. **One log line.** It starts with `[content-fields]` and says the mode, the
    route (`create` or `update`), whether a person or an agent key sent it, and
-   how many fields were outside the list. It names a field only when the name
+   how many fields were outside the list. It never says which person or which
+   key. It names a field only when the name
    is one written in the code, for example a field that is allowed on a create
    and was sent on a save. A name the caller made up is text the caller wrote,
    so the line gives a count of those and a short fingerprint of each (the
@@ -54,20 +58,27 @@ Two things, each time a create or a save names a field outside the list:
 2. **One audit row.** It is written to the private audit container the save
    already writes to (`admin_audit_logs`, kept 90 days), with the action
    `content_fields_outside_list`. It holds the route, the mode, person or
-   agent key, the count and the field names. The names are there because that
-   container already lists the field names of every save. A name that is not a
-   plain word of 60 characters or fewer is kept as its fingerprint there too.
+   agent key, the count and the field names. Like every row in that container
+   it also holds who made the request (the signed-in person's id, name and
+   email, or the agent key's own identity). The field names are there because
+   that container already lists the field names of every save. A name that is
+   not a plain word of 60 characters or fewer is kept as its fingerprint there
+   too.
 
-Neither holds a record's id, a field's value or the request itself. If the
-audit row cannot be written, the write still goes ahead.
+Neither holds a record's id, a field's value or the request itself.
+
+Recording can never fail a create or a save. If the log or the audit container
+does not work, the write has already happened and its answer is the same. The
+audit row is waited for at most two seconds; after that the route answers and
+one more log line says the row was not confirmed.
 
 ## How to read it
 
-Run this line in PowerShell. It needs the Azure CLI signed in (`az login`) and
-reads the last seven days:
+The line below is PowerShell. It needs the Azure CLI signed in (`az login`)
+and reads the last seven days:
 
 ```powershell
-az monitor app-insights query --app appi-site-prod-cus-01 -g rg-web-site-prod-cus --offset 7d --analytics-query 'traces | where message startswith "[content-fields]" | summarize times = count() by message | order by times desc' -o table
+az monitor app-insights query --app appi-site-prod-cus-01 -g rg-web-site-prod-cus --offset 7d --analytics-query "traces | where message startswith '[content-fields]' | summarize times = count() by message | order by times desc" -o table
 ```
 
 - **An empty table** means no create or save named a field outside the list in
@@ -85,7 +96,8 @@ so a session reads them for you on request.
 
 Enforcing means a create or a save that names a field outside the list is
 answered `400` with the code `FIELD_NOT_WRITABLE` and the names of the fields,
-and nothing is written.
+before anything is read or written. A refused request writes one log line and
+no audit row.
 
 It is one app setting on the Function App: `CONTENT_FIELD_LIST_MODE`.
 
@@ -94,8 +106,9 @@ It is one app setting on the Function App: `CONTENT_FIELD_LIST_MODE`.
 | not set, empty, or anything else | report only (today) |
 | `enforce` | refuse the write |
 
-Only the exact word `enforce` enforces, so a typing mistake leaves the routes
-in report-only mode. Nothing sets the setting today: it is not in `infra/`.
+Only the word `enforce` enforces, in any capitals, with spaces around it
+ignored. Any other value, a misspelling included, leaves the routes in
+report-only mode. Nothing sets the setting today: it is not in `infra/`.
 
 The steps, when the time comes:
 

@@ -60,7 +60,7 @@ import {
   TaxonomyFieldError,
   validateTaxonomyFieldsWithStore,
 } from "./taxonomy-fields.js";
-import { checkFieldList } from "./content-field-list.js";
+import { planFieldCheck, recordFieldCheck } from "./content-field-list.js";
 
 const json = (status, body) => ({
   status,
@@ -397,17 +397,16 @@ export function createContentCreateHandler({
       if (refusal) return refusal;
 
       // The list of writable fields (content-writable-fields.js). Report-only
-      // by default: a field outside it is recorded and the create goes on.
-      const offList = await checkFieldList({
+      // by default: a field outside it is noted here and recorded below,
+      // once the piece has been created.
+      const fieldCheck = planFieldCheck({
         route: "create",
         sent: data,
         user,
-        store,
         context,
         env,
-        now,
       });
-      if (offList) return offList;
+      if (fieldCheck.refusal) return fieldCheck.refusal;
 
       // Where the piece came from (#1886): checked against the record it
       // names before anything else is read or written.
@@ -434,6 +433,9 @@ export function createContentCreateHandler({
         now,
         uuid,
       });
+      if (result.status === 200) {
+        await recordFieldCheck(fieldCheck, { user, store, context, now });
+      }
       return json(result.status, result.body);
     } catch (error) {
       return errorResponse(
