@@ -1309,8 +1309,11 @@ so it is recorded here, where every session reads it.
     `gh api "repos/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1" --jq '.workflow_runs[0] | "\(.head_sha[0:8]) \(.status) \(.conclusion)"'`
     Start the deploy only when it prints the head's commit followed by
     `completed success`. `in_progress` or `queued` means wait. `cancelled`
-    means a newer push replaced that run (the workflow cancels the older
-    one), so read the line again for the new head. `failure` means fix
+    is unusual since 2026-12-30: a newer push no longer cancels the run on
+    an older commit of `main` (each commit has its own run), so it means
+    someone, or GitHub, stopped that run. Read the line again in case
+    `main` has moved on; if the head's own run is the cancelled one, re-run
+    it and wait for it to finish. `failure` means fix
     `main` first; a deploy is never started on a red `main`. Before
     starting, also look for a run already waiting or running on the same
     commit (the workflow's

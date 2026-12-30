@@ -1429,3 +1429,46 @@ describe.skipIf(!TOOLS.ready)(`a close step does not give up at the first error 
     expect(readFileSync(`${dir}/sleeps`, 'utf8')).toBe('1\n2\n1\n1\n');
   });
 });
+
+// A second merge used to cancel the CI run on the merge before it: every push to main shared one concurrency
+// group with `cancel-in-progress: true`, and 134 of 450 runs on main in the 30 days to 2026-12-30 ended cancelled.
+describe('ci.yml: a newer run replaces an older one on a pull request, never on main', () => {
+  const block = CI.slice(CI.indexOf('\nconcurrency:\n') + 1, CI.indexOf('\njobs:\n'));
+
+  it('names the group after the commit on a push and after the ref otherwise, and cancels only what is not a push', () => {
+    expect(block).toBe(
+      [
+        'concurrency:',
+        "  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}",
+        "  cancel-in-progress: ${{ github.event_name != 'push' }}",
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('gives every commit on main a group of its own, and keeps one group for each pull request', () => {
+    // What the two expressions in the block answer for an event.
+    const group = ({ event, sha, ref }) => `ci-CI-${event === 'push' ? sha : ref}`;
+    const cancels = ({ event }) => event !== 'push';
+    const first = { event: 'push', sha: 'a'.repeat(40), ref: 'refs/heads/main' };
+    const second = { event: 'push', sha: 'b'.repeat(40), ref: 'refs/heads/main' };
+    // Two merges: different groups, so the second can neither cancel the first nor take its place in a queue.
+    expect(group(first)).not.toBe(group(second));
+    expect(cancels(first)).toBe(false);
+    // Two pushes to one pull request: the same group, and the newer cancels the older.
+    const pull = { event: 'pull_request', sha: 'c'.repeat(40), ref: 'refs/pull/7/merge' };
+    expect(group(pull)).toBe(group({ ...pull, sha: 'd'.repeat(40) }));
+    expect(cancels(pull)).toBe(true);
+    // Another pull request, a merge queue entry and main are each in a group of their own.
+    const queued = { event: 'merge_group', sha: 'e'.repeat(40), ref: 'refs/heads/gh-readonly-queue/main/pr-7-abc' };
+    expect(new Set([group(pull), group({ ...pull, ref: 'refs/pull/8/merge' }), group(queued), group(first)]).size).toBe(4);
+    expect(cancels(queued)).toBe(true);
+  });
+
+  it('is the only concurrency rule in the file, and the only event that pushes is a push to main', () => {
+    expect(CI.split('\n').filter((line) => /^\s*concurrency:/.test(line))).toEqual(['concurrency:']);
+    const on = CI.slice(CI.indexOf('\non:\n') + 1, CI.indexOf('\npermissions:\n'));
+    expect(on.split('\n').filter((line) => /^ {2}[^\s#]/.test(line))).toEqual(['  pull_request:', '  push:', '  merge_group:']);
+    expect(on).toContain('  push:\n    branches: [main]\n');
+  });
+});
