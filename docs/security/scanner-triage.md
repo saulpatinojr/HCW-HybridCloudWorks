@@ -194,6 +194,7 @@ smells, the dashboard will follow with no change here.
 | `frontend/src/data/designDetails/gcp/zero-trust-security/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/labs/catalogue.js` | One record per lab, same fields each |
 | `frontend/src/data/serviceDocsData.js` | One entry per documented service or tool server, same fields each |
+| `frontend/src/data/tools/plannedTools.js` | One record per planned tool (id, area, title, one line of description), same fields each |
 | `frontend/src/data/vmware/education.js` | VMware certification, learning-path and resource records |
 | `frontend/src/lib/landingZone/hcl/aws/index.js` | AWS's table of landing-zone files for the shared `cloudPack.js` emitter; the GCP file has the same shape with its own files |
 | `frontend/src/lib/landingZone/hcl/aws/readme.js` | AWS's README text for the shared `cloudReadme` helper |
