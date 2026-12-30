@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router';
 import { routes } from '@/lib/routeFactory';
 import LabTerminalTranscript from '@/components/labs/LabTerminalTranscript';
+import { LAB_ACCESS_RULE, labDurationLabel } from '@/data/labs/catalogue';
 import PageSection from '@/components/shared/PageSection';
 import MoreLink from '@/components/shared/MoreLink';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,9 @@ function formatUsd(amount) {
  * are, and what the Landing Zone Builder at the top of the page gives you.
  */
 export default function WorkbenchShowcase() {
+  // Worked out from the listed labs, so the card never states a time the
+  // catalogue does not hold; no number at all when no lab is listed.
+  const duration = labDurationLabel();
   return (
     <div data-testid="workbench-showcase">
       <PageSection
@@ -29,14 +33,17 @@ export default function WorkbenchShowcase() {
           <div>
             <h3 className="type-section-title">Ephemeral Container Browser Labs</h3>
             <p className="mt-4 max-w-[52ch]">
-              Validate enterprise Terraform modules and lint Ansible playbooks directly in your
-              browser. Each lab spins up an isolated VS Code container with pre-installed CLI
+              Validate enterprise Terraform modules and syntax-check Ansible playbooks directly in
+              your browser. Each lab spins up an isolated VS Code container with pre-installed CLI
               toolchains and zero cloud credential requirements.
             </p>
             <ul className="mt-4 list-disc pl-6">
-              <li>~15 min each, with zero local setup and zero cloud bill</li>
-              <li>az, terraform and tflint are ready when it opens</li>
-              <li>GitHub sign-in with read:user only</li>
+              <li data-testid="workbench-lab-duration">
+                {duration ? `${duration}, with` : 'Guided labs with'} zero local setup and zero
+                cloud bill
+              </li>
+              <li>az and terraform are ready when it opens</li>
+              <li data-testid="workbench-lab-access">{LAB_ACCESS_RULE}</li>
             </ul>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
               <Link

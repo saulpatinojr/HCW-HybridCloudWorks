@@ -78,6 +78,7 @@ import WorkspaceStatusBadge from '@/components/labs/WorkspaceStatusBadge';
 import { useLabSignInReturn } from '@/components/labs/labSignIn';
 import { providerName } from '@/components/labs/labsWords';
 import {
+  LAB_ACCESS_RULE,
   allLabArticles,
   labsByProvider,
   labsForProvider,
@@ -196,6 +197,9 @@ export default function LabsLearnPage() {
                 folder. Workspaces stop after an hour of inactivity and are limited to one CPU and
                 two gigabytes of memory, so treat them as scratch space and keep anything you want
                 in your own repository.
+              </p>
+              <p className={`${MUTED} page-text mt-3`} data-testid="lab-access-rule">
+                {LAB_ACCESS_RULE}
               </p>
               {/* Nothing at all until its link is set (#666). */}
               <HostReferral className="mt-3" />

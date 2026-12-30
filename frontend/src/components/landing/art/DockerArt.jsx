@@ -7,7 +7,7 @@ const LOAD = [
   { x: 108, y: 98, width: 168, fill: '#1d63ed', name: 'build tools', ink: '#ffffff' },
   { x: 284, y: 98, width: 168, fill: '#4a82f1', name: 'terraform', ink: '#0b1f44' },
   { x: 64, y: 168, width: 212, fill: '#b9cff9', name: 'base image', ink: '#0b1f44' },
-  { x: 284, y: 168, width: 212, fill: 'var(--box-2)', name: 'az, tflint', ink: '#ffffff' },
+  { x: 284, y: 168, width: 212, fill: 'var(--box-2)', name: 'az, kubectl', ink: '#ffffff' },
 ];
 
 const ribs = ({ x, y, width }) =>

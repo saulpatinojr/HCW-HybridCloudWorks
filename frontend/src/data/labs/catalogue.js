@@ -45,7 +45,13 @@
  * `hcw-lab` image ships (ADR 0032 §5). `status` is `available` for every lab
  * the public pages list; a `coming` lab is kept out of them and must carry
  * `comingSince` (a date) and `comingReason`, so nothing is promised without
- * saying since when and why.
+ * saying since when and why. A `coming` lab's own address shows its title and
+ * that reason and opens no workspace (LabPanePage.jsx).
+ *
+ * Six labs are `coming` since 2026-12-30: their steps named files, folders or
+ * commands the workspace does not have (checked against lab-image/ and the
+ * workspace template that day). A lab goes back to `available` only once
+ * every step has been run in the workspace it opens.
  *
  * EVERY STRING HERE IS VISITOR COPY. The rows render on public pages, so
  * they name what a learner sees (the workspace, the lab host, the runner's
@@ -174,6 +180,38 @@ export const RUN_LOCALLY_COMMANDS = Object.freeze([
     command: `docker run --rm -it -v "$PWD":/workspace ${LAB_IMAGE}`,
   }),
 ]);
+
+/**
+ * Who can sign in to open a browser workspace, in one sentence, for every
+ * page that sends a visitor to a lab. Sign-in on the lab host is limited to
+ * GitHub accounts that were invited, and it creates no account for anyone
+ * else (lab-host/ansible/group_vars/all.yml), so a page says so before the
+ * visitor signs in, not after. It is about signing in with GitHub and
+ * nothing else, so it stays true beside the guest box the sign-in step shows
+ * when guest sessions are switched on.
+ */
+export const LAB_ACCESS_RULE =
+  'Signing in with GitHub to open a browser workspace is for invited learners: an account that has been added to the labs. Anyone can run a lab on their own machine with Docker.';
+
+/**
+ * What the sign-in asks GitHub for: to read the profile, to read organization
+ * and team membership, and to read the email address. These are the three
+ * permissions the lab host's workspace service requests at the version pinned
+ * in lab-host/ansible/group_vars/all.yml (`coder_image_tag`; read in its
+ * source, cli/server.go, on 2026-12-30). None of them reaches a repository.
+ * Read the source again when that pin moves to a new release line.
+ */
+export const LAB_SIGN_IN_PERMISSIONS =
+  'Sign-in asks GitHub for your profile, your email address and your organization and team membership. It never asks for access to your repositories.';
+
+/** The same rule as a prerequisite, one line on every lab. */
+const PREREQUISITE_ACCESS =
+  'To sign in with GitHub and open the browser workspace: an account that has been invited to the labs. Without an invitation, you can use Docker on your own machine and the Run it locally line.';
+
+/** The day the six labs below were held back, and the one reason they share. */
+const HELD_BACK_SINCE = '2026-12-30';
+const HELD_BACK_REASON =
+  'This lab is being rebuilt, and it returns once every step has been run from start to finish.';
 
 /**
  * The fields every lab carries, in the order the test reports a missing one.
@@ -457,7 +495,7 @@ export const labs = Object.freeze([
     ]),
     prerequisites: Object.freeze([
       'A download from the Landing Zone Builder at /tools/landing-zone (a zip of Terraform files).',
-      'A GitHub account in the HybridCloudWorks organization to open the workspace; or Docker on your own machine and the Run it locally line.',
+      PREREQUISITE_ACCESS,
       'No Azure subscription: init and validate need none. Only the optional plan at the end asks for a sign-in.',
     ]),
     steps: Object.freeze([
@@ -472,7 +510,7 @@ export const labs = Object.freeze([
         md([
           'The lab folder starts empty apart from a README. Drag the zip into the file explorer (or use File > Upload), then in the terminal:',
           '',
-          ...bash('unzip landing-zone.zip -d landing-zone && cd landing-zone && ls'),
+          ...bash('python3 -m zipfile -e landing-zone.zip landing-zone && cd landing-zone && ls'),
           '',
           'The builder writes plain Terraform and downloads it as `landing-zone.zip`. For the full default build you should see nine `.tf` files (`terraform.tf`, `providers.tf`, `alz.tf`, `subscriptions.tf`, `management.tf`, `connectivity.tf`, `identity.tf`, `application.tf` and `variables.tf`), plus `terraform.tfvars.example` and `README.md`; a smaller build has fewer. Read `README.md` first: it lists the other files and the module version each component uses. Then open the `.tf` files: the comment at the top of each says why its calls look the way they do, not only what they are.',
         ])
@@ -482,7 +520,7 @@ export const labs = Object.freeze([
         md([
           ...bash('terraform init'),
           '',
-          'This workspace reaches the Terraform registry, so init downloads the Azure Verified Modules and their providers — tens of megabytes for a full landing zone. Note how long it takes and what lands in `.terraform/`; the lab runner at the end does the same work with no network at all, from offline copies of these modules.',
+          'This workspace reaches the Terraform registry, so init downloads the Azure Verified Modules and their providers — tens of megabytes for a full landing zone. Note how long it takes and what lands in `/tmp/run/.terraform`, where this workspace keeps what init downloads; the lab runner at the end does the same work with no network at all, from offline copies of these modules.',
         ])
       ),
       step(
@@ -546,7 +584,9 @@ export const labs = Object.freeze([
     tools: Object.freeze(['az', 'terraform']),
     difficulty: 'intermediate',
     estimatedMinutes: 25,
-    status: 'available',
+    status: 'coming',
+    comingSince: HELD_BACK_SINCE,
+    comingReason: HELD_BACK_REASON,
     objectives: Object.freeze([
       'Inspect a supplementary rootless Linux container simulation that models a WSL2 Ubuntu 24.04 environment for agentic workflows without provisioning a Windows 11 Azure VM.',
       'Verify why bind-mounting only a single project folder in Docker—and disabling Windows drive automount via /etc/wsl.conf in WSL2—prevents a coding agent from reading host SSH keys or cloud credentials.',
@@ -555,7 +595,7 @@ export const labs = Object.freeze([
     ]),
     prerequisites: Object.freeze([
       'Nothing to bring: the per-lab bootloader seeds ~/wsl-containers-lab with Dockerfile.agentic-wslc, verify-sandbox.sh, and a Terraform root inside a Linux container simulation.',
-      'A GitHub account in the HybridCloudWorks organization to open the workspace; or Docker on your own machine and the Run it locally line.',
+      PREREQUISITE_ACCESS,
     ]),
     steps: Object.freeze([
       step(
@@ -642,7 +682,9 @@ export const labs = Object.freeze([
     tools: Object.freeze(['az', 'terraform']),
     difficulty: 'intermediate',
     estimatedMinutes: 30,
-    status: 'available',
+    status: 'coming',
+    comingSince: HELD_BACK_SINCE,
+    comingReason: HELD_BACK_REASON,
     objectives: Object.freeze([
       'Inspect simulated Microsoft Defender for Endpoint WSL2 plug-in health output (`healthcheck.exe` shim) and understand how to run the real tool on a Windows 11 host.',
       'Identify the `<HostName>-wslc` machine entry and `WSL2` tag in the Device Inventory and link it to its parent Windows host via `DeviceInfo.HostDeviceId`.',
@@ -651,7 +693,7 @@ export const labs = Object.freeze([
     ]),
     prerequisites: Object.freeze([
       'Nothing to bring: the per-lab bootloader seeds ~/mde-wsl-lab with simulated healthcheck output, diy-edr-test.sh, hunting-queries.kql, and a Terraform root, and the page includes an interactive Defender Portal & KQL Simulator.',
-      'A GitHub account in the HybridCloudWorks organization to open the workspace; or Docker on your own machine and the Run it locally line.',
+      PREREQUISITE_ACCESS,
     ]),
     steps: Object.freeze([
       step(
@@ -740,7 +782,9 @@ export const labs = Object.freeze([
     tools: Object.freeze(['terraform']),
     difficulty: 'intermediate',
     estimatedMinutes: 15,
-    status: 'available',
+    status: 'coming',
+    comingSince: HELD_BACK_SINCE,
+    comingReason: HELD_BACK_REASON,
     objectives: Object.freeze([
       'Inspect AWS Organizations organizational unit hierarchy and SCP policy definitions',
       'Trace Transit Gateway route table attachments across isolated and shared VPC spokes',
@@ -748,7 +792,7 @@ export const labs = Object.freeze([
     ]),
     prerequisites: Object.freeze([
       'Basic understanding of AWS multi-account landing zones and CIDR networking',
-      'A GitHub account to authenticate with the container workspace, or local Docker',
+      PREREQUISITE_ACCESS,
     ]),
     steps: Object.freeze([
       step(
@@ -806,7 +850,9 @@ export const labs = Object.freeze([
     tools: Object.freeze(['terraform']),
     difficulty: 'intermediate',
     estimatedMinutes: 15,
-    status: 'available',
+    status: 'coming',
+    comingSince: HELD_BACK_SINCE,
+    comingReason: HELD_BACK_REASON,
     objectives: Object.freeze([
       'Review Resource Manager folder hierarchy and organization policy constraints',
       'Examine Shared VPC Host project, subnets, and Private Service Connect configuration',
@@ -814,7 +860,7 @@ export const labs = Object.freeze([
     ]),
     prerequisites: Object.freeze([
       'Familiarity with Google Cloud project hierarchies and Shared VPC concepts',
-      'A GitHub account to authenticate with the container workspace, or local Docker',
+      PREREQUISITE_ACCESS,
     ]),
     steps: Object.freeze([
       step(
@@ -870,7 +916,9 @@ export const labs = Object.freeze([
     tools: Object.freeze(['terraform']),
     difficulty: 'intermediate',
     estimatedMinutes: 20,
-    status: 'available',
+    status: 'coming',
+    comingSince: HELD_BACK_SINCE,
+    comingReason: HELD_BACK_REASON,
     objectives: Object.freeze([
       'Inspect VMware vSphere datacenter hierarchy and Azure VMware Solution private cloud peering.',
       'Trace VMware HCX Interconnect (IX) and Network Extension (NE) stretched subnet appliances.',
@@ -878,7 +926,7 @@ export const labs = Object.freeze([
     ]),
     prerequisites: Object.freeze([
       'Familiarity with VMware vSphere, NSX-T, and hybrid-cloud network extension.',
-      'A GitHub account to authenticate with the container workspace, or local Docker.',
+      PREREQUISITE_ACCESS,
     ]),
     steps: Object.freeze([
       step(
@@ -943,7 +991,7 @@ export const labs = Object.freeze([
     ]),
     prerequisites: Object.freeze([
       'Nothing to bring: the workspace opens on a two-provider root that already passes.',
-      'A GitHub account in the HybridCloudWorks organization to open the workspace; or Docker on your own machine and the Run it locally line.',
+      PREREQUISITE_ACCESS,
     ]),
     steps: Object.freeze([
       step(
@@ -1050,7 +1098,7 @@ export const labs = Object.freeze([
     ]),
     prerequisites: Object.freeze([
       'Nothing to bring: the workspace opens on the lab host’s own Ansible directory.',
-      'A GitHub account in the HybridCloudWorks organization to open the workspace; or Docker on your own machine and the Run it locally line.',
+      PREREQUISITE_ACCESS,
     ]),
     steps: Object.freeze([
       step(
@@ -1081,9 +1129,9 @@ export const labs = Object.freeze([
       step(
         'Break a play',
         md([
-          'In `site.yml`, rename `pre_tasks:` to `pre_taskz:` and run the check again. It reports that `pre_taskz` is not a valid attribute for a Play, with the file and line. Then open any `roles/*/tasks/main.yml`, misspell a module name (`ansible.builtin.fil`), and see the same kind of message name the task instead. Put both back:',
+          'In `site.yml`, rename `pre_tasks:` to `pre_taskz:` and run the check again. It reports that `pre_taskz` is not a valid attribute for a Play, with the file and line. Then open any `roles/*/tasks/main.yml`, misspell a module name (`ansible.builtin.fil`), and see the same kind of message name the task instead. Undo both edits by hand (your editor’s Undo does it): `pre_taskz:` back to `pre_tasks:`, and the module name back to what it was. Then run the check again:',
           '',
-          ...bash('git checkout -- .', 'ansible-playbook --syntax-check site.yml'),
+          ...bash('ansible-playbook --syntax-check site.yml'),
         ])
       ),
       step(
@@ -1131,7 +1179,9 @@ export const labs = Object.freeze([
     tools: Object.freeze(['docker']),
     difficulty: 'intermediate',
     estimatedMinutes: 15,
-    status: 'available',
+    status: 'coming',
+    comingSince: HELD_BACK_SINCE,
+    comingReason: HELD_BACK_REASON,
     objectives: Object.freeze([
       'Inspect rootless daemon configuration, unprivileged subuid mappings, and security profiles.',
       'Verify network isolation (--network none) and read-only volume boundaries for containment.',
@@ -1139,7 +1189,7 @@ export const labs = Object.freeze([
     ]),
     prerequisites: Object.freeze([
       'Basic understanding of Docker containers and Linux security containment.',
-      'A GitHub account to authenticate with the container workspace, or local Docker.',
+      PREREQUISITE_ACCESS,
     ]),
     steps: Object.freeze([
       step(
@@ -1185,6 +1235,21 @@ export const labs = Object.freeze([
 
 /** The labs the public pages list: `available` ones, in catalogue order. */
 export const availableLabs = Object.freeze(labs.filter((lab) => lab.status === 'available'));
+
+/**
+ * How long the listed labs take, worked out from the rows so the pages never
+ * print a number the catalogue does not hold: "20 to 25 minutes each", or
+ * "20 minutes each" when they all take the same. Null when no lab is listed.
+ */
+export function labDurationLabel(list = availableLabs) {
+  if (list.length === 0) return null;
+  const minutes = list.map((lab) => lab.estimatedMinutes);
+  const shortest = Math.min(...minutes);
+  const longest = Math.max(...minutes);
+  return shortest === longest
+    ? `${shortest} minutes each`
+    : `${shortest} to ${longest} minutes each`;
+}
 
 /**
  * What a lab's pane loads: the lab launcher, told which lab. The launcher
