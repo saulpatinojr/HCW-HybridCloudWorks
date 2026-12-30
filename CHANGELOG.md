@@ -122,9 +122,8 @@ This project has not cut a tagged release; entries are grouped under
   says how it was obtained and *where* its code is, never the code), six typed deadlines with their own warning times,
   a light study log (last studied day, topic tags, one-line sparks), the status rules, **Checked today** for grants that
   only show in a vendor's portal, a live read of the linked Certifications record, and the Dashboard's deadlines
-  answer. Records live in a new storage container, `cert_tracker`, which exists only after the owner's next Terraform
-  apply; until then the routes say "not set up yet". The apply must come before the server deploy, because the nightly
-  backup counts the new container and a run without it never completes (the design note has the steps). No agent key can reach any of it. Nothing shows on the website
+  answer. Records live in a new storage container, `cert_tracker`, which the owner's
+  Terraform apply created on 2026-12-30. No agent key can reach any of it. Nothing shows on the website
   until the Page (T3) is merged, and the routes work only after the next server deploy.
 - **Certification Tracker: the design note** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)). A proposal only, nothing built: [`docs/architecture/cert-tracker.md`](docs/architecture/cert-tracker.md) designs an owner-only admin Page for the certifications the owner is working on (vouchers held, typed deadlines such as the booking deadline, a "needs portal check" view, short study sparks that link to the Second Brain, and what happens on a pass), with the owner's approvals of 2026-12-28 folded in. It hands a passed certification to the existing Certifications page as a hidden record rather than keeping a second list, stores no voucher codes, writes nothing to Notion, and breaks the build into pull requests T2 to T5 with their tests.
 - **Calendars: a new design, for you and for visitors.** The admin
@@ -753,6 +752,7 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **AWS Machine Learning Engineer exam (MLA-C02): checked with AWS two weeks early** ([#2435](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2435)). The Learn page keeps showing "Beta" until January 13, 2027 and drops it on January 14, the day AWS gives for the full release, so the date check has nothing to fail on that day. The exam's study guide is now linked. A beta exam whose release day the vendor has published can now be stored ahead of that day, as retiring and coming exams already could.
 - **Admin: the whole portal is 10% smaller.** Every admin page, menu, pop-up, table and chart is drawn at 90%, as if the
   browser were zoomed out one step, so more fits on the screen. The public site keeps its size. On a phone, buttons stay
   44px tall and the text in a field stays 16px. One line in the stylesheet sets it, and the
