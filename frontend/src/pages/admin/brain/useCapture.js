@@ -8,24 +8,27 @@ import { handBack, readCapture } from '@/lib/brainCapture';
 
 export function useCapture(openFilled) {
   const [notice, setNotice] = useState(null); // { recordId, problem }
-  // The note still to be handed back: { noteId, returnTo }.
+  // The note still to be saved or handed back: { noteId, returnTo }; no returnTo for an empty one.
   const waiting = useRef(null);
 
   const openNew = useCallback(
     (state) => {
       const { fields, returnTo } = readCapture(state);
       const noteId = crypto.randomUUID();
-      waiting.current = returnTo && { noteId, returnTo };
+      waiting.current = { noteId, returnTo };
       setNotice(null);
       openFilled({ ...fields, id: noteId });
     },
     [openFilled]
   );
 
-  const saved = async (item) => {
+  /** `settle` gives the page the saved note's own address, in place of `?capture=new`. */
+  const saved = async (item, settle) => {
     const due = waiting.current;
-    if (!due || due.noteId !== item.id) return;
+    if (due?.noteId !== item.id) return;
     waiting.current = null;
+    settle(item.id);
+    if (!due.returnTo) return;
     const problem = await handBack(due.returnTo, item.id);
     // Not kept: the next save of this note tries again.
     if (problem) waiting.current = due;

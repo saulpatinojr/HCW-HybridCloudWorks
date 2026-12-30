@@ -38,7 +38,12 @@ import RecordForm from './certTracker/RecordForm';
 import RecordView from './certTracker/RecordView';
 import { ClosedList, PassedList, QueueList, VoucherList } from './certTracker/TrackerLists';
 import { downloadTrackerIcs } from './certTracker/trackerIcs';
-import { PRIVATE_BANNER, TRACKER_MIN_ROLE, localToday } from './certTracker/trackerModel';
+import {
+  PRIVATE_BANNER,
+  TRACKER_MIN_ROLE,
+  latestToday,
+  localToday,
+} from './certTracker/trackerModel';
 import { useTracker } from './certTracker/useTracker';
 import { useTrackerDesk } from './certTracker/useTrackerDesk';
 
@@ -247,7 +252,7 @@ function ResultQuestion({ tracker, desk }) {
   return (
     <Result
       item={tracker.current}
-      today={tracker.today || localToday()}
+      today={latestToday(tracker.today)}
       onSend={(body) => tracker.recordResult(desk.result, body)}
       onClose={desk.closeResult}
       onReload={desk.reloadLatest}

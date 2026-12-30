@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { Link, MemoryRouter } from 'react-router';
+import { Link, MemoryRouter, useLocation } from 'react-router';
 import SecondBrainPage from './SecondBrainPage';
 import { brainApi } from '@/lib/brainApi';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
@@ -377,8 +377,13 @@ describe('a note started from the Cert tracker (#2436)', () => {
     render(
       <MemoryRouter initialEntries={[{ pathname, search: `?${search}`, state }]}>
         <SecondBrainPage />
+        <Address />
       </MemoryRouter>
     );
+  };
+  const Address = () => {
+    const { search, state } = useLocation();
+    return <output data-testid="address">{JSON.stringify({ search, state })}</output>;
   };
   const spark = { id: 's_1', day: '2026-03-01', text: 'Example first line' };
 
@@ -406,6 +411,13 @@ describe('a note started from the Cert tracker (#2436)', () => {
     expect(sendJSON).toHaveBeenCalledWith('cms/cert-tracker/cert_tracker_1/sparks/s_1', 'PUT', {
       brainNoteRef: saved.id,
     });
+    // A reload or Back opens the saved note, not its starting text again.
+    expect(JSON.parse(screen.getByTestId('address').textContent)).toEqual({
+      search: `?item=${saved.id}`,
+      state: null,
+    });
+    expect(brainApi.get).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Markdown')).toHaveValue('Example first line\n\n');
   });
 
   it('says the note is saved when its link could not be kept', async () => {

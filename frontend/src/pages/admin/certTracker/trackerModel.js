@@ -179,6 +179,15 @@ export function localToday(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/**
+ * Today for a form on a page left open past midnight: the later of the day
+ * the server gave with the list and the day on this computer.
+ */
+export function latestToday(serverDay, now = new Date()) {
+  const here = localToday(now);
+  return isDayText(serverDay) && serverDay > here ? serverDay : here;
+}
+
 /** The day `days` after `day`. */
 export function addDays(day, days) {
   const [y, m, d] = day.split('-').map(Number);

@@ -1,15 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import React, { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import AdminLink from '@/components/admin/shared/AdminLink';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
-import { CAPTURE_NEW } from '@/lib/brainCapture';
 import { trackerHref } from '@/lib/itemLinks';
 import AskPanel from './brain/AskPanel';
 import BeePanel from './brain/BeePanel';
 import WorkspaceHome from './brain/WorkspaceHome';
 import { useCapture } from './brain/useCapture';
+import { useFollowLinks } from './brain/useFollowLinks';
 import { useLeaveGuard } from './brain/useLeaveGuard';
 import {
   blank,
@@ -40,24 +40,6 @@ const workspaceClass = (selection, view) =>
 
 const newestFirst = (a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt));
 const inInbox = (n) => n.inbox || n.type === 'conflict';
-
-// Follow `?item=` and `?capture=` on every navigation, not only on mount
-// (#1408); `handledLink` is the router key acted on. `?capture=new` is a note
-// started from another Page, filled from the router's state (lib/brainCapture.js).
-function useFollowLinks(enabled, { open, openCapture, openNew }) {
-  const [params] = useSearchParams();
-  const location = useLocation();
-  const handledLink = useRef('');
-  useEffect(() => {
-    if (!enabled || handledLink.current === location.key) return;
-    handledLink.current = location.key;
-    const item = params.get('item');
-    const capture = params.get('capture');
-    if (item) Promise.resolve().then(() => open(item));
-    else if (capture === CAPTURE_NEW) Promise.resolve().then(() => openNew(location.state));
-    else if (capture) openCapture(capture);
-  }, [enabled, location.key, location.state, params, open, openCapture, openNew]);
-}
 
 /** What became of a note started from the Cert tracker, once it is saved, and the way back. */
 function CaptureNotice({ notice }) {
@@ -162,7 +144,7 @@ export default function SecondBrainPage() {
   const graph = useGraph(whileBusy);
   const picked = useSelection(guard, { setBusy, setError });
   const capture = useCapture(picked.openFilled);
-  useFollowLinks(access.enabled, {
+  const settle = useFollowLinks(access.enabled, {
     open: picked.open,
     openCapture: picked.openCapture,
     openNew: capture.openNew,
@@ -182,7 +164,7 @@ export default function SecondBrainPage() {
   };
   const saved = (item) => {
     picked.saved(item);
-    capture.saved(item);
+    capture.saved(item, settle);
     notes.loadNotes().catch(reportError);
   };
   // A note deleted for good: nothing is left to save, so nothing is asked.

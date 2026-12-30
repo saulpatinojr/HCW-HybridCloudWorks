@@ -75,7 +75,8 @@ again.
 **Anything longer goes to the Second Brain.** Press **Write it up** beside the
 spark. A new note opens there with its title, tags, first line and a link back
 already filled in. Nothing is kept until you save the note. After you save it,
-the spark shows **Open its note**.
+the spark shows **Open its note**. An agent key that you allow to read the
+Second Brain can read a note you save there. No key can read the tracker.
 
 After an exam, never write down its questions or answers, here or anywhere
 else. The rules you agreed to at the exam forbid it.
@@ -94,13 +95,15 @@ This is what it does:
 - It adds the certification to Certifications, or updates the entry with the
   same vendor and exam code.
 - If there is a renewal day after the exam, it starts a separate record for
-  the renewal.
+  the renewal. When you pass a renewal, fill in the new **Renewal due** day, or
+  no new record is started.
 - It moves this record to the **Passed** tab. That cannot be undone from the
   page.
 
 **It never puts anything on your public site.** A new entry on Certifications
-starts hidden. To show it, open it there, tick **Display** and save. An entry
-the site already shows stays shown, with its new dates.
+starts hidden. To show it, open it there, tick **Display**, save, and press
+**Update Cert Catalog**. An entry the site already shows stays shown; its new
+dates appear after the next **Update Cert Catalog**.
 
 The last screen lists what is left for you: open the entry on Certifications,
 move the row in Notion, record it on Ambassador, or start a **How I passed**
@@ -138,7 +141,7 @@ status back to **Scheduled**.
 |---|---|
 | "The Cert tracker has no storage yet" | The database part is missing. Follow the order at the top of the [design note](../architecture/cert-tracker.md) |
 | "The server for this Page is not deployed yet", or a button says it works after the next server deploy | Run [Deploy Functions](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml) and approve it, then press **Refresh** |
-| The record changed since you opened it | Press **Refresh** and try again. Another tab or device saved it first |
+| The record changed since you opened it | Press **Reload the record** in the dialog, or **Reload latest** at the top of the page, and try again. Another tab or device saved it first |
 
 ## Where the parts live
 

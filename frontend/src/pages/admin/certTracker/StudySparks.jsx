@@ -70,6 +70,10 @@ export default function StudySparks({ record = null, sparks, onAdd, onRemove, bu
           <AdminLink {...certCapture(record)}>
             Start a note in the Second Brain about this certification
           </AdminLink>
+          <span className="block text-muted-foreground">
+            An agent key that you allow to read the Second Brain can read a note you save there. No
+            key can read this page.
+          </span>
         </p>
       )}
       <form onSubmit={add} className="flex flex-wrap items-end gap-2">

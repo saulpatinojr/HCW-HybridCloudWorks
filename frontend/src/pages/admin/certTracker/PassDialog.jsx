@@ -100,7 +100,7 @@ function CertificationStep({ form, set, matches }) {
       )}
       <Tick
         label="Start a record for the renewal"
-        hint="A separate record, linked to this one. It starts only when Certifications has a renewal day after this exam."
+        hint="A separate record, linked to this one. It starts only when there is a renewal day after this exam. After a renewal, give the new day above."
         checked={form.saveCertification && form.startRenewal}
         disabled={!form.saveCertification}
         onChange={(startRenewal) => set({ startRenewal })}
