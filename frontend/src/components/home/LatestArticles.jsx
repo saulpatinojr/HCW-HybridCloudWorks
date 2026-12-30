@@ -1,6 +1,6 @@
 import React from 'react';
 import ArticleList from '@/components/shared/ArticleList';
-import { PROVIDER_GUIDE } from './providerGuide';
+import { PROVIDER_LABELS } from '@/lib/providerRegistry';
 
 /**
  * The home page's latest published articles (2026-09-29). This replaced ten
@@ -14,10 +14,6 @@ import { PROVIDER_GUIDE } from './providerGuide';
  * fresher copy of the site's articles than the browser does, and a list
  * frozen at build time would go on calling itself the latest.
  */
-
-const PROVIDER_LABELS = Object.fromEntries(
-  PROVIDER_GUIDE.map((entry) => [entry.provider, entry.label])
-);
 
 /**
  * @param {object} props

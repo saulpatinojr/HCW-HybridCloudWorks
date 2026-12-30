@@ -22,19 +22,10 @@
  * because it feeds `getContentPublicPath`, a multi-word provider produced a
  * URL no route serves.
  */
+import { PROVIDER_IDS } from './providerRegistry';
 
-/** The providers the router actually serves; mirrors VALID_PROVIDERS. */
-export const CANONICAL_PROVIDERS = Object.freeze([
-  'azure',
-  'aws',
-  'gcp',
-  'github',
-  'terraform',
-  'finops',
-  'vmware',
-  'ansible',
-  'docker',
-]);
+/** The providers the router actually serves: the one provider list (providerRegistry.js). */
+export const CANONICAL_PROVIDERS = PROVIDER_IDS;
 
 /**
  * Ordered because the first match wins and some tokens are substrings of

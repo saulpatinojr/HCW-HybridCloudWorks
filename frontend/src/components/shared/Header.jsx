@@ -6,7 +6,7 @@ import { parseRoute } from '@/lib/routeFactory';
 import { SkipToMainContent } from '@/components/accessibility/SkipToMainContent';
 import CommandPalette from '@/components/shared/CommandPalette';
 import SiteNav, { SiteBar } from '@/components/shared/SiteNav';
-import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
+import { PROVIDER_LABELS as PROVIDER_DISPLAY_NAMES } from '@/lib/providerRegistry';
 import { currentFor, getHubNavItems, isNavItemActive, sectionPagesFor } from './siteNavItems';
 
 // The names live in providerNames.js so a page can read them without loading

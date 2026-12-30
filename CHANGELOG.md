@@ -19,6 +19,11 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Site: a Designs page and an Articles page, each listing everything across providers.** **Designs** and **Articles** in the
+  menu used to open the home page part-way down. Each now opens a page of its own: `/designs` shows every design under its
+  provider, with a choice of provider and then of kind, and `/articles` shows every published article, newest first, with a
+  choice of provider. Both read the same lists the provider pages read. When the published list cannot be read the page says so
+  and stays usable, and an empty list is said plainly. Works against the server that is live today; no server change.
 - **Cert tracker: your exam dates and voucher deadlines on the Calendar and in Telegram.** A date you put on the Cert tracker
   now shows on the Calendar, and Telegram tells you about it twice: ahead of time (an exam a week before, the day to book by
   three weeks, a voucher running out thirty days) and on the day. A portal to check is said on its day and then weekly until you
@@ -821,6 +826,13 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Site: one list of providers, read everywhere.** The home page called Terraform, Docker and Ansible "service providers" while
+  the search list gave that name to GitHub and FinOps, the nine providers came in three different orders, and Google Cloud was
+  spelled several ways. One file now holds the providers, their order, their names and their three groups (cloud, framework and
+  service providers, as the home page's strip has had them), and the home page, the search list, the Learn page, the labs pages
+  and the router read it. What a visitor sees change: the provider order on the Learn page, in the search list and under "Quick
+  Access Hubs" now matches the home page's strip, and "GCP" and "Google Cloud (GCP)" in those places read "Google Cloud". A test
+  fails when a provider list is typed anywhere else.
 - **CI: the four Monday checks run from one workflow.** Four checks each had a workflow file of its own, all on Monday
   morning: the crawl of every published page, the age of the last database restore drill, the Azure alert rules against what
   Terraform declares, and the warning three weeks before a catalogue row goes out of date. They are now four jobs of one

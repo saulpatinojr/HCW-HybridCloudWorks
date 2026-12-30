@@ -94,6 +94,11 @@ const STANDALONE_ROUTES = [
   // The certification list (it was the last section of `/about` until
   // 2026-12-26). Built in its loading state; the list is read in the browser.
   '/certifications',
+  // Every design and every article, across providers. The designs page is
+  // built with the designs kept in the repository; both read what has been
+  // published in the browser.
+  '/designs',
+  '/articles',
   '/finops/focus',
   '/terraform/modules',
   '/terraform/tools',

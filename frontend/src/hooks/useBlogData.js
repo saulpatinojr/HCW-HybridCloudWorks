@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentList, PUBLIC_CORPUS_LIMIT } from '@/lib/publicApi';
 import { formatPostDate, normalizePublicImageUrl, pickPublicImageUrl } from '@/lib/blogUtils';
+import { toMillis } from '@/lib/dateUtils';
 // One canonicaliser for the whole app (T-738). This hook used to carry its own
 // copy, and that copy did not know `vmware`, `broadcom`, `ansible` or `redhat`
 // while useProviderLandingContent's did — so those documents appeared on the
@@ -154,6 +155,10 @@ const normalizePost = (doc) => {
 
   return {
     id: firstPresent(doc.id, doc.slug, doc.Slug),
+    // The provider the article is filed under and when it was published, for
+    // a list that holds every provider's articles (the Articles page).
+    provider: inferProviderFromDoc(doc),
+    publishedMs: toMillis(publishedAt),
     title,
     description: summary,
     excerpt: summary,

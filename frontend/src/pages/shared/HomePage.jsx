@@ -11,6 +11,7 @@ import MoreLink from '@/components/shared/MoreLink';
 import PageSection from '@/components/shared/PageSection';
 import ProviderLogo from '@/components/shared/ProviderLogo';
 import { WORDMARK_PROVIDERS } from '@/lib/providerLogos';
+import { PROVIDERS } from '@/lib/providerRegistry';
 import PlanDrawing from '@/components/architecture/PlanDrawing';
 import CapabilityLinks from '@/components/home/CapabilityLinks';
 import LandingZoneStage from '@/components/home/LandingZoneStage';
@@ -48,18 +49,9 @@ const PLANS = SHOWN_AS_PLANS.map((slug) => ({
  * to the server's own list. The notes used to be typed here ("24 FEEDS" for
  * Azure's seven, "32" for AWS's three).
  */
-export const QUICK_ACCESS_HUBS = Object.freeze([
-  { provider: 'azure', label: 'Azure' },
-  { provider: 'aws', label: 'AWS' },
-  { provider: 'gcp', label: 'Google Cloud (GCP)' },
-  { provider: 'terraform', label: 'Terraform' },
-  { provider: 'github', label: 'GitHub' },
-  { provider: 'finops', label: 'FinOps' },
-  { provider: 'vmware', label: 'VMware' },
-  { provider: 'ansible', label: 'Ansible' },
-  // #777: Docker's news page reads Docker's blog feed.
-  { provider: 'docker', label: 'Docker' },
-]);
+export const QUICK_ACCESS_HUBS = Object.freeze(
+  PROVIDERS.map(({ id, label }) => ({ provider: id, label }))
+);
 
 /*
  * Platform Health: one row per status the server checks

@@ -4,6 +4,7 @@
  * same rule `AVAILABLE_STATUS_WORD` in EducationIndexPage.jsx follows — and
  * these are the words. Pure functions, so the cards stay markup.
  */
+import { PROVIDER_LABELS } from '@/lib/providerRegistry';
 
 /**
  * Azure Arc's `status` values for a `microsoft.hybridcompute/machines` row,
@@ -146,19 +147,10 @@ export function runnerHeartbeatWords(agent, nowMs) {
  * ("Terraform labs"), the chips on a card, the groups on the index. The
  * `/:provider` segment is the key, so every VALID_PROVIDERS entry has a row
  * (labsWords.test.js checks) and a provider with no labs yet still has a
- * name for its empty list.
+ * name for its empty list. The names are the short names of the one provider
+ * list (lib/providerRegistry.js).
  */
-export const PROVIDER_NAMES = Object.freeze({
-  azure: 'Azure',
-  aws: 'AWS',
-  gcp: 'Google Cloud',
-  github: 'GitHub',
-  terraform: 'Terraform',
-  finops: 'FinOps',
-  vmware: 'VMware',
-  ansible: 'Ansible',
-  docker: 'Docker',
-});
+export const PROVIDER_NAMES = PROVIDER_LABELS;
 
 /** "Terraform" for `terraform`; the segment itself for a provider this map does not know. */
 export function providerName(provider) {

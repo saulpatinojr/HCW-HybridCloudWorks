@@ -23,6 +23,7 @@ vi.mock('@/lib/publicApi', () => ({
 
 import { VALID_PROVIDERS } from '@/context/ProviderContext';
 import { readServerFeeds } from '@/data/readServerFeeds';
+import { PROVIDER_IDS, providerLabel } from '@/lib/providerRegistry';
 import HomePage, { QUICK_ACCESS_HUBS } from './HomePage';
 
 let fetchSpy;
@@ -43,12 +44,12 @@ async function renderHubs() {
 }
 
 describe('Quick Access Hubs', () => {
-  it('links each hub to its provider’s news page, Docker’s last', async () => {
+  it('links each hub to its provider’s news page, in the site’s one provider order', async () => {
     const hubs = await renderHubs();
     const hrefs = hubs.map((link) => link.getAttribute('href'));
     expect(hrefs).toEqual(QUICK_ACCESS_HUBS.map((hub) => `/${hub.provider}/news`));
-    expect(hrefs.at(-1)).toBe('/docker/news');
-    expect(hubs.at(-1)).toHaveTextContent('Docker');
+    expect(hrefs).toEqual(PROVIDER_IDS.map((provider) => `/${provider}/news`));
+    expect(hubs.at(-1)).toHaveTextContent(providerLabel(PROVIDER_IDS.at(-1)));
   });
 
   it('prints, for every hub, the number of feeds the server reads for that provider', async () => {

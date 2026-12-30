@@ -1,116 +1,96 @@
 /**
- * Provider Tiers Taxonomy (Stage 2 / Audit P1-1)
+ * The providers as the site search lists them: the three groups of the one
+ * provider list (lib/providerRegistry.js), and for each provider the words
+ * the search shows beside its name.
  *
- * Categorized by architectural tiers:
- *   - Cloud Providers: Hyperscalers & Private/Hybrid Cloud (AWS, Azure, GCP, VMware)
- *   - Platform Providers: Infrastructure as Code, Automation & Container Runtimes (Terraform, Ansible, Docker)
- *   - Service Providers: Developer Collaboration & Financial Governance (GitHub, FinOps FOCUS 1.4)
+ * Which providers there are, their order, their names and their group are
+ * read from that list. Until 2026-12-30 this file had groups of its own
+ * ("Platform Providers" for Terraform, Ansible and Docker, and "Service
+ * Providers" for GitHub and FinOps), which disagreed with the home page.
  */
+import { PROVIDERS_BY_GROUP } from '../lib/providerRegistry';
 
-export const PROVIDER_TIERS = Object.freeze([
-  Object.freeze({
-    id: 'cloud',
-    title: 'Cloud Providers',
-    subtitle: 'Hyperscalers & Private Hybrid Cloud',
-    providers: Object.freeze([
-      Object.freeze({
-        id: 'aws',
-        name: 'AWS',
-        fullName: 'Amazon Web Services',
-        path: '/aws',
-        icon: 'cloud',
-        badge: 'Public Cloud',
-        role: 'Hyperscaler compute, networking & serverless',
-      }),
-      Object.freeze({
-        id: 'azure',
-        name: 'Azure',
-        fullName: 'Microsoft Azure',
-        path: '/azure',
-        icon: 'cloud_queue',
-        badge: 'Public Cloud',
-        role: 'Enterprise cloud, identity & Landing Zones',
-      }),
-      Object.freeze({
-        id: 'gcp',
-        name: 'Google Cloud (GCP)',
-        fullName: 'Google Cloud Platform',
-        path: '/gcp',
-        icon: 'cloud_circle',
-        badge: 'Public Cloud',
-        role: 'Global networking, data & Cloud Foundation',
-      }),
-      Object.freeze({
-        id: 'vmware',
-        name: 'VMware',
-        fullName: 'VMware Cloud Foundation',
-        path: '/vmware',
-        icon: 'lan',
-        badge: 'Private / Hybrid',
-        role: 'On-premises virtualization & hybrid cloud',
-      }),
-    ]),
-  }),
-  Object.freeze({
-    id: 'platform',
-    title: 'Platform Providers',
-    subtitle: 'IaC, Automation & Container Runtimes',
-    providers: Object.freeze([
-      Object.freeze({
-        id: 'terraform',
-        name: 'Terraform',
-        fullName: 'HashiCorp Terraform',
-        path: '/terraform',
-        icon: 'deployed_code',
-        badge: 'IaC',
-        role: 'Declarative infrastructure provisioning & AVM',
-      }),
-      Object.freeze({
-        id: 'ansible',
-        name: 'Ansible',
-        fullName: 'Red Hat Ansible Automation',
-        path: '/ansible',
-        icon: 'terminal',
-        badge: 'Automation',
-        role: 'Configuration management & machine orchestration',
-      }),
-      Object.freeze({
-        id: 'docker',
-        name: 'Docker',
-        fullName: 'Docker & Agent Sandboxes',
-        path: '/docker',
-        icon: 'layers',
-        badge: 'Containers',
-        role: 'Container packaging, runtimes & desktop sandboxes',
-      }),
-    ]),
-  }),
-  Object.freeze({
-    id: 'service',
-    title: 'Service Providers',
-    subtitle: 'Developer Platforms & Cloud Governance',
-    providers: Object.freeze([
-      Object.freeze({
-        id: 'github',
-        name: 'GitHub',
-        fullName: 'GitHub & Actions CI/CD',
-        path: '/github',
-        icon: 'commit',
-        badge: 'DevOps & CI/CD',
-        role: 'Version control, automated workflows & security',
-      }),
-      Object.freeze({
-        id: 'finops',
-        name: 'FinOps',
-        fullName: 'FinOps Foundation (FOCUS 1.4)',
-        path: '/finops',
-        icon: 'payments',
-        badge: 'FOCUS 1.4',
-        role: 'Cloud cost governance & unit economics',
-      }),
-    ]),
-  }),
-]);
+/** The line under each group's title. */
+const GROUP_SUBTITLES = Object.freeze({
+  cloud: 'Hyperscalers & Private Hybrid Cloud',
+  framework: 'Developer Platforms & Cloud Governance',
+  service: 'IaC, Automation & Container Runtimes',
+});
 
-/** Flat list of all 9 providers in tier order */
+const words = (fullName, icon, badge, role) => Object.freeze({ fullName, icon, badge, role });
+
+/** What the search shows and matches for each provider, by provider. */
+const SEARCH_WORDS = Object.freeze({
+  azure: words(
+    'Microsoft Azure',
+    'cloud_queue',
+    'Public Cloud',
+    'Enterprise cloud, identity & Landing Zones'
+  ),
+  aws: words(
+    'Amazon Web Services',
+    'cloud',
+    'Public Cloud',
+    'Hyperscaler compute, networking & serverless'
+  ),
+  gcp: words(
+    'Google Cloud Platform',
+    'cloud_circle',
+    'Public Cloud',
+    'Global networking, data & Cloud Foundation'
+  ),
+  vmware: words(
+    'VMware Cloud Foundation',
+    'lan',
+    'Private / Hybrid',
+    'On-premises virtualization & hybrid cloud'
+  ),
+  github: words(
+    'GitHub & Actions CI/CD',
+    'commit',
+    'DevOps & CI/CD',
+    'Version control, automated workflows & security'
+  ),
+  finops: words(
+    'FinOps Foundation (FOCUS 1.4)',
+    'payments',
+    'FOCUS 1.4',
+    'Cloud cost governance & unit economics'
+  ),
+  terraform: words(
+    'HashiCorp Terraform',
+    'deployed_code',
+    'IaC',
+    'Declarative infrastructure provisioning & AVM'
+  ),
+  docker: words(
+    'Docker & Agent Sandboxes',
+    'layers',
+    'Containers',
+    'Container packaging, runtimes & desktop sandboxes'
+  ),
+  ansible: words(
+    'Red Hat Ansible Automation',
+    'terminal',
+    'Automation',
+    'Configuration management & machine orchestration'
+  ),
+});
+
+export const PROVIDER_TIERS = Object.freeze(
+  PROVIDERS_BY_GROUP.map((group) =>
+    Object.freeze({
+      id: group.id,
+      title: group.title,
+      subtitle: GROUP_SUBTITLES[group.id],
+      providers: Object.freeze(
+        group.providers.map(({ id, label }) =>
+          Object.freeze({ id, name: label, path: `/${id}`, ...SEARCH_WORDS[id] })
+        )
+      ),
+    })
+  )
+);
+
+/** Every provider in one list, in the site's one order. */
 export const ALL_TIER_PROVIDERS = Object.freeze(PROVIDER_TIERS.flatMap((tier) => tier.providers));

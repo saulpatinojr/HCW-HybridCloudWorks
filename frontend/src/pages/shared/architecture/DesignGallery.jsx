@@ -90,7 +90,8 @@ function FeaturedDesign({ design, diagram, to }) {
   );
 }
 
-function DesignCard({ design, diagram, to }) {
+/** One design as a card: its diagram, its name, what it is and what it states about itself. */
+export function DesignCard({ design, diagram, to }) {
   const body = (
     <>
       {diagram && <DiagramPicture diagram={diagram} className="mb-4 border p-2" />}

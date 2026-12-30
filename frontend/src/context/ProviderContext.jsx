@@ -1,23 +1,15 @@
 import React, { createContext, lazy, useContext } from 'react';
 import { useParams, Outlet } from 'react-router';
 import { PROVIDER_FEEDS } from '@/data/providerFeeds';
+import { PROVIDER_IDS } from '@/lib/providerRegistry';
 
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
 /**
- * Valid cloud providers supported by the application
+ * The providers the site serves, in the site's one order. Read from the one
+ * provider list (lib/providerRegistry.js).
  */
-export const VALID_PROVIDERS = [
-  'azure',
-  'aws',
-  'gcp',
-  'github',
-  'terraform',
-  'finops',
-  'vmware',
-  'ansible',
-  'docker',
-];
+export const VALID_PROVIDERS = PROVIDER_IDS;
 
 /**
  * Provider Context - provides the current cloud provider throughout the app
