@@ -75,7 +75,7 @@ function checkRecordHead(input) {
     ['state', 'indexing', 'sync-status', 'bee-state', 'bee-settings'].includes(
       input.id,
     ) ||
-    /^(ref|revision|mutation|event|provenance|beemark)_/.test(input.id)
+    /^(ref|revision|mutation|event|provenance|beemark|candidate)_/.test(input.id)
   )
     fail(400, 'INVALID', 'That item id is reserved for workspace metadata.');
   if (!TYPES.includes(input.type)) fail(400, 'INVALID', 'Unknown item type.');
