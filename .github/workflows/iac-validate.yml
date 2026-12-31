@@ -247,23 +247,23 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10 # slowest 0.7 min, Oct 2026 (#1441)
     env:
-      # v0.69.3 is the latest release named safe by Aqua's 2026-03-19 security
-      # advisory (github.com/aquasecurity/trivy/discussions/10425): the
-      # trivy-action git tags were re-pointed to malicious commits (which is
-      # why the original `aquasecurity/trivy-action@0.28.0` pin stopped
-      # resolving), and the v0.69.4 binary release was itself malicious. So:
-      # no marketplace action, a version-pinned binary from the project's own
-      # releases, verified against the release's checksum manifest. When
-      # bumping, re-check the advisory thread first, and prefer embedding the
-      # tarball's sha256 directly here over trusting the manifest (T-501's
-      # supply-chain posture).
-      TRIVY_VERSION: 0.69.3
-      # sha256 of trivy_0.69.3_Linux-64bit.tar.gz, verified against the release
-      # manifest on 2026-08-28 and pinned here so later runs do not re-trust the
+      # In March 2026 Trivy's releases were attacked: v0.69.4 to v0.69.6 were
+      # malicious and so were trivy-action's tags (GHSA-69fq-xp46-6x23,
+      # github.com/aquasecurity/trivy/discussions/10425). So: no marketplace
+      # action, and one release binary with its sha256 held here (T-501).
+      # v0.76.1 came after the clean-up, and fixes GHSA-mcj4-mphf-j9ff and
+      # GHSA-8rc5-4fr6-64pw (a download can write files outside its folder),
+      # which v0.69.3 has. When bumping, read the advisories again, run
+      # `gh release verify-asset <tag> <tarball> -R aquasecurity/trivy`, and
+      # move lab-supply-chain.yml's copy in the same commit. Nothing moves
+      # this pin by itself.
+      TRIVY_VERSION: 0.76.1
+      # sha256 of trivy_0.76.1_Linux-64bit.tar.gz, checked on 2026-12-31 against
+      # the signed release and pinned here so later runs do not re-trust the
       # origin they are verifying (T-755). Bump this in the same commit as
       # TRIVY_VERSION — a mismatch fails the install step loudly, which is the
       # intended behaviour.
-      TRIVY_SHA256: 1816b632dfe529869c740c0913e36bd1629cb7688bd5634f4a858c1d57c88b75
+      TRIVY_SHA256: c7cbe3137fb8a48a17574bede3dd6beb16742d1e9772929940fc90082c39d9c0
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
