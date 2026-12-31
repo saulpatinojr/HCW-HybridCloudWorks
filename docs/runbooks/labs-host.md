@@ -1949,7 +1949,7 @@ Coder Community edition lacks per-user quotas, forced dormancy, and auto-stop en
    - How often one visitor may ask ([#1400](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1400), item 2), counted per Function App instance (each running copy of the app keeps its own count) in a ten-minute window: at most 10 starts that reach the human verification check (`429 TURNSTILE_RATE_LIMITED`, the lab submission's own limit), and at most 60 status reads and stops together (`429 VISITOR_READS_RATE_LIMITED`). Both answers carry `Retry-After: 600`. The pane reads the status once when it opens, so a person never meets either.
    - Session duration: 60 minutes (`VISITOR_SESSION_DURATION_MS`).
    - Hard auto-reap: expired sessions are reaped on status/start checks and, once the owner arms the `sweepVisitorSessions` timer, every two minutes whether or not anyone visits ("The sweep timer" below), and users can end their session via `DELETE /public/labs/visitor-session?sessionId=...`. A session counts as over only once Coder has confirmed that its workspace and user are deleted; one it has not confirmed is retried (see "When Coder does not confirm the clean-up" below).
-   - The host as a whole: a start is refused (`503 LAB_HOST_FULL`, "Every lab workspace is in use right now. Please try again in a few minutes.") when the workspaces that are up, coming up or queued, everyone's, are already the host's number (`CODER_MAX_WORKSPACES`, 5). The count is asked for with the status token (`CODER_STATUS_TOKEN`, the read-only token the status card uses), never the broker token, because Coder answers a token that cannot see other people's workspaces with a smaller count and no error. A start is also refused (`503 CODER_UNAVAILABLE`) when no count can be had, when no status token is set, or when the count is lower than the visitor sessions the site itself holds as running. **Before the switch below is turned on for the first time, check that count once:** while exactly one signed-in learner's workspace is running, run this in PowerShell: `(Invoke-RestMethod https://hybridcloudworks.com/api/public/labs/coder-status).capacity`. It should print `running` as 1 and `max` as 5, the same single running workspace the owner sees on the workspace service's own Workspaces page. If `running` is empty or 0 while that workspace runs, the status token is not being shown every workspace: leave the switch off and fix the token first ("The status token for the site" in `lab-host/README.md`). The card is cached for one minute, so wait a minute after the workspace starts.
+   - The host as a whole: a start is refused (`503 LAB_HOST_FULL`, "Every lab workspace is in use right now. Please try again in a few minutes.") when the workspaces that are up, coming up or queued, everyone's, are already the host's number (`CODER_MAX_WORKSPACES`, 5). The count is asked for with the status token (`CODER_STATUS_TOKEN`, the read-only token the status card uses), never the broker token, because Coder answers a token that cannot see other people's workspaces with a smaller count and no error. A start is also refused (`503 CODER_UNAVAILABLE`) when no count can be had, when no status token is set, or when the count is lower than the visitor sessions the site itself holds as running. **Before the switch below is turned on for the first time, check that count once:** while exactly one signed-in learner's workspace is running, run this in PowerShell: `(Invoke-RestMethod https://api-azure.hybridcloudworks.com/api/public/labs/coder-status).capacity`. It should print `running` as 1 and `max` as 5, the same single running workspace the owner sees on the workspace service's own Workspaces page. If `running` is empty or 0 while that workspace runs, the status token is not being shown every workspace: leave the switch off and fix the token first ("The status token for the site" in `lab-host/README.md`). The card is cached for one minute, so wait a minute after the workspace starts.
 5. **Emergency Switch:** `LABS_VISITOR_SESSIONS_ENABLED` closes the door to new visitor sessions whenever it is anything but exactly `true`. Since [#1400](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1400) and [#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403) it is declared in Terraform from the variable `labs_visitor_sessions_enabled` (`infra/variables.tf`, `false` by default, so the door is closed until the owner sets it to `true` in the `hcw-azure` workspace, <https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables>, and applies). To close it in a hurry, set the variable back to `false` and apply; a value set by hand in the portal is removed by the next apply, which is why it had to be declared. Closing it cuts off no running session, and the sweep timer keeps cleaning up whatever it says.
 
 ### Who counts as one visitor (#1387)
@@ -2119,6 +2119,87 @@ The flags were read from Coder's reference pages for [`coder delete`](https://co
 
 - *Off.* Remove `"SWEEP_VISITOR_SESSIONS"` from `enabled_timers` the same way and apply: the next tick logs the skip and does nothing, and a run already under way finishes. The plan check lists that one flag line (`true` to `false`) as UNEXPECTED, because only arming is declared in `scripts/assert-expected-plan.mjs`; for a disarm that is expected, so read the plan, and if that line is the only change beyond the permanent diff, confirm it. Setting `schedulers_master_enabled` to `false` also holds this timer off, but it holds every timer off, and its plan line is `FEATURE_FLAG_SCHEDULERS`, not this flag. Nothing the timer did needs undoing, since all it does is finish clean-ups.
 - *Out completely.* Revert the pull request that added it. Apply the Terraform run first, then deploy the functions; the other way round leaves the alert watching a timer that no longer exists, and it pages. The plan check will list the removal of the flag and of the alert's row as UNEXPECTED (they are declared only as additions); read them, and confirm. A full revert also removes the id and name checks added to the sweep code in the same change, which the in-request sweep uses too; to keep them, remove only the registration, the inventory entry, the catalogue entry, the allowlist entry and the alert row. The in-request sweep keeps working throughout.
+
+### The one live test, before visitor sessions stay on
+
+A visitor session has never been started on the live site as far as this repository knows. So before the switch is left on, one person tries it once, from start to finish, and then switches it off again. This section is that test. Allow about an hour, most of it waiting.
+
+**Do not start while either fault below is open.** Both were read in the code on 2026-12-30, not seen live, and nothing has been merged for either. With them open the test can only fail.
+
+| Fault | What a visitor would see | Where it is | Fixed when |
+| --- | --- | --- | --- |
+| The chosen lab is not passed on | The page says one lab and the workspace holds another: always the Terraform validate lab, which is the workspace template's default | `createVisitorWorkspace` in `functions/src/lib/labs/visitor-coder.js` is given `labId` and does not send it | the request carries the template's `lab` parameter and a test reads it |
+| The visitor's browser is not signed in | A sign-in page inside the pane where the editor should be, while the session holds a place for an hour | the same file makes the visitor a user with a password, `lab-host/coder/docker-compose.yml` turns password sign-in off (`CODER_DISABLE_PASSWORD_AUTH`), and the site gives the browser only the workspace's address | the browser is handed a short-lived sign-in for that one workspace |
+
+**While the switch is on, it is on for everybody.** There is no way to open it for one person. Pick a quiet hour, and switch it off again even when the test passes. At most two visitors can hold a session at once.
+
+Every command here is PowerShell and only reads. The two changes (on, then off) are made in the browser by the owner.
+
+**Before switching on**
+
+1. Sign in to Azure if you have not today: `az login`. It ends by showing your subscription.
+2. Check that the door is closed now.
+
+   ```powershell
+   Invoke-RestMethod https://api-azure.hybridcloudworks.com/api/public/labs/visitor-session
+   ```
+
+   You should see `open` as `False` and `code` as `VISITOR_SESSIONS_CLOSED`. Anything else means it is already on: go to step 15 first.
+3. Check that a request that goes around Cloudflare (the service in front of the site) is refused.
+
+   ```powershell
+   curl.exe -s -o NUL -w "%{http_code}" https://func-site-prod-cus-01.azurewebsites.net/api/public/labs/visitor-session
+   ```
+
+   You should see `403`. If you see `200`, stop: visitors could not be told apart ("Who counts as one visitor", above).
+4. Check that the app can act for a visitor. Open <https://hybridcloudworks.com/admin/integrations?tab=keys> and find **Coder broker token** in the Labs group. Its light should be green. If it is not, do "Seeding the broker token" (above) first; without it nobody can start a session.
+5. Check that the clean-up timer is armed, so that a session is removed even when nobody visits.
+
+   ```powershell
+   az functionapp config appsettings list -g rg-web-site-prod-cus -n func-site-prod-cus-01 -o json | ConvertFrom-Json | Where-Object name -in 'FEATURE_FLAG_SWEEP_VISITOR_SESSIONS','LABS_VISITOR_SESSIONS_ENABLED' | Select-Object name, value
+   ```
+
+   You should see the timer's flag as `true` and the sessions switch as `false`. If the timer is `false`, do "Arming it" (above) first.
+6. Check that the site can count workspaces. Open any lab as a signed-in learner, for example <https://hybridcloudworks.com/terraform/education/labs/terraform-validate-walkthrough>, wait one minute, and run:
+
+   ```powershell
+   (Invoke-RestMethod https://api-azure.hybridcloudworks.com/api/public/labs/coder-status).capacity
+   ```
+
+   You should see `running` as 1 and `max` as 5. If `running` is 0 or empty while your lab is open, stop: fix the status token first ("The status token for the site" in `lab-host/README.md`). Then stop your lab, so the test starts from 0.
+
+**Switch on (this opens it to every visitor)**
+
+7. Open <https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables>. Set the Terraform variable `labs_visitor_sessions_enabled` to `true`, with the HCL box off, and save. If it is not in the list, add it with that exact name, as a Terraform variable.
+8. Open <https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs>, start a new run and read its plan. The line to expect is `LABS_VISITOR_SESSIONS_ENABLED` going from `false` to `true` on the Function App. If the plan changes anything you do not recognise, discard the run and stop. Otherwise confirm it and wait for **Applied**.
+9. Run the line from step 2 again. You should see `open` as `True`. If `code` is `VISITOR_NOT_CONFIGURED` or `TURNSTILE_NOT_CONFIGURED`, the app has no broker token or no key for the human check: go to step 15, then fix that.
+
+**The test**
+
+10. Open a private browser window (so you are not signed in to anything) and go to <https://hybridcloudworks.com/ansible/education/labs/ansible-syntax-check-walkthrough>. Use this lab and not the Terraform one: the Terraform lab is the default, so it would look right even when the choice is lost.
+11. Under **Guest / Visitor Access**, complete the check if one is shown and press **Start visitor session**. Within a few minutes an editor should open inside the page. **A sign-in page instead means the test failed** (the second fault in the table): go to step 14.
+12. In the editor, open **Terminal**, then **New Terminal**, and type this. It is typed in the workspace, which is bash, not PowerShell:
+
+    ```bash
+    ls ~/lab/lab-host/ansible/site.yml
+    ```
+
+    You should see the same path printed back. `No such file or directory` means the wrong lab opened (the first fault): the test failed.
+13. Type `ansible-playbook --version` in the same terminal. You should see `ansible-playbook [core` and a version number, which shows that the workspace works and not only that it opened.
+14. Press **End session**. The page should go back to the guest box. Wait three minutes and run the `capacity` line from step 6: `running` should be 0. If it is still 1 after ten minutes, use "Finding sessions Coder has not cleaned up" (above).
+
+**Switch off again, whatever happened**
+
+15. Go back to <https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables>, set `labs_visitor_sessions_enabled` to `false`, save, and start and confirm a run as in step 8. This time the line goes from `true` to `false`. The plan check may call that unexpected; it is what you asked for.
+16. Run the line from step 2. You should see `VISITOR_SESSIONS_CLOSED` again. A session that is still open is not cut off; the timer removes it when its hour is up.
+
+**It passed** only when all four are true: the editor opened with no sign-in page (11), the chosen lab's file was there (12), the command ran (13), and the workspace was gone afterwards (14). Write the date, the result of each of the four and the commit the server was running in the pull request that asks for the switch to stay on. This line prints that commit:
+
+```powershell
+gh run list --repo saulpatinojr/HCW-HybridCloudWorks --workflow deploy-functions.yml --status success --limit 1 --json headSha,createdAt
+```
+
+Leaving it on afterwards is a separate decision for the owner. One visitor can start two sessions a day, so a test that fails twice has to wait until the next day (midnight UTC) or use another network.
 
 ### Counting lab starts
 
