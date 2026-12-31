@@ -1,8 +1,9 @@
 /**
  * The captures window of the Second Brain (#2476): what agent keys sent, what
  * the router did with each one and why, how much of it became notes, the
- * router's pause, and what the news is about. It is for looking, not for filing: the only things to press
- * are pause, rescue and route again, and none of them makes a note.
+ * router's pause, and what the news is about. The router decides by itself; the
+ * things to press are pause, rescue, route again, and "Make this a note" for a
+ * capture that is held.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
@@ -59,6 +60,16 @@ function useCaptures() {
       await load();
       setNotice('Rescued. It is held under Proposed areas now.');
     });
+  const makeNote = (receiptId, tags) =>
+    run(async () => {
+      const { joined } = await captureApi.makeNote(receiptId, tags);
+      await load();
+      setNotice(
+        joined
+          ? 'You had a note with these words, so it was added there. That note keeps its own tags.'
+          : 'It is a private note now. It is under Recently admitted, with a button that opens it.'
+      );
+    });
   const routeAgain = (receiptId) =>
     run(async () => {
       const { queued } = await captureApi.routeAgain(receiptId);
@@ -78,6 +89,7 @@ function useCaptures() {
     refresh: () => run(load),
     setPaused,
     rescue,
+    makeNote,
     routeAgain,
   };
 }
@@ -127,6 +139,7 @@ function Lists({ data, ...actions }) {
         {...actions}
       >
         Held, and not in your notes. The router was not sure of the tag, or no tag you have fits.
+        Make this a note keeps one, with the tags you pick.
       </CaptureList>
       <CaptureList title="Dropped" list={dropped} empty="Nothing was dropped." {...actions}>
         Too little to keep as a note. The text is still stored. Rescue holds it under Proposed
@@ -164,7 +177,10 @@ export default function CapturesPanel({ onOpen }) {
             busy={busy}
             asked={asked}
             onOpen={onOpen}
+            noteTags={data.noteTags}
+            mostNoteTags={data.mostNoteTags}
             onRescue={page.rescue}
+            onMakeNote={page.makeNote}
             onRouteAgain={page.routeAgain}
           />
           <NewsSignals signals={data.signals} />

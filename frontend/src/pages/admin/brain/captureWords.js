@@ -13,6 +13,7 @@ export const REASON_WORDS = Object.freeze({
   'not-useful': 'It has fewer than three words.',
   rescued: 'You rescued it after it was dropped.',
   'held-for-owner': 'It fits a tag, but its note is archived, full or could not take it.',
+  'made-by-owner': 'You made it a note.',
 });
 
 export const AUTHORSHIP_WORDS = Object.freeze({

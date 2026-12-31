@@ -33,7 +33,7 @@
  *
  * Dropped captures keep their text so the owner can rescue one (`rescue`):
  * a rescued capture is held as proposed for the owner, never admitted
- * straight away. How long a dropped capture is kept is still the owner's
+ * straight away. Only the owner makes a held capture a note (make-note.js). How long a dropped capture is kept is still the owner's
  * decision (#2476); nothing deletes one yet.
  */
 import { RECORDS } from '../brain/model.js';
@@ -75,7 +75,7 @@ function decidedDocument(doc, { outcome, reason: given, ...details }, { at, by }
 }
 
 /** Write the decision over the version read. False when another delivery decided first. */
-async function recordDecision({ store, ownerId, now }, doc, decision, by) {
+export async function recordDecision({ store, ownerId, now }, doc, decision, by) {
   try {
     await store.replaceDocIfMatch(RECORDS, decidedDocument(doc, decision, { at: now().toISOString(), by }), {
       partitionKey: ownerId,

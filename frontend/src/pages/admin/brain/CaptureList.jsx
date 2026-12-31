@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { authorshipWords, kindWords, reasonWords, tagWords } from './captureWords';
 import { beeTime } from './beeParts';
+import MakeNote from './MakeNote';
 
 /** Why it stands where it does: the reason, then each tag with its words, or the area it might be. */
 function Decision({ item }) {
@@ -84,6 +85,7 @@ function Capture({ item, ...actions }) {
       )}
       <Decision item={item} />
       <Actions item={item} {...actions} />
+      {item.status === 'proposed' && <MakeNote item={item} {...actions} />}
     </li>
   );
 }

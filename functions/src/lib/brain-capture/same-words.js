@@ -90,9 +90,10 @@ export async function rememberWords(deps, doc, noteId) {
 
 /** True while the note a claim names may still be on its way. */
 function mayStillCome(record, first, now) {
-  // A capture that was held or dropped writes no note, so there is nothing to wait for.
-  if (['proposed', 'dropped'].includes(first?.status)) return false;
+  if (first?.status === 'dropped') return false;
   const claimedAt = Date.parse(record.claimedAt || record.createdAt || '');
+  // A held capture writes no note, unless the owner is making it one: then it claimed the words after it was held.
+  if (first?.status === 'proposed' && !(claimedAt > Date.parse(first.decision?.decidedAt))) return false;
   return Number.isFinite(claimedAt) && now().getTime() - claimedAt < CLAIM_HOLDS_MS;
 }
 

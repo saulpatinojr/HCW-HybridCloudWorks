@@ -39,5 +39,7 @@ export const captureApi = {
   overview: () => getJSON(path('captures')),
   setPaused: (paused) => sendJSON(path('captures/router'), 'PUT', { paused }),
   rescue: (receiptId) => postJSON(path(`captures/${encodeURIComponent(receiptId)}/rescue`), {}),
+  makeNote: (receiptId, tags) =>
+    postJSON(path(`captures/${encodeURIComponent(receiptId)}/note`), { tags }),
   routeAgain: (receiptId) => postJSON(path(`captures/${encodeURIComponent(receiptId)}/route`), {}),
 };

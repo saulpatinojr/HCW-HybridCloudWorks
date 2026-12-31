@@ -89,6 +89,7 @@
     "cmsBrainBeeHoldWords",
     "cmsBrainBeeVoiceNote",
     "cmsBrainBeeWaiting",
+    "cmsBrainCaptureNote",
     "cmsBrainCaptureRescue",
     "cmsBrainCaptureRoute",
     "cmsBrainCaptureRouter",
