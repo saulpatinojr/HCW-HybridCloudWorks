@@ -182,10 +182,37 @@ describe('scan-waivers.mjs: kubectl findings', () => {
     expect(parseArgs(['--kubectl-cves', 'CVE-1,CVE-2', 'a.json'])).toMatchObject({ kubectlCves: 'CVE-1,CVE-2', files: ['a.json'] });
   });
 
+  // The second case: no newer kubectl exists, so the finding waits on Kubernetes (2026-12-31).
+  const net = (extra = {}) => ({ ...finding('CVE-2026-97044'), PkgName: 'golang.org/x/net', FixedVersion: '0.64.0', ...extra });
+  const newest = { pinned: '1.38.0', newest: '1.38.0', cves: ['CVE-2026-97044'] };
+
+  it('waives a finding in a module kubectl is built with when the pinned kubectl is the newest there is', () => {
+    const entries = waiversFrom(scan(net()), { ...DATES, kubectl: newest });
+    expect(entries).toHaveLength(1);
+    expect(entries[0].statement).toBe('Waits on Kubernetes: kubectl 1.38.0 is the newest Kubernetes release and was built with this Go module. Checked 2026-11-12.');
+    expect(parseArgs(['--kubectl-newest', '1.38.0', 'a.json']).kubectlNewest).toBe('1.38.0');
+  });
+
+  it('does not waive it when a newer kubectl exists, nobody listed it, or it is in Kubernetes itself', () => {
+    const refused = [
+      [net(), { ...newest, newest: '1.38.1' }],
+      [net(), { ...newest, newest: undefined }],
+      [net(), { ...newest, cves: [] }],
+      [net({ PkgName: 'k8s.io/client-go' }), newest],
+      [net({ PkgName: '' }), newest],
+    ];
+    for (const [found, kubectl] of refused) expect(() => waiversFrom(scan(found), { ...DATES, kubectl })).toThrow(/CVE-2026-97044 in usr\/local\/bin\/kubectl/);
+  });
+
   it('leaves the committed kubectl waivers on the line versions.env pins', () => {
     const entries = parse(readFileSync(WAIVERS, 'utf8')).vulnerabilities.filter((e) => (e.paths ?? []).includes(KUBECTL));
     const pinned = pinnedKubectl();
     for (const e of entries) {
+      const newestThen = /^Waits on Kubernetes: kubectl (\S+) is the newest/.exec(e.statement)?.[1];
+      if (newestThen) {
+        expect(newestThen, `${e.id}: kubectl moved, so scan again and drop or renew this waiver`).toBe(pinned);
+        continue;
+      }
       const fixedIn = /kubectl (\d+\.\d+\.\d+) fixes this/.exec(e.statement)?.[1];
       expect(fixedIn, e.id).toBeDefined();
       expect(e.statement, e.id).toContain(`from the ${pinned.split('.').slice(0, 2).join('.')} line`);

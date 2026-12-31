@@ -322,16 +322,23 @@ also scores 10 under Scorecard `v5.7.0`. Three things to know first:
    `gh release create <tag> <files>` does it by itself ("creates a draft
    release, uploads each asset, and then publishes",
    [`create.go`](https://github.com/cli/cli/blob/trunk/pkg/cmd/release/create/create.go)).
-   **Cloud Assessor does not:** `release.yml` publishes an empty release
-   and `publish-core.yml` uploads to it afterwards, which immutability
-   would refuse. That workflow pair is reordered (draft, upload, publish)
-   before the setting is switched on there.
+   Cloud Assessor did not when this was written: `release.yml` published
+   an empty release and `publish-core.yml` uploaded to it afterwards, which
+   immutability would refuse. Since 2026-12-31 it does
+   ([HCW-CloudAssessor_App#165](https://github.com/saulpatinojr/HCW-CloudAssessor_App/pull/165)):
+   `publish-core.yml` makes a draft, attaches the files and publishes once,
+   and `release.yml` is gone. Its next version tag is the first real use of
+   the new order.
 3. A release that went out wrong can be deleted, but its tag name can never
    be used again.
 
-Recommended, after the provenance files are in, as its own owner decision
-per repository. It is not a substitute for the file: the probe that reads
-it is experimental.
+**Switched on, 2026-12-31.** The setting is on in all four App repositories:
+Cloud Crawler, Migrate Orchestrator, NetworkEyes and, once its order was
+changed, Cloud Assessor. It was read back from GitHub that day
+(`gh api repos/saulpatinojr/HCW-CloudAssessor_App/immutable-releases`, and
+the same for the other three, answers `"enabled": true`). It covers the
+releases published after that. It is not a substitute for the file: the
+probe that reads it is experimental.
 
 ### 3. The four add-ons: no change
 

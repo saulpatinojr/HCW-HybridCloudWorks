@@ -23,8 +23,17 @@
  *   line (the weekly run's "Waiting, not counted" line says the same), and
  *   the waiver's statement says renewal must check again. Without the flag no
  *   kubectl finding is waived.
- * A finding in any other Go module is never waived here. Any other case
- * returns null, so the generator refuses to waive the finding.
+ *
+ * The second case (2026-12-31): kubectl can also wait on Kubernetes itself.
+ * A finding in a Go module kubectl is built with (golang.org/x/net, say) is
+ * fixed only by a new kubectl. When the pinned kubectl is already the newest
+ * stable release, there is nothing to move to. The person renewing states
+ * that with --kubectl-newest, naming the version they read at
+ * https://dl.k8s.io/release/stable.txt; it must be exactly the pinned one, so
+ * the waiver ends with the next bump. The finding must be on their list too,
+ * and one in Kubernetes' own modules is never waived this way.
+ *
+ * Any other case returns null, so the generator refuses to waive the finding.
  */
 
 const STABLE = /^\d+\.\d+\.\d+$/;
@@ -64,13 +73,25 @@ function fixedOnlyOnNamedLine(finding, pinned, fixedIn) {
   return pkg.startsWith('k8s.io/') && moduleFixedOnNamedLine(finding, pinned, fixedIn);
 }
 
+/** In software kubectl is built with, and the pinned kubectl is the newest release there is. */
+function waitsOnNextKubectl(finding, { pinned, newest, cves = [] }) {
+  if (!STABLE.test(newest ?? '') || newest !== pinned) return false;
+  const pkg = String(finding?.PkgName ?? '');
+  if (pkg === '' || pkg.startsWith('k8s.io/')) return false;
+  return cves.includes(finding?.VulnerabilityID);
+}
+
 /**
  * The waiver reason for one kubectl finding, or null when it must not be
- * waived: its id must be in the renewer's checked list (`cves`), the named
- * release must be on a newer line than the pin, and the finding must be in
- * Go itself or in a Kubernetes module fixed on that line.
+ * waived: its id must be in the renewer's checked list (`cves`), and either
+ * the pinned kubectl is the newest release (`newest`), or the named release
+ * (`fixedIn`) is on a newer line than the pin and the finding is in Go itself
+ * or in a Kubernetes module fixed on that line.
  */
-export function kubectlReason(finding, { pinned, fixedIn, cves = [] } = {}) {
+export function kubectlReason(finding, { pinned, fixedIn, newest, cves = [] } = {}) {
+  if (waitsOnNextKubectl(finding, { pinned, newest, cves })) {
+    return `Waits on Kubernetes: kubectl ${pinned} is the newest Kubernetes release and was built with this Go module.`;
+  }
   if (!STABLE.test(pinned ?? '') || !STABLE.test(fixedIn ?? '') || !onNewerLine(fixedIn, pinned)) return null;
   if (!cves.includes(finding?.VulnerabilityID) || !fixedOnlyOnNamedLine(finding, pinned, fixedIn)) return null;
   return `Waits on kubernetes-json-schema: kubectl ${fixedIn} fixes this on the ${lineOf(fixedIn)} line, and the lab moves kubectl from the ${lineOf(pinned)} line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again.`;
