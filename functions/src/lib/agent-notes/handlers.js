@@ -5,7 +5,7 @@
  *   GET cms/agent-notes           the switches, what was written or refused, both agents' Now notes, every path
  *   GET cms/agent-notes/note      one note (?path=)
  *   PUT cms/agent-notes/note      { path, body, version } — From Owner/ only; version null makes a new note
- *   PUT cms/agent-notes/switches  { agent, paused?, writes? } — one agent
+ *   PUT cms/agent-notes/switches  { agent, paused?, writes? } — one agent; Gemini has only paused
  *
  * Every route needs super_admin, reads included, and none is in an agent
  * key's POLICY (agent-content/admin-access.js), so an agent can neither read
@@ -25,7 +25,7 @@ import { readJsonBodyWithin } from '../http/bounded-body.js';
 import { authoredMessage, errorCode, errorResponse } from '../http/error-response.js';
 import { recordMutationAudit } from '../audit.js';
 import { KEY_SETTING, NotesError, createNotesClient } from './client.js';
-import { AGENTS, MAX_NOTE_CHARS, OWNER_FOLDER, SWITCHES, cleanPath, presentControl, presentNote } from './notes.js';
+import { AGENTS, MAX_NOTE_CHARS, OWNER_FOLDER, cleanPath, isSwitchChange, presentControl, presentNote } from './notes.js';
 
 export const AGENT_NOTES_ROLE = 'super_admin';
 const MAX_REQUEST_BYTES = 512 * 1024;
@@ -130,8 +130,7 @@ async function putNote({ client, request, audit }) {
 
 async function putSwitches({ client, request, audit }) {
   const { agent, ...wanted } = await bodyOf(request);
-  const names = Object.keys(wanted);
-  if (!AGENTS.includes(agent) || !names.length || !names.every((name) => SWITCHES.includes(name) && typeof wanted[name] === 'boolean')) {
+  if (!isSwitchChange(agent, wanted)) {
     throw bad('Name one agent and the switch to change.');
   }
   // Before the switch, as a request: a pause the guard could not save still holds.

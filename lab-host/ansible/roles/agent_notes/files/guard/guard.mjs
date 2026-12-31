@@ -2,12 +2,14 @@
 //
 //   Koda   -> its own key      -> swapped here for the vault server's token
 //   Claude -> OAuth sign-in    -> passed on, checked by the vault server
+//   Gemini -> OAuth sign-in    -> the same; off until the owner gives it a key
 //   Site   -> the site's key   -> swapped like Koda's; off while no key is set
 //
 // It adds what the vault server (Vault Cortex 1.11.1) cannot do itself: limit
 // which folder each agent may write to. Anything not listed below is refused,
 // so a tool added by an update stays off until it is reviewed here. Those rules
-// are in rules.mjs.
+// are in rules.mjs. Gemini only reads. Which of the two a sign-in belongs to is
+// found in sign-ins.mjs, and one that can't be told apart only reads as well.
 //
 // The site (the owner's admin portal) also gets /control: the state, the last
 // writes, and a switch per agent to pause it or stop only its writing. The
@@ -28,6 +30,7 @@ import { control } from "./control.mjs"
 import { openDoorbell } from "./doorbell.mjs"
 import { mail } from "./mailbox.mjs"
 import { mcp } from "./mcp.mjs"
+import { openSignIns } from "./sign-ins.mjs"
 import { openSwitches } from "./switches.mjs"
 import { vaultServer } from "./vault-server.mjs"
 
@@ -38,22 +41,35 @@ const checkKeys = (keys) => {
   if (new Set(Object.values(keys)).size !== Object.keys(keys).length) throw new Error("every key must be different")
 }
 
+/** How many sign-ins each agent has, for the playbook. Caddy doesn't pass this address on. */
+const countSignIns = async ({ signIns }) => {
+  if (!signIns) throw new Answer(404, { error: "not found" })
+  const count = await signIns.count().catch((e) => {
+    console.error("signed-in apps not read:", e.message)
+    throw new Answer(503, { error: "the vault server's page of signed-in apps could not be read" })
+  })
+  throw new Answer(200, count)
+}
+
 const route = async (guard, req, res) => {
   const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? "")?.[1]
   if (req.url === "/guard-health") throw new Answer(200, { ok: true })
+  if (req.url === "/guard-sign-ins") return countSignIns(guard)
   if (req.url === "/control") return control(guard, req, bearer)
   if (req.url === "/mail") return mail(guard, req, bearer)
   if (req.url.split("?")[0] === "/mcp") return mcp(guard, req, res, bearer)
   throw new Answer(404, { error: "not found" })
 }
 
-export const createGuard = ({ kodaKey, ownerToken, siteKey, upstream, auditFile, switchesFile, writesOn = false, doorbell }) => {
+export const createGuard = ({ kodaKey, ownerToken, siteKey, upstream, auditFile, switchesFile, writesOn = false, geminiOn = false, doorbell }) => {
   const { mailKey, ...bells } = doorbell ?? {}
   const keys = { kodaKey, ownerToken, ...(siteKey && { siteKey }), ...(mailKey && { mailKey }) }
   checkKeys(keys)
+  const vault = vaultServer(upstream)
   const guard = {
-    keys, writesOn, startedAt: new Date().toISOString(),
-    vault: vaultServer(upstream), switches: openSwitches(switchesFile), log: activity(auditFile),
+    keys, writesOn, startedAt: new Date().toISOString(), vault,
+    switches: openSwitches(switchesFile, geminiOn), log: activity(auditFile),
+    ...(geminiOn && { signIns: openSignIns({ vault, ownerToken }) }),
   }
   if (doorbell) {
     // An agent that can't answer isn't woken.
@@ -84,13 +100,14 @@ if (typeof import.meta.main !== 'boolean') {
   process.exit(1);
 }
 if (import.meta.main) {
-  const { KODA_KEY, MCP_AUTH_TOKEN, SITE_KEY, UPSTREAM = "http://hcw-agent-notes-server:8000", AUDIT_FILE, SWITCHES_FILE, WRITES } = process.env
+  const { KODA_KEY, MCP_AUTH_TOKEN, SITE_KEY, UPSTREAM = "http://hcw-agent-notes-server:8000", AUDIT_FILE, SWITCHES_FILE, WRITES, GEMINI } = process.env
   const writesOn = WRITES === "on" // anything else means read-only
+  const geminiOn = GEMINI === "on" // anything else means that it has no key yet
   const doorbell = doorbellFrom(process.env)
   const server = createGuard({
     kodaKey: KODA_KEY, ownerToken: MCP_AUTH_TOKEN, siteKey: SITE_KEY, upstream: UPSTREAM,
-    auditFile: AUDIT_FILE, switchesFile: SWITCHES_FILE, writesOn, doorbell,
+    auditFile: AUDIT_FILE, switchesFile: SWITCHES_FILE, writesOn, geminiOn, doorbell,
   })
-  server.listen(8080, () => console.log(`guard ready, writing is ${writesOn ? "on" : "off"}${doorbell ? ", the doorbell is on" : ""}`))
+  server.listen(8080, () => console.log(`guard ready, writing is ${writesOn ? "on" : "off"}${geminiOn ? ", Gemini may read" : ""}${doorbell ? ", the doorbell is on" : ""}`))
   for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => server.close(() => process.exit(0)))
 }

@@ -25,7 +25,8 @@ agent_notes_signer_issuer: https://token.actions.githubusercontent.com
 agent_notes_release: "{{ agent_notes_server_image_tag | regex_replace('-remote$', '') }}"
 agent_notes_release_url: "https://github.com/aliasunder/vault-cortex/releases/download/{{ agent_notes_release }}"
 # The vault keys, by name only, for the check that all four are set. The
-# site's key, vault_agent_notes_site_key, is optional and so not listed.
+# site's key, vault_agent_notes_site_key, and Gemini's,
+# vault_agent_notes_gemini_secret, are optional and so not listed.
 agent_notes_vault_keys:
   - vault_agent_notes_server_token
   - vault_agent_notes_claude_secret

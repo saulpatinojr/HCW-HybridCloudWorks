@@ -40,11 +40,12 @@ describe('every key the server declares', () => {
 });
 
 describe('the Agent Vault references', () => {
-  it('are the three keys the register keeps on the lab host, with its own replace line', () => {
+  it('are the four keys the register keeps on the lab host, with its own replace line', () => {
     expect(AGENT_VAULT_REFERENCES.map((item) => item.label)).toEqual([
       'Agent Vault Meta Koda Key',
       'Agent Vault Claude Duet Key',
       'Agent Vault Token',
+      'Agent Vault Gemini Key',
     ]);
     for (const item of AGENT_VAULT_REFERENCES) {
       const row = CREDENTIAL_REGISTER.find((entry) => entry.id === item.registerId);

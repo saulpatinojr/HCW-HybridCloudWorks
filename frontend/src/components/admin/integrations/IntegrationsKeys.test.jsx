@@ -319,10 +319,10 @@ describe('the filters', () => {
     await heading('OpenAI');
   });
 
-  it('count every key at first, the three lab-host keys included', () => {
-    expect(screen.getByText('Showing 8 of 8 keys')).toBeTruthy();
+  it('count every key at first, the four lab-host keys included', () => {
+    expect(screen.getByText('Showing 9 of 9 keys')).toBeTruthy();
     expect(light('Active 1')).toHaveAttribute('aria-pressed', 'false');
-    expect(light('Kept elsewhere 3')).toBeTruthy();
+    expect(light('Kept elsewhere 4')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Clear all filters/ })).toBeNull();
   });
 
@@ -331,7 +331,7 @@ describe('the filters', () => {
     expect(names()).toEqual(['YouTube Data API', 'OpenAI']);
     expect(light('Pending 2')).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(light('Error 1'));
-    expect(screen.getByText('Showing 3 of 8 keys')).toBeTruthy();
+    expect(screen.getByText('Showing 3 of 9 keys')).toBeTruthy();
   });
 
   it('combine: any choice within a filter, every filter together', () => {
@@ -354,6 +354,7 @@ describe('the filters', () => {
       'Agent Vault Meta Koda Key',
       'Agent Vault Claude Duet Key',
       'Agent Vault Token',
+      'Agent Vault Gemini Key',
     ]);
   });
 
@@ -362,7 +363,7 @@ describe('the filters', () => {
     fireEvent.click(light('Active 0'));
     expect(screen.getByText(/No key matches all of these filters/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Clear all filters/ }));
-    expect(screen.getByText('Showing 8 of 8 keys')).toBeTruthy();
+    expect(screen.getByText('Showing 9 of 9 keys')).toBeTruthy();
   });
 
   it('close on Escape, with the focus back on the button', () => {

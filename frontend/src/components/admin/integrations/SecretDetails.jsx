@@ -48,6 +48,9 @@ export function ReplaceElsewhere({ item }) {
 
 /** What says whether this key works, in words, for a key with no timer watching it. */
 function watchedBy(item) {
+  if (item.isOptional) {
+    return 'The lab host’s setup run, which counts Gemini’s sign-ins near its end. The Agent Vault test does not look at this key, because the vault also runs without it.';
+  }
   if (item.reference) {
     return 'The Agent Vault test. The lab host will not start the vault unless this key is set, so a pass shows it is there, not that the agent has the matching value.';
   }

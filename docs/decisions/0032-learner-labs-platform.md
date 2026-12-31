@@ -947,6 +947,18 @@ an Obsidian sign-in isn't one.
    most the note's path, never its text, and it is not an approval. A credential that can speak to an
    agent in the owner's name (Meta's Gadget key for Koda, for example) is more
    than a doorbell needs and doesn't go on this host.
+8. **A third agent, Google's Gemini, may be let in to read** (owner,
+   2026-12-31). Its key is optional, and without it Gemini has no way in. It can
+   read every note and write none, no message rings for it, and the owner can
+   pause it like the others. It signs in with OAuth, as Claude does, and the
+   token of such a sign-in doesn't say whose it is. So the guard looks up which
+   key approved it, on the notes server's own page of signed-in apps, with the
+   master key that it already holds. **A sign-in without an agent's name can only
+   read; it is never taken for Claude.** Three other ways were set aside: reading
+   the server's sign-in database, which would give the guard every sign-in's
+   record and tie it to a file format nobody promises; going by the name an app
+   gives itself, which any app can copy; and a second notes server for Gemini,
+   which would be one more copy of the vault and of the Obsidian sign-in.
 
 **Accepted risk.** Someone who breaks out of a lab workspace and becomes root
 on this host could read the shared notes and use that Obsidian
@@ -958,7 +970,13 @@ notes, write in `From Owner/` and undo a pause. Someone with Claude's bell key c
 start that one task up to 30 times an hour, which spends the owner's Claude
 allowance, and could send it text, which arrives marked as untrusted. Deleting the key on the task's page
 stops both. Someone with the key of Koda's bell, which a script has to keep in a
-file, could see when a message waits for Koda, and nothing in it. No client data, password or key
+file, could see when a message waits for Koda, and nothing in it. Whatever Gemini
+reads goes to Google and is kept under the settings of the owner's Google account.
+Limiting Gemini to some folders isn't part of this, because search covers every
+note. If an update of the notes server changes its page of signed-in apps, Claude
+and Gemini can only read until the guard is mended, and Claude can't even read
+while Gemini is paused; the playbook checks this at
+the end of its run and says so. No client data, password or key
 belongs in the notes, and the guard refuses the common key formats.
 
 **Revisit when** the notes need to hold anything that is not fit for this

@@ -328,7 +328,7 @@ export const DIRECTORY = Object.freeze([
     category: 'cloud',
     summary: 'A shared notebook, an Obsidian vault served from the lab host, for your two agents.',
     powers:
-      'The notes Muse Koda and Claude Duet keep for each other; the card checks that the site can reach them.',
+      'The notes Muse Koda and Claude Duet keep for each other, which Google Gemini can be let in to read; the card checks that the site can reach them.',
     docsUrl:
       'https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/ansible/roles/agent_notes/README.md',
   },

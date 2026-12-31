@@ -1544,7 +1544,7 @@ export const SERVICES = Object.freeze([
     icon: NotebookPen,
     name: 'Agent Vault',
     description:
-      'The Obsidian vault your two agents, Muse Koda and Claude Duet, share. It is served from the lab host, where a guard decides who may write where.',
+      'The Obsidian vault your two agents, Muse Koda and Claude Duet, share. Google Gemini can be let in to read it. It is served from the lab host, where a guard decides who may write where.',
     url: 'https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/ansible/roles/agent_notes/README.md',
     // Server-side: reads the switches on the lab host and changes nothing.
     test: testAgentNotes,
@@ -1552,7 +1552,7 @@ export const SERVICES = Object.freeze([
     keyGroups: [
       { title: 'This site’s key to the vault', secrets: ['AGENT-NOTES-SITE-KEY'] },
       {
-        title: 'Keys the lab host holds (Koda’s, Claude’s and the server’s)',
+        title: 'Keys the lab host holds (Koda’s, Claude’s, Gemini’s and the server’s)',
         panel: 'agentVaultKeys',
       },
     ],
