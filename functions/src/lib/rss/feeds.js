@@ -14,6 +14,7 @@
  *     caller supplies the uuid, the same way content-create.js does.
  */
 import { loadHtml } from '../html.js';
+import { wholeWord } from '../whole-words.js';
 
 /** One entry per provider key the public news pages know (NewsPage.jsx). */
 export const PROVIDER_FEEDS = Object.freeze({
@@ -105,18 +106,45 @@ export const MAX_CACHE_ITEMS_PER_FEED = 20;
 /** New content drafts created per feed per run. */
 export const MAX_NEW_CONTENT_PER_FEED = 10;
 
+/**
+ * The words that put an item in a category, the first category with a match
+ * winning. They are matched as whole words (whole-words.js): matched as any
+ * run of letters, "ai" was found in "maintain" and "available", and "eks" in
+ * "weeks", so ordinary news landed under AI/ML or Containers (#2476). The
+ * longer forms of a word that used to be found inside it are written out.
+ */
 const CATEGORY_MATCHERS = [
-  { category: 'Security', terms: ['security', 'vulnerability', 'compliance'] },
-  { category: 'AI/ML', terms: ['ai', 'machine learning', 'openai', 'copilot'] },
-  { category: 'Containers', terms: ['kubernetes', 'container', 'docker', 'aks', 'eks', 'gke'] },
+  { category: 'Security', terms: ['security|cybersecurity', 'vulnerability|vulnerabilities', 'compliance|noncompliance', 'devsecops'] },
+  { category: 'AI/ML', terms: ['ai|genai|aiops', 'machine learning', 'openai', 'copilot'] },
+  {
+    category: 'Containers',
+    terms: [
+      'kubernetes',
+      'container|containerd|containerize|containerized|containerizing|containerization',
+      'containerise|containerised|containerising|containerisation',
+      'docker|dockerfile|dockerize|dockerized|dockerizing|dockerization',
+      'aks',
+      'eks',
+      'gke',
+    ],
+  },
   { category: 'Serverless', terms: ['serverless', 'lambda', 'functions'] },
-  { category: 'Database', terms: ['database', 'sql', 'cosmos', 'dynamo'] },
-  { category: 'Networking', terms: ['network', 'vpc', 'cdn', 'dns'] },
-  { category: 'Cost', terms: ['cost', 'pricing', 'finops', 'budget'] },
-  { category: 'DevOps', terms: ['devops', 'ci/cd', 'pipeline', 'deploy'] },
-  { category: 'Preview', terms: ['preview', 'beta'] },
-  { category: 'GA', terms: ['generally available', 'ga '] },
-];
+  { category: 'Database', terms: ['database', 'sql|mysql|postgresql|nosql|sqlite|mssql', 'cosmos|cosmosdb', 'dynamo|dynamodb'] },
+  { category: 'Networking', terms: ['network|networking|networked', 'vpc', 'cdn', 'dns|dnssec'] },
+  { category: 'Cost', terms: ['cost', 'pricing', 'finops', 'budget|budgeting|budgeted'] },
+  {
+    category: 'DevOps',
+    terms: [
+      'devops',
+      'ci cd|cicd',
+      'pipeline',
+      'deploy|deployed|deploying|deployment|deployable',
+      'redeploy|redeployed|redeploying|redeployment',
+    ],
+  },
+  { category: 'Preview', terms: ['preview|previewing|previewed', 'beta'] },
+  { category: 'GA', terms: ['generally available', 'ga'] },
+].map(({ category, terms }) => ({ category, patterns: terms.map(wholeWord) }));
 
 /** HTML → text, whitespace-collapsed. */
 export function plainText(html) {
@@ -179,9 +207,8 @@ export function normalizeCategories(categories) {
 }
 
 export function categorizeItem(item) {
-  const text =
-    `${item.title || ''} ${item.contentSnippet || ''} ${normalizeCategories(item.categories).join(' ')}`.toLowerCase();
-  const matched = CATEGORY_MATCHERS.find(({ terms }) => terms.some((term) => text.includes(term)));
+  const text = `${item.title || ''} ${item.contentSnippet || ''} ${normalizeCategories(item.categories).join(' ')}`;
+  const matched = CATEGORY_MATCHERS.find(({ patterns }) => patterns.some((pattern) => pattern.test(text)));
   return matched ? matched.category : 'Update';
 }
 
