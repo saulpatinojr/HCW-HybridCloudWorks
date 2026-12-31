@@ -548,23 +548,36 @@ export const SECRET_CATALOG = Object.freeze([
       "for the labs page. It cannot start or change anything, and it is never shown to visitors.",
     probe: null,
   },
-  // The token the visitor session broker acts in Coder with
-  // (lib/labs/visitor-session.js, #1016; the sweepVisitorSessions timer uses it
-  // too, #1403). Unlike the status token above it can CHANGE things: it makes
-  // and deletes visitors' Coder users and workspaces. There is deliberately no
-  // fallback to the status token (readBrokerConfig), so without this one the
-  // broker is not configured. No probe: nothing reports this token's health
-  // between sessions, and a probe here would promise a light nothing switches.
+  // The two tokens the visitor session broker acts in Coder with
+  // (lib/labs/visitor-session.js, ADR 0065; the sweepVisitorSessions timer uses
+  // them too, #1403). Each belongs to one of the two Coder accounts that own
+  // visitors' workspaces, so each reaches that account's workspaces only. Unlike
+  // the status token above they can CHANGE things. There is deliberately no
+  // fallback to the status token (readBrokerConfig): without the first the
+  // broker is not configured, and without the second one visitor at a time can
+  // have a lab. No light of their own (probe: null): the Hybrid Lab card's Test
+  // is what checks them.
   {
     setting: "CODER_BROKER_TOKEN",
     secret: "CODER-BROKER-TOKEN",
     section: "labs",
     label: "Coder broker token",
     help:
-      "API token the site uses to start and end visitors’ short lab sessions in Coder: it creates " +
-      "and deletes their temporary Coder users and workspaces, so unlike the status token it can " +
-      "change things. It is never shown to visitors. Until it is set, visitor lab sessions cannot " +
-      "start and the clean-up timer has nothing to call Coder with.",
+      "API token of the Coder account hcw-visitor-1, which owns the lab of the first visitor place. " +
+      "The site makes and deletes that lab with it, and makes the visitor’s key to it, so unlike the " +
+      "status token it can change things. It is never shown to visitors. Until it is set, visitor lab " +
+      "sessions cannot start and the clean-up timer has nothing to call Coder with.",
+    probe: null,
+  },
+  {
+    setting: "CODER_BROKER_TOKEN_2",
+    secret: "CODER-BROKER-TOKEN-2",
+    section: "labs",
+    label: "Coder broker token, second visitor place",
+    help:
+      "The same for the Coder account hcw-visitor-2, which owns the lab of the second visitor place. " +
+      "It must be that account’s own token, never a copy of the first. Until it is set, one visitor at " +
+      "a time can have a lab.",
     probe: null,
   },
   // The secret half of the Turnstile widget the owner creates in the

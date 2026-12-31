@@ -95,6 +95,10 @@ describe('the service registry', () => {
     const lab = SERVICES.find((service) => service.id === 'hybrid-lab');
     expect(lab.keyGroups).toEqual([
       { title: 'Coder', secrets: ['CODER-URL', 'CODER-STATUS-TOKEN'], panel: 'coderAutomation' },
+      {
+        title: 'Visitor places (one Coder account and one token each)',
+        secrets: ['CODER-BROKER-TOKEN', 'CODER-BROKER-TOKEN-2'],
+      },
     ]);
     expect(lab.secrets).not.toContain('TURNSTILE-SECRET-KEY');
   });
@@ -479,7 +483,46 @@ describe('the service registry', () => {
       await expect(runnerFor('replicate')()).rejects.toThrow(/Unauthenticated/);
     });
 
+    it('tests the token of each visitor place on the Hybrid Lab card, and does not fail for one nobody has made (ADR 0065)', async () => {
+      const healthy = {
+        configured: true,
+        reachable: true,
+        templates: [],
+        capacity: { running: 0, max: 5 },
+      };
+      const answers = { coderVisitorFirst: { ok: true }, coderVisitorSecond: { ok: true } };
+      postJSON.mockImplementation(async (_route, { probe }) => answers[probe]);
+      const press = () => {
+        getJSON.mockResolvedValueOnce(healthy).mockResolvedValueOnce(null);
+        return runnerFor('hybrid-lab')();
+      };
+      await expect(press()).resolves.toMatch(/ 2 of 2 visitor places have a working token\.$/);
+      expect(postJSON.mock.calls.slice(-2)).toEqual([
+        ['connectionProbe', { probe: 'coderVisitorFirst' }],
+        ['connectionProbe', { probe: 'coderVisitorSecond' }],
+      ]);
+
+      const unset = { ok: false, code: 'INTEGRATION_NOT_CONFIGURED', error: 'No token yet.' };
+      answers.coderVisitorSecond = unset;
+      await expect(press()).resolves.toMatch(/ 1 of 2 visitor places have a working token\.$/);
+      answers.coderVisitorFirst = unset;
+      await expect(press()).resolves.toMatch(/ No visitor place has a token yet\.$/);
+
+      // One that is set and wrong is a failure, in the server's words.
+      answers.coderVisitorSecond = { ok: false, error: 'Coder did not accept it' };
+      await expect(press()).rejects.toThrow(
+        'The token of the second visitor place does not work: Coder did not accept it'
+      );
+
+      // A server from before the two checks says nothing about them.
+      postJSON.mockRejectedValue(new Error('probe must be one of telegram'));
+      await expect(press()).resolves.toMatch(/workspaces running\.$/);
+      postJSON.mockReset();
+    });
+
     it('tests the Hybrid Lab through the public coder-status read, then says when the token expires', async () => {
+      // The visitor places are their own test, above.
+      postJSON.mockRejectedValue(new Error('not asked about here'));
       const healthy = {
         configured: true,
         reachable: true,

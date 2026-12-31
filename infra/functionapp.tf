@@ -853,9 +853,11 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     "CODER_MAX_WORKSPACES" = "5"
 
     # Hybrid Lab — the visitor session broker (#1016, ADR 0032 amendment of
-    # 2026-10-17, #1403). This is the Coder token that lib/labs/visitor-session.js
-    # creates and deletes visitors' Coder users and workspaces with, and that the
-    # sweepVisitorSessions timer deletes with. It is NOT the status token above:
+    # 2026-10-17, #1403, ADR 0065). These are the Coder tokens that
+    # lib/labs/visitor-session.js makes and deletes visitors' workspaces and
+    # their keys with, and that the sweepVisitorSessions timer deletes with, one
+    # for each of the two Coder accounts that own those workspaces. With only the
+    # first, one visitor at a time can have a lab. Neither is the status token above:
     # that one can only read, and the code does not fall back to it, because a
     # broker built on a read-only token would be refused on every create and
     # every delete. A vault reference like every other credential here, so the
@@ -875,7 +877,8 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     # answer VISITOR_NOT_CONFIGURED. It is listed in EXPECTED_UNRESOLVED in
     # scripts/check-unresolved-secrets.mjs meanwhile, reported every run but
     # not as a failure. Remove it from that list in the PR after it is seeded.
-    "CODER_BROKER_TOKEN" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/CODER-BROKER-TOKEN)"
+    "CODER_BROKER_TOKEN"   = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/CODER-BROKER-TOKEN)"
+    "CODER_BROKER_TOKEN_2" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/CODER-BROKER-TOKEN-2)"
     # The door to the visitor sessions themselves. The switch is
     # labs_visitor_sessions_enabled (variables.tf, false by default);
     # lib/labs/visitor-session.js opens nothing unless it is exactly "true".

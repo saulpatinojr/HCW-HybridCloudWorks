@@ -336,8 +336,10 @@ describe("EXPECTED_UNRESOLVED", () => {
 
   it("is deliberately small", () => {
     // Five since #1302 (the Cloudflare analytics token, owner-seeded), six
-    // since #1403 (the Coder broker token, owner-minted and owner-seeded); the
-    // cap moves only with an entry that names the owner step that retires it.
-    expect(EXPECTED_UNRESOLVED.size).toBeLessThanOrEqual(6);
+    // since #1403 (the Coder broker token, owner-minted and owner-seeded),
+    // seven since ADR 0065 (the second visitor place's token, which leaves with
+    // the first); the cap moves only with an entry that names the owner step
+    // that retires it.
+    expect(EXPECTED_UNRESOLVED.size).toBeLessThanOrEqual(7);
   });
 });

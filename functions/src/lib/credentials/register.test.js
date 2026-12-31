@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest';
 
 import { SECRET_CATALOG } from '../secret-catalog.js';
 import { AGENT_KEYS } from '../agent-content/agent-keys.js';
+import { EXPECTED_UNRESOLVED } from '../expected-unresolved.js';
 import { MAX_LEAD_DAYS } from '../reminders/settings.js';
 import {
   HAND_ROTATION_DAYS,
@@ -16,6 +17,7 @@ import {
   CLAUDE_CODE_OAUTH_TOKEN_DAYS,
   CLOUDFLARE_ADMIN_TOKEN_DAYS,
   CLOUDFLARE_AUDIT_LOG_TOKEN_DAYS,
+  CODER_VISITOR_TOKEN_DAYS,
   CREDENTIAL_REGISTER,
   CREDENTIAL_STORES,
   KEY_VAULT_METADATA_NAMES,
@@ -56,19 +58,22 @@ describe('the Key Vault part is the catalogue, whole', () => {
     expect(CREDENTIAL_REGISTER.filter((entry) => entry.issuer === 'Unknown')).toEqual([]);
   });
 
-  it('registers the Coder broker token as a hand credential with no rule, apart from the status token the lab host renews (#1403)', () => {
-    const broker = findCredential('kv-coder-broker-token');
-    const status = findCredential('kv-coder-status-token');
-    expect(broker).toMatchObject({
-      name: 'CODER-BROKER-TOKEN',
-      store: 'key-vault',
-      renewal: 'hand',
-      lifetimeDays: null,
-    });
+  it.each([
+    ['kv-coder-broker-token', 'CODER-BROKER-TOKEN', 'hcw-visitor-1'],
+    ['kv-coder-broker-token-2', 'CODER-BROKER-TOKEN-2', 'hcw-visitor-2'],
+  ])('registers %s as a hand credential, with a yearly reminder from the day its token exists (ADR 0065)', (id, secret, account) => {
+    const entry = findCredential(id);
+    expect(entry).toMatchObject({ name: secret, store: 'key-vault', renewal: 'hand' });
+    // No reminder about a token nobody has made yet; the pull request that takes it off that list starts one.
+    const waiting = EXPECTED_UNRESOLVED.has(secret.replaceAll('-', '_'));
+    expect(entry.lifetimeDays).toBe(waiting ? null : CODER_VISITOR_TOKEN_DAYS);
+    expect(entry.consumer).toContain(account);
+    expect(entry.rotate).toContain(account);
+    expect(entry.rotate).toMatch(/Integrations → Keys.*Test.*delete the old token/);
     // No `coder` live source: the lab host reports on the status token only, so
-    // the register must not look for the broker's expiry in that report.
-    expect(broker.source).toEqual({ secret: 'CODER-BROKER-TOKEN' });
-    expect(broker.rotate).toMatch(/Integrations/);
+    // the register must not look for this one's expiry in that report.
+    expect(entry.source).toEqual({ secret });
+    const status = findCredential('kv-coder-status-token');
     expect(status.renewal).toBe('automation');
     expect(status.source).toMatchObject({ coder: 'statusToken' });
   });

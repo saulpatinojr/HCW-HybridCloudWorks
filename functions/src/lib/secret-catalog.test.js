@@ -32,7 +32,7 @@ import {
   isSeedableSecret,
   settingToSecret,
 } from './secret-catalog.js';
-import { CODER_BROKER_TOKEN_SETTING, VISITOR_SESSION_SWITCH } from './labs/visitor-session.js';
+import { CODER_BROKER_TOKEN_2_SETTING, CODER_BROKER_TOKEN_SETTING, VISITOR_SESSION_SWITCH } from './labs/visitor-session.js';
 import { TURNSTILE_SECRET_SETTING } from './labs/public-lock.js';
 import { API_KEY_SETTING as COMMUNITY_DAYS_KEY_SETTING } from './community-days/api.js';
 
@@ -77,6 +77,7 @@ describe('secret catalogue ↔ Terraform', () => {
 
   it.each([
     [CODER_BROKER_TOKEN_SETTING, 'CODER-BROKER-TOKEN'],
+    [CODER_BROKER_TOKEN_2_SETTING, 'CODER-BROKER-TOKEN-2'],
     [TURNSTILE_SECRET_SETTING, 'TURNSTILE-SECRET-KEY'],
     // #1823: the name comes from the Community Days client's own constant, so
     // renaming the setting in the code without infra/ fails here.

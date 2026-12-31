@@ -77,6 +77,12 @@ export const EXPECTED_UNRESOLVED = new Map([
     "CODER_BROKER_TOKEN",
     "Coder broker token for visitor lab sessions, unseeded until the owner mints it in Coder and seeds CODER-BROKER-TOKEN on Integrations -> Keys",
   ],
+  // The second visitor place's token (ADR 0065) waits on the owner the same
+  // way. Take both off together when they are seeded.
+  [
+    "CODER_BROKER_TOKEN_2",
+    "Coder token of the second visitor place, unseeded until the owner mints it in Coder and seeds CODER-BROKER-TOKEN-2 on Integrations -> Keys",
+  ],
   // AGENT_NOTES_SITE_KEY (ADR 0057) and BEE_API_TOKEN (ADR 0058) were here
   // from their Terraform run until the owner seeded them on Integrations ->
   // Keys; the monitor's run of 2026-12-30 03:50 UTC reported both as resolving
