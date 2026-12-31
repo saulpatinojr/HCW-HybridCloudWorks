@@ -22,6 +22,7 @@ import {
   VISITOR_START_BUTTON,
   VISITOR_START_REREAD_MS,
 } from './labPaneWords';
+import { keyToGiveOnce } from './visitorDoor';
 
 /** "I've already signed in": record it, which shows the pane. No argument, so the click event is not taken for a time. */
 const alreadySignedIn = () => markSignedIn();
@@ -133,7 +134,9 @@ export default function SignInStep({
         id: res.sessionId,
         labId: res.labId,
         accessUrl: res.accessUrl,
+        openUrl: res.openUrl,
         expiresAt: res.expiresAt,
+        takeKey: keyToGiveOnce(res.key, res.keySeconds),
       });
     } catch (err) {
       renewTurnstile();

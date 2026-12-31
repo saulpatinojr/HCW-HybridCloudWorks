@@ -212,8 +212,13 @@ export async function fetchVisitorSessionStatus() {
  * the status again), 429 `TURNSTILE_RATE_LIMITED` or `VISITOR_RATE_LIMITED`, 503
  * `LAB_CAPACITY_REACHED`, and so on.
  *
+ * `openUrl` is the page the pane opens to let this browser in, and `key` and `keySeconds` are the
+ * visitor's key and how long it lasts (ADR 0065). The key is in this answer only, once, and a caller
+ * hands it to the pane and keeps it nowhere (pages/shared/labPane/visitorDoor.js). A server from
+ * before that sends none of the three.
+ *
  * @param {{ labId: string, turnstileToken: string }} body
- * @returns {Promise<{ ok: true, sessionId: string, labId: string, accessUrl: string, expiresAt: string }>}
+ * @returns {Promise<{ ok: true, sessionId: string, labId: string, accessUrl: string, expiresAt: string, openUrl?: string, key?: string, keySeconds?: number }>}
  */
 export async function startVisitorSession(body) {
   const base = requireFunctionsBase('public/labs/visitor-session');
