@@ -50,7 +50,7 @@ function PointsAtIt({ sources, contentId }) {
   const unread = unreadNames(sources);
   const found = filledSources(sources).length > 0;
   return (
-    <div className="max-h-72 space-y-3 overflow-y-auto rounded-md border border-border bg-muted/40 p-3">
+    <div className="flex max-h-72 flex-col gap-3 overflow-y-auto rounded-md border border-border bg-muted/40 p-3">
       {found && <p className="mb-0 text-sm">{LEFT_BEHIND}</p>}
       <OutputList sources={sources} contentId={contentId} />
       {!found && !unread && <Note>{NOTHING_POINTS}</Note>}
