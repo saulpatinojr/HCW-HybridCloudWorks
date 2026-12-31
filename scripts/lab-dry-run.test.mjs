@@ -60,6 +60,7 @@ import {
   moduleProblems,
   placeProblems,
   providerProblems,
+  samplePlugins,
   templateSources,
   textProblems,
   toolProblems,
@@ -96,6 +97,8 @@ const TEXT = Object.fromEntries(
     'lab-host/ansible/ansible.cfg',
     'lab-host/ansible/site.yml',
     'lab-host/ansible/requirements.yml',
+    'lab-host/labs/kubernetes-manifest-check/manifests/web.yaml',
+    'lab-host/labs/kubernetes-manifest-check/chart/values.yaml',
   ]
     .filter((file) => existsSync(path.join(repoRoot, file)))
     .map((file) => [file, read(file)])
@@ -109,6 +112,8 @@ const bootScripts = tracked
 
 const labs = catalogueLabs(catalogue);
 const available = labs.filter((lab) => lab.status === 'available').map((lab) => lab.id);
+/** Held back, but with its entry already written: its steps and folder are checked, its place in the image is not. */
+const described = labs.filter((lab) => lab.status !== 'available' && LAB_NEEDS[lab.id]).map((lab) => lab.id);
 const sources = templateSources(mainTf);
 const tools = imageTools(dockerfile, smoke);
 const mirror = mirrorProviders(dockerfile, versionsEnv);
@@ -158,7 +163,7 @@ function dryRun(id, needs = LAB_NEEDS[id], content = labContent(id)) {
 
 describe('what the dry run reads', () => {
   it('finds the catalogue rows, and the three labs that are available', () => {
-    expect(labs).toHaveLength(9);
+    expect(labs).toHaveLength(10);
     expect(available).toEqual([
       'landing-zone-builder-output',
       'terraform-validate-walkthrough',
@@ -167,7 +172,7 @@ describe('what the dry run reads', () => {
   });
 
   it('finds the image’s tool list, its provider mirror and its offline modules', () => {
-    for (const tool of ['python3', 'terraform', 'ansible', 'az', 'git', 'ansible-playbook', 'ls']) {
+    for (const tool of ['python3', 'terraform', 'ansible', 'az', 'git', 'ansible-playbook', 'ls', 'helm', 'hcw-kubeconform']) {
       expect([...tools.keys()], `the tool list has no ${tool}`).toContain(tool);
     }
     // Seven plug-in rows: azurerm twice (4.x and 5.x) and five others.
@@ -225,6 +230,60 @@ describe('every available lab can be followed in its workspace', () => {
     expect(script, `add ${bootDir}${id}.sh to TEXT in this file`).toBeTypeOf('string');
     expect(bootSource(script)).toBe(sources[id]);
     if (sources[id] !== '') expect(sources[id]).toMatch(/^(lab-image|lab-host)\//);
+  });
+});
+
+describe('a held-back lab whose entry is already written', () => {
+  it('is the Kubernetes lab today', () => {
+    expect(described).toEqual(['kubernetes-manifest-check-walkthrough']);
+  });
+
+  it.each(described)('%s: its programs and files are there', (id) => {
+    expect(dryRun(id)).toEqual([]);
+  });
+
+  it('sends the runner the manifest its folder opens on', () => {
+    const file = TEXT['lab-host/labs/kubernetes-manifest-check/manifests/web.yaml'];
+    const wanted = file.split('\n').filter((line) => line && !line.startsWith('#'));
+    const [, body] = catalogue.match(/^const KUBERNETES_SAMPLE = md\(\[$\n([\s\S]*?)\n^\]\);$/m);
+    expect(body.split('\n').map((line) => line.slice(3, -2))).toEqual(wanted);
+  });
+});
+
+/**
+ * The runner samples, of every lab and not only the available ones: the
+ * runner has no network, so a sample that asks for a plug-in the mirror does
+ * not hold stops at `terraform init`. Four samples did until December 2026.
+ */
+describe('every runner sample asks only for plug-ins the provider mirror holds', () => {
+  const problems = (text) =>
+    samplePlugins(text).asked.flatMap(({ sample, source, version }) =>
+      providerProblems(sample, { providers: [{ source, version }] }, mirror)
+    );
+
+  it('reads the plug-ins out of the samples', () => {
+    const { asked, unread } = samplePlugins(catalogue);
+    expect(unread).toEqual([]);
+    expect(asked.map(({ sample, source }) => `${sample} ${source}`)).toEqual([
+      'LANDING_ZONE_SAMPLE hashicorp/azurerm',
+      'PROVIDERS_ONLY_SAMPLE hashicorp/azurerm',
+      'PROVIDERS_ONLY_SAMPLE hashicorp/random',
+    ]);
+  });
+
+  it('finds each one in the mirror, at a version that fits', () => {
+    expect(problems(catalogue)).toEqual([]);
+  });
+
+  it('fails for a sample that asks for another plug-in, and for one it cannot read', () => {
+    const line = `      source  = "hashicorp/random"',`;
+    expect(catalogue.split(line)).toHaveLength(2);
+    expect(problems(catalogue.replace(line, `      source  = "hashicorp/aws"',`))).toEqual([
+      'PROVIDERS_ONLY_SAMPLE: needs the plug-in hashicorp/aws, which the provider mirror does not hold',
+    ]);
+    const versionGone = catalogue.replace(`${line}\n  '      version = "~> 3.6"',`, line);
+    expect(versionGone).not.toBe(catalogue);
+    expect(samplePlugins(versionGone).unread).toEqual(['PROVIDERS_ONLY_SAMPLE']);
   });
 });
 
@@ -385,7 +444,7 @@ describe('the lab lists are written from the catalogue', () => {
     ]);
     // A row the script cannot read stops it; it is never written out as a shorter list.
     const unread = catalogue.replace("    id: 'docker-sandbox-agent-walkthrough',", "    idx: 'docker-sandbox-agent-walkthrough',");
-    expect(() => staleProblems(listed, unread)).toThrow('the labs list opens 9 rows and 8 of them have an id');
+    expect(() => staleProblems(listed, unread)).toThrow('the labs list opens 10 rows and 9 of them have an id');
   });
 
   it('a made-up lab added to the catalogue reaches every generated place, and only the two under lab-image/ are left to type', () => {

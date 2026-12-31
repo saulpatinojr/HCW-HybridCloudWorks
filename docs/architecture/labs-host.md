@@ -413,6 +413,43 @@ keyed by the lab's id. To add or change one:
    the missing thing, for example `a step names "site.yml", which is not in
    lab-host/ansible/ in this repository`.
 
+### Which Terraform plug-ins a lab may use
+
+Terraform needs a plug-in (a "provider") for each cloud it talks to. The lab
+runner checks a lab's sample with its network switched off, so it can install
+only the plug-ins already inside the lab image, in a folder called the
+provider mirror. That folder holds `azurerm`, `azapi`, `alz`, `modtm`,
+`random` and `time`: the Azure ones, and the helpers they need.
+
+So the rule is: **a sample asks for a plug-in from that list, or for none.**
+`scripts/lab-dry-run.test.mjs` fails when a sample of any lab, available or
+not, asks for another. A lab about a cloud whose plug-in is not there writes
+its plan (addresses, folders, routes) as plain Terraform, which needs no
+plug-in, and says that no real resource of that cloud is checked.
+
+The other way, adding plug-ins to the image, was measured on 2026-12-30 and
+not taken. The sizes are the newest Linux release of each, read from the
+release files; all four have the
+[MPL-2.0 licence](https://www.mozilla.org/en-US/MPL/2.0/).
+
+| Plug-in | Version | Download | On disk |
+| --- | --- | --- | --- |
+| [`hashicorp/aws`](https://github.com/hashicorp/terraform-provider-aws) | 6.75.0 | 178 MB | 814 MB |
+| [`hashicorp/google`](https://github.com/hashicorp/terraform-provider-google) | 8.12.0 | 42 MB | 141 MB |
+| [`kreuzwerker/docker`](https://github.com/kreuzwerker/terraform-provider-docker) | 4.7.0 | 23 MB | 75 MB |
+| [`hashicorp/vsphere`](https://github.com/vmware/terraform-provider-vsphere) | 2.12.0 | 10 MB | 34 MB |
+
+- The four together would more than double the mirror (about 930 MB today) and
+  add about 253 MB to what every learner downloads.
+- `hashicorp/aws` would break a lab that works: a step of the Terraform
+  validate lab asks for it on purpose, to show the mirror refusing it.
+- The AWS plug-in is one 814 MB program. Whether it starts inside a runner
+  job's memory limit was not measured.
+- Any change to the image publishes a new one, which is the owner's decision.
+
+If a lab one day has to check real Google Cloud or VMware resources, those
+two are the small ones to add, each with its pin in `lab-image/versions.env`.
+
 What each test checks:
 
 | Test | Reads | Fails when |
@@ -469,6 +506,11 @@ The steps, in order:
    those lines by hand. If it stops with a sentence naming a row and a field,
    that field holds a character the script will not write (a quote, a
    backslash or a `$`); change the field and run it again.
+   Then write the server's own list of labs, which an article can name a lab
+   from. In bash, from the repository's top folder:
+   `(cd frontend && node scripts/write-built-in-records.mjs)`. It writes
+   `functions/src/lib/cms/built-in-records.js`, and
+   `frontend/src/data/builtInRecordIndex.test.js` fails until it is run.
 3. Under `lab-image/`, with the owner's go-ahead for a new image: add the
    lab's setup script, `lab-image/bootloaders/<id>.sh`, and add the id to the
    list in `lab-image/smoke.sh` (the `for lab_id in` loop).
@@ -491,6 +533,18 @@ When each part is live after the merge:
 | The visitor workspace map (server code) | after the owner's next server deploy |
 | The workspace template and the launcher | after the owner's next lab host run, which publishes the templates under `lab-host/coder/templates/` and copies the launcher's files |
 | The setup script and the smoke list | after the next lab image is published and pinned in the template |
+
+**A lab can be written before its image.** The catalogue row, the lab's folder
+and its `labNeeds.js` entry can merge first, with the lab held back
+(`coming`), because no page opens a held-back lab. The set-up script then goes
+in its own pull request, which publishes an image when it merges. The lab's
+folder must be on `main` before that, because the script copies the folder
+from the commit the image was built from. The Kubernetes lab
+(`kubernetes-manifest-check-walkthrough`, folder
+`lab-host/labs/kubernetes-manifest-check/`) is in that state since
+2026-12-30. To open it: publish and pin the image with its script, have the
+owner run the lab host, follow every step in a real workspace, then change its
+status.
 
 The order of the generated lists is the available labs first, then the rest,
 each in the catalogue's order. So marking a lab `available` or `coming` moves

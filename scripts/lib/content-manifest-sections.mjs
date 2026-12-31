@@ -13,25 +13,14 @@ import { providerOf, PROVIDERS } from './content-manifest-items.mjs';
  * happen in either order without the five frameworks pages returning to the
  * sitemap in between.
  *
- * Approximate in a specific, measured way. `useFrameworkData` does NOT read the
- * `content` container alone: like useCoderCornerData it falls
- * back to the legacy `blogs` container when `content` yields nothing for a
- * provider, and this script is handed `content` only. That gap is survivable
- * rather than harmless — on 2026-09-07 `blogs` held five published documents,
- * all `type: blog` and all slug-duplicates of `content` documents, so it puts
- * nothing on any page and no framework in any count. `coder-corner` and `code`
- * are still absent here despite reading the same two containers, because their
- * pages had nothing in `content` at all, so this path's zero for them would
- * rest entirely on a container it cannot see.
+ * Approximate in which sections it covers, not in what it reads: the pages read
+ * `content` and nothing else (ADR 0064), and that is the corpus this script is
+ * handed. `coder-corner` and `code` are absent, so on this path they have no
+ * count at all, which drops no route.
  *
- * `architecture-designs` joins on the same terms and with a stronger claim than
- * frameworks has. The AWS and Azure architecture pages do fall back to `blogs`,
- * so this path's view of them is the same approximation as above — but a zero
- * counted here only drops a route whose `architecture-blueprints.js` is also
- * empty (`sitemapRoutes` in frontend/scripts/prerender-routes.mjs), and the one
- * provider whose module is empty is VMware, whose page reads `content` and
- * nothing else. For the only route this count can act on, the corpus this
- * script is handed IS the corpus the page reads.
+ * A zero for `architecture-designs` only drops a route whose
+ * `architecture-blueprints.js` is also empty (`sitemapRoutes` in
+ * frontend/scripts/prerender-routes.mjs).
  */
 export const SECTION_TYPES = Object.freeze({
   frameworks: 'framework',
@@ -88,9 +77,9 @@ const ARTICLE_ROUTE = /^\/([^/]+)\/blog\/[^/]+$/;
  * The same counts with each provider's `blog` count set to the article pages
  * this manifest builds.
  *
- * The route counts the older `blogs` container too, and the site stopped
- * reading that container for articles on 2026-12-30: it still held copies of
- * five articles the owner had taken down. Counted, they would keep a menu
+ * A route deployed before ADR 0064 counts the older `blogs` container too, and
+ * the site stopped reading that container for articles on 2026-12-30: it still
+ * held copies of five articles the owner had taken down. Counted, they would keep a menu
  * link and a sitemap entry for a page with nothing on it. A map with no
  * `blog` count is left as it is, so "unknown" stays unknown.
  */

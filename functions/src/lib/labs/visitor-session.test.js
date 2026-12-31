@@ -288,6 +288,55 @@ describe('Coder API helpers', () => {
     );
   });
 
+  describe('the lab the visitor chose reaches Coder (LAB-09)', () => {
+    /** A Coder that makes any workspace, and the body of the request that asked for it. */
+    const askFor = async (visitor) => {
+      const fetchImpl = vi.fn(async (url) => {
+        if (url.endsWith('/templates')) return { ok: true, json: async () => [{ id: 'tmpl-1', name: 'hcw-lab' }] };
+        if (url.endsWith('/organizations')) return { ok: true, json: async () => [{ id: 'org-1' }] };
+        return { ok: true, json: async () => ({ id: coderId('ws-1') }) };
+      });
+      await createVisitorWorkspace(fetchImpl, CODER_STAND_IN, {
+        userId: coderId('u-1'),
+        username: 'v-0123456789ab',
+        ...visitor,
+      });
+      const [url, init] = fetchImpl.mock.calls.at(-1);
+      expect(url).toMatch(/\/members\/[^/]+\/workspaces$/);
+      return JSON.parse(init.body);
+    };
+    const CODER_STAND_IN = { base: 'https://coder.example.com', token: 'tok' };
+
+    it.each(Object.entries(VALID_LAB_WORKSPACES))('sends %s as the template’s lab parameter', async (labId, workspaceName) => {
+      expect(await askFor({ workspaceName, labId })).toEqual({
+        template_id: 'tmpl-1',
+        name: workspaceName,
+        autostart: true,
+        rich_parameter_values: [{ name: 'lab', value: labId }],
+      });
+    });
+
+    it.each([[undefined], [null]])('sends no parameter when no lab was chosen (%s), so the template’s default stays', async (labId) => {
+      expect(await askFor({ workspaceName: 'lab-tfv', labId })).not.toHaveProperty('rich_parameter_values');
+    });
+
+    it.each([['not-a-lab'], [''], ['constructor'], ['lab-lzb'], [7], [{}]])(
+      'refuses a lab that is not on the list (%j) before it asks Coder for anything',
+      async (labId) => {
+        const fetchImpl = vi.fn();
+        await expect(
+          createVisitorWorkspace(fetchImpl, CODER_STAND_IN, {
+            userId: coderId('u-1'),
+            username: 'v-0123456789ab',
+            workspaceName: 'lab-lzb',
+            labId,
+          })
+        ).rejects.toThrow(/^Unknown lab for a visitor workspace$/);
+        expect(fetchImpl).not.toHaveBeenCalled();
+      }
+    );
+  });
+
   it('deletes workspace and user', async () => {
     const fetchImpl = vi.fn(async (url, init) => (isUserRead(url, init) ? coderUserAnswer(url) : { ok: true }));
     const wsDeleted = await deleteVisitorWorkspace(fetchImpl, { base: 'https://coder.example.com', token: 'tok' }, coderId('ws-1'));
@@ -611,6 +660,8 @@ describe('createVisitorSessionHandlers: startSession', () => {
     expect(body.ok).toBe(true);
     expect(body.sessionId).toBeDefined();
     expect(body.accessUrl).toContain('lab-lzb');
+    const create = fetchImpl.mock.calls.find(([url]) => String(url).endsWith('/workspaces'));
+    expect(JSON.parse(create[1].body).rich_parameter_values).toEqual([{ name: 'lab', value: 'landing-zone-builder-output' }]);
 
     const saved = await store.readDoc('lab_jobs', body.sessionId);
     expect(saved).not.toBeNull();
@@ -2417,7 +2468,7 @@ describe('a clean-up Coder has not confirmed is kept, and retried (#1388)', () =
         return { ok: true, json: async () => ({ id: coderId('ws-1') }), status: 202 };
       });
       await createVisitorCoderUser(recording, CODER, { username: 'v-a', email: 'a@x', password: 'p' });
-      await createVisitorWorkspace(recording, CODER, { userId: coderId('u-1'), username: 'v-a', workspaceName: 'lab-lzb', labId: 'x' });
+      await createVisitorWorkspace(recording, CODER, { userId: coderId('u-1'), username: 'v-a', workspaceName: 'lab-lzb', labId: 'landing-zone-builder-output' });
       await deleteVisitorWorkspace(recording, CODER, coderId('ws-1'));
       await deleteVisitorUser(recording, CODER, coderId('u-1'));
 
@@ -2683,7 +2734,7 @@ describe('a clean-up Coder has not confirmed is kept, and retried (#1388)', () =
         return { ok: true, json: async () => ({ id: coderId('ws-1') }), status: 202 };
       });
       await createVisitorCoderUser(recording, CODER, { username: 'v-0123456789ab', email: 'a@x', password: 'p' });
-      await createVisitorWorkspace(recording, CODER, { userId: coderId('u-1'), username: 'v-0123456789ab', workspaceName: 'lab-lzb', labId: 'x' });
+      await createVisitorWorkspace(recording, CODER, { userId: coderId('u-1'), username: 'v-0123456789ab', workspaceName: 'lab-lzb', labId: 'landing-zone-builder-output' });
 
       const inits = [...fetchImpl.mock.calls, ...recording.mock.calls].map(([, init]) => init);
       // The sweep's three calls (workspace delete, user read, user delete) and the four that provision.

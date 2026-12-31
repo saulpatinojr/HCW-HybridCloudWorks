@@ -58,6 +58,17 @@ describe('the Articles page as the build writes it', () => {
     expect(textOf(rendered.html)).toContain('Mar 5, 2026');
   });
 
+  it('is built with the first article alone, however little that article says', async () => {
+    const one = {
+      routes: ['/azure/blog/first'],
+      data: { 'article:first': { title: 'First', publishedAt: '2026-01-05', type: 'blog' } },
+    };
+    const rendered = await render('/articles', seedFor(one, '/articles', readArticlesSeed(one)));
+    // Under the length the build asks of any other page, so the mark is what lets it through.
+    expect(textOf(rendered.html).length).toBeLessThan(420);
+    expect(judgeRender('/articles', rendered)).toEqual({ ok: true });
+  });
+
   it('with no articles to hand it would be a shell, which is why the route is then left out', async () => {
     const none = { routes: [], data: {} };
     expect(routes(none)).not.toContain('/articles');

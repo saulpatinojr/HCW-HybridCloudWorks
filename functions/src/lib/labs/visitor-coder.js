@@ -12,6 +12,7 @@ import {
   isLabWorkspaceName,
   isVisitorUsername,
 } from './visitor-model.js';
+import { labParameter } from './visitor-lab-choice.js';
 
 /**
  * A signal that aborts a Coder call after `config.timeoutMs` (default
@@ -102,6 +103,7 @@ export async function createVisitorWorkspace(
   config,
   { userId, username, workspaceName, labId, templateName = 'hcw-lab' }
 ) {
+  const chosenLab = labParameter(labId);
   const template = await getTemplateByName(fetchImpl, config, templateName);
   const orgRes = await fetchImpl(
     `${config.base}/api/v2/organizations`,
@@ -142,6 +144,7 @@ export async function createVisitorWorkspace(
           template_id: template.id,
           name: workspaceName,
           autostart: true,
+          ...chosenLab,
         }),
       },
       CODER_PROVISION_TIMEOUT_MS

@@ -105,6 +105,26 @@ export const LAB_NEEDS = Object.freeze({
       text('requirements.yml', 'collections:'),
     ]),
   }),
+  // Not open yet. The entry is written with the lab, so both tests hold its
+  // steps and its folder from the first day.
+  'kubernetes-manifest-check-walkthrough': Object.freeze({
+    tools: Object.freeze(['ls', 'cat', 'hcw-kubeconform', 'helm']),
+    providers: Object.freeze([]),
+    files: Object.freeze([
+      'manifests/',
+      'manifests/web.yaml',
+      'chart/',
+      'chart/Chart.yaml',
+      'chart/values.yaml',
+      'chart/templates/',
+    ]),
+    contains: Object.freeze([
+      text('manifests/web.yaml', 'targetPort: 8080'),
+      text('manifests/web.yaml', 'max-items: "20"'),
+      text('chart/values.yaml', 'servicePort: 80'),
+    ]),
+    made: Object.freeze(['rendered.yaml']),
+  }),
 });
 
 export default LAB_NEEDS;

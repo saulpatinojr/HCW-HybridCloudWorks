@@ -66,11 +66,9 @@ function normalizeItem(doc = {}) {
 export function useCoderCornerData(provider) {
   const normalizedProvider = String(provider || '').toLowerCase();
 
-  const {
-    data: contentRecords,
-    loading: contentLoading,
-    error: contentError,
-  } = usePublicData(
+  // Read from `content` only (ADR 0064): the older `blogs` store holds copies
+  // of pieces that were taken down.
+  const { data, loading, error } = usePublicData(
     () =>
       fetchPublicContentList({
         type: 'coder_corner',
@@ -80,41 +78,18 @@ export function useCoderCornerData(provider) {
     normalizedProvider ? `coder-corner:${normalizedProvider}` : ''
   );
 
-  const contentItems = useMemo(
-    () => (contentRecords || []).map(normalizeItem).filter((item) => item.title && item.slug),
-    [contentRecords]
+  const items = useMemo(
+    () => (data || []).map(normalizeItem).filter((item) => item.title && item.slug),
+    [data]
   );
-  const shouldLoadLegacy = !contentLoading && contentItems.length === 0;
-  const {
-    data: legacyBlogRecords,
-    loading: blogsLoading,
-    error: blogsError,
-  } = usePublicData(
-    () =>
-      fetchPublicContentList({
-        type: 'coder_corner',
-        provider: normalizedProvider,
-        limit: 30,
-        source: 'blogs',
-      }),
-    shouldLoadLegacy && normalizedProvider ? `coder-corner:${normalizedProvider}:legacy` : ''
-  );
-
-  const items = useMemo(() => {
-    if (contentItems.length > 0) {
-      return contentItems;
-    }
-
-    return (legacyBlogRecords || []).map(normalizeItem).filter((item) => item.title && item.slug);
-  }, [contentItems, legacyBlogRecords]);
 
   return {
     items,
-    loading: contentLoading || (shouldLoadLegacy && blogsLoading),
+    loading,
     // Was always null, so a list that could not be read looked the same as
     // a list with nothing in it (the blog and framework hooks already
     // answer this way).
-    error: contentError || blogsError || null,
+    error: error || null,
   };
 }
 

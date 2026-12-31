@@ -2,7 +2,7 @@
  * timers/reminders.js — `sendReminders`, daily at 13:00 UTC (08:00 Central).
  *
  * Reads the owner's reminders sheet (admin_config/reminders, written from
- * Platform Settings → Reminders; shape in lib/reminders/settings.js) and says
+ * Platform Settings → Alerts and reminders; shape in lib/reminders/settings.js) and says
  * on Telegram, through the shared notifier, each reminder whose stage has
  * come: once within its lead days, once on the day, then weekly while it is
  * overdue, until it is marked done. Owner request 2026-10-06.
@@ -81,8 +81,8 @@ function closingLine(reminder, stage) {
       : `Kept by ${provider.keeper}: it goes once it is handled there.`;
   }
   return stage === 'overdue'
-    ? 'Said again weekly until it is marked done on Platform Settings → Reminders.'
-    : 'Mark it done on Platform Settings → Reminders once it is handled.';
+    ? 'Said again weekly until it is marked done on Platform Settings → Alerts and reminders.'
+    : 'Mark it done on Platform Settings → Alerts and reminders once it is handled.';
 }
 
 export function reminderMessage(reminder, stage, today) {

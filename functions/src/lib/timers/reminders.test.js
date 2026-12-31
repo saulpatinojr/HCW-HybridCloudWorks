@@ -59,7 +59,7 @@ describe('wording', () => {
     expect(message).toContain('Due 2027-01-04 (in 7 days).');
     expect(message).toContain('Re-scope to the lab zone');
     expect(message).toContain('https://dash.cloudflare.com/profile/api-tokens');
-    expect(message).toContain('Platform Settings → Reminders');
+    expect(message).toContain('Platform Settings → Alerts and reminders');
   });
 
   it('is reported by the reminders sheet, not by its raw source key', () => {

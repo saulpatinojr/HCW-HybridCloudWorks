@@ -6,7 +6,7 @@
  * Firestore directly and relied on security rules to scope what was visible.
  * The semantics here are derived from the consumers they replace —
  * useCoderCornerData.js (public filter, provider aliases), the detail
- * templates (content-then-legacy-blogs fallback, slug/Slug/id resolution),
+ * templates (slug/Slug/id resolution; `content` only since ADR 0064),
  * usePodcastData.js, useNewsData.js, AboutPage/CustomSessionizeWidget
  * (_snapshots) — so the browser can swap fetch targets without behavior
  * change.
@@ -20,7 +20,7 @@
  *
  *      Which filter depends on the collection, and this used to say
  *      "isPublicDocument" flatly, which was wrong in a way that mattered:
- *      `content` and `blogs` have an editorial workflow and use
+ *      `content` has an editorial workflow and uses
  *      isPublicDocument; `podcasts` and `rss_cache` have none and use
  *      isSoftDeleted (so did `ai_insights`, plus `active`, until its panel
  *      was retired on 2026-09-05 — T-765). Applying

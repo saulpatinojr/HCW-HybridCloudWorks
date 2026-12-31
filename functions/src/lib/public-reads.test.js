@@ -337,19 +337,21 @@ describe('listContent', () => {
     expect(item).not.toHaveProperty('_rid');
   });
 
-  it('serves the legacy blogs container only via the source allowlist', async () => {
+  it('answers the older blogs store as an empty list, and refuses any other source, reading neither', async () => {
     const store = { queryDocs: vi.fn(async () => []), readDoc: vi.fn() };
     const h = createPublicReadHandlers({ store });
 
-    await h.listContent(makeRequest({ query: { source: 'blogs' } }), context);
-    expect(store.queryDocs.mock.calls[0][0]).toBe('blogs');
+    // A website built before ADR 0064 still asks, so this is not an error.
+    const older = await h.listContent(makeRequest({ query: { source: 'blogs' } }), context);
+    expect(older.status).toBe(200);
+    expect(JSON.parse(older.body)).toEqual({ success: true, items: [], total: 0 });
 
     const denied = await h.listContent(
       makeRequest({ query: { source: 'admin_settings' } }),
       context
     );
     expect(denied.status).toBe(400);
-    expect(store.queryDocs).toHaveBeenCalledTimes(1); // rejected before any read
+    expect(store.queryDocs).not.toHaveBeenCalled();
   });
 
   it('applies offset/limit after the sort and clamps the limit', async () => {
@@ -382,19 +384,30 @@ describe('getContent', () => {
     expect(body.item).not.toHaveProperty('reviewNotes');
   });
 
-  it('falls through id → slug → Slug → legacy blogs, like the templates', async () => {
-    const legacy = publicDoc({ id: 'legacy-1', Slug: 'my-post' });
+  it('falls through id → slug → Slug in content', async () => {
+    const piece = publicDoc({ id: 'piece-1', Slug: 'my-post' });
     const store = {
       readDoc: vi.fn(async () => null),
       queryDocs: vi.fn(async (container, query) =>
-        container === 'blogs' && query.includes('c["Slug"]') ? [legacy] : []
+        container === 'content' && query.includes('c["Slug"]') ? [piece] : []
       ),
     };
     const h = createPublicReadHandlers({ store });
     const res = await h.getContent(makeRequest({ params: { slugOrId: 'my-post' } }), context);
     const body = JSON.parse(res.body);
-    expect(body.source).toBe('blogs');
-    expect(body.item.id).toBe('legacy-1');
+    expect(body.source).toBe('content');
+    expect(body.item.id).toBe('piece-1');
+  });
+
+  it('does not answer a piece only the older blogs store holds', async () => {
+    const copy = publicDoc({ id: 'old-copy', slug: 'old-copy' });
+    const store = {
+      readDoc: vi.fn(async (container) => (container === 'blogs' ? copy : null)),
+      queryDocs: vi.fn(async (container) => (container === 'blogs' ? [copy] : [])),
+    };
+    const h = createPublicReadHandlers({ store });
+    const res = await h.getContent(makeRequest({ params: { slugOrId: 'old-copy' } }), context);
+    expect(res.status).toBe(404);
   });
 
   it('404s a non-public document exactly like a missing one', async () => {

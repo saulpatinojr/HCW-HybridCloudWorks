@@ -100,7 +100,10 @@ export default function ArticlesIndexPage() {
       {state !== 'articles' ? (
         <ListState state={state} />
       ) : (
-        <>
+        // The build refuses a page with very little text as one that failed to
+        // draw. This mark says there are articles here, so a first article with
+        // a short summary builds (scripts/prerender-html.mjs).
+        <div data-page="article-list">
           {providers.length > 1 && (
             <FilterChips
               label={ARTICLES_WORDS.providerFilter}
@@ -112,7 +115,7 @@ export default function ArticlesIndexPage() {
           )}
           <p className="mb-4 text-ink-2">{ARTICLES_WORDS.order}</p>
           <ArticleList items={shown.map(toArticleRow)} />
-        </>
+        </div>
       )}
     </div>
   );

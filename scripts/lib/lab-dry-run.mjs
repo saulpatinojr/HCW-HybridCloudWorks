@@ -38,6 +38,27 @@ export function catalogueLabs(catalogue) {
   return [...rows].map(([, id, status]) => ({ id, status }));
 }
 
+/**
+ * Every Terraform plug-in a runner sample of the catalogue asks for, whatever
+ * its lab's status: `{ asked: [{ sample, source, version }], unread }`. A
+ * sample is a `const NAME_SAMPLE = md([...])` list of one-line strings.
+ * `unread` names each sample with a `source =` line that is neither a plug-in
+ * followed by its version nor a module (a module address has two slashes),
+ * so a block written another way is reported and not passed over.
+ */
+export function samplePlugins(catalogue) {
+  const asked = [];
+  const unread = [];
+  for (const [, sample, body] of catalogue.matchAll(/^const (\w+_SAMPLE) = md\(\[$([\s\S]*?)^\]\);$/gm)) {
+    const plugins = [...body.matchAll(/^ +'\s*source\s*= "([a-z0-9-]+\/[a-z0-9-]+)"',\n +'\s*version\s*= "([^"]+)"',$/gm)];
+    const modules = [...body.matchAll(/^ +'\s*source\s*= "[A-Za-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+"',$/gm)];
+    asked.push(...plugins.map(([, source, version]) => ({ sample, source, version })));
+    const written = [...body.matchAll(/\bsource\s*=/g)].length;
+    if (written !== plugins.length + modules.length) unread.push(sample);
+  }
+  return { asked, unread };
+}
+
 const SMOKE_PROOF = 'lab-image/smoke.sh checks its version in the built image';
 const ANSIBLE_LINK = 'ln -s /opt/ansible/bin/ansible* /usr/local/bin/';
 const DEBIAN_BASE = /^FROM python:[\d.]+-slim-trixie@sha256:[0-9a-f]{64} AS runner$/m;
@@ -47,6 +68,12 @@ function smokeTools(smoke) {
   const named = [...smoke.matchAll(/^\s*expect_version\s+(\S+)\s/gm)].map(([, name]) => name);
   const built = [...smoke.matchAll(/out="\$\((git|curl) --version/g)].map(([, name]) => name);
   return [...named, ...built].map((name) => [name, SMOKE_PROOF]);
+}
+
+/** The image's own `hcw-*` commands (lab-image/bin/) that smoke.sh runs on a sample. */
+function smokeCommands(smoke) {
+  const run = [...smoke.matchAll(/^if out="\$\(HCW_WORKSPACE=[^\n]*? (hcw-[a-z-]+) 2>&1\)"/gm)].map(([, name]) => name);
+  return run.map((name) => [name, 'lab-image/smoke.sh runs it on a sample in the built image']);
 }
 
 /** Every ansible-* program is linked onto PATH beside `ansible` in one Dockerfile line. */
@@ -70,7 +97,7 @@ function baseTools(dockerfile) {
 export function imageTools(dockerfile, smoke) {
   const proved = new Map(smokeTools(smoke));
   const linked = proved.has('ansible') ? linkedTools(dockerfile) : [];
-  return new Map([...proved, ...linked, ...baseTools(dockerfile)]);
+  return new Map([...proved, ...smokeCommands(smoke), ...linked, ...baseTools(dockerfile)]);
 }
 
 /** The plug-ins the Dockerfile's mirror stage builds: `[{ source, version }]`. */

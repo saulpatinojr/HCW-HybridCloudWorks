@@ -14,18 +14,10 @@ const META = {
 export default function ArchitecturePage() {
   const { provider = 'aws' } = useParams();
   // Published-only is enforced server-side by the public API.
-  const { data: contentDocs, loading: contentLoading } = usePublicData(
+  const { data: docs } = usePublicData(
     () => fetchPublicContentList({ type: 'architecture', limit: 250 }),
     'architecture:content'
   );
-  const current = providerBlueprints(contentDocs, provider);
-
-  // The older collection is read only when the current one has nothing for this page.
-  const { data: legacyDocs } = usePublicData(
-    () => fetchPublicContentList({ type: 'architecture', limit: 250, source: 'blogs' }),
-    !contentLoading && current.length === 0 ? 'architecture:legacy' : ''
-  );
-  const published = current.length > 0 ? current : providerBlueprints(legacyDocs, provider);
 
   return (
     <DesignGallery
@@ -33,7 +25,7 @@ export default function ArchitecturePage() {
       title="AWS architecture designs"
       lead="Designs for AWS you can read and build from, from serverless event handling to global failover."
       meta={META}
-      designs={[...published, ...staticBlueprints]}
+      designs={[...providerBlueprints(docs, provider), ...staticBlueprints]}
     />
   );
 }
