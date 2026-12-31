@@ -2126,12 +2126,12 @@ The flags were read from Coder's reference pages for [`coder delete`](https://co
 
 A visitor session has never been started on the live site as far as this repository knows. So before the switch is left on, one person tries it once, from start to finish, and then switches it off again. This section is that test. Allow about an hour, most of it waiting.
 
-**Do not start while either fault below is open.** Both were read in the code on 2026-12-30, not seen live, and nothing has been merged for either. With them open the test can only fail.
+**Do not start while a fault below is open.** Both were read in the code on 2026-12-30, not seen live. The first is fixed ([#2564](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2564), live after the next server deploy). The second is not, and with it open the test can only fail: Coder refuses the visitor's account, so the start itself stops before any sign-in page. [ADR 0065](../decisions/0065-visitor-lab-sign-in.md) proposes the fix and waits for the owner.
 
 | Fault | What a visitor would see | Where it is | Fixed when |
 | --- | --- | --- | --- |
-| The chosen lab is not passed on | The page says one lab and the workspace holds another: always the Terraform validate lab, which is the workspace template's default | `createVisitorWorkspace` in `functions/src/lib/labs/visitor-coder.js` is given `labId` and does not send it | the request carries the template's `lab` parameter and a test reads it |
-| The visitor's browser is not signed in | A sign-in page inside the pane where the editor should be, while the session holds a place for an hour | the same file makes the visitor a user with a password, `lab-host/coder/docker-compose.yml` turns password sign-in off (`CODER_DISABLE_PASSWORD_AUTH`), and the site gives the browser only the workspace's address | the browser is handed a short-lived sign-in for that one workspace |
+| The chosen lab is not passed on (fixed by #2564) | The page says one lab and the workspace holds another: always the Terraform validate lab, which is the workspace template's default | `createVisitorWorkspace` in `functions/src/lib/labs/visitor-coder.js` is given `labId` and does not send it | the request carries the template's `lab` parameter and a test reads it |
+| The visitor's browser is not signed in (open) | A sign-in page inside the pane where the editor should be, while the session holds a place for an hour | the same file makes the visitor a user with a password, `lab-host/coder/docker-compose.yml` turns password sign-in off (`CODER_DISABLE_PASSWORD_AUTH`), and the site gives the browser only the workspace's address | the browser is handed a short-lived sign-in for that one workspace |
 
 **While the switch is on, it is on for everybody.** There is no way to open it for one person. Pick a quiet hour, and switch it off again even when the test passes. At most two visitors can hold a session at once.
 
