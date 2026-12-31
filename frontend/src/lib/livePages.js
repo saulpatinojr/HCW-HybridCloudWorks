@@ -85,7 +85,7 @@ export function curatedUrl(path) {
  * The path a record's provider, kind and slug give, only for a provider the
  * site has pages for (#1991): `/examplecloud/blog/<slug>` is served by no
  * route, so a record filed under an unknown provider gets no address from
- * this step. The server's `derivedPath` (piece-address.js) does the same.
+ * this step. The server's `sitePath` (piece-address.js) does the same.
  */
 function sitePublicPath(item) {
   const provider = canonicalizeProvider(

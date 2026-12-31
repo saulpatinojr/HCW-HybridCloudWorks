@@ -1230,12 +1230,14 @@ describe('reason: set-slug — the #400 URL correction', () => {
     expect(options).toEqual({ ifMatch: '"v9"' });
     expect(Object.keys(patch).sort()).toEqual([
       'curatedSubpagePath',
+      'formerAddresses',
       'publicUrl',
       'publishedUrl',
       'slug',
       'slugPageUrl',
       'updatedAt',
     ]);
+    expect(patch.formerAddresses.map((row) => row.path)).toContain(`/azure/frameworks/${HELD}`);
     expect(patch.slug).toBe(WANTED);
     expect(patch.curatedSubpagePath).toBe(`/azure/frameworks/${WANTED}`);
     expect(patch.publishedUrl).toBe(`https://hybridcloudworks.com/azure/frameworks/${WANTED}`);

@@ -21,6 +21,7 @@ import {
 } from '../interviews/publish-gate.js';
 import { canPublishFromStatus, PUBLISHABLE_NORMALIZED_STATUSES } from './content-status.js';
 import { normalizeCurrentStatusForBlogOnly } from './content-update-validation.js';
+import { formerAddressUpdate } from './former-addresses.js';
 import { resolveCuratedSubpagePath, resolveSlug, slugify, toPublicUrl } from './publish-slugs.js';
 import { applyPublishTimeCoverTrigger, resolvePublishContext, validatePublishMetadata } from './publish-steps.js';
 import {
@@ -270,6 +271,8 @@ async function fullPublish(deps, { contentId, contentData, currentStatus, nowIso
     curatedSubpagePath,
     reports: { contentQuality, imageReadiness },
   });
+  // A republish can move a live page (a clash, a new target): its old address is kept.
+  Object.assign(contentUpdate, formerAddressUpdate(contentData, contentUpdate, nowIso));
 
   // Conditioned on the ETag from the read at the top of publishOne.
   // Everything above — the status gate, the quality and image reports, the

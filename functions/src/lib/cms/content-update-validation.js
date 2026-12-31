@@ -205,6 +205,10 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // address worked out from its provider, section and slug, and a save that
   // changes the provider still moves that one, by design.
   ...PIECE_ADDRESS_FIELDS,
+  // The addresses a live piece used to have (former-addresses.js, ADR 0063).
+  // The site is built with a redirect from each, so the server sets them
+  // itself, in the write that moves the piece.
+  "formerAddresses",
   // Where the piece came from (page-links/origin-ref.js, #1886) is written
   // once, checked against the record it names, when the draft is created.
   // A later save cannot move a piece to another program or invent a Page.
