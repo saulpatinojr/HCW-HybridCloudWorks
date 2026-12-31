@@ -2114,7 +2114,11 @@ The flags were read from Coder's reference page for [`coder delete`](https://cod
 
 ### The one live test, before visitor sessions stay on
 
-A visitor session has never been started on the live site as far as this repository knows. So before the switch is left on, one person tries it once, from start to finish, and then switches it off again. This section is that test. Allow about an hour, most of it waiting.
+**This test passed on 2026-12-31**, with the server running commit `dd468969`: the editor opened inside the page with no sign-in page, the chosen Ansible lab's file was there, `ansible-playbook` ran (core 2.22.1), and the workspace and its storage were gone afterwards. A request to the lab's address without the visitor's key was refused (`401`). The switch was then turned off again. The longer test with two visitors (part D, below) has not been done yet.
+
+One person tries a visitor session once, from start to finish, and then switches it off again. Repeat it after a change to how visitors get in. Allow about an hour, most of it waiting.
+
+**Check that you are a visitor and not yourself.** The bar above the editor must say **(Visitor Session)**. Without it you are in your own signed-in lab, which looks the same and proves nothing; that happened at first on the day of the test. Use a private window and press only **Start visitor session**.
 
 **Do not start before parts A to C of "Opening the visitor labs: the owner's steps" (below) are done.** Both faults in the table were read in the code on 2026-12-30, not seen live, and both are fixed in the code since. The second fix needs the accounts, the tokens and the lab host run in that list. Part D of it is the longer test, with two visitors at once; do this shorter one first.
 
