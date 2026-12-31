@@ -766,6 +766,7 @@ describe('admin_config: one document at a time', () => {
     ['kv-', 'how a Key Vault credential’s register id starts (credentials/register.js)'],
     ['mcp:', 'how a tool server’s credential id starts (credentials/sources.js)'],
     ['credential-', 'how a reminder row made from a credential starts (reminders/settings.js)'],
+    ['cert-tracker-exam-', 'how the reminder row of a tracker exam with its hours starts (reminders/settings.js)'],
     ['reminder:', 'how a reminder’s notice id starts (timers/reminders.js)'],
   ]);
 
