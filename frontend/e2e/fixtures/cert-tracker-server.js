@@ -21,7 +21,10 @@ function memoryStore() {
     admin_config: new Map(),
   };
   let stamps = 0;
+  /** Every container written to, known here or not, so a write to a public one cannot pass unseen. */
+  const written = new Set();
   const keep = (name, doc) => {
+    written.add(name);
     containers[name]?.set(doc.id, structuredClone({ ...doc, _etag: `"${(stamps += 1)}"` }));
     return structuredClone(containers[name]?.get(doc.id) ?? doc);
   };
@@ -44,6 +47,7 @@ function memoryStore() {
   };
   return {
     containers,
+    written,
     queryDocs: async (name, _query, params = []) => rows(name, params),
     queryDocsPage: async (name, _query, params = []) => ({ resources: rows(name, params) }),
     readDoc: async (name, id) => structuredClone(containers[name].get(id) ?? null),
@@ -60,6 +64,7 @@ function memoryStore() {
     },
     deleteDocIfMatch: async (name, id, etag) => {
       ifMatch(name, id, etag);
+      written.add(name);
       containers[name].delete(id);
     },
   };
@@ -109,7 +114,7 @@ async function answer(handlers, { method, url, body }) {
 /**
  * The tracker's server over a store of its own. `now` is the day it lives in.
  *
- * @returns {{ records: Function, certifications: Function, answer: Function, install: Function }}
+ * @returns {{ records: Function, certifications: Function, written: Function, answer: Function, install: Function }}
  */
 export function certTrackerServer({ now }) {
   const store = memoryStore();
@@ -118,6 +123,8 @@ export function certTrackerServer({ now }) {
   return {
     records: () => [...store.containers.cert_tracker.values()],
     certifications: () => [...store.containers.certifications.values()],
+    /** The names of the containers anything was written to, in order of the alphabet. */
+    written: () => [...store.written].sort(),
     datesTabExams: () => [...store.containers.admin_config.values()],
     /** Put a booked exam on the Dates tab, as that page would have saved it. */
     addDatesTabExam: (doc) => store.createDoc('admin_config', { docType: 'cert_exam', ...doc }),
