@@ -18,6 +18,13 @@ const prose = (seed, count = 60) => Array.from({ length: count }, (_, at) => `${
 
 const OWNER = 'example-owner';
 
+/** Only what the query selects, as the database answers it: a field it does not name is not there. */
+function selected(query, row) {
+  const columns = query.slice(0, query.indexOf(' FROM '));
+  const names = [...columns.matchAll(/c\.(\w+)|c\["([^"]+)"\]/g)].map((match) => match[1] || match[2]);
+  return Object.fromEntries(names.filter((name) => row[name] !== undefined).map((name) => [name, row[name]]));
+}
+
 /**
  * A store in memory. Only reads exist on it, and each is recorded. `fail`
  * names the reads that throw, by container.
@@ -49,7 +56,7 @@ function memoryStore(held, { fail = {}, extra = {} } = {}) {
         if (kind === 'list') return true;
         return values.includes(container === 'content_versions' ? row.contentId : row.id);
       });
-      return matching.slice(0, top);
+      return matching.slice(0, top).map((row) => selected(query, row));
     },
   };
 }
@@ -127,7 +134,7 @@ describe('what is not a copy', () => {
     const { answer } = await run(HELD);
     expect(rowOf(answer, 'Same title')).toMatchObject({ match: 50 });
     expect(rowOf(answer, 'Same title').reason).toBe(
-      'Not a copy. An article is like it (the same title), but the text differs: 50% of its text is there, and 30 words of 60 not.'
+      'Not a copy. An article is like it (the same title), but not all of the old text is there: 50% of the words in its sentences. Not found there: 30 words of 60 (content).'
     );
   });
 
@@ -137,7 +144,7 @@ describe('what is not a copy', () => {
       content: [{ id: 'n', title: 'Example', publishedBlogId: 'o', content: prose('a', 900) }],
     });
     expect(groupOf(answer, 'Example')).toBe('different-text');
-    expect(rowOf(answer, 'Example').reason).toContain('99% of its text is there, and 3 words of 903 not');
+    expect(rowOf(answer, 'Example').reason).toContain('99% of the words in its sentences. Not found there: 3 words of 903 (content).');
   });
 
   it('long text in a field nobody named keeps a record out of the copies', async () => {
@@ -148,13 +155,72 @@ describe('what is not a copy', () => {
     expect(groupOf(answer, 'Example')).toBe('different-text');
   });
 
-  it('short text that is only in the old record is named beside a copy', async () => {
+  it('a summary that is only in the old record is enough, and is named', async () => {
     const { answer } = await run({
       blogs: [{ id: 'o', title: 'Example', content: prose('a'), Summary: prose('b', 12) }],
       content: [{ id: 'n', title: 'Example', content: prose('a'), Summary: 'x' }],
     });
-    expect(groupOf(answer, 'Example')).toBe('copy-current');
-    expect(rowOf(answer, 'Example').reason).toContain('Short text that is only in the old record: Summary (12 words).');
+    expect(groupOf(answer, 'Example')).toBe('different-text');
+    expect(rowOf(answer, 'Example').reason).toContain('Not found there: 12 words of 72 (Summary).');
+  });
+
+  it('text spread over fields nobody named is enough', async () => {
+    const parts = ['howItWorks', 'costTraps', 'explanation', 'overview', 'outcome', 'promise'];
+    const { answer } = await run({
+      blogs: [
+        { id: 'o', title: 'Example', sourceContentId: 'n', content: 'See the design tabs below for detail', ...Object.fromEntries(parts.map((name) => [name, prose(name, 90)])) },
+      ],
+      content: [{ id: 'n', title: 'Example', content: 'See the design tabs below for detail' }],
+    });
+    expect(groupOf(answer, 'Example')).toBe('different-text');
+    expect(rowOf(answer, 'Example').reason).toContain('540 words of 547 (howItWorks, costTraps, explanation, overview, outcome and 1 more)');
+  });
+
+  it('a few short values or links that are not there are named beside a copy; many are not a copy', async () => {
+    const links = (count) => Array.from({ length: count }, (_, at) => `[here](https://example.com/${at})`).join(' ');
+    const { answer } = await run({
+      blogs: [
+        { id: 'o1', title: 'One', content: `${prose('a')} ${links(1)}`, level: 'Quite hard' },
+        { id: 'o2', title: 'Two', content: `${prose('b')} ${links(5)}` },
+        { id: 'o3', title: 'Three', content: prose('c'), steps: Array.from({ length: 13 }, (_, at) => `step${at} go`) },
+      ],
+      content: [
+        { id: 'n1', title: 'One', content: `${prose('a')} here` },
+        { id: 'n2', title: 'Two', content: `${prose('b')} here here here here here` },
+        { id: 'n3', title: 'Three', content: prose('c') },
+      ],
+    });
+    expect(groupOf(answer, 'One')).toBe('copy-current');
+    expect(rowOf(answer, 'One').reason).toContain('Not found there: 2 words in short values (level); 1 web address.');
+    expect(groupOf(answer, 'Two')).toBe('different-text');
+    expect(rowOf(answer, 'Two').reason).toContain('5 web addresses');
+    expect(groupOf(answer, 'Three')).toBe('different-text');
+    expect(rowOf(answer, 'Three').reason).toContain('26 words in short values (steps)');
+  });
+
+  it('text that only looks like a tag or a link is read, not passed over', async () => {
+    const swallowed = [`when i <b then ${prose('x', 30)} if x > 3`, `item [1](${prose('y', 30)}) end`];
+    for (const text of swallowed) {
+      const { answer } = await run({
+        blogs: [{ id: 'o', title: 'Example', content: `${prose('a')}\n${text}` }],
+        content: [{ id: 'n', title: 'Example', content: prose('a') }],
+      });
+      expect(groupOf(answer, 'Example')).toBe('different-text');
+    }
+  });
+
+  it.each(['rejected', 'Rejected'])('an article that is %s does not count, because the clean-up deletes it', async (contentStatus) => {
+    const { answer } = await run({
+      blogs: [
+        { id: 'o', title: 'Example', sourceContentId: 'n', content: prose('a') },
+        { id: 'o2', title: 'No text', sourceContentId: 'n' },
+      ],
+      content: [{ id: 'n', title: 'Example', contentStatus, content: prose('a') }],
+      content_versions: [{ id: 'v', contentId: 'n', draft: prose('a') }],
+    });
+    expect(groupOf(answer, 'Example')).toBe('only-here');
+    expect(rowOf(answer, 'Example').reason).toContain('was rejected');
+    expect(groupOf(answer, 'No text')).toBe('empty');
   });
 
   it('text kept in many short pieces is still text, so the record is not called empty', async () => {
@@ -163,12 +229,21 @@ describe('what is not a copy', () => {
       blogs: [
         { id: 'o1', title: 'In the body', content: pieces },
         { id: 'o2', title: 'Elsewhere', blocks: pieces.map((text) => ({ text })) },
+        { id: 'o4', title: 'Over many fields', ...Object.fromEntries(pieces.map((text, at) => [`step${at}`, text])) },
+        { id: 'o5', title: 'Pictures only', content: pieces.map((text) => `![${text}](https://example.com/a.png)`).join('\n') },
+        { id: 'o6', title: 'Links only', content: pieces.map((_, at) => `https://example.com/${at}`).join('\n') },
+        { id: 'o7', title: 'No spaces', content: '\u4e91\u8ba1\u7b97'.repeat(20) },
         { id: 'o3', title: 'Tags only', tags: ['one', 'two words'], createdAt: '2025-01-01T00:00:00Z' },
       ],
     });
     expect(groupOf(answer, 'In the body')).toBe('only-here');
     expect(groupOf(answer, 'Elsewhere')).toBe('only-here');
     expect(groupOf(answer, 'Tags only')).toBe('empty');
+    for (const title of ['Over many fields', 'Pictures only', 'Links only', 'No spaces']) {
+      expect(groupOf(answer, title), title).toBe('only-here');
+    }
+    expect(rowOf(answer, 'Pictures only').picture).toBe(true);
+    expect(rowOf(answer, 'Links only').reason).toContain('no text and 20 web addresses');
   });
 
   it('an article in the trash does not count, because the trash is emptied', async () => {
@@ -283,6 +358,29 @@ describe('a check that is not complete', () => {
     expect(countsOf(tooManyArticles.answer)['not-sorted']).toBe(1);
   });
 
+  it('stops when the text is more than one check reads, and says so', async () => {
+    const big = 'x'.repeat(LIMITS.oldText / 8 + 1);
+    const { answer } = await run({ blogs: Array.from({ length: 9 }, (_, at) => ({ id: `o${at}`, content: big })) });
+    expect(answer.problems).toContain('old-too-large');
+    expect(answer).toMatchObject({ complete: false, read: 8, unread: 1 });
+  });
+
+  it('stops comparing at the time limit, and calls nothing it did not compare unique', async () => {
+    let clock = 0;
+    const store = memoryStore(HELD);
+    const query = store.queryDocs;
+    store.queryDocs = async (container, text, ...rest) => {
+      const rows = await query(container, text, ...rest);
+      if (/ IN \(/.test(text)) clock = 5000;
+      return rows;
+    };
+    const answer = await checkOldArticles({ store, owner: OWNER, log: {}, now: () => clock, milliseconds: 5000 });
+    expect(answer.complete).toBe(false);
+    expect(answer.problems).toContain('out-of-time');
+    expect(groupOf(answer, 'Same title')).toBe('not-sorted');
+    expect(groupOf(answer, 'Titled copy')).toBe('not-sorted');
+  });
+
   it('stops at the time limit, starts no further read, and says so', async () => {
     let clock = 0;
     const store = memoryStore(HELD);
@@ -364,9 +462,9 @@ describe('the route', () => {
 
 describe('comparing text', () => {
   it('ignores formatting, letter case, link addresses and list numbers', () => {
-    const markdown = '## A Title\n\n1. First **bold** [link](https://example.com/a) &amp; more\n![picture](x.png)';
-    const html = '<h2 class="x">A title</h2><ol><li>First <strong>bold</strong> <a href="https://example.com/b">link</a> & more</li></ol>';
-    expect(wordsOf(markdown)).toEqual(['a', 'title', 'first', 'bold', 'link', 'more']);
+    const markdown = '## A Title\n\n1. First **bold** [link](https://example.com/a) &amp; more\n![Two words](x.png)';
+    const html = '<h2 class="x">A title</h2><ol><li>First <strong>bold</strong> <a href="https://example.com/b">link</a> & more</li></ol><img src="/y.png" alt="Two words">';
+    expect(wordsOf(markdown)).toEqual(['a', 'title', 'first', 'bold', 'link', 'more', 'two', 'words']);
     expect(wordsOf(html)).toEqual(wordsOf(markdown));
     expect(wordsOf('Use List<string> here')).toEqual(['use', 'list', 'string', 'here']);
   });

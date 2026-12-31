@@ -86,9 +86,10 @@ Options A, C and D above.
 - After the server deploy, `GET public/content?source=blogs` and a read of any of the five answer no article.
 - `functions/src/lib/public-one-article-store.test.js` runs every public GET route against a store where `blogs`
   holds a public piece, and fails when a file those routes load names `blogs` without being on its list of reasons.
-- The check of step 3 counts a record as a copy only when every word of its text was found in one article or kept
-  version. A shared title or a stored link is not enough. The one exception is a linked record with no text of more
-  than a few words, and the check says so. It does not look inside the yearly archive files or the nightly backups.
+- The check of step 3 counts a record as a copy only when all of its sentences, in every field, were found in one kept
+  article or version. A shared title or a stored link is not enough, unless the record itself is nearly empty. A few
+  short values or links that were not found are named. An article in the trash or rejected does not count as kept. The
+  check does not look inside the yearly archive files or the nightly backups.
 - Revisit if a record that exists only in `blogs` turns out to be wanted.
 
 ## Related decisions and references

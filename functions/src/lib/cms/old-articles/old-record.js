@@ -11,7 +11,7 @@ import { trustedDate } from '../../brain/reference-shape.js';
 import { BEE_NOTE } from '../../brain/model.js';
 import { COVER_FIELDS, coverUrlsOf } from '../../gallery/cover-field.js';
 import { isPublicDocument } from '../../public-read-rules.js';
-import { RUN, nameKey, wordsOf } from './compare-text.js';
+import { addressesOf, holdsPicture, isSentence, nameKey, wordsOf } from './compare-text.js';
 
 /** The fields that are known to hold an article's text. */
 export const BODY_FIELDS = Object.freeze([
@@ -32,8 +32,17 @@ export const BODY_FIELDS = Object.freeze([
 /** Short text beside an article, compared too, so a copy of it is recognised. */
 export const SHORT_TEXT_FIELDS = Object.freeze(['Summary', 'summary', 'description', 'excerpt', 'sidebarContent']);
 
-/** A field nobody has named that holds this many words counts as the record's own text. */
-export const LONG_TEXT_WORDS = 100;
+/**
+ * Fields that describe a record and are not its text. Their short values (a
+ * status, a tag) and their web addresses are not counted. A sentence in one
+ * of them still is.
+ */
+const LABEL_FIELDS = new Set([
+  ...['status', 'contentStatus', 'Status', 'Live', 'live', 'visibility', 'type', 'contentType', 'Content Type'],
+  ...['category', 'categories', 'Category', 'tags', 'Tags', 'keywords', 'topics', 'cloudProvider', 'Cloud Provider'],
+  ...['provider', 'Provider', 'author', 'Author', 'slug', 'Slug', 'sourceContentId', 'publishedContentId', 'pageId'],
+  ...['url', 'URL', 'sourceUrl', 'originalUrl', 'canonicalUrl', 'publishedUrl', 'liveUrl', '_createdBy', '_updatedBy'],
+]);
 
 const PUBLISHED_FIELDS = ['publishedDate', 'datePublished', 'Published At', 'blogPublishedAt', 'publishedAt'];
 const CREATED_FIELDS = ['createdAt', 'Created At', 'created_at', 'ingestedAt'];
@@ -56,30 +65,35 @@ function textsIn(value, found = [], depth = 0) {
 const ownFields = (doc) =>
   Object.keys(doc).filter((name) => name !== 'id' && !/^title$/i.test(name) && !/^_(rid|self|etag|attachments|ts)$/.test(name));
 
-const isSentence = (text) => text.trim().split(/\s+/, RUN).length >= RUN;
-
-/** This many words in pieces too short to be sentences are still text: an article kept line by line, say. */
-const WORDS_IN_PIECES = 25;
+const DATE_OR_ID = /^(?:\d{4}-\d\d-\d\d[T\d:.Z+ -]{0,30}|[\da-f]{8}-[\da-f-]{27})$/i;
 
 /**
- * The text of each field, as lists of words. A value with fewer than five
- * words between spaces (a tag, a status, a date, an id, a web address) is not
- * a sentence. Such pieces are left out, unless they are in a field for an
- * article's text or there are many of them; they then count as one text.
+ * The text of each field. `lists` holds its sentences as lists of words.
+ * `pieces` holds what is too short to be a sentence, each as one phrase: an
+ * article may be kept line by line, or as many short values. `addresses`
+ * holds the web addresses it links to. Nothing is dropped in silence: only
+ * dates, ids and the short values of `LABEL_FIELDS` are left out.
  */
 export function textFieldsOf(doc) {
   return ownFields(doc)
     .map((name) => {
-      const isBody = BODY_FIELDS.includes(name);
+      const isLabel = LABEL_FIELDS.has(name);
       const texts = textsIn(doc[name]);
-      const pieces = wordsOf(texts.filter((text) => !isSentence(text)).join('\n'));
-      const lists = texts.filter(isSentence).map(wordsOf).filter((words) => words.length >= RUN);
-      if (pieces.length >= (isBody ? RUN : WORDS_IN_PIECES)) lists.push(pieces);
-      const words = lists.reduce((sum, list) => sum + list.length, 0);
-      return { name, lists, words, main: isBody || words >= LONG_TEXT_WORDS };
+      const short = isLabel ? [] : texts.filter((text) => !isSentence(text) && !DATE_OR_ID.test(text.trim()));
+      const lists = texts.filter(isSentence).map(wordsOf).filter((words) => words.length > 0);
+      return {
+        name,
+        lists,
+        words: lists.reduce((sum, list) => sum + list.length, 0),
+        pieces: short.map((text) => wordsOf(text).join(' ')).filter(Boolean),
+        addresses: isLabel || isPictureField(name) ? [] : texts.flatMap(addressesOf),
+      };
     })
-    .filter((field) => field.words > 0);
+    .filter((field) => field.words || field.pieces.length || field.addresses.length);
 }
+
+/** How many words the short pieces of a field hold. */
+export const pieceWords = (pieces) => pieces.reduce((sum, piece) => sum + piece.split(' ').length, 0);
 
 const isoOf = (value) => {
   const date = trustedDate(value);
@@ -98,9 +112,12 @@ function datesOf(doc) {
   };
 }
 
+const isPictureField = (name) => COVER_FIELDS.includes(name) || PICTURE_FIELDS.includes(name);
+
 const ownsPicture = (doc) =>
   COVER_FIELDS.some((name) => coverUrlsOf(doc[name]).length > 0) ||
-  PICTURE_FIELDS.some((name) => textsIn(doc[name]).some((text) => text.trim()));
+  PICTURE_FIELDS.some((name) => textsIn(doc[name]).some((text) => text.trim())) ||
+  ownFields(doc).some((name) => textsIn(doc[name]).some(holdsPicture));
 
 // ------------------------------------------------------------------ notes
 
@@ -149,6 +166,9 @@ const firstText = (...values) => values.find((value) => typeof value === 'string
 export const slugKey = (value) =>
   typeof value === 'string' ? value.trim().toLowerCase().split('/').filter(Boolean).join('/') : '';
 
+/** The characters of all its text, for the size limit of one check. */
+const sizeOf = (doc) => ownFields(doc).flatMap((name) => textsIn(doc[name])).reduce((sum, text) => sum + text.length, 0);
+
 /** What the check keeps of one old record. Its words stay in memory and are never answered. */
 export function oldRecordFacts(doc) {
   const dates = datesOf(doc);
@@ -163,6 +183,9 @@ export function oldRecordFacts(doc) {
     names: [...new Set([doc.sourceContentId, doc.publishedContentId].filter((id) => typeof id === 'string' && id))],
     fields,
     words: fields.reduce((sum, field) => sum + field.words, 0),
+    shortWords: fields.reduce((sum, field) => sum + pieceWords(field.pieces), 0),
+    addresses: new Set(fields.flatMap((field) => field.addresses)).size,
+    size: sizeOf(doc),
     noteMarks: noteMarksOf(doc),
     dates,
     isPublic,

@@ -25,13 +25,17 @@ export const GROUP_WORDS = Object.freeze({
   },
   'different-text': {
     label: 'Like an article, but the text differs',
-    meaning: 'Not a copy. Some of its words are nowhere else in the current store.',
+    meaning:
+      'Not a copy. An article has the same link, web name or title, but some of the old text is not in it.',
   },
   'only-here': {
     label: 'Only in the old store',
-    meaning: 'It has real text, and no kept article like it was found.',
+    meaning: 'It has real text, and no kept article has the same link, web name or title.',
   },
-  empty: { label: 'Empty or nearly empty', meaning: 'Fewer than 25 words of text.' },
+  empty: {
+    label: 'Empty or nearly empty',
+    meaning: 'Fewer than 25 words and fewer than 5 web addresses.',
+  },
   'not-sorted': {
     label: 'Could not be sorted',
     meaning: 'What it had to be compared with was not read. Treat it as worth keeping.',
@@ -42,6 +46,7 @@ const PROBLEM_WORDS = Object.freeze({
   'old-count': 'the old store could not be counted',
   'old-list': 'the list of old records could not be read',
   'old-too-many': 'the old store holds more records than one check reads',
+  'old-too-large': 'the old store holds more text than one check reads',
   'old-read': 'some old records could not be read',
   'old-count-differs': 'the number of records read is not the number the store holds',
   'articles-list': 'the current articles could not be read',
@@ -101,8 +106,9 @@ export function factLines(answer) {
     `Marked public: ${counts.public}. Public or with a publish date: ${counts.published}.`,
     `With a picture: ${counts.picture}. Still linked from an article: ${counts.linked}.`,
     `Compared with ${compared.articles} articles of the current store and ${compared.notes} of your Second Brain notes.`,
+    compared.notes ? '' : 'No Second Brain note was found for the account you are signed in with.',
     notRead.length
-      ? `Not looked at: ${notRead.map((id) => NOT_READ_WORDS[id] || id).join(' and ')}. Web and picture addresses inside the text are not compared.`
+      ? `Not looked at: ${notRead.map((id) => NOT_READ_WORDS[id] || id).join(' and ')}. Picture addresses inside the text are not compared.`
       : '',
   ].filter(Boolean);
 }

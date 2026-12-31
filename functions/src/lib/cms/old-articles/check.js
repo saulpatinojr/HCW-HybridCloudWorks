@@ -8,7 +8,7 @@
  * and the nightly backups. Both are large files in storage and would have to
  * be read whole.
  */
-import { GROUPS, compareRecord, sortRecord } from './sort-record.js';
+import { GROUPS, compareRecord, isCopy, sortRecord } from './sort-record.js';
 import {
   LIMITS,
   createProgress,
@@ -55,25 +55,28 @@ function likesOf(record, index) {
   return [...likes.values()];
 }
 
+/** Where a kept article can be. */
+const KEPT = ['current', 'archived'];
+
 /** For each article id, the records waiting to be compared with it. */
 function waitingFor(entries) {
   const waiting = new Map();
   for (const entry of entries) {
-    for (const like of entry.likes) if (like.place !== 'trash') addTo(waiting, like.id, { entry, like });
+    for (const like of entry.likes) if (KEPT.includes(like.place)) addTo(waiting, like.id, { entry, like });
   }
   return waiting;
 }
 
-const isSettled = (entry) => entry.results.some(({ result }) => result.main > 0 && result.missing === 0);
+const isSettled = (entry) => entry.results.some(({ result }) => isCopy(result));
 
 async function compareWithArticles(store, progress, entries) {
   const waiting = waitingFor(entries);
   const read = await readArticleTexts(store, progress, {
     ids: [...waiting.keys()],
     fields: fieldsToAskFor(entries.map((entry) => entry.record)),
-    each: (id, sources) => {
+    each: (id, text) => {
       for (const { entry, like } of waiting.get(id) || []) {
-        entry.results.push({ by: like.by, place: like.place, result: compareRecord(entry.record, sources) });
+        entry.results.push({ by: like.by, place: like.place, result: compareRecord(entry.record, text) });
       }
     },
   });
@@ -90,11 +93,11 @@ async function compareWithVersions(store, progress, entries) {
   const waiting = waitingFor(entries.filter((entry) => !isSettled(entry)));
   await readVersionTexts(store, progress, {
     ids: [...waiting.keys()],
-    each: (id, sources) => {
+    each: (id, text) => {
       for (const { entry, like } of waiting.get(id) || []) {
-        const result = compareRecord(entry.record, sources);
+        const result = compareRecord(entry.record, text);
         // A version that differs says nothing the article itself did not.
-        if (result.missing === 0) entry.results.push({ by: like.by, place: 'version', result });
+        if (isCopy(result)) entry.results.push({ by: like.by, place: 'version', result });
       }
     },
   });

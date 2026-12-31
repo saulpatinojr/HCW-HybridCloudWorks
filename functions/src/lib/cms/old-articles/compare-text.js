@@ -2,9 +2,15 @@
  * compare-text.js: is the text of one record also in another? Pure: no
  * store, no clock.
  *
- * Text is compared as words only. Formatting, HTML tags, letter case and
- * punctuation are ignored, and so are the addresses of links and pictures,
- * because the same article may be stored once as Markdown and once as HTML.
+ * Text is compared as words. Formatting, HTML tags, letter case and
+ * punctuation are ignored, because the same article may be stored once as
+ * Markdown and once as HTML. The description of a picture counts as words and
+ * its address is ignored, because pictures were moved to new addresses. The
+ * addresses of links are compared apart from the words (`addressesOf`).
+ *
+ * The patterns pass over as little as they can. What only looks like a tag or
+ * a link is read as words: a word too many makes a record "not a copy",
+ * while a word passed over could hide text that is nowhere else.
  * A word counts as found when it sits in a run of five words that the other
  * record also has, in the same order.
  */
@@ -15,29 +21,67 @@ export const RUN = 5;
 const HTML_TAGS =
   'a|article|aside|b|blockquote|body|br|button|cite|code|dd|del|details|div|dl|dt|em|figcaption|figure|footer|h[1-6]|head|header|hr|html|i|iframe|img|ins|kbd|li|link|main|mark|meta|nav|ol|p|picture|pre|s|section|small|source|span|strong|sub|summary|sup|svg|table|tbody|td|tfoot|th|thead|time|title|tr|u|ul|video';
 
+/** Real attributes only (`name="value"`), so `<b then ... >` in a sentence is not taken for a tag. */
+const ATTRIBUTES = String.raw`(?:\s{1,20}[\w:-]{1,60}=(?:"[^"<>]{0,2000}"|'[^'<>]{0,2000}'|[^\s"'<>=]{1,2000})){0,30}`;
+
+/** The address of a link: no spaces, and with a `/`, `#`, `.` or `:` in it, so `list[a](b)` is not one. */
+const LINK_ADDRESS = String.raw`<?(?=[^()\s]{0,1000}[/#.:])[^()\s]{1,1000}(?:\([^()\s]{0,200}\)[^()\s]{0,200})?(?:[ \t]{1,5}"[^"\n]{0,200}")?`;
+
+/** A script written without spaces between words: each character is then compared like a word. */
+const UNSPACED = String.raw`[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]`;
+
 /**
- * One token at a time. Only the last two kinds are words; the others are read
- * so they can be passed over: an HTML tag, a Markdown picture, the address
- * of a Markdown link, a plain web address, a character written as `&name;`,
- * and the number that starts a line of a numbered list.
+ * One token at a time. Only the last kind is a word; the others are read so
+ * they can be passed over: an HTML tag, the address of a Markdown link, a
+ * plain web address, a character written as `&name;`, and the number that
+ * starts a line of a numbered list.
  */
 const TOKEN = new RegExp(
   [
-    String.raw`<\/?(?:${HTML_TAGS})\b[^<>]*>`,
-    String.raw`!\[[^\]\n]{0,500}\]\([^)\n]{0,2000}\)`,
-    String.raw`\]\([^)\n]{0,2000}\)`,
+    String.raw`<\/?(?:${HTML_TAGS})${ATTRIBUTES}\s{0,20}\/?>`,
+    String.raw`\]\(${LINK_ADDRESS}\)`,
     String.raw`https?:\/\/[^\s<>"')\]]+`,
     String.raw`&(?:#\d{1,7}|#x[\da-f]{1,6}|[a-z]{2,10});`,
     String.raw`^[ \t]*\d{1,4}[.)][ \t]`,
-    String.raw`([\p{L}\p{N}]+)`,
+    String.raw`(${UNSPACED}|(?:(?!${UNSPACED})[\p{L}\p{N}])+)`,
   ].join('|'),
   'gimu'
 );
 
+const MARKDOWN_PICTURE = new RegExp(String.raw`!\[([^[\]\n]{0,1000})\]\(${LINK_ADDRESS}\)`, 'g');
+const HTML_PICTURE = /<img\b[^<>]{0,4000}>/gi;
+const ALT = /\balt=(?:"([^"]*)"|'([^']*)')/i;
+
+/** The text with each picture replaced by its description. */
+const picturesAsWords = (text) =>
+  text
+    .replace(MARKDOWN_PICTURE, ' $1 ')
+    .replace(HTML_PICTURE, (tag) => {
+      const alt = ALT.exec(tag);
+      return ` ${alt?.[1] ?? alt?.[2] ?? ''} `;
+    });
+
+export const holdsPicture = (text) => text.search(MARKDOWN_PICTURE) >= 0 || text.search(HTML_PICTURE) >= 0;
+
+const PICTURE_FILE = /\.(?:png|jpe?g|gif|webp|svg|avif)$/i;
+
+/** The web addresses a text links to, each once: not those of pictures. */
+export function addressesOf(text) {
+  return [...picturesAsWords(text).matchAll(/https?:\/\/[^\s<>"')\]]+/gi)]
+    .map(([address]) => address.toLowerCase().replaceAll('&amp;', '&').replace(/[.,;:!?*_`/]{1,20}$/, ''))
+    .filter((address) => !PICTURE_FILE.test(address.split(/[?#]/, 1)[0]));
+}
+
+const UNSPACED_CHARACTER = new RegExp(UNSPACED, 'gu');
+
+/** Five words between spaces, or five characters of a script without spaces. A date, an id or an address is neither. */
+export const isSentence = (text) =>
+  text.trim().split(/\s+/, RUN).length >= RUN || (text.match(UNSPACED_CHARACTER)?.length ?? 0) >= RUN;
+
 /** The words of a text, in order, lower case. */
 export function wordsOf(value) {
   const words = [];
-  for (const match of String(value ?? '').normalize('NFKC').matchAll(TOKEN)) {
+  for (const match of picturesAsWords(String(value ?? '').normalize('NFKC')).matchAll(TOKEN)) {
     if (match[1]) words.push(match[1].toLowerCase());
   }
   return words;

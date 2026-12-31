@@ -11,11 +11,14 @@ import { errorFacts } from '../../http/error-response.js';
 import { RECORDS } from '../../brain/model.js';
 import { isSoftDeleted } from '../../public-read-rules.js';
 import { nameKey } from './compare-text.js';
+import { readyToCompare } from './sort-record.js';
 import { BODY_FIELDS, SHORT_TEXT_FIELDS, oldRecordFacts, slugKey, textFieldsOf } from './old-record.js';
 
 export const LIMITS = Object.freeze({
   /** Old records read. The store held 242 in December 2026. */
   oldRecords: 1000,
+  /** Characters of text read from the old store. It held about 4.5 million bytes in December 2026. */
+  oldText: 40_000_000,
   /** Articles of the current store whose names are read. */
   articles: 5000,
   /** Kept versions read for one group of articles. */
@@ -56,6 +59,12 @@ export function createProgress({ now, log, milliseconds = LIMITS.milliseconds })
   }
 
   return {
+    /** For work between reads: true, and noted, once the time is up. */
+    isOver() {
+      if (now() < endsAt) return false;
+      problems.add('out-of-time');
+      return true;
+    },
     note: (code) => problems.add(code),
     problems: () => [...problems],
     async step(code, read) {
@@ -92,11 +101,22 @@ export async function readOldRecords(store, progress) {
   if (ids.length > LIMITS.oldRecords) progress.note('old-too-many');
   const records = [];
   let unread = 0;
+  let size = 0;
   for (const group of chunksOf(ids.slice(0, LIMITS.oldRecords), SIDE_BY_SIDE)) {
+    if (size > LIMITS.oldText) {
+      progress.note('old-too-large');
+      unread += group.length;
+      continue;
+    }
     const docs = await Promise.all(group.map((id) => progress.step('old-read', () => store.readDoc('blogs', id, id))));
     for (const doc of docs) {
-      if (doc) records.push(oldRecordFacts(doc));
-      else unread += 1;
+      if (!doc) {
+        unread += 1;
+        continue;
+      }
+      const facts = oldRecordFacts(doc);
+      size += facts.size;
+      records.push(facts);
     }
   }
   // Fewer or more than the store says it holds: something was missed, or changed meanwhile.
@@ -106,11 +126,13 @@ export async function readOldRecords(store, progress) {
 
 const ARTICLE_QUERY = `SELECT TOP ${LIMITS.articles + 1} c.id, c.publishedBlogId, c.slug, c.Slug, c.title, c.Title, c.contentStatus, c.Status, c.softDeletedAt, c.softDeleteExpiresAt FROM c`;
 
-const isArchived = (row) => [row.contentStatus, row.Status].some((status) => String(status || '').toLowerCase() === 'archived');
+const hasStatus = (row, wanted) => [row.contentStatus, row.Status].some((status) => String(status || '').toLowerCase() === wanted);
 
+/** Where an article is. One in the trash or rejected is not kept: the clean-up timers delete both in time. */
 function placeOf(row) {
   if (isSoftDeleted(row)) return 'trash';
-  return isArchived(row) ? 'archived' : 'current';
+  if (hasStatus(row, 'rejected')) return 'rejected';
+  return hasStatus(row, 'archived') ? 'archived' : 'current';
 }
 
 /** The names of every article of the current store, with no text. `whole` is false when some are missing. */
@@ -138,11 +160,11 @@ export function fieldsToAskFor(records) {
   return [...new Set([...BODY_FIELDS, ...SHORT_TEXT_FIELDS, ...inOldRecords])].filter((name) => PLAIN_NAME.test(name));
 }
 
-const listsOf = (doc) => textFieldsOf(doc).map((field) => field.lists);
+const readyOf = (doc) => readyToCompare(textFieldsOf(doc));
 
 /**
  * The text of some articles, a few at a time. `each` gets one article's id
- * and lists of words, and nothing is kept afterwards.
+ * and its text, ready to compare, and nothing is kept afterwards.
  *
  * @returns {Promise<Set<string>>} the ids whose text was read
  */
@@ -155,8 +177,9 @@ export async function readArticleTexts(store, progress, { ids, fields, each }) {
       store.queryDocs('content', `SELECT c.id, ${columns} FROM c WHERE c.id IN (${names})`, parameters)
     );
     for (const doc of docs || []) {
+      if (progress.isOver()) return read;
       read.add(doc.id);
-      each(doc.id, listsOf(doc));
+      each(doc.id, readyOf(doc));
     }
   }
   return read;
@@ -174,7 +197,10 @@ export async function readVersionTexts(store, progress, { ids, each }) {
       )
     );
     if (docs && docs.length > LIMITS.versions) progress.note('versions-too-many');
-    for (const doc of docs || []) each(doc.contentId, listsOf({ draft: doc.draft, summary: doc.summary, sidebarContent: doc.sidebarContent }));
+    for (const doc of docs || []) {
+      if (progress.isOver()) return;
+      each(doc.contentId, readyOf({ draft: doc.draft, summary: doc.summary, sidebarContent: doc.sidebarContent }));
+    }
   }
 }
 
@@ -196,8 +222,8 @@ export async function readNoteTitles(store, progress, owner) {
   return (rows || []).map((row) => ({ id: row.id, titleKey: nameKey(row.title) }));
 }
 
-/** The text of one note, as lists of words, or null when it could not be read. */
+/** The text of one note, ready to compare, or null when it could not be read. */
 export async function readNoteText(store, progress, { id, owner }) {
   const doc = await progress.step('notes', () => store.readDoc(RECORDS, id, owner));
-  return doc ? listsOf({ body: doc.body }) : null;
+  return doc ? readyOf({ body: doc.body }) : null;
 }

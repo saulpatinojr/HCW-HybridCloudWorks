@@ -845,24 +845,28 @@ Each record is in one group, the first that fits:
 
 | Group | What it means |
 | --- | --- |
-| Copy of a current article | Every word of its text was found in an article of the current store, or it is linked to one and has no text of more than a few words |
+| Copy of a current article | All of its sentences were found in an article of the current store, or it is linked to one and is nearly empty itself. A few short values or links that were not found are named in the reason |
 | Copy of an archived article or a kept version | The same, for an archived article or an earlier version the site keeps |
 | Looks like a note | It has the marks of an Obsidian or Second Brain note (note properties at the top, `[[links]]`, a path to an `.md` file, or a note of yours with the same id or title). Check that you still have the note |
-| Like an article, but the text differs | An article has the same title, web name or link, but some of the words are not in it. Not a copy |
-| Only in the old store | It has real text, and no kept article like it was found |
-| Empty or nearly empty | Fewer than 25 words |
+| Like an article, but the text differs | An article has the same title, web name or link, but some of the old text is not in it. Not a copy: the reason says how much is missing and in which fields |
+| Only in the old store | It has real text, and no kept article has the same link, web name or title. An article that was renamed and is not linked can be here too |
+| Empty or nearly empty | Fewer than 25 words and fewer than 5 web addresses |
 | Could not be sorted | What it had to be compared with was not read. Treat it as worth keeping |
 
 What the check cannot tell you:
 
 - It does not look inside the yearly archive files or the nightly backups.
-- It compares words. The addresses of links and pictures inside the text are
-  not compared, and a record that owns a picture says so.
-- An article in the trash does not count as a kept copy, because the trash is
-  emptied.
+- It compares words and links, not punctuation, symbols in code or the
+  addresses of pictures. A record that has a picture says so.
+- An article that is in the trash or was rejected does not count as a kept
+  copy, because the site deletes both after a while.
 - Notes are matched only against the Second Brain of the person who runs it.
 - **Last written to this database** is not the day someone edited a record:
   moving the records from the previous database in August 2026 set it too.
+
+Even after a complete check, keep a full copy of the container before
+anything is deleted, because the check compares words and cannot judge what
+they are worth.
 
 ## A person's request to be erased
 
