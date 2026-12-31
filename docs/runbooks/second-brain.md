@@ -329,6 +329,52 @@ the next sync with plugin 1.1.2. Where a deleted file goes depends on
 **Settings → Files and links → Deleted files** (Obsidian's own `.trash` folder
 or the system's recycle bin).
 
+## List the generated notes
+
+This is the first step of rewriting the generated notes in your own voice
+([#2476](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2476),
+Part B). A script reads the notes that programs made and suggests what each one
+is for. **It changes nothing in the vault**, and nothing is rewritten until you
+approve the list.
+
+1. Open PowerShell in this repository's folder, on `main`.
+2. Run this line. It uses the vault named in the `HCW_VAULT` setting, the same
+   one the [idea scripts](obsidian-idea-notes.md) use:
+
+   ```powershell
+   node scripts/brain/inventory-vault.mjs
+   ```
+
+   You should see how many notes fall in each category, and the paths of two
+   new files in the `HCW-vault-inventory` folder of your own user folder. If it
+   says no vault was given, set `HCW_VAULT` first (the idea notes page shows
+   how).
+3. Open the `categories` file and read the **Rewrite** list first. It is the
+   list of candidates.
+
+| Suggested category | What puts a note there |
+|---|---|
+| Rewrite | A full note that none of the rows below fits |
+| Merge | A copy: the same item on the site, or the same title as another note or a draft. The other note is named |
+| Reference only | Stored data, a recording, already published, brought in from a news feed and not worked on, or a title that reads like dated news |
+| Retire | 60 words or fewer of its own. The file stays where it is |
+| Voice sample | Your own social posts |
+| Not read | Could not be opened, or over 1 MB |
+
+They are suggestions from simple rules, so expect some to be wrong. A short
+news piece you drafted yourself, for example, is listed under Rewrite.
+
+**What stays private.** The script opens `HCW/Site`, `HCW/Notes`, `Reference`
+and `Drafts` (only to find copies of a draft) and no other folder. A note marked
+as outreach or private is counted and never named. The terminal shows counts
+only. The two files hold your notes' titles, so the script refuses to write them
+inside this repository, which is public, or inside the vault.
+
+**The manifest.** The second file, `manifest-<day>.json`, has one entry for each
+note. The later steps record there what became of it: approved, rewritten and
+where, merged, or retired. So the script never writes over one that is there.
+The rules are in `scripts/brain/vault-inventory.mjs`.
+
 ## Operations and rollback
 
 - Home reports indexing status and the last reported completed plugin cycle, pending changes, and conflicts. The plugin
