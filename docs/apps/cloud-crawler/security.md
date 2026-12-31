@@ -106,7 +106,8 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
   the owner has switched it on. It signs in to Docker Hub with a short-lived proof of which repository and tag is
   asking, so no password or access token is stored anywhere. The image is pushed by its checksum with no tag,
   proved and scanned, signed without any stored key, verified, and only then tagged. A manual run builds, proves and
-  scans and can publish nothing. **It has published four times:** `v0.2.1` and `v0.3.0` on 2026-12-26, and `v0.4.0` and `v0.4.1` on 2026-12-27
+  scans and can publish nothing. **It has published five times:** `v0.2.1` and `v0.3.0` on 2026-12-26, `v0.4.0` and `v0.4.1` on 2026-12-27, and
+  `v0.5.0` on 2026-12-29 (UTC)
   ([repository README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md#releasing-the-image)).
 - The deployment code gives the program no permission to read or change your Azure. Its one possible role is on its own
   records, with `keep_records`. Only the separate Azure MCP container's
@@ -121,7 +122,7 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
   and the tag of a deleted one can never be used for a release again, so a published release is never deleted. If a
   release run fails, times out or is cancelled, the release may still be public: delete only an entry marked "Draft"
   ([repository README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md#if-a-release-goes-wrong)).
-  The workflow has run for seven real releases, from `v0.1.0` to `v0.4.1` (2026-12-27, the latest).
+  The workflow has run for eight real releases, from `v0.1.0` to `v0.5.0` (2026-12-29 UTC, the latest on 2026-12-31).
 
 ## What has not been tested
 
