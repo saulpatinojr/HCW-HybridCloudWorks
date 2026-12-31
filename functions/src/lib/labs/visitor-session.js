@@ -52,9 +52,8 @@
  *
  * WHAT IS SENT TO CODER, AND WHAT IS TRUSTED FROM A RECORD (#1403, the items
  * found while the timer was built). Every call to Coder refuses to follow a
- * redirect (`redirect: 'error'`): the broker token travels in a custom header
- * that `fetch` keeps on a redirect to another site, and the sweep now runs
- * unattended. A value read from a session record is written into a Coder path
+ * redirect (`redirect: 'error'`): the broker token must reach nobody but
+ * Coder, and the sweep now runs unattended. A value read from a session record is written into a Coder path
  * only when it has the shape of what it claims to be: a Coder id is a UUID
  * (`CODER_ID_SHAPE`), a key's public id is ten letters and digits, a key's name
  * is the one the broker gives (`visitorKeyName`), and a workspace name is a

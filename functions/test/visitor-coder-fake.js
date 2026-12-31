@@ -153,7 +153,7 @@ export function fakeCoder({ script = {}, siteverify = HUMAN, onCall = null, now 
     const target = new URL(String(url));
     if (target.host === 'challenges.cloudflare.com') return answer(200, siteverify);
     const method = init?.method ?? 'GET';
-    const slot = PLACE_TOKENS.indexOf(init?.headers?.['Coder-Session-Token']);
+    const slot = PLACE_TOKENS.indexOf(init?.headers?.Authorization?.replace('Bearer ', ''));
     const found = stepOf(method, target.pathname);
     await onCall?.(found.step, fetchImpl);
     if (slot === -1) return answer(401);

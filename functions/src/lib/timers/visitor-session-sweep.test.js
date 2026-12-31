@@ -152,9 +152,9 @@ describe('one run of the sweep', () => {
 
     await sweepWith(store, fetchImpl, { ...CODER_ENV, CODER_STATUS_TOKEN: 'status-token-value' }).run(recordingContext().context);
 
-    const tokens = fetchImpl.mock.calls.map(([, init]) => init.headers['Coder-Session-Token']);
+    const tokens = fetchImpl.mock.calls.map(([, init]) => init.headers.Authorization);
     expect(tokens.length).toBeGreaterThan(0);
-    expect(new Set(tokens)).toEqual(new Set(['broker-token']));
+    expect(new Set(tokens)).toEqual(new Set(['Bearer broker-token']));
   });
 });
 
