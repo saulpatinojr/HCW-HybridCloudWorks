@@ -2061,7 +2061,7 @@ The flags were read from Coder's reference page for [`coder delete`](https://cod
 
    You should see two rows, `CODER_URL` and `CODER_BROKER_TOKEN`. `infra/` has declared `CODER_BROKER_TOKEN` (a Key Vault reference, [#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403)) since [pull request #1422](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1422), and the setting appears once the `hcw-azure` run that pull request queued has been confirmed and has finished: <https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs>. **If `CODER_BROKER_TOKEN` is missing, confirm that run first, and do not set it by hand.** Terraform removes any setting that `infra/` does not declare, and step 5 is a Terraform apply.
 
-   **1b. The token has been seeded.** A listed name is not enough: until its secret exists, the setting holds the unresolved reference, and the code treats that as no token. Open the Keys page, <https://hybridcloudworks.com/admin/integrations?tab=keys> (it needs the admin sign-in), and find **Coder broker token** in the Labs group. By the page's code a green light means the reference resolves; grey means it was never seeded or does not resolve; amber means it was seeded after the copy of the app answering you started, so that copy may still hold the old value (it can stay amber until the app restarts, and the apply in step 5 restarts it). If it is not green, do "Opening the visitor labs: the owner's steps" below first. Green is not proof that Coder accepts the token: nothing in the app tries it, so before you arm, check that seeding step 2 (deciding and measuring what the token may do) was done, because a token Coder refuses makes every tick spend clean-up tries. Armed without the token, the timer is safe but pointless: it logs one Warning after each restart, sweeps nothing and spends no clean-up try. One more thing to know before you count on it: `infra/` does not declare `LABS_VISITOR_SESSIONS_ENABLED` yet, so until it does, nothing in Terraform can switch visitor sessions on (a copy set by hand would be removed by the next apply), and the timer only has records left from earlier sessions to end. Arming it now is a safety net ahead of that, not a change anyone will see.
+   **1b. The token has been seeded.** A listed name is not enough: until its secret exists, the setting holds the unresolved reference, and the code treats that as no token. Open the Keys page, <https://hybridcloudworks.com/admin/integrations?tab=keys> (it needs the admin sign-in), and find **Coder broker token** in the Labs group. By the page's code a green light means the reference resolves; grey means it was never seeded or does not resolve; amber means it was seeded after the copy of the app answering you started, so that copy may still hold the old value (it can stay amber until the app restarts, and the apply in step 5 restarts it). If it is not green, do "Opening the visitor labs: the owner's steps" below first. Green is not proof that Coder accepts the token: the **Test** button in step 14 of that list is, so press it before you arm, because a token Coder refuses makes every tick spend clean-up tries. Armed without the token, the timer is safe but pointless: it logs one Warning after each restart, sweeps nothing and spends no clean-up try. One more thing to know before you count on it: visitor sessions have their own switch, the Terraform variable `labs_visitor_sessions_enabled`, which is `false`. While it is, the timer only has records left from earlier sessions to end. Arming it now is a safety net ahead of that, not a change anyone will see.
 2. In the `hcw-azure` variables, <https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables>, check that `schedulers_master_enabled` is `true`. If it is `false`, stop and ask the owner: setting it to `true` lets every timer that is in `enabled_timers` run, which is a separate decision.
 3. Edit `enabled_timers` (HCL) in the same place to add `"SWEEP_VISITOR_SESSIONS"` to the list, and save.
 4. Make sure the functions with the timer are deployed: <https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml> (**Run workflow** on `main`; the run then shows **Waiting** until `saulpatinojr` or `hcw-architect` approves it with **Review deployments**, or until an administrator of the repository starts it without an approval, because it runs in the reviewed `production-backend` environment since [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617)). The deploy refuses to start while a Terraform run is going or is waiting for confirmation, because a deploy and an apply that overlap can overwrite each other's app settings ([#454](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/454)). After a merge HCP Terraform queues a run by itself, so there usually is one waiting. The order this repository uses is **apply, then deploy**: confirm that run, wait for it to finish, then deploy. The cost: `alert-timer-overdue` watches a timer the host is not running yet, so it pages until the deploy lands, then clears by itself. The other order (discard the waiting run, deploy, then start a new run, step 5) avoids the page, but only when that waiting plan holds nothing else the new code needs: if the deploy's closing check, `scripts/assert-live-app-settings.mjs`, finds a setting the code reads missing, it fails after the package is live, and the fix is to apply `infra/` and deploy again.
@@ -2341,33 +2341,39 @@ use this computer for the first, and a second computer on a phone's hotspot for 
     $k = (Get-Clipboard).Trim()
     ```
 
-25. See which account each visitor got. The address in step 23 ends in `hcw-visitor-1` or `hcw-visitor-2`. These two
-    lines take `hcw-visitor-1` for this computer. If it is the other one, change the `1` to `2` in the first and
-    the `2` to `1` in the second.
+25. Get a short-lived Coder token of your own into `$t` again, as in step 2.
+26. Look up the two labs' addresses, and sort out which one is this computer's. The first line asks Coder for the lab
+    of each account. The second keeps the one that lets the key in, and the third keeps the other.
 
     ```powershell
-    $mine = 'https://code-server--lab-asc--hcw-visitor-1.coder.lab.hybridcloudworks.com'
+    $labs = 1, 2 | ForEach-Object { $w = (Invoke-RestMethod "https://coder.lab.hybridcloudworks.com/api/v2/workspaces?q=owner:hcw-visitor-$_" -Headers @{ 'Coder-Session-Token' = "$t".Trim() }).workspaces | Select-Object -First 1; if ($w) { "https://code-server--$($w.name)--hcw-visitor-$_.coder.lab.hybridcloudworks.com" } }
     ```
 
     ```powershell
-    $other = 'https://code-server--lab-tfv--hcw-visitor-2.coder.lab.hybridcloudworks.com'
+    $mine = @($labs | Where-Object { (curl.exe -s -o NUL -w "%{http_code}" -H "Cookie: __Host-hcw-visitor=$k" "$_/healthz") -eq '200' })
     ```
 
-26. Check that the key works where it should, so that the refusals below mean something.
+    ```powershell
+    $other = "$($labs | Where-Object { $_ -notin $mine })"; "$(@($labs).Count) labs, $($mine.Count) opened by the key"; $mine = "$mine"
+    ```
+
+    You should see `2 labs, 1 opened by the key`. `2 opened by the key` is a failure: go to step 37 at once. With
+    fewer than two labs, or none opened, look again at steps 22 to 25.
+27. Check that the key works where it should, so that the refusals below mean something.
 
     ```powershell
     curl.exe -s -o NUL -w "%{http_code}" -H "Cookie: __Host-hcw-visitor=$k" "$mine/healthz"
     ```
 
     You should see `200`.
-27. **Test 2.** Send the same key to the other visitor's lab.
+28. **Test 2.** Send the same key to the other visitor's lab.
 
     ```powershell
     curl.exe -s -o NUL -w "%{http_code}" -H "Cookie: __Host-hcw-visitor=$k" "$other/healthz"
     ```
 
-    You should see `404`. A `200` is a failure: go to step 36 at once.
-28. **Test 3, first part.** Ask Coder itself who the key is, and what it can see.
+    You should see `404`. A `200` is a failure: go to step 37 at once.
+29. **Test 3, first part.** Ask Coder itself who the key is, and what it can see.
 
     ```powershell
     curl.exe -s -o NUL -w "%{http_code}" -H "Coder-Session-Token: $k" https://coder.lab.hybridcloudworks.com/api/v2/users/me
@@ -2378,7 +2384,7 @@ use this computer for the first, and a second computer on a phone's hotspot for 
     ```
 
     You should see `404`, then an answer with `"count":0`.
-29. **Test 3, second part.** Try to make a new key with it, and try Coder's own hand-over.
+30. **Test 3, second part.** Try to make a new key with it, and try Coder's own hand-over.
 
     ```powershell
     curl.exe -s -o NUL -w "%{http_code}" -X POST -H "Coder-Session-Token: $k" -H "Content-Type: application/json" -d "{}" https://coder.lab.hybridcloudworks.com/api/v2/users/me/keys/tokens
@@ -2390,35 +2396,38 @@ use this computer for the first, and a second computer on a phone's hotspot for 
 
     The first should show a number from 400 to 599. The second should show no address that holds
     `coder_application_connect_api_key`. A `201` on the first is a failure.
-30. **Test 3, third part.** Try the web terminal. This needs your own Coder token in `$t` again (step 2), to look up
-    the terminal's address.
+31. **Test 3, third part.** Try the web terminal. The first line looks up the terminal of this lab and prints its id.
 
     ```powershell
-    $agent = (Invoke-RestMethod 'https://coder.lab.hybridcloudworks.com/api/v2/workspaces?q=name:lab-asc' -Headers @{ 'Coder-Session-Token' = "$t".Trim() }).workspaces.latest_build.resources.agents.id | Select-Object -First 1
+    $agent = (Invoke-RestMethod "https://coder.lab.hybridcloudworks.com/api/v2/workspaces?q=owner:$(($mine -split '--|\.')[2])" -Headers @{ 'Coder-Session-Token' = "$t".Trim() }).workspaces.latest_build.resources.agents.id | Select-Object -First 1; $agent
     ```
+
+    You should see one long id. If you see nothing, stop: without it the next line proves nothing.
 
     ```powershell
     curl.exe -s -o NUL -w "%{http_code}" -H "Coder-Session-Token: $k" "https://coder.lab.hybridcloudworks.com/api/v2/workspaceagents/$agent/pty?reconnect=11111111-1111-4111-8111-111111111111&height=24&width=80"
     ```
 
     You should see `404`.
-31. **Test 4.** In the private window's F12 tools open **Console**, and in the list that says **top** choose the frame
-    that starts `code-server--`. Type this one line there. If this computer has `hcw-visitor-2`, change the `2` to
-    `1`.
+32. **Test 4.** Copy a line that asks for the other visitor's lab.
 
-    ```text
-    fetch('https://code-server--lab-tfv--hcw-visitor-2.coder.lab.hybridcloudworks.com/healthz', { credentials: 'include' }).then((r) => r.status, () => 'blocked')
+    ```powershell
+    Set-Clipboard "fetch('$other/healthz', { credentials: 'include' }).then((r) => r.status, () => 'blocked')"
     ```
 
+    In the private window's F12 tools open **Console**, and in the list that says **top** choose the frame that starts
+    `code-server--`. Paste the line there and press Enter. If the browser says that pasting is not allowed, type
+    `allow pasting` first, as it asks.
+
     You should see `'blocked'`.
-32. **Test 5.** In this computer's editor open **Terminal**, then **New Terminal**, and start a small web server. This
+33. **Test 5.** In this computer's editor open **Terminal**, then **New Terminal**, and start a small web server. This
     is typed in the lab, which is bash and not PowerShell:
 
     ```bash
     python3 -m http.server 8080
     ```
 
-33. Ask for it at the address Coder would give it, with the key and without.
+34. Ask for it at the address Coder would give it, with the key and without.
 
     ```powershell
     curl.exe -s -o NUL -w "%{http_code} " -H "Cookie: __Host-hcw-visitor=$k" $mine.Replace('code-server--', '8080--main--'); curl.exe -s -o NUL -w "%{http_code}" $mine.Replace('code-server--', 'anything--')
@@ -2426,9 +2435,9 @@ use this computer for the first, and a second computer on a phone's hotspot for 
 
     You should see `404 404`. The second address stands for an app of any name, published as public or not: the host
     refuses every name but the editor's before Coder is asked.
-34. **Test 6.** In the private window press **End session**. As soon as it says so, run the line from step 26 again. You
+35. **Test 6.** In the private window press **End session**. As soon as it says so, run the line from step 27 again. You
     should see `401`. A `200` is a failure.
-35. **Test 7.** Look for the key's secret half in the host's logs. The first line should print `0`. The second looks
+36. **Test 7.** Look for the key's secret half in the host's logs. The first line should print `0`. The second looks
     for the public half, which Coder does log, and should print more than `0`: it proves that the search works.
 
     ```powershell
@@ -2445,8 +2454,10 @@ use this computer for the first, and a second computer on a phone's hotspot for 
     az monitor app-insights query --app appi-site-prod-cus-01 -g rg-web-site-prod-cus --offset 3h --analytics-query "union traces, requests, exceptions, dependencies | where * has '$(($k -split '-')[1])' | project timestamp, itemType" -o table
     ```
 
-36. End the second visitor's session, then switch visitor sessions off again: steps 15 and 16 of "The one live test".
-37. Forget the values.
+37. End the second visitor's session, then switch visitor sessions off again: steps 15 and 16 of "The one live test".
+38. Delete your own token from step 25 in Coder, as you did in step 16. It is an `Owner`'s token, and it goes on
+    working for days if it is left.
+39. Forget the values.
 
     ```powershell
     Remove-Variable t, one, two, k -ErrorAction Ignore; Set-Clipboard -Value ' '
