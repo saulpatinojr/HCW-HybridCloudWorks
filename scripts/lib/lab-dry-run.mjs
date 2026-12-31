@@ -49,6 +49,12 @@ function smokeTools(smoke) {
   return [...named, ...built].map((name) => [name, SMOKE_PROOF]);
 }
 
+/** The image's own `hcw-*` commands (lab-image/bin/) that smoke.sh runs on a sample. */
+function smokeCommands(smoke) {
+  const run = [...smoke.matchAll(/^if out="\$\(HCW_WORKSPACE=[^\n]*? (hcw-[a-z-]+) 2>&1\)"/gm)].map(([, name]) => name);
+  return run.map((name) => [name, 'lab-image/smoke.sh runs it on a sample in the built image']);
+}
+
 /** Every ansible-* program is linked onto PATH beside `ansible` in one Dockerfile line. */
 function linkedTools(dockerfile) {
   if (!dockerfile.includes(ANSIBLE_LINK)) return [];
@@ -70,7 +76,7 @@ function baseTools(dockerfile) {
 export function imageTools(dockerfile, smoke) {
   const proved = new Map(smokeTools(smoke));
   const linked = proved.has('ansible') ? linkedTools(dockerfile) : [];
-  return new Map([...proved, ...linked, ...baseTools(dockerfile)]);
+  return new Map([...proved, ...smokeCommands(smoke), ...linked, ...baseTools(dockerfile)]);
 }
 
 /** The plug-ins the Dockerfile's mirror stage builds: `[{ source, version }]`. */
