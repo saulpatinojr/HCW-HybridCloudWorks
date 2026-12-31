@@ -37,8 +37,7 @@ const answers = (...lists) => {
 const onMoved = vi.fn();
 const onOpen = vi.fn();
 const draw = () => render(<ExamsToMove onMoved={onMoved} onOpen={onOpen} />);
-const button = () =>
-  screen.findByRole('button', { name: 'Move it here: Example Cloud Associate' });
+const button = () => screen.findByRole('button', { name: 'Move it here: Example Cloud Associate' });
 
 beforeEach(() => {
   onMoved.mockReset();
