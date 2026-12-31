@@ -157,7 +157,7 @@ def check_log(port, log):
     try:
         ask(port, EDITOR, "/cut", Cookie=COOKIE, **{"Coder-Session-Token": KEY})
     except http.client.IncompleteRead:
-        pass
+        pass  # half an answer is what this asks for
     ask(port, EDITOR, "/_hcw/visitor/key", "POST", Authorization=f"Bearer {KEY}", Hcw_Visitor_Seconds="60")
     text = ""
     for _ in range(50):
