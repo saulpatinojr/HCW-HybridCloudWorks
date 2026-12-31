@@ -53,7 +53,7 @@
  *       Unauthenticated (registered outside the API-key middleware), and so
  *       sent with no token at all. `version` is a string.
  *
- * The detail calls carry the `Coder-Session-Token` header, which is how the
+ * The detail calls carry the token in the `Authorization` header, which is how the
  * reference authenticates each of them:
  *
  *   GET /api/v2/templates

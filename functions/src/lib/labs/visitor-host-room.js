@@ -5,7 +5,7 @@
  * visitor limit, from the sessions the store holds, and the host's own
  * number, from Coder's count of everyone's workspaces.
  */
-import { coderInit, coderRefusal, releaseBody } from './visitor-coder.js';
+import { coderHeaders, coderInit, coderRefusal, releaseBody } from './visitor-coder.js';
 import { BUSY_WORKSPACE_STATUSES, DOOR_CODES, SESSION_STATUS } from './visitor-model.js';
 import { doorRefusal } from './visitor-routes.js';
 import { errorKind } from './visitor-session.js';
@@ -17,7 +17,7 @@ async function countWorkspaces(fetchImpl, config, status) {
     `${config.base}/api/v2/workspaces?${query}`,
     coderInit(config, {
       method: 'GET',
-      headers: { Accept: 'application/json', 'Coder-Session-Token': config.token },
+      headers: coderHeaders(config),
     })
   );
   if (!res.ok) {

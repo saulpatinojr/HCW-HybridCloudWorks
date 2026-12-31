@@ -156,7 +156,7 @@ describe('GET /api/public/labs/coder-status', () => {
     await handlers({ fetchImpl }).getCoderStatus(request(), context);
     const buildinfo = fetchImpl.calls.find(({ url }) => url.endsWith('/api/v2/buildinfo'));
     expect(buildinfo).toBeDefined();
-    expect(buildinfo.options.headers).not.toHaveProperty('Coder-Session-Token');
+    expect(buildinfo.options.headers).not.toHaveProperty('Authorization');
   });
 
   it('healthy: templates with their active version names, the running count, the cap, cached a minute', async () => {
@@ -183,7 +183,7 @@ describe('GET /api/public/labs/coder-status', () => {
     for (const { url, options } of fetchImpl.calls) {
       expect(url.startsWith('https://coder.lab.example/api/v2/')).toBe(true);
       expect(options.redirect).toBe('error');
-      if (!url.endsWith('/buildinfo')) expect(options.headers['Coder-Session-Token']).toBe('read-only-token');
+      if (!url.endsWith('/buildinfo')) expect(options.headers.Authorization).toBe('Bearer read-only-token');
     }
 
     expect(store.upsertDoc).toHaveBeenCalledWith(
@@ -435,7 +435,7 @@ describe('the status token\'s own expiry (#763)', () => {
       scopes: ['template:read', 'workspace:read', 'api_key:read'],
     });
     const call = fetchImpl.calls.find(({ url }) => url.endsWith(keyPath));
-    expect(call.options.headers['Coder-Session-Token']).toBe('AbCdEf1234-s3cr3ts3cr3t');
+    expect(call.options.headers.Authorization).toBe('Bearer AbCdEf1234-s3cr3ts3cr3t');
 
     const soon = new Date(NOW + (TOKEN_RENEW_WARNING_DAYS - 1) * 86_400_000).toISOString();
     const near = await readTokenExpiry({
@@ -558,7 +558,7 @@ describe('verifying a renewed status token before it is stored (Coder automation
     ]);
     for (const { options } of fetchImpl.calls) {
       // The candidate, not the stored token; and no redirect may carry it on.
-      expect(options.headers['Coder-Session-Token']).toBe(CANDIDATE);
+      expect(options.headers.Authorization).toBe(`Bearer ${CANDIDATE}`);
       expect(options.redirect).toBe('error');
       expect(options.signal).toBeDefined();
     }

@@ -78,7 +78,7 @@ const isHostCount = (url) => /\/api\/v2\/workspaces\?q=status/.test(String(url))
 const countTokens = (fetchImpl) =>
   fetchImpl.mock.calls
     .filter(([url]) => isHostCount(url))
-    .map(([, init]) => init?.headers?.['Coder-Session-Token']);
+    .map(([, init]) => init?.headers?.Authorization);
 
 /** A Coder that reports `counts` workspaces by status (none for a status not named) and makes whatever it is asked for. */
 function coder(counts) {
@@ -172,7 +172,7 @@ describe('a visitor start and the room on the lab host', () => {
   it('asks for the count with the status token, never the broker token', async () => {
     const fetchImpl = coder({ 'status:running': 1 });
     expect((await start(fetchImpl)).status).toBe(201);
-    expect(countTokens(fetchImpl)).toEqual(BUSY_WORKSPACE_STATUSES.map(() => STATUS_TOKEN));
+    expect(countTokens(fetchImpl)).toEqual(BUSY_WORKSPACE_STATUSES.map(() => `Bearer ${STATUS_TOKEN}`));
   });
 
   it('is refused, and makes nothing, when no status token is set', async () => {

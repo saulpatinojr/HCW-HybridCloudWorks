@@ -297,7 +297,7 @@ describe('a renewed token: verified against Coder, then stored, never the other 
     // Works, is the status user's, can only read: three reads, all with the candidate.
     expect(t.fetchImpl.mock.calls.map(([url]) => url)).toEqual([RUNNING_URL, ME_URL, KEY_URL]);
     for (const [, options] of t.fetchImpl.mock.calls) {
-      expect(options.headers['Coder-Session-Token']).toBe(TOKEN);
+      expect(options.headers.Authorization).toBe(`Bearer ${TOKEN}`);
       expect(options.redirect).toBe('error');
     }
 
