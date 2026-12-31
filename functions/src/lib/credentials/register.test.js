@@ -209,6 +209,10 @@ describe('the issue’s list', () => {
         'kv-agent-notes-site-key',
         // The Bee token (ADR 0058). Bee publishes no lifetime: the 180-day rule.
         'kv-bee-api-token',
+        // The two visitor lab tokens (ADR 0065), made by the owner on 2026-12-31
+        // to last a year.
+        'kv-coder-broker-token',
+        'kv-coder-broker-token-2',
         'gh-manifest-app-private-key',
         'gh-claude-code-oauth-token',
         // The DNS audit's read-only Cloudflare token: an end date at most a

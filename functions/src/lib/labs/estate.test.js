@@ -124,8 +124,12 @@ describe('shapeArcRow / shapePolicyRows / shapeAgentRows', () => {
       failing({ policyDefinition: '6ba6d016-e7c3-4842-b8f2-4992ebc0d72d' }),
       failing({ policyDefinition: 'a6abeaec-4d90-4a02-805f-6b26c4d3fbe9' }),
       failing({ policyDefinition: '55615ac9-af46-4a59-874e-391cc3dfb490', count_: 2 }),
+      failing({ policyDefinition: '6edd7eda-6dd8-40f7-810d-67160c639cd9' }),
+      failing({ policyDefinition: '2a1a9cdf-e04d-429a-8416-3bfb72a1b26f' }),
+      failing({ policyDefinition: '630c64f9-8b6b-4c64-b511-6544ceff6fd6' }),
+      failing({ policyDefinition: 'bd876905-5b84-4f73-ab2d-2e7a7c4568d9' }),
     ];
-    expect(shapePolicyRows(rows)).toEqual({ compliant: 3, nonCompliant: 1, notApplicable: 7 });
+    expect(shapePolicyRows(rows)).toEqual({ compliant: 3, nonCompliant: 1, notApplicable: 11 });
     // One that does report Compliant evaluated, and is counted as passing.
     expect(
       shapePolicyRows([{ complianceState: 'Compliant', count_: 1, policyAssignment: 'audit-linux-baseline-lab-hybrid' }])
@@ -136,7 +140,7 @@ describe('shapeArcRow / shapePolicyRows / shapeAgentRows', () => {
   });
 
   it('matches each not-applicable check by one lowercase name, a definition GUID or the assignment, with its reason beside it', () => {
-    expect(NOT_APPLICABLE_POLICIES).toHaveLength(6);
+    expect(NOT_APPLICABLE_POLICIES).toHaveLength(10);
     for (const entry of NOT_APPLICABLE_POLICIES) {
       expect(Object.keys(entry)).toHaveLength(1);
       if (entry.definition) expect(entry.definition).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);

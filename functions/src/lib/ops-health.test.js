@@ -679,7 +679,7 @@ describe('getOpsHealthSnapshot', () => {
           RUNTIME_CONFIG_WRITER: 'azapi-strip',
           AZURE_SPEECH_KEY: ref('AZURE-SPEECH-KEY'),
           APPSETTING_AZURE_SPEECH_KEY: ref('AZURE-SPEECH-KEY'),
-          CODER_BROKER_TOKEN: ref('CODER-BROKER-TOKEN'),
+          SPEAKING_INTAKE_SECRET: ref('SPEAKING-INTAKE-SECRET'),
           ...extra,
         },
       });
@@ -688,11 +688,11 @@ describe('getOpsHealthSnapshot', () => {
 
     const onPurpose = await build({});
     expect(onPurpose.functionsConfigured).toBe(true);
-    expect(onPurpose.unresolvedSecrets).toEqual(['AZURE_SPEECH_KEY', 'CODER_BROKER_TOKEN']);
+    expect(onPurpose.unresolvedSecrets).toEqual(['AZURE_SPEECH_KEY', 'SPEAKING_INTAKE_SECRET']);
     expect(onPurpose.unexpectedUnresolved).toEqual([]);
     expect(onPurpose.expectedUnresolved.map((entry) => entry.name)).toEqual([
       'AZURE_SPEECH_KEY',
-      'CODER_BROKER_TOKEN',
+      'SPEAKING_INTAKE_SECRET',
     ]);
     // A reason is prose about the setting, never its value.
     for (const entry of onPurpose.expectedUnresolved) {

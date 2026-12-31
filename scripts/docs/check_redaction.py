@@ -137,6 +137,12 @@ ALLOWED_GUIDS = {
     "6ba6d016-e7c3-4842-b8f2-4992ebc0d72d": "Azure Policy built-in definition 'SQL servers on machines should have vulnerability findings resolved' (Microsoft constant; functions/src/lib/labs/estate.js)",
     "a6abeaec-4d90-4a02-805f-6b26c4d3fbe9": "Azure Policy built-in definition 'Azure Key Vaults should use private link' (Microsoft constant; functions/src/lib/labs/estate.js)",
     "55615ac9-af46-4a59-874e-391cc3dfb490": "Azure Policy built-in definition 'Azure Key Vault should have firewall enabled or public network access disabled' (Microsoft constant; functions/src/lib/labs/estate.js)",
+    # Four more for the same list, each read with `az policy definition show`
+    # (policyType BuiltIn) on 2026-12-31.
+    "6edd7eda-6dd8-40f7-810d-67160c639cd9": "Azure Policy built-in definition 'Storage accounts should use private link' (Microsoft constant; functions/src/lib/labs/estate.js)",
+    "2a1a9cdf-e04d-429a-8416-3bfb72a1b26f": "Azure Policy built-in definition 'Storage accounts should restrict network access using virtual network rules' (Microsoft constant; functions/src/lib/labs/estate.js)",
+    "630c64f9-8b6b-4c64-b511-6544ceff6fd6": "Azure Policy built-in definition 'Authentication to Linux machines should require SSH keys' (Microsoft constant; functions/src/lib/labs/estate.js)",
+    "bd876905-5b84-4f73-ab2d-2e7a7c4568d9": "Azure Policy built-in definition 'Machines should be configured to periodically check for missing system updates' (Microsoft constant; functions/src/lib/labs/estate.js)",
     # UUID version-5 namespaces this repository chose at random. A namespace
     # names nothing; it is the salt every markdown-draft and repository-draft
     # id is hashed with, and changing one would re-key every stored draft.
