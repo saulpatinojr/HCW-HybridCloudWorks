@@ -38,6 +38,27 @@ export function catalogueLabs(catalogue) {
   return [...rows].map(([, id, status]) => ({ id, status }));
 }
 
+/**
+ * Every Terraform plug-in a runner sample of the catalogue asks for, whatever
+ * its lab's status: `{ asked: [{ sample, source, version }], unread }`. A
+ * sample is a `const NAME_SAMPLE = md([...])` list of one-line strings.
+ * `unread` names each sample with a `source =` line that is neither a plug-in
+ * followed by its version nor a module (a module address has two slashes),
+ * so a block written another way is reported and not passed over.
+ */
+export function samplePlugins(catalogue) {
+  const asked = [];
+  const unread = [];
+  for (const [, sample, body] of catalogue.matchAll(/^const (\w+_SAMPLE) = md\(\[$([\s\S]*?)^\]\);$/gm)) {
+    const plugins = [...body.matchAll(/^ +'\s*source\s*= "([a-z0-9-]+\/[a-z0-9-]+)"',\n +'\s*version\s*= "([^"]+)"',$/gm)];
+    const modules = [...body.matchAll(/^ +'\s*source\s*= "[A-Za-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+"',$/gm)];
+    asked.push(...plugins.map(([, source, version]) => ({ sample, source, version })));
+    const written = [...body.matchAll(/\bsource\s*=/g)].length;
+    if (written !== plugins.length + modules.length) unread.push(sample);
+  }
+  return { asked, unread };
+}
+
 const SMOKE_PROOF = 'lab-image/smoke.sh checks its version in the built image';
 const ANSIBLE_LINK = 'ln -s /opt/ansible/bin/ansible* /usr/local/bin/';
 const DEBIAN_BASE = /^FROM python:[\d.]+-slim-trixie@sha256:[0-9a-f]{64} AS runner$/m;
