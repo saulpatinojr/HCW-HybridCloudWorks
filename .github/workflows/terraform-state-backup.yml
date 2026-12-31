@@ -1,0 +1,170 @@
+# The daily backup copy of the Terraform state.
+#
+# WHAT IT DOES. Terraform's state is its record of everything it manages. It
+# lives in HCP Terraform (HashiCorp's hosted service), and it stays there.
+# Once a day this copies the current state of both workspaces, `hcw-azure`
+# and `hcw-lab`, into one private container in Azure Storage, so that losing
+# access to HCP Terraform does not mean losing the state. Nothing ever runs
+# Terraform against the copy. How to restore from one, and how this is
+# switched on, is docs/runbooks/terraform-state-backup.md. The work is done by
+# scripts/backup-terraform-state.mjs; its header has each step.
+#
+# STATE HOLDS SECRET VALUES IN PLAIN TEXT, and this repository's logs are
+# public. So the script keeps the state in memory only, prints its serial,
+# lineage, size and checksum and nothing else of it, and this workflow
+# uploads no artifact (a file a run keeps for download).
+#
+# IT IS OFF UNTIL THE OWNER SWITCHES IT ON. Until the repository variable
+# TF_STATE_BACKUP_ENABLED is `true` the backup job is skipped, which is not a
+# failure. The Azure side (infra/state-backup.tf, infra/oidc.tf) has to be
+# applied first.
+#
+# IDENTITY. `terraform-state-backup` is this workflow's own GitHub
+# environment, `main` only and with no approval, because a scheduled run
+# cannot wait for a person. The Azure identity trusts that environment alone
+# and holds one right on one container: add a blob. It cannot read, change or
+# delete a copy (scripts/oidc-subjects.test.mjs holds all of that).
+#
+# WHEN IT FAILS, the run is red and one issue is opened, or the open one's
+# text is replaced; the next good run closes it. The issue job is a job of
+# its own: it can write issues and sees no secret, and the job with the
+# secrets can write nothing on GitHub.
+name: Terraform state backup
+
+on:
+  schedule:
+    # Daily 07:53 UTC: off the hour, and before the daily Claude session
+    # (09:13), which picks up a red run and the issue.
+    - cron: '53 7 * * *'
+  workflow_dispatch:
+
+# No workflow-level permissions: each job declares its own.
+permissions: {}
+
+concurrency:
+  group: terraform-state-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Copy the state to Azure Storage
+    if: ${{ vars.TF_STATE_BACKUP_ENABLED == 'true' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    environment: terraform-state-backup
+    permissions:
+      contents: read # checkout only
+      id-token: write # exchanged by azure/login for an Azure access token
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # An empty token fails the run here, in words that name the secret and
+      # where it is set (scripts/missing-secret-steps.test.mjs).
+      - name: Is the token set?
+        env:
+          TFC_TOKEN: ${{ secrets.TFC_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${TFC_TOKEN}" ]; then
+            echo "armed=true" >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "## Terraform state backup"
+              echo ""
+              echo "**Not checked, and no copy was made: the TFC_TOKEN secret is empty.**"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=TFC_TOKEN is not set::The secret TFC_TOKEN is empty, so no state was read and no backup was made. Set it as a repository secret at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions), or as a secret of the \`terraform-state-backup\` environment at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/environments. This job reads either. What it holds is in docs/standards/required-inputs.md, section 4.3."
+            exit 1
+          fi
+
+      # No npm ci: the script imports node: built-ins only, and nothing is
+      # installed into a job that holds the HCP Terraform token.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      # The identity holds one right on one container and none on the
+      # subscription, so the sign-in finds no subscription. That is expected.
+      - name: Sign in to Azure
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3
+        with:
+          client-id: ${{ secrets.STATE_BACKUP_CLIENT_ID }}
+          tenant-id: ${{ secrets.TENANT_ID }}
+          allow-no-subscriptions: true
+
+      # The script's own lines go to the log and the summary. They hold no
+      # part of the state. `pipefail` keeps the script's exit as the step's.
+      - name: Copy and verify
+        env:
+          TFC_TOKEN: ${{ secrets.TFC_TOKEN }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Terraform state backup"
+            echo ""
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          code=0
+          node scripts/backup-terraform-state.mjs | tee -a "$GITHUB_STEP_SUMMARY" || code=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          if [ "${code}" -ne 0 ]; then
+            echo "::error::A Terraform state was not backed up. The lines above name the workspace and the reason; docs/runbooks/terraform-state-backup.md says what to do."
+            exit 1
+          fi
+
+  issue:
+    name: Open, update or close the backup issue
+    needs: backup
+    # Any end but skipped or cancelled is a verdict: a day without a backup
+    # is worth an issue whatever stopped it.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.backup.result == 'success' || needs.backup.result == 'failure') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # checkout only
+      issues: write # open, rewrite or close the one backup issue
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # No npm ci: scripts/sync-issue.mjs imports node: built-ins only.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      # One issue, found again by its label and exact title, so the title does
+      # not change.
+      - name: Open, update or close the backup issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULT: ${{ needs.backup.result }}
+        run: |
+          set -euo pipefail
+          title="Terraform state backup: the daily copy to Azure Storage failed"
+          label="Platform"
+          if [ "${RESULT}" = "success" ]; then
+            node scripts/sync-issue.mjs --repo "$REPO" --state closed --label "$label" --title "$title" --close-comment "Backed up again: run ${RUN_URL} stored and verified a copy of both states."
+            exit 0
+          fi
+          {
+            echo "The daily backup copy of the Terraform state was not made, or could not be verified, for at least one workspace."
+            echo
+            echo "- Last failure: $(date -u +%Y-%m-%d), run ${RUN_URL}. Its summary names the workspace and the reason."
+            echo "- What to do for each reason: https://github.com/${REPO}/blob/main/docs/runbooks/terraform-state-backup.md"
+            echo
+            echo "**What this means.** Terraform itself is not affected: the state is in HCP Terraform and this is only the spare copy. Earlier copies are kept for 90 days, so one missed day is not urgent."
+            echo
+            echo "This text is replaced each day while the backup fails, and the issue is closed by the next good run."
+          } > "${RUNNER_TEMP}/issue.md"
+          node scripts/sync-issue.mjs --repo "$REPO" --state open --label "$label" --title "$title" --update body --body-file "${RUNNER_TEMP}/issue.md"

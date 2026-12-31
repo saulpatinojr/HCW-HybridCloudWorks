@@ -15,15 +15,16 @@
              repository's logs and prints a variable as it is.
     Wave 2 - everything that is a Terraform output, read from the workspace's
              applied state via the HCP Terraform API (the same token
-             set-tfc-variables.ps1 resolves). Seven client ids, written as
+             set-tfc-variables.ps1 resolves). Eight client ids, written as
              repository SECRETS for the same reason (#1618): CLIENT_ID
              (client_id), FRONTEND_DEPLOY_CLIENT_ID
              (frontend_deploy_client_id, #1617), READER_CLIENT_ID
              (reader_client_id),
              ALERT_READER_CLIENT_ID (alert_reader_client_id),
              MANIFEST_WINDOW_CLIENT_ID (manifest_window_client_id),
-             COPILOT_REVIEW_CLIENT_ID (copilot_review_client_id) and
-             ARC_RUN_CLIENT_ID (arc_run_client_id). And as variables:
+             COPILOT_REVIEW_CLIENT_ID (copilot_review_client_id),
+             ARC_RUN_CLIENT_ID (arc_run_client_id) and
+             STATE_BACKUP_CLIENT_ID (state_backup_client_id). And as variables:
              APP_HOSTNAME (function_hostname), FUNCTIONS_URL (api_base_url),
              FUNCTION_APP_NAME, RESOURCE_GROUP (web_resource_group),
              FUNCTIONS_STORAGE_ACCOUNT, STORAGE_ACCOUNT,
@@ -376,6 +377,9 @@ if ($outputs) {
     # group and nothing else. The workflow refuses to start while this is
     # unset, naming the secret.
     @{ output = 'arc_run_client_id'; kind = 'secret'; name = 'ARC_RUN_CLIENT_ID'; transform = { param($v) $v } }
+    # terraform-state-backup.yml's identity: it can add a copy of the state to
+    # one container and nothing else.
+    @{ output = 'state_backup_client_id'; kind = 'secret'; name = 'STATE_BACKUP_CLIENT_ID'; transform = { param($v) $v } }
     @{ output = 'function_hostname'; kind = 'variable'; name = 'APP_HOSTNAME'; transform = { param($v) $v } }
     # api_base_url, NOT function_hostname. This was built from the
     # azurewebsites.net origin until 2026-08-20, which stopped working the

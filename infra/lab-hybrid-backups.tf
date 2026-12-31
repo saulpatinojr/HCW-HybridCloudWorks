@@ -43,6 +43,8 @@
 # The host side (lab-host/ansible: the upload helper, the raft snapshot timer,
 # the restore helper) reads the account name from the output below, copied
 # into lab-host/ansible/group_vars/all.yml by the pull request that adds it.
+# The account also holds the daily copy of the Terraform state, in a container
+# of its own the host cannot reach: state-backup.tf.
 # Nothing here holds a credential: the host mints its own token through the
 # Arc agent, as it does for the seal key.
 
