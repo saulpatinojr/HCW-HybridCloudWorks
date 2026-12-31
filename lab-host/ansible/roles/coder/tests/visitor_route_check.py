@@ -65,7 +65,8 @@ def caddyfile(route, coder_port, listen_port, page_dir):
     text = pathlib.Path(route).read_text(encoding="utf-8")
     text, ports = re.subn(r"(reverse_proxy 127\.0\.0\.1):\d+", rf"\g<1>:{coder_port}", text)
     text, roots = re.subn(r"root \* \S*hcw-lab-visitor\b", f'root * "{pathlib.Path(page_dir).as_posix()}"', text)
-    assert ports == 2 and roots == 1, f"{ports} proxies and {roots} page roots in {route}"
+    if ports != 2 or roots != 1:
+        raise SystemExit(f"{ports} proxies and {roots} page roots in {route}: it is not the route with visitor accounts")
     unknown = '  handle {\n    respond "unknown name" 404\n  }\n'
     return f"{{\n  admin off\n  auto_https off\n}}\nhttp://:{listen_port} {{\n{text}\n{unknown}}}\n"
 
@@ -122,13 +123,14 @@ def check_names(port):
         check(f"refused without it: {name}", answer.status == 401 and body == SENTENCE and not reached, answer.status)
     for name, host in [("a learner's editor", f"code-server--lab-tfv--a-learner.{DOMAIN}"), ("Coder itself", DOMAIN)]:
         _, _, reached = ask(port, host, Cookie="coder_session_token=mine", Authorization="Bearer x")
-        check(f"passed on untouched: {name}", bool(reached) and reached["headers"]["Cookie"] == "coder_session_token=mine" and reached["headers"]["Authorization"] == "Bearer x" and "Coder-Session-Token" not in reached["headers"], reached)
+        got = [reached and reached["headers"][header] for header in ("Cookie", "Authorization", "Coder-Session-Token")]
+        check(f"passed on untouched: {name}", got == ["coder_session_token=mine", "Bearer x", None], got)
 
 
 def check_what_coder_gets(port):
     """Coder gets the key and nothing else that could sign the browser in."""
     planted = f"a=1; coder_session_token=other;coder_signed_app_token=t; {COOKIE}; coder_subdomain_app_session_token_ab=x; b=2; __Host-coder_session_token=y"
-    _, _, reached = ask(port, EDITOR, "/x?folder=/tmp", Cookie=planted, Authorization="Bearer z", Coder_Session_Token="forged")
+    _, _, reached = ask(port, EDITOR, "/x?folder=/tmp", Cookie=planted, Authorization="Bearer z", **{"Coder-Session-Token": "another"})
     headers = reached["headers"]
     cookies = [part.strip() for part in headers["Cookie"].split(";") if part.strip()]
     check("Coder is given the key from the cookie, over any other", headers.get_all("Coder-Session-Token") == [KEY], headers)
@@ -164,7 +166,8 @@ def check_hand_over(port):
     """The key becomes a cookie for this one name, and nothing under /_hcw/ reaches Coder."""
     own = {"Origin": f"https://{EDITOR}"}
     answer, _, reached = ask(port, EDITOR, "/_hcw/visitor/key", "POST", Authorization=f"Bearer {KEY}", Hcw_Visitor_Seconds="3421", **own)
-    check("the key is kept in the cookie the record describes", answer.status == 204 and not reached and answer.headers.get_all("Set-Cookie") == [f"{COOKIE}; Path=/; Max-Age=3421; Secure; HttpOnly; SameSite=Strict"], answer.headers)
+    cookie = [f"{COOKIE}; Path=/; Max-Age=3421; Secure; HttpOnly; SameSite=Strict"]
+    check("the key is kept in the cookie the record describes", (answer.status, answer.headers.get_all("Set-Cookie"), reached) == (204, cookie, None), answer.headers)
     check("that answer may not be kept", answer.headers["Cache-Control"] == "no-store", answer.headers)
     wrong = [
         ("no key", {"Hcw_Visitor_Seconds": "60"}),

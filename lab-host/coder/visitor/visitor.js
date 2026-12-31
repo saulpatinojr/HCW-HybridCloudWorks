@@ -48,6 +48,9 @@ export const EDITOR_PATH = '/';
 /** How long to wait for the site, and how often and how long to ask whether the editor is up. */
 export const WAIT = Object.freeze({ siteMs: 10_000, everyMs: 2_000, editorMs: 10 * 60 * 1_000 });
 
+const isKey = (key) => typeof key === 'string' && KEY_SHAPE.test(key);
+const isTime = (seconds) => Number.isInteger(seconds) && seconds >= 1 && seconds <= MAX_SECONDS;
+
 /**
  * What a message from another window means here: `null` when it is not the
  * site's answer (another window, another address, another type), and is ignored;
@@ -58,8 +61,7 @@ export function readSiteMessage(event, parent) {
   if (event.source !== parent || !SITE_ORIGINS.includes(event.origin)) return null;
   const { type, key, seconds } = event.data ?? {};
   if (type !== KEY_MESSAGE) return null;
-  const fits = typeof key === 'string' && KEY_SHAPE.test(key) && Number.isInteger(seconds) && seconds >= 1 && seconds <= MAX_SECONDS;
-  return fits ? { key, seconds } : { key: null, seconds: 0 };
+  return isKey(key) && isTime(seconds) ? { key, seconds } : { key: null, seconds: 0 };
 }
 
 /** Give Caddy the key. True when it kept it. */
