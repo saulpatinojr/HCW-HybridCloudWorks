@@ -921,6 +921,40 @@ export const DECLARED = [
   // The Agentic AI jobs container (ADR 0052, section 2) was created by the
   // owner's apply of 2026-12-21 and its entry was deleted here, as its note
   // asked. A plan that creates the container again is unexpected and read.
+  // The daily backup copy of the Terraform state (infra/state-backup.tf and
+  // github_state_backup in infra/oidc.tf). Six creates. The last one waits for
+  // state_backup_writer_enabled, which the owner sets once the role exists.
+  // Delete all six here once the owner's run has applied them.
+  {
+    address: "azurerm_storage_container.terraform_state",
+    action: "create",
+    reason: "Terraform state backup: the private container the copies go in",
+  },
+  {
+    address: "azurerm_storage_management_policy.lab_hybrid_backups",
+    action: "create",
+    reason: "Terraform state backup: the rule that deletes copies after 90 days",
+  },
+  {
+    address: "azurerm_user_assigned_identity.github_state_backup",
+    action: "create",
+    reason: "Terraform state backup: the identity terraform-state-backup.yml signs in as",
+  },
+  {
+    address: "azurerm_federated_identity_credential.github_state_backup_env",
+    action: "create",
+    reason: "Terraform state backup: its trust in the terraform-state-backup environment, name form",
+  },
+  {
+    address: "azurerm_federated_identity_credential.github_state_backup_env_immutable",
+    action: "create",
+    reason: "Terraform state backup: its trust in the same environment, immutable-id form",
+  },
+  {
+    address: "azurerm_role_assignment.github_state_backup_writer[0]",
+    action: "create",
+    reason: "Terraform state backup: its one right, adding a blob to that container",
+  },
 ];
 
 /** The keys an update must carry for its values to be printed safely. */

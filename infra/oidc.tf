@@ -842,6 +842,62 @@ resource "azurerm_role_assignment" "github_arc_run_operator" {
 }
 
 # ---------------------------------------------------------------------------
+# github_state_backup: terraform-state-backup.yml's daily copy of the state
+# ---------------------------------------------------------------------------
+# The job copies each workspace's Terraform state out of HCP Terraform into
+# one private container (state-backup.tf says what and why). State holds
+# secret values in plain text, so this identity can add a copy and cannot
+# read, list, overwrite or delete one, and holds nothing else in Azure.
+#
+# AN ENVIRONMENT OF ITS OWN, terraform-state-backup, for the reason
+# github_arc_run gives above: Entra matches the subject and never the
+# workflow, so the subject must be one no other workflow presents. The owner
+# creates that environment, `main` only, before the apply that adds these
+# credentials, because GitHub makes a missing one with no rules.
+# scripts/oidc-subjects.test.mjs fails if any other workflow names it or any
+# other identity trusts it.
+resource "azurerm_user_assigned_identity" "github_state_backup" {
+  name                = "id-${var.workload_name}-github-statebackup-${var.environment}-${var.region_abbreviation}-${var.instance}"
+  location            = azurerm_resource_group.app["web"].location
+  resource_group_name = azurerm_resource_group.app["web"].name
+  tags                = local.tags
+}
+
+resource "azurerm_federated_identity_credential" "github_state_backup_env" {
+  name                      = "github-${var.github_repo}-state-backup-env"
+  user_assigned_identity_id = azurerm_user_assigned_identity.github_state_backup.id
+  audience                  = ["api://AzureADTokenExchange"]
+  issuer                    = "https://token.actions.githubusercontent.com"
+  subject                   = "repo:${var.github_org}/${var.github_repo}:environment:terraform-state-backup"
+}
+
+resource "azurerm_federated_identity_credential" "github_state_backup_env_immutable" {
+  name                      = "github-${var.github_repo}-state-backup-env-immutable"
+  user_assigned_identity_id = azurerm_user_assigned_identity.github_state_backup.id
+  audience                  = ["api://AzureADTokenExchange"]
+  issuer                    = "https://token.actions.githubusercontent.com"
+  subject                   = "${local.github_immutable_prefix}:environment:terraform-state-backup"
+}
+
+# HCW State Backup Writer (infra/roles/state-backup-writer.json): one data
+# action, "add a blob". Owner-created, like every custom role here, and gated
+# on state_backup_writer_enabled until it exists, because a lookup of a
+# missing role hung the plan on 2026-11-04 (storage_firewall_writer above).
+data "azurerm_role_definition" "state_backup_writer" {
+  count = var.state_backup_writer_enabled ? 1 : 0
+  name  = "HCW State Backup Writer"
+  scope = azurerm_resource_group.lab_hybrid.id
+}
+
+resource "azurerm_role_assignment" "github_state_backup_writer" {
+  count              = var.state_backup_writer_enabled ? 1 : 0
+  scope              = azurerm_storage_container.terraform_state.id
+  role_definition_id = data.azurerm_role_definition.state_backup_writer[0].id
+  principal_id       = azurerm_user_assigned_identity.github_state_backup.principal_id
+  principal_type     = "ServicePrincipal"
+}
+
+# ---------------------------------------------------------------------------
 # github_copilot_review — what GitHub Copilot code review may see in Azure
 # ---------------------------------------------------------------------------
 # .github/copilot-mcp.json gives Copilot code review (and the Copilot cloud
@@ -1070,12 +1126,19 @@ output "arc_run_client_id" {
   value       = azurerm_user_assigned_identity.github_arc_run.client_id
 }
 
+output "state_backup_client_id" {
+  description = "STATE_BACKUP_CLIENT_ID for azure/login in terraform-state-backup.yml, the identity that can only add a copy of the Terraform state: a repository secret, for log masking only"
+  value       = azurerm_user_assigned_identity.github_state_backup.client_id
+}
+
 output "deploy_principal_id" {
   description = "Principal ID of the GitHub deployment identity — for granting further roles"
   value       = azurerm_user_assigned_identity.github_deploy.principal_id
 }
 
-# Fourteen entries since the second pull request of #1617, when the deploy
+# Sixteen entries since 2026-12-31, when the state backup identity's
+# environment pair was added.
+# Fourteen since the second pull request of #1617, when the deploy
 # identity's production pair was retired. Sixteen in between, from #1617's
 # first pull request, which added the deploy identity's production-backend
 # pair and the frontend identity's production pair. Twelve since
@@ -1100,8 +1163,8 @@ output "deploy_principal_id" {
 # FRONTEND_DEPLOY_CLIENT_ID; sent with CLIENT_ID it fails here too. Which
 # identity a job reaches is decided by the client-id it presents, so check
 # whether it sent CLIENT_ID, FRONTEND_DEPLOY_CLIENT_ID, READER_CLIENT_ID,
-# ALERT_READER_CLIENT_ID, MANIFEST_WINDOW_CLIENT_ID, COPILOT_REVIEW_CLIENT_ID
-# or ARC_RUN_CLIENT_ID.
+# ALERT_READER_CLIENT_ID, MANIFEST_WINDOW_CLIENT_ID, COPILOT_REVIEW_CLIENT_ID,
+# ARC_RUN_CLIENT_ID or STATE_BACKUP_CLIENT_ID.
 output "federated_subjects" {
   description = "Exact OIDC subject claims trusted by these identities — compare against a failing token"
   value = [
@@ -1119,5 +1182,7 @@ output "federated_subjects" {
     azurerm_federated_identity_credential.github_copilot_review_environment_immutable.subject,
     azurerm_federated_identity_credential.github_arc_run_env_lab_host_arc.subject,
     azurerm_federated_identity_credential.github_arc_run_env_lab_host_arc_immutable.subject,
+    azurerm_federated_identity_credential.github_state_backup_env.subject,
+    azurerm_federated_identity_credential.github_state_backup_env_immutable.subject,
   ]
 }

@@ -1671,6 +1671,21 @@ variable "storage_firewall_remover_enabled" {
   default     = false
 }
 
+variable "state_backup_writer_enabled" {
+  description = <<-EOT
+    Grant terraform-state-backup.yml's identity (github_state_backup, oidc.tf)
+    the HCW State Backup Writer role on the terraform-state container, so the
+    daily job can add a copy of the Terraform state, and look that role up.
+
+    False until the owner has created the role (Required-Inputs §4.6b,
+    scripts/bootstrap-roles.ps1), for the reason storage_firewall_remover_enabled
+    gives: a lookup of a role that does not exist hung the plan on 2026-11-04.
+    Setting it back to false takes the write right away from the job.
+  EOT
+  type        = bool
+  default     = false
+}
+
 variable "lab_arc_run_command_enabled" {
   description = <<-EOT
     Grant lab-host-arc-run.yml's identity (github_arc_run, oidc.tf, #1590)

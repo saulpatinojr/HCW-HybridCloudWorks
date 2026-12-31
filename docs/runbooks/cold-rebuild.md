@@ -108,6 +108,7 @@ either id from memory.
 5. `HCW Alert Rule Reader` (`infra/roles/alert-rule-reader.json`)
 6. `HCW Storage Firewall Writer` (`infra/roles/storage-firewall-writer.json`)
 7. `HCW Arc Run Command Operator` (`infra/roles/arc-run-command-operator.json`)
+8. `HCW State Backup Writer` (`infra/roles/state-backup-writer.json`)
 
 ---
 
@@ -138,9 +139,10 @@ shown and the immutable-ID form with GitHub's numeric owner and repository ids:
 - `id-site-github-manifest-prod-cus-01` (`repo:saulpatinojr/HCW-HybridCloudWorks:ref:refs/heads/main`)
 - `id-site-github-copilot-review-prod-cus-01` (`repo:saulpatinojr/HCW-HybridCloudWorks:environment:copilot`)
 - `id-site-github-arcrun-prod-cus-01` (`repo:saulpatinojr/HCW-HybridCloudWorks:environment:lab-host-arc`)
+- `id-site-github-statebackup-prod-cus-01` (`repo:saulpatinojr/HCW-HybridCloudWorks:environment:terraform-state-backup`), the daily copy of the Terraform state
 
 The GitHub environments those subjects name (`production`,
-`production-backend`, `copilot`, `lab-host-arc`) are settings in the repository, not in Terraform;
+`production-backend`, `copilot`, `lab-host-arc`, `terraform-state-backup`) are settings in the repository, not in Terraform;
 Required-Inputs §4.4 lists the rules each needs, and they must exist before
 the first workflow run that names them.
 

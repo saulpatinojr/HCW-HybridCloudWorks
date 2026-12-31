@@ -285,6 +285,7 @@ nav:
           - "PyYAML wheel for the lab host (retired)": runbooks/pyyaml-wheel.md
           - Required checks and the main ruleset: runbooks/required-checks.md
           - "Terraform from GitHub: setup and cutover": runbooks/terraform-github-cutover.md
+          - "Terraform state backup: the daily copy and restore": runbooks/terraform-state-backup.md
       - Standards:
           - IaC repository standard: standards/iac-repository-standard.md
           - Naming convention: standards/naming-convention.md

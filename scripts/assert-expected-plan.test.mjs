@@ -2176,6 +2176,13 @@ describe('DECLARED', () => {
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_COLLECT_BEE_NOTES: undefined -> false`,
       `azurerm_monitor_scheduled_query_rules_alert_v2.timer_overdue criteria[0].query: ${overdueQuery(TIMER_SCHEDULES_APPLIED)} -> ${overdueQuery(treeTimerRows())}`,
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_COLLECT_BEE_NOTES: false -> true`,
+      // The Terraform state backup, until the owner's run has applied it.
+      'azurerm_storage_container.terraform_state create',
+      'azurerm_storage_management_policy.lab_hybrid_backups create',
+      'azurerm_user_assigned_identity.github_state_backup create',
+      'azurerm_federated_identity_credential.github_state_backup_env create',
+      'azurerm_federated_identity_credential.github_state_backup_env_immutable create',
+      'azurerm_role_assignment.github_state_backup_writer[0] create',
     ]);
     // The two pruned role assignments are still in infra/, counted on their workspace variable, so the prune
     // hides no destroy. The default in the tree stays false (a fresh workspace plans nothing until the owner

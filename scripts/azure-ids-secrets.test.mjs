@@ -43,6 +43,7 @@ const TENANT_AND_CLIENT_IDS = [
   'ARC_RUN_CLIENT_ID',
   'ALERT_READER_CLIENT_ID',
   'FRONTEND_DEPLOY_CLIENT_ID',
+  'STATE_BACKUP_CLIENT_ID',
 ];
 const SECRET_IDS = [...SUBSCRIPTION_IDS, ...TENANT_AND_CLIENT_IDS];
 const NAMES = SECRET_IDS.join('|');
@@ -96,8 +97,9 @@ describe('Azure ids come from secrets, so public logs show ***', () => {
   const CLIENT_IDS = TENANT_AND_CLIENT_IDS.filter((name) => name !== 'TENANT_ID');
 
   it('finds every azure/login step', () => {
-    // Nine today: the two deploys, the two monitors, the alert check, the
-    // manifest build, the window remover, the Arc run and Copilot's setup.
+    // Ten today: the two deploys, the two monitors, the alert check, the
+    // manifest build, the window remover, the Arc run, Copilot's setup and
+    // the Terraform state backup.
     expect(logins.map((login) => login.where.split(' > ')[0]).sort()).toEqual(
       [
         'copilot-setup-steps.yml',
@@ -109,6 +111,7 @@ describe('Azure ids come from secrets, so public logs show ***', () => {
         'publish-content-manifest.yml',
         'remove-ci-access-windows.yml',
         'checks-weekly.yml',
+        'terraform-state-backup.yml',
       ].sort(),
     );
   });
@@ -147,6 +150,8 @@ describe('Azure ids come from secrets, so public logs show ***', () => {
     // #1617: the frontend deploy's own identity, which can only read the
     // Static Web App's deployment token.
     ['FRONTEND_DEPLOY_CLIENT_ID', ['deploy-azure-frontend.yml']],
+    // The daily copy of the Terraform state: it can only add a blob.
+    ['STATE_BACKUP_CLIENT_ID', ['terraform-state-backup.yml']],
   ])('%s is read from the secret by the workflows that sign in with it', (name, expected) => {
     expect(readersOf(name).sort()).toEqual(expected.sort());
   });

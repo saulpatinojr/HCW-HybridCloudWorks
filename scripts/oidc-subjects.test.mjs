@@ -152,6 +152,9 @@ const IDENTITY_BY_CLIENT_ID_SECRET = {
   // lab-host-arc-run.yml: Run Command on the lab host, behind its own
   // environment, lab-host-arc (#1590).
   ARC_RUN_CLIENT_ID: 'github_arc_run',
+  // terraform-state-backup.yml: add a blob to one container, behind its own
+  // environment, terraform-state-backup.
+  STATE_BACKUP_CLIENT_ID: 'github_state_backup',
 };
 
 /**
@@ -454,6 +457,26 @@ describe('the reader and the manifest window hold what infra/oidc.tf says', () =
     }
   });
 
+  it('github_state_backup can add a blob to the state container, and holds nothing else', () => {
+    // The container holds copies of every secret in the Terraform state, so
+    // no other CI identity gets a grant on it either.
+    expect(grantsTo('github_state_backup')).toEqual(['data.state_backup_writer @ azurerm_storage_container.terraform_state.id']);
+    for (const identity of Object.values(IDENTITY_BY_CLIENT_ID_SECRET).filter((name) => name !== 'github_state_backup')) {
+      expect(grantsTo(identity).filter((g) => /state_backup_writer|terraform_state/.test(g)), identity).toEqual([]);
+    }
+  });
+
+  it('github_state_backup trusts the terraform-state-backup environment only, and no other identity trusts it', () => {
+    const byIdentity = trustedSubjectsByIdentity();
+    const subjects = byIdentity.github_state_backup ?? [];
+    expect(subjects).toHaveLength(2);
+    expect(subjects.every((s) => s.endsWith(':environment:terraform-state-backup'))).toBe(true);
+    for (const [identity, held] of Object.entries(byIdentity)) {
+      if (identity === 'github_state_backup') continue;
+      expect(held.filter((s) => s.includes(':environment:terraform-state-backup')), identity).toEqual([]);
+    }
+  });
+
   it('github_frontend_deploy holds HCW Static Web App Deployer on the one site, and nothing else (#1617)', () => {
     // The frontend deploy reads the site's deployment token and does nothing
     // else in Azure. The site itself is the narrowest scope the role can
@@ -512,6 +535,8 @@ describe('the reader and the manifest window hold what infra/oidc.tf says', () =
     const filesNaming = (env) => [...new Set(named.filter((n) => n.name.toLowerCase() === env).map((n) => n.file))];
     expect(filesNaming('production-backend')).toEqual(['deploy-functions.yml']);
     expect(filesNaming('production')).toEqual(['deploy-azure-frontend.yml']);
+    // The one environment github_state_backup trusts.
+    expect(filesNaming('terraform-state-backup')).toEqual(['terraform-state-backup.yml']);
   });
 
   /** A fixture workflow whose one job, `only`, carries `lines`. */
