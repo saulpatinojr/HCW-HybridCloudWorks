@@ -63,6 +63,120 @@ handle @coder_lab_launcher {
   file_server
 }
 
+{% if coder_visitor_accounts | length > 0 %}
+# The visitor accounts' addresses (ADR 0065, option I). This part is here only
+# while coder_visitor_accounts names an account; with none, this file is what it
+# was before. A visitor's workspace belongs to one of those accounts, and the
+# visitor gets in with a key for that one workspace, not with a sign-in.
+#
+# The names it takes over: every workspace app name that ends in a visitor
+# account, whatever comes before it, and every one that ends in a user's id
+# instead of a name, because a visitor account can be called by its id too. An
+# id is a UUID, with or without its hyphens (Go's uuid.Parse takes both). The
+# site and the lab launcher only ever use names, so no learner's address is one.
+# In both lines the match is of the whole name, a trailing dot and a port
+# included, so nothing that Coder would read as such a name gets past it.
+@coder_visitor_names header_regexp Host `(?i)^[^.]*--(?:{{ coder_visitor_accounts | map('regex_escape') | join('|') }}|[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12})\.{{ coder_domain | regex_escape }}\.?(?::[0-9]+)?$`
+handle @coder_visitor_names {
+  # Only the editor of a lab workspace answers: code-server--<workspace>--<account>,
+  # with a workspace name the site makes (lab-..., single hyphens). Another app,
+  # a port (<port>--<agent>--<workspace>--<account>), a prefix (three hyphens)
+  # and a workspace called by its id are all refused, so an app a visitor
+  # published from inside the workspace has no address here.
+  @coder_visitor_editor header_regexp Host `^code-server--lab-[a-z0-9]+(?:-[a-z0-9]+)*--(?:{{ coder_visitor_accounts | map('regex_escape') | join('|') }})\.{{ coder_domain | regex_escape }}$`
+  handle @coder_visitor_editor {
+    # No request from another address. Coder lets the apps of one owner call
+    # each other with cookies, and to a browser all these names are one site.
+    # `Origin: null` is another address too.
+    @coder_visitor_other_origin expression `{http.request.header.Origin} != "" && {http.request.header.Origin} != "https://" + {http.request.host}`
+    handle @coder_visitor_other_origin {
+      respond "{{ coder_unavailable_response }}" 403
+    }
+
+    # Everything under /_hcw/ is answered here, whatever the method, and never
+    # reaches Coder: a request that fell through would hand its Authorization
+    # header to the workspace. The policy is added beside lab_panes_only's
+    # frame-ancestors, as the lab launcher's is.
+    @coder_visitor_own_paths path /_hcw /_hcw/*
+    handle @coder_visitor_own_paths {
+      header {
+        +Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'"
+        Cache-Control "no-store"
+        Referrer-Policy "no-referrer"
+        X-Content-Type-Options "nosniff"
+      }
+
+      # The hand-over. The page brings the key in an Authorization header, and
+      # it is kept in a cookie for this one name (__Host-), that no script can
+      # read (HttpOnly), for no longer than the session has left. Both values
+      # are held to a shape before they are written into the header.
+      @coder_visitor_key {
+        method POST
+        path /_hcw/visitor/key
+        header_regexp visitor_key Authorization `^Bearer ([A-Za-z0-9]{10}-[A-Za-z0-9]{22})$`
+        header_regexp visitor_seconds Hcw-Visitor-Seconds `^([1-9][0-9]{0,2}|[12][0-9]{3}|3[0-5][0-9]{2}|3600)$`
+      }
+      handle @coder_visitor_key {
+        header Set-Cookie "__Host-hcw-visitor={re.visitor_key.1}; Path=/; Max-Age={re.visitor_seconds.1}; Secure; HttpOnly; SameSite=Strict"
+        respond 204
+      }
+
+      @coder_visitor_page {
+        method GET HEAD
+        path /_hcw/visitor/ /_hcw/visitor/index.html /_hcw/visitor/main.js /_hcw/visitor/visitor.js /_hcw/visitor/visitor.css
+      }
+      handle @coder_visitor_page {
+        uri strip_prefix /_hcw/visitor
+        root * {{ coder_visitor_page_dir }}
+        file_server
+      }
+      handle {
+        respond 404
+      }
+    }
+
+    # A key in an address is never used: not Coder's session token, not its
+    # hand-over of an encrypted one, not its signed app token. A query that Go
+    # cannot read whole (a stray % or a semicolon) is refused too, because this
+    # matcher finds nothing in one, while Coder reads the parts it can.
+    @coder_visitor_key_in_address expression `query({'coder_session_token': '*'}) || query({'access_token': '*'}) || query({'coder_application_connect_api_key': '*'}) || query({'coder_signed_app_token_23db1dde': '*'}) || {http.request.uri.query}.matches(';|%(?:[^0-9A-Fa-f]|[0-9A-Fa-f][^0-9A-Fa-f]|[0-9A-Fa-f]?$)')`
+    handle @coder_visitor_key_in_address {
+      respond "{{ coder_unavailable_response }}" 403
+    }
+
+    # With the cookie, the request goes to Coder as the key. Coder's own
+    # cookies are taken off first, whoever set them, so Coder judges the key
+    # again on every request and refuses it from the moment it is deleted. This
+    # cookie and Authorization are taken off too, so the workspace never sees
+    # either; Coder takes its own header off before it asks the workspace.
+    @coder_visitor_let_in header_regexp visitor_cookie Cookie `(?:^|;[ \t]*)__Host-hcw-visitor=([A-Za-z0-9]{10}-[A-Za-z0-9]{22})[ \t]*(?:;|$)`
+    handle @coder_visitor_let_in {
+      header >Content-Security-Policy "frame-ancestors 'self'; ?" ""
+      reverse_proxy 127.0.0.1:{{ coder_http_port }} {
+        header_up Coder-Session-Token {re.visitor_cookie.1}
+        header_up -Authorization
+        header_up Cookie "(?:^|;)[ \t]*(?:__Host-|__Secure-)?(?:coder_|hcw-visitor)[^=;]*(?:=[^;]*)?" ""
+        # A key that has ended is answered with a redirect to Coder's sign-in,
+        # which no visitor can use.
+        @coder_visitor_signed_out {
+          status 303
+          header Location *auth-redirect*
+        }
+        handle_response @coder_visitor_signed_out {
+          respond "{{ coder_unavailable_response }}" 401
+        }
+      }
+    }
+    handle {
+      respond "{{ coder_unavailable_response }}" 401
+    }
+  }
+  handle {
+    respond "{{ coder_unavailable_response }}" 404
+  }
+}
+
+{% endif %}
 handle @coder {
   # 2. Coder's pages send their own Content-Security-Policy. Its default
   #    frame-ancestors 'self' (coderd/httpmw/csp.go, v2.37.3) would keep

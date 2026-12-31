@@ -80,7 +80,7 @@ render() {
     -e @roles/coder/defaults/main.yml \
     -e @roles/addons/defaults/main.yml -e @roles/addons/vars/main.yml \
     -e vault_cloudflare_api_token=placeholder -e vault_caddy_acme_email= \
-    -e "caddy_sites_dir=${work}/config/conf.d" > "${work}/render.log" 2>&1) \
+    -e "caddy_sites_dir=${work}/config/conf.d" "${@:3}" > "${work}/render.log" 2>&1) \
     || { cat "${work}/render.log" >&2; echo "rendering $1 failed" >&2; exit 1; }
 }
 render roles/caddy/templates/Caddyfile.j2 "${work}/config/Caddyfile"
@@ -164,6 +164,29 @@ servers_h1_h2="$(grep -cE '^protocols [^ ]+ \["h1", "h2"\]$' "${work}/globals.tx
 check "the admin API listens on the unit's Unix socket" "grep -qxF 'admin \"unix//run/caddy/admin.sock\"' \"${work}/globals.txt\"" "${globals_out}"
 check "every server speaks h1 and h2 only, so no HTTP/3" "[ \"${servers_total}\" -gt 0 ] && [ \"${servers_total}\" -eq \"${servers_h1_h2}\" ]" "${globals_out}"
 check "nothing in the rendered configuration names TCP 2019" "! grep -rqE '(^|[^0-9])2019([^0-9-]|$)' \"${work}/config\"" "$(grep -rnE '(^|[^0-9])2019([^0-9-]|$)' "${work}/config" || true)"
+
+# The visitor accounts (ADR 0065). With none named, which is the default and
+# what every render above has, the coder route must be byte for byte what it is
+# without the visitor part of its template: the part is cut out of the template
+# and the two renders compared. With both named, a real Caddy is asked what each
+# rule does (roles/coder/tests/visitor_route_check.py).
+"${python}" - "${ansible}/roles/coder/templates/10-coder.caddy.j2" "${work}/no-visitors.caddy.j2" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+cut, n = re.subn(r"\{% if coder_visitor_accounts \| length > 0 %\}\n.*?\{% endif %\}\n", "", text, count=1, flags=re.S)
+assert n == 1, "no visitor part in the template"
+assert "visitor" not in cut, "the template names visitors outside that part"
+open(sys.argv[2], "w", encoding="utf-8").write(cut)
+PY
+render "${work}/no-visitors.caddy.j2" "${work}/no-visitors.caddy"
+check "with no visitor account the coder route is byte for byte the one without them" "cmp -s \"${work}/no-visitors.caddy\" \"${work}/config/conf.d/10-coder.caddy\""
+render roles/coder/templates/10-coder.caddy.j2 "${work}/with-visitors.caddy" -e '{"coder_visitor_accounts": ["hcw-visitor-1", "hcw-visitor-2"]}'
+visitors=0
+"${python}" "${ansible}/roles/coder/tests/visitor_route_check.py" "${caddy}" "${work}/with-visitors.caddy" "${ansible}/../coder/visitor" > "${work}/visitors.log" 2>&1 || visitors=$?
+grep -v '^ok ' "${work}/visitors.log" || true
+check "with both named, Caddy does what each visitor rule says" "[ ${visitors} -eq 0 ]"
+cp "${work}/with-visitors.caddy" "${work}/config/conf.d/10-coder.caddy"
+check "and the whole configuration still adapts with them" "\"${caddy}\" adapt --config \"${work}/config/Caddyfile\" --adapter caddyfile > /dev/null 2> \"${work}/adapt-visitors.err\"" "$(cat "${work}/adapt-visitors.err" 2> /dev/null || true)"
 
 if [ "${failed}" -gt 0 ]; then
   echo "caddy-adapt.test.sh: ${failed} of $((passed + failed)) checks failed" >&2
