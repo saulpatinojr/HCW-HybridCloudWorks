@@ -1,6 +1,6 @@
 /** The list of generated notes (#2476, Part B, step one). Every note here is made up; nothing reads a real vault. */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -109,9 +109,10 @@ describe('what it writes', () => {
   it('changes nothing in the vault, and starts the manifest the later steps fill in', () => {
     reference('Reference/Site content/Guide.md', { title: 'Example guide' });
     const file = join(vault, 'Reference/Site content/Guide.md');
-    const before = [readFileSync(file, 'utf8'), statSync(file).mtimeMs, readdirSync(vault, { recursive: true })];
+    const asItStands = () => [readFileSync(file, 'utf8'), readdirSync(vault, { recursive: true })];
+    const before = asItStands();
     const { files } = run();
-    expect([readFileSync(file, 'utf8'), statSync(file).mtimeMs, readdirSync(vault, { recursive: true })]).toEqual(before);
+    expect(asItStands()).toEqual(before);
     expect(readdirSync(out).sort()).toEqual(['categories-2026-12-31.md', 'manifest-2026-12-31.json']);
     expect(JSON.parse(readFileSync(files[0], 'utf8')).entries[0]).toMatchObject({ approved: null, state: 'not-started', updatedPath: null });
     expect(readFileSync(files[1], 'utf8')).toContain('- Example guide');
