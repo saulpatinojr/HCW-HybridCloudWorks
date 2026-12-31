@@ -492,6 +492,7 @@ server.shutdown()' 2>&1)"; then
     gcp-shared-vpc-walkthrough \
     vmware-hcx-migration-walkthrough \
     docker-sandbox-agent-walkthrough \
+    kubernetes-manifest-check-walkthrough \
     migration-assessment \
     network-assessment \
     cloud-assessment; do
