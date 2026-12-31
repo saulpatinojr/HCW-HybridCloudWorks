@@ -53,4 +53,5 @@ export const BUILT_IN_LABS = Object.freeze([
   Object.freeze({"id":"terraform-validate-walkthrough","title":"Terraform validate, step by step","providers":["terraform"],"status":"available","path":"/terraform/education/labs/terraform-validate-walkthrough"}),
   Object.freeze({"id":"ansible-syntax-check-walkthrough","title":"Ansible syntax check, step by step","providers":["ansible"],"status":"available","path":"/ansible/education/labs/ansible-syntax-check-walkthrough"}),
   Object.freeze({"id":"docker-sandbox-agent-walkthrough","title":"Docker Sandboxes & Agent Containment Walkthrough","providers":["docker"],"status":"coming","path":"/docker/education/labs/docker-sandbox-agent-walkthrough"}),
+  Object.freeze({"id":"kubernetes-manifest-check-walkthrough","title":"Kubernetes manifests and a Helm chart, checked offline","providers":["azure"],"status":"coming","path":"/azure/education/labs/kubernetes-manifest-check-walkthrough"}),
 ]);

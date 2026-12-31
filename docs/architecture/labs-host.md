@@ -469,6 +469,11 @@ The steps, in order:
    those lines by hand. If it stops with a sentence naming a row and a field,
    that field holds a character the script will not write (a quote, a
    backslash or a `$`); change the field and run it again.
+   Then write the server's own list of labs, which an article can name a lab
+   from. In bash, from the repository's top folder:
+   `(cd frontend && node scripts/write-built-in-records.mjs)`. It writes
+   `functions/src/lib/cms/built-in-records.js`, and
+   `frontend/src/data/builtInRecordIndex.test.js` fails until it is run.
 3. Under `lab-image/`, with the owner's go-ahead for a new image: add the
    lab's setup script, `lab-image/bootloaders/<id>.sh`, and add the id to the
    list in `lab-image/smoke.sh` (the `for lab_id in` loop).
