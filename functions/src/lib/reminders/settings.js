@@ -46,17 +46,7 @@ export const REMINDERS_CONFIG_ID = 'reminders';
  *
  * The register's 48 are 32 in use and 16 free. Until 2026-12-31 the reserve
  * was the exact number in use, so each new credential had to raise it. Raise
- * it, and this total by the same number, when the free ones run out. The
- * latest of the 32: two for the visitor accounts' Coder tokens (ADR 0065), whose reminders start
- * once those tokens exist (one more on 2026-12-30 for the Cloudflare
- * audit-log token; two more on 2026-12-29 for the Agent Vault
- * site key, ADR 0057, and the Bee token, ADR 0058; one more on 2026-12-21 for the Agentic AI
- * worker token, ADR 0052; one more on 2026-12-20 for NetworkEyes'
- * Docker Hub token; two more on 2026-12-15: TFC_TOKEN once its
- * real one-year expiry was recorded, and the owner's laptop terraform login
- * token; the HCP Terraform token in the Claude cloud environment came
- * earlier that day in #2199, Hermes's agent key in #2149 and the
- * Tailscale OAuth client secret in #2140).
+ * it, and this total by the same number, when the free ones run out.
  */
 export const MAX_REMINDERS = 279;
 /**

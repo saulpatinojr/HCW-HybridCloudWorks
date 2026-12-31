@@ -100,7 +100,7 @@ export const CAPABILITIES = Object.freeze([
     id: 'brain.capture',
     label: 'Send captures to the Second Brain',
     description:
-      'Send an idea, a saved web address or a short note for the Second Brain to consider, and ask what became of it by its receipt. It cannot read your notes, write a note, set a tag or publish; the site decides whether each capture becomes a note. You see every capture, and what became of it, under Captures on the Second Brain page. Nothing in the portal deletes a capture yet.',
+      'Send an idea, a saved web address or a short note for the Second Brain to consider, and ask what became of it by its receipt. It cannot read your notes, write a note, set a tag or publish; the site decides whether each capture becomes a note. The newest captures, and what became of them, are under Captures on the Second Brain page. Nothing in the portal deletes a capture yet.',
   },
   // The admin sections (ADR 0038). Each opens the routes admin-access.js lists
   // under it, through the admin role guard, with the same key. A label names
@@ -111,7 +111,7 @@ export const CAPABILITIES = Object.freeze([
     id: 'admin.pipeline',
     label: 'Pipeline (Review queue, Editor, Live pages), with New content and Drafts from Creative',
     description:
-      'Read all content, create and edit articles, frameworks and Coder Corner pieces, generate drafts and images, start content jobs, move content between review states, read the image gallery, and read the Home, queue and publish boards. No publishing, scheduling, unpublishing or deleting.',
+      'Read all content, create and edit articles, frameworks and Coder Corner pieces, generate drafts and images, upload images, start content jobs (Listen & Learn generation and news feed fetches included), move content between review states, read the image gallery, and read the Home, queue and publish boards. No publishing, scheduling, unpublishing or deleting.',
   },
   {
     id: 'admin.enhanced',
