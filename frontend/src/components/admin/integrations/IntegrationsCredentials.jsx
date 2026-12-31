@@ -403,8 +403,8 @@ export default function IntegrationsCredentials() {
             Record to set the date you last replaced it, and its reminder follows that date.
           </p>
           <p className="mb-0">
-            One that only you can renew gets a reminder on Telegram, from Platform settings →
-            Reminders.
+            One that only you can renew gets a reminder on Telegram, from Platform settings → Alerts
+            and reminders.
           </p>
         </SectionHeading>
         {/* `min-w-0` lets the pull-down shrink on a phone: its longest store

@@ -15,7 +15,8 @@ export const TABS = Object.freeze([
   { id: 'azure', label: 'Cloud spend' },
   { id: 'ai', label: 'AI' },
   { id: 'services', label: 'Services' },
-  { id: 'alerts', label: 'Alerts' },
+  // Labelled "Alerts" until 2026-12-30: Health and the Calendar have a Tab of that name too.
+  { id: 'alerts', label: 'Cost alerts' },
 ]);
 
 export const DEFAULT_TAB = 'overview';
@@ -25,8 +26,8 @@ const TAB_IDS = new Set(TABS.map((tab) => tab.id));
 /**
  * Words someone might reasonably type or bookmark that are not tab ids here,
  * sent to the tab holding what they mean: budgets live on the Cloud spend tab,
- * credits on the AI tab, and the settings sit under Alerts because every
- * setting is about when an alert is raised or sent.
+ * credits on the AI tab. The settings moved to Platform settings → Alerts and
+ * reminders, which the Cost alerts tab links to.
  */
 export const MOVED_TABS = Object.freeze({
   budgets: 'azure',

@@ -1,15 +1,19 @@
 /**
- * Alerts — the signals the server worked out from the snapshot, worst first,
- * each opening the tab that explains it; the rules in plain words, so the
- * reader knows what will and will not raise one; and the settings those rules
- * read (the AI budget, how many days before a renewal to say so, whether
- * Telegram and the monthly digest are on, how often Azure is re-read).
+ * Cost alerts — the signals the server worked out from the snapshot, worst
+ * first, each opening the tab that explains it; and the rules in plain words,
+ * so the reader knows what will and will not raise one.
+ *
+ * `SettingsForm`, the settings those rules read (the AI budget, how many days
+ * before a renewal to say so, whether Telegram and the monthly digest are on,
+ * how often Azure is re-read), is drawn on Platform settings → Alerts and
+ * reminders with every other alert setting; this tab links there.
  *
  * The words and an icon always go with the colour of a severity.
  */
 import React, { useState } from 'react';
 import { Link } from 'react-router';
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info, Loader2, Save } from 'lucide-react';
+import AlertSettingsLink from '@/components/admin/shared/AlertSettingsLink';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,8 +22,6 @@ import { Switch } from '@/components/ui/switch';
 import { SEVERITIES, saveCostSettings } from '@/lib/cost';
 import { toneClasses } from '@/lib/status';
 import { SectionCard } from './costShared';
-
-export const REMINDERS_HREF = '/admin/platform-settings?tab=reminders';
 
 /**
  * The icon and tone of each severity; the word is printed beside them.
@@ -43,8 +45,8 @@ export const RULES = Object.freeze([
   'ElevenLabs under 20% of its credits is a warning, under 5% critical; its read failing is information.',
   'Claude credit estimated at 20% left or less is a warning, at 5% or less critical. With no balance typed on the AI tab, nothing is raised.',
   'The Replicate image budget at 80% is a warning, at 100% critical.',
-  'AI spend at 80% of the monthly AI budget below is a warning, at 100% critical. With no budget set, nothing is raised.',
-  'A service renewal within the lead days below is information; due today or tomorrow a warning; overdue and not renewing on its own, a warning.',
+  'AI spend at 80% of the monthly AI budget is a warning, at 100% critical. With no budget set, nothing is raised.',
+  'A service renewal within the lead days is information; due today or tomorrow a warning; overdue and not renewing on its own, a warning.',
   'New warnings and criticals go to Telegram once each, from the daily check; nothing is sent twice for the same signal.',
 ]);
 
@@ -145,7 +147,7 @@ function NumberField({ id, label, field, draft, saving, edit, ...limits }) {
   );
 }
 
-export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
+export function SettingsForm({ settings, save = saveCostSettings }) {
   const [draft, setDraft] = useState(() => draftOf(settings));
   const [state, setState] = useState({ phase: 'idle' });
   const edit = (patch) => setDraft((current) => ({ ...current, ...patch }));
@@ -157,7 +159,6 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
       const saved = await save(settingsOf(draft));
       setDraft(draftOf(saved));
       setState({ phase: 'saved' });
-      onSaved?.(saved);
     } catch (err) {
       setState({ phase: 'failed', message: err?.message || 'The save was refused.' });
     }
@@ -226,11 +227,7 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
       {/* Both switches send to Telegram, so both name this line. */}
       <p id="cost-telegram-hint" className="text-sm text-muted-foreground">
         Telegram messages go out through the same bot as the reminders sheet; test it or re-pair
-        your phone under{' '}
-        <Link to={REMINDERS_HREF} className="underline">
-          Platform settings, Reminders
-        </Link>
-        .
+        your phone under Reminders, on this page.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" size="sm" disabled={saving}>
@@ -256,7 +253,7 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
   );
 }
 
-export default function AlertsTab({ summary, onRefresh }) {
+export default function AlertsTab({ summary }) {
   return (
     <div className="space-y-4">
       <SignalsList signals={summary.signals} />
@@ -270,17 +267,7 @@ export default function AlertsTab({ summary, onRefresh }) {
           ))}
         </ul>
       </SectionCard>
-      <SectionCard
-        title="Settings"
-        about="alert settings"
-        info="The numbers the rules read, and where the messages go."
-      >
-        <SettingsForm
-          key={JSON.stringify(summary.settings)}
-          settings={summary.settings}
-          onSaved={() => onRefresh?.(false)}
-        />
-      </SectionCard>
+      <AlertSettingsLink />
     </div>
   );
 }

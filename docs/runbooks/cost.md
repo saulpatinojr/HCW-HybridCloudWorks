@@ -176,7 +176,7 @@ emails always agree about where a budget stands.
 
 Where each alert shows up:
 
-1. **The Cost page's Alerts tab**: every alert, with a link to the tab that
+1. **The Cost page's Cost alerts tab**: every alert, with a link to the tab that
    explains it.
 2. **The dashboard's Needs a decision list** (Governance tab): warnings and
    critical alerts, for editors.
@@ -188,7 +188,9 @@ Where each alert shows up:
 5. **Azure's own budget emails** still go out as before; nothing here replaces
    them.
 
-The settings at the bottom of the Alerts tab decide the AI monthly budget (none
+The settings are on
+[Platform settings → Alerts and reminders](https://hybridcloudworks.com/admin/platform-settings?tab=reminders),
+with every other alert setting, and the Cost alerts tab links there. They decide the AI monthly budget (none
 by default), how many days before a renewal to warn (7), whether Telegram hears
 about alerts and the digest (both on), and how often the figures are re-read
 (every 6 hours).

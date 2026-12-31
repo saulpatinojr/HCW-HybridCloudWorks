@@ -9,7 +9,8 @@
  *   Content types      what an item becomes and how it became an idea (ADR 0033)
  *   Social automation  autoposting to Publer on a live publish
  *   Audio              podcast feeds and the Listen & Learn voice
- *   Reminders          dated things not to forget, said on Telegram by the daily check
+ *   Alerts and reminders  every alert setting: the cost alerts, the reminders
+ *                      sheet with its Telegram test, and links to the rest
  *   Scheduled tasks    every job in the estate that runs on a clock, where it
  *                      runs and what it leaves behind (read-only)
  *   Change history     every save, who made it and what it recorded — including
@@ -36,7 +37,7 @@ import ContentDefaultsTab from '@/components/admin/platform-settings/ContentDefa
 import SocialAutomationTab from '@/components/admin/platform-settings/SocialAutomationTab';
 import AudioTab from '@/components/admin/platform-settings/AudioTab';
 import ChangeHistoryTab from '@/components/admin/platform-settings/ChangeHistoryTab';
-import RemindersTab from '@/components/admin/platform-settings/RemindersTab';
+import AlertSettingsTab from '@/components/admin/platform-settings/AlertSettingsTab';
 import TaxonomyTab from '@/components/admin/platform-settings/TaxonomyTab';
 import ScheduledTasksTab from '@/components/admin/platform-settings/ScheduledTasksTab';
 import HubTabs from '@/components/admin/HubTabs';
@@ -54,7 +55,7 @@ const PANELS = Object.freeze({
   taxonomy: TaxonomyTab,
   social: SocialAutomationTab,
   audio: AudioTab,
-  reminders: RemindersTab,
+  reminders: AlertSettingsTab,
   schedules: ScheduledTasksTab,
   history: ChangeHistoryTab,
 });
@@ -62,6 +63,7 @@ const PANELS = Object.freeze({
 const HELP = [
   'All settings is the map: every configuration document the platform reads, where it is stored, where it is edited, and a link. Nothing is edited on that tab.',
   'Content defaults, Content types & origins, Social automation and Audio each edit one group of documents. A save is checked against the exact shape the code reads, replaces the document whole, and is listed under Change history.',
+  'Alerts and reminders is where to look for any alert: what is sent to Telegram and when, a test message, your dated reminders, and links to the few alert settings kept on other pages.',
   'Settings for the newsletter, AI engine, Sessionize, gallery folders, Plaud and Labs are changed on their own pages and listed here.',
   'Scheduled tasks lists every job in the estate that runs on a clock (GitHub Actions, the Function App, the lab host and the daily Claude session), with its schedule in plain words and a link to where it lives. Nothing is edited there.',
   'Change history lists every save with who made it and what it recorded (counts and choices, never contents), including the Sessionize speaker id saved on Integrations.',
