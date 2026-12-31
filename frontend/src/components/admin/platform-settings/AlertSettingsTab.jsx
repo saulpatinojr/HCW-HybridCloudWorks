@@ -68,8 +68,8 @@ function OtherPlacesCard() {
       </CardHeading>
       <CardContent className="pt-0">
         <ul className="space-y-3" aria-label="Alert settings on other pages">
-          {ALERT_PLACES.map(({ id, says, href }) => (
-            <li key={id} className="text-sm">
+          {Object.entries(ALERT_PLACES).map(([href, says]) => (
+            <li key={href} className="text-sm">
               <AdminLink to={href} className="font-medium underline underline-offset-4">
                 {placeName(href)}
               </AdminLink>

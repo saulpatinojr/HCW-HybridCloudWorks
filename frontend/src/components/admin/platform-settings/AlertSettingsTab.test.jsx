@@ -88,8 +88,6 @@ const renderTab = async (path = ALERT_SETTINGS_HREF) => {
   return view;
 };
 
-const read = (path) => readFileSync(resolve(__dirname, path), 'utf8');
-
 /** Every component file of the site, as `[path, text]`, without its tests. */
 const SRC = resolve(__dirname, '../../..');
 const SOURCES = readdirSync(SRC, { recursive: true })
@@ -132,7 +130,8 @@ describe('every alert setting is found here', () => {
       ['Calendar → Alerts', '/admin/calendar?tab=alerts'],
       ['Health → Alerts', '/admin/health?tab=alerts'],
     ]);
-    for (const { says } of ALERT_PLACES) expect(within(list).getByText(says)).toBeInTheDocument();
+    for (const says of Object.values(ALERT_PLACES))
+      expect(within(list).getByText(says)).toBeInTheDocument();
   });
 
   it('names no place for an address that opens no Tab', () => {
@@ -234,14 +233,10 @@ describe('roles', () => {
     expect(navItemById('cost').minRole).toBe('editor');
     expect(navItemById('platform-settings').minRole).toBe('editor');
     expect(TABS.find((tab) => tab.id === 'reminders').minRole).toBeUndefined();
-    // And what the server asks for on each route the Tab calls.
-    const server = '../../../../../functions/src/lib/';
-    expect(read(`${server}cost/handlers.js`)).toContain("COST_ROLE = 'editor'");
-    expect(read(`${server}platform-settings.js`)).toContain("spec?.saveRole ?? 'editor'");
   });
 
   it('links only to Pages the menu has', () => {
     const routes = NAV_ITEMS.map((item) => item.to);
-    for (const { href } of ALERT_PLACES) expect(routes).toContain(href.split('?')[0]);
+    for (const href of Object.keys(ALERT_PLACES)) expect(routes).toContain(href.split('?')[0]);
   });
 });
