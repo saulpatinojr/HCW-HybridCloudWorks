@@ -18,13 +18,15 @@
  * `sourceUrl` is recorded on the document for admin provenance and is never
  * rendered publicly (owner decision, docs/content/blog-machine.md).
  */
-import { loadHtml } from '../html.js';
+import { extractPageDescription, extractPageTitle } from './page-head.js';
 import { scrapeArticle } from './scrape.js';
 import { normalizeSupportingDocuments, MAX_SUPPORTING_DOCUMENTS } from './drafting.js';
 import { generateSlug } from '../rss/feeds.js';
 import { AFTER_MODEL_MARGIN_MS, startBudgetClock } from '../ai/time-budget.js';
 import { guardedFetch } from '../http/guarded-fetch.js';
 import { AuthoredError, errorCode, failureFields } from '../http/error-response.js';
+
+export { extractPageDescription, extractPageTitle };
 
 /** Beyond the primary URL, at most this many extra KB articles are scraped —
  * each is a network fetch plus markdown extraction inside the HTTP budget. */
@@ -42,26 +44,6 @@ export function isHttpUrl(value = '') {
   } catch {
     return false;
   }
-}
-
-/** og:title → <title> → fallback. The scraper keeps the full page head for
- * exactly this kind of read (its comment says so). */
-export function extractPageTitle(html, fallback = '') {
-  if (!html) return fallback;
-  const $ = loadHtml(html);
-  const og = $('meta[property="og:title"]').attr('content');
-  const title = (og || $('title').first().text() || '').trim();
-  return title.slice(0, 300) || fallback;
-}
-
-export function extractPageDescription(html) {
-  if (!html) return '';
-  const $ = loadHtml(html);
-  const description =
-    $('meta[property="og:description"]').attr('content') ||
-    $('meta[name="description"]').attr('content') ||
-    '';
-  return String(description).trim().slice(0, 500);
 }
 
 /** Same keyword map the Publish-Ready Builder uses client-side

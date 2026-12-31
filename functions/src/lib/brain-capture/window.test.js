@@ -98,7 +98,7 @@ describe('the captures window: what it shows', () => {
     const { status, headers, body } = await call('overview');
     expect(status).toBe(200);
     expect(headers['Cache-Control']).toBe('private, no-store');
-    expect(body.router).toEqual({ paused: false, changedAt: null });
+    expect(body.router).toEqual({ paused: false, readPages: false, changedAt: null });
     expect(body.windowDays).toBe(WINDOW_DAYS);
     expect(body.recent).toEqual({ counts: { received: 0, admitted: 0, proposed: 0, dropped: 0 }, decided: 0, admissionRate: null });
     expect(body.lists.admitted).toEqual({ items: [], more: false });
@@ -249,7 +249,7 @@ describe('what the news is about', () => {
 describe('pause and resume', () => {
   it('writes the record the router reads, once, with an audit row of the switch alone', async () => {
     const { store, call } = setup();
-    expect((await call('setRouter', { body: { paused: true } })).body).toEqual({ router: { paused: true, changedAt: NOW.toISOString() } });
+    expect((await call('setRouter', { body: { paused: true } })).body).toEqual({ router: { paused: true, readPages: false, changedAt: NOW.toISOString() } });
     expect(await store.readDoc(RECORDS, ROUTER_SETTINGS_ID, OWNER)).toMatchObject({ paused: true, ownerId: OWNER, type: 'capture-router' });
     expect((await call('overview')).body.router.paused).toBe(true);
     await call('setRouter', { body: { paused: true } });
@@ -277,9 +277,25 @@ describe('pause and resume', () => {
     expect(await call('setRouter', { body: { paused: true } })).toMatchObject({ status: 409, body: { code: 'BUSY' } });
   });
 
-  it('refuses anything but true or false', async () => {
+  it('lets the router read saved pages, off until switched on, and leaves the pause and its time alone', async () => {
+    let at = NOW;
+    const { store, call } = setup({ now: () => at });
+    await call('setRouter', { body: { paused: true } });
+    at = new Date(NOW.getTime() + DAY);
+    const on = { paused: true, readPages: true, changedAt: NOW.toISOString() };
+    expect((await call('setRouter', { body: { readPages: true } })).body).toEqual({ router: on });
+    expect((await call('overview')).body.router).toEqual(on);
+    await call('setRouter', { body: { readPages: false } });
+    expect((await call('overview')).body.router).toEqual({ ...on, readPages: false });
+    expect(store.audit.slice(1).map(({ action, before, after }) => [action, before, after])).toEqual([
+      ['brain_capture_pages_on', { readPages: false }, { readPages: true }],
+      ['brain_capture_pages_off', { readPages: true }, { readPages: false }],
+    ]);
+  });
+
+  it.each([{ paused: 'yes' }, { readPages: 1 }, {}, { paused: true, readPages: true }, { other: true }])('refuses %j', async (body) => {
     const { store, call } = setup();
-    expect((await call('setRouter', { body: { paused: 'yes' } })).status).toBe(400);
+    expect((await call('setRouter', { body })).status).toBe(400);
     expect(store.createDoc).not.toHaveBeenCalled();
   });
 });

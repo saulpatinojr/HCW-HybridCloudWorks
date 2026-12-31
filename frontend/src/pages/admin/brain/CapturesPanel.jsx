@@ -1,12 +1,13 @@
 /**
  * The captures window of the Second Brain (#2476): what agent keys sent, what
  * the router did with each one and why, how much of it became notes, the
- * router's pause, and what the news is about. It is for looking, not for filing: the only things to press
- * are pause, rescue and route again, and none of them makes a note.
+ * router's two switches, and what the news is about. It is for looking, not for
+ * filing: nothing to press here makes a note by itself.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { captureApi } from '@/lib/brainApi';
 import CaptureList from './CaptureList';
 import ErrorNote from './ErrorNote';
@@ -48,11 +49,13 @@ function useCaptures() {
     Promise.resolve().then(() => run(load));
   }, [run, load]);
 
-  const setPaused = (paused) =>
+  const setRouter = (change) =>
     run(async () => {
-      const { router } = await captureApi.setPaused(paused);
+      const { router } = await change();
       setData((old) => ({ ...old, router }));
     });
+  const setPaused = (paused) => setRouter(() => captureApi.setPaused(paused));
+  const setReadPages = (readPages) => setRouter(() => captureApi.setReadPages(readPages));
   const rescue = (receiptId) =>
     run(async () => {
       await captureApi.rescue(receiptId);
@@ -77,12 +80,39 @@ function useCaptures() {
     asked,
     refresh: () => run(load),
     setPaused,
+    setReadPages,
     rescue,
     routeAgain,
   };
 }
 
-function RouterCard({ data, busy, onSetPaused }) {
+/** Whether the router may read the page behind a saved link. An older server does not say, so nothing is drawn. */
+function ReadPagesSwitch({ on, busy, onChange }) {
+  if (typeof on !== 'boolean') return null;
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="space-y-1 text-sm">
+        <label htmlFor="captures-read-pages" className="font-medium">
+          Read saved pages
+        </label>
+        <p id="captures-read-pages-hint" className="mb-0 text-muted-foreground">
+          When a link you saved does not fit a tag by its own words, the router opens the page and
+          looks for tag words in its title and description. This site then contacts that website. No
+          AI is used, and nothing from the page is written in your notes.
+        </p>
+      </div>
+      <Switch
+        id="captures-read-pages"
+        aria-describedby="captures-read-pages-hint"
+        checked={on}
+        disabled={busy}
+        onCheckedChange={onChange}
+      />
+    </div>
+  );
+}
+
+function RouterCard({ data, busy, onSetPaused, onSetReadPages }) {
   const { paused, changedAt } = data.router;
   return (
     <div className="space-y-3 rounded-xl border p-4 md:p-6">
@@ -98,6 +128,7 @@ function RouterCard({ data, busy, onSetPaused }) {
           : 'Running. Each new capture is decided soon after it comes in.'}
       </p>
       <p className="text-sm text-muted-foreground">{rateSentence(data)}</p>
+      <ReadPagesSwitch on={data.router.readPages} busy={busy} onChange={onSetReadPages} />
     </div>
   );
 }
@@ -158,7 +189,12 @@ export default function CapturesPanel({ onOpen }) {
       )}
       {data && (
         <>
-          <RouterCard data={data} busy={busy} onSetPaused={page.setPaused} />
+          <RouterCard
+            data={data}
+            busy={busy}
+            onSetPaused={page.setPaused}
+            onSetReadPages={page.setReadPages}
+          />
           <Lists
             data={data}
             busy={busy}

@@ -38,6 +38,7 @@ export const beeApi = {
 export const captureApi = {
   overview: () => getJSON(path('captures')),
   setPaused: (paused) => sendJSON(path('captures/router'), 'PUT', { paused }),
+  setReadPages: (readPages) => sendJSON(path('captures/router'), 'PUT', { readPages }),
   rescue: (receiptId) => postJSON(path(`captures/${encodeURIComponent(receiptId)}/rescue`), {}),
   routeAgain: (receiptId) => postJSON(path(`captures/${encodeURIComponent(receiptId)}/route`), {}),
 };

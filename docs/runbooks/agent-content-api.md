@@ -539,6 +539,16 @@ later, never inside the key's own request. The router:
    ("Kubernetes", "K8s") count once
    (`functions/src/lib/brain-capture/tag-registry.js`). A saved link's address
    is read too, without its ending, so `claude.ai` is not read as "AI".
+   With **Read saved pages** switched on (it is off until you do that, in the
+   captures window), a saved link that is too weak on its own words gets a
+   second look: the router opens the page and searches its title and short
+   description too. It asks over `https` only, never a private address, waits at
+   most ten seconds, and uses no AI and no reading service. Nothing from the
+   page is written into the note, except that its words can lead to a tag or be
+   offered as a new area. A page that cannot be read changes nothing: the link
+   is decided on its own words. The website you saved sees a request from this
+   site. A capture decided this way has `capture-rules-1-page` as its rule
+   (`functions/src/lib/brain-capture/page-words.js`).
 3. **Applies your three outcomes:**
    - two or more different words for one tag: **admitted**, written live as a
      private Inbox note through the Second Brain's own code, so sync, search,
@@ -591,8 +601,9 @@ Second Brain, and no agent key can call it, whatever its switches say. It is
 for looking, not for filing. From top to bottom it shows:
 
 - **Router:** whether it is running or paused, with a **Pause** or **Resume**
-  button. Under it is one line on the last 30 days: how many captures were
-  decided and what share became notes (the *admission rate*), beside the same
+  button, and the **Read saved pages** switch described above (shown once the
+  server that has it is deployed). Between them is one line on the last 30
+  days: how many captures were decided and what share became notes (the *admission rate*), beside the same
   share for the 30 days before. When the two move apart, the router is letting
   in more or less than it used to. The days are counted from when a capture
   came in, and one that nothing decided yet is left out of the share.

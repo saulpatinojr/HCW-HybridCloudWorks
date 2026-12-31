@@ -96,9 +96,13 @@ async function decideStrong(deps, doc, reading, ownNoteId) {
   return admitted(() => admitCapture(notes, ownNoteId, doc, reading, { now }), { ...reading, noteId: ownNoteId }, null);
 }
 
-/** The decision for one capture, writing a note when it is admitted. */
-export async function decideCapture(deps, doc) {
-  const reading = classifyCandidate(doc);
+/**
+ * The decision for one capture, writing a note when it is admitted.
+ * `pageWords` are the words of a saved link's page, when it was read. They are
+ * only searched for tags; the note holds the capture's own text.
+ */
+export async function decideCapture(deps, doc, pageWords = '') {
+  const reading = classifyCandidate({ ...doc, pageWords });
   const ownNoteId = sourceNoteId(doc.agent, doc.sourceId);
   const sourceNote = await readNote(deps, ownNoteId);
   if (sourceNote) return decideBesideSource(deps, doc, reading, sourceNote);

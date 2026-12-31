@@ -27,11 +27,11 @@ function memoryRepo() {
   };
 }
 
-function setup({ now = () => NOW } = {}) {
+function setup({ now = () => NOW, readPage = null } = {}) {
   const store = memoryStore();
   const repo = memoryRepo();
   const sources = { indexItem: vi.fn(async () => {}) };
-  const router = createCaptureRouter({ store, repo, sources, ownerId: OWNER, now });
+  const router = createCaptureRouter({ store, repo, sources, ownerId: OWNER, readPage, now });
   return { store, repo, sources, router };
 }
 
@@ -366,5 +366,48 @@ describe('capture router: kill switch and boundaries', () => {
     const base = { type: 'note', title: 'Example', body: '' };
     expect(() => validateRecord({ ...base, id: ROUTER_SETTINGS_ID })).toThrow(/reserved/);
     expect(() => validateRecord({ ...base, id: hashIndexId('a'.repeat(64)) })).toThrow(/reserved/);
+  });
+});
+
+describe('capture router: the page of a saved link', () => {
+  const LINK = { text: 'Worth keeping for later.', kind: 'saved-url', url: 'https://news.example/post/42' };
+  const PAGE = 'Terraform modules with GitHub Actions\nPrivate page words.';
+  const allow = (store) => store.createDoc(RECORDS, { id: ROUTER_SETTINGS_ID, type: ROUTER_SETTINGS_ID, ownerId: OWNER, readPages: true });
+  const routed = async (fields, { allowed = true, page = PAGE } = {}) => {
+    const readPage = vi.fn(async () => page);
+    const all = setup({ readPage });
+    if (allowed) await allow(all.store);
+    const id = await capture(all.store, fields);
+    return { ...all, readPage, result: await all.router.route(id), doc: await read(all.store, id) };
+  };
+
+  it('reads no page until the owner switches it on', async () => {
+    const { readPage, result } = await routed(LINK, { allowed: false });
+    expect(readPage).not.toHaveBeenCalled();
+    expect(result).toEqual({ outcome: 'proposed' });
+  });
+
+  it('admits a link whose page fits a tag, says so in the version, and writes none of the page into the note', async () => {
+    const { repo, readPage, result, doc } = await routed(LINK);
+    expect(readPage.mock.calls).toEqual([[LINK.url]]);
+    expect(result).toEqual({ outcome: 'admitted' });
+    expect(doc.decision).toMatchObject({ tags: ['topic/devops'], version: 'capture-rules-1-page' });
+    const note = repo.notes.get(sourceNoteId('koda', 'msg-0001'));
+    expect(note.tags).toEqual(['capture', 'topic/devops']);
+    expect(note.properties.capture.rules).toBe('capture-rules-1-page');
+    expect(JSON.stringify([note, doc])).not.toMatch(/Private page|modules with/i);
+  });
+
+  it('decides on the capture\'s own words when the page gives nothing', async () => {
+    const { result, doc } = await routed(LINK, { page: '' });
+    expect(result).toEqual({ outcome: 'proposed' });
+    expect(doc.decision).toMatchObject({ reason: 'new-area', version: 'capture-rules-1' });
+  });
+
+  it.each([
+    ['a link strong enough on its own words', { ...LINK, text: STRONG }],
+    ['a capture that is not a saved link', { ...LINK, kind: 'idea' }],
+  ])('asks for no page for %s', async (_what, fields) => {
+    expect((await routed(fields)).readPage).not.toHaveBeenCalled();
   });
 });
