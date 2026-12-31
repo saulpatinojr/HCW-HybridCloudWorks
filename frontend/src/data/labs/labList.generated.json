@@ -78,7 +78,7 @@
       "workspaceName": "lab-k8s-check",
       "workspaceTitle": "Kubernetes manifest check walkthrough",
       "workspaceSource": "lab-host/labs/kubernetes-manifest-check",
-      "status": "coming",
+      "status": "available",
       "visitorWorkspaceName": "lab-k8s-check"
     }
   ]

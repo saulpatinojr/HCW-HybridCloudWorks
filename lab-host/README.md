@@ -687,7 +687,7 @@ launcher frames Coder's workspace page with Start, as before. Once
 code-server is healthy the launcher replaces itself with code-server's own
 name, `code-server--<workspace>--<owner>.coder.lab.hybridcloudworks.com`.
 Each learner has one workspace per lab, named in the launcher's
-`LAB_WORKSPACES` (`lab-lzb`, `lab-tfv` and `lab-asc`, the same names as the
+`LAB_WORKSPACES` (`lab-lzb` and `lab-tfv`, for example, the same names as the
 site's catalogue), and one of them runs at a time: every template refuses a
 second start until the first stops, and the launcher says which lab to stop,
 then starts this one when it has (#954; [`../coder/README.md`](../coder/README.md),

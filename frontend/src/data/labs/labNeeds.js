@@ -105,8 +105,6 @@ export const LAB_NEEDS = Object.freeze({
       text('requirements.yml', 'collections:'),
     ]),
   }),
-  // Not open yet. The entry is written with the lab, so both tests hold its
-  // steps and its folder from the first day.
   'kubernetes-manifest-check-walkthrough': Object.freeze({
     tools: Object.freeze(['ls', 'cat', 'hcw-kubeconform', 'helm']),
     providers: Object.freeze([]),

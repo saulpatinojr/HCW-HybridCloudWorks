@@ -1108,7 +1108,7 @@ describe('the map', () => {
     const waiting = Object.keys(LAB_WORKSPACES).filter(
       (id) => heldBack.includes(id) && !existsSync(path.join(repoRoot, `lab-image/bootloaders/${id}.sh`))
     );
-    expect(waiting.filter((id) => id !== 'kubernetes-manifest-check-walkthrough')).toEqual([]);
+    expect(waiting).toEqual([]);
     for (const labId of Object.keys(LAB_WORKSPACES).filter((id) => !waiting.includes(id))) {
       const script = read(`lab-image/bootloaders/${labId}.sh`);
       expect(script.startsWith('#!/usr/bin/env bash')).toBe(true);

@@ -117,6 +117,10 @@ locals {
       title  = "Ansible syntax-check walkthrough"
       source = "lab-host/ansible"
     }
+    "kubernetes-manifest-check-walkthrough" = {
+      title  = "Kubernetes manifest check walkthrough"
+      source = "lab-host/labs/kubernetes-manifest-check"
+    }
     "wsl-containers-walkthrough" = {
       title  = "WSL Containers walkthrough"
       source = ""
@@ -140,10 +144,6 @@ locals {
     "docker-sandbox-agent-walkthrough" = {
       title  = "Docker sandbox agent walkthrough"
       source = "lab-image/smoke/providers-only"
-    }
-    "kubernetes-manifest-check-walkthrough" = {
-      title  = "Kubernetes manifest check walkthrough"
-      source = "lab-host/labs/kubernetes-manifest-check"
     }
     # END GENERATED lab-map
   }
@@ -295,6 +295,10 @@ data "coder_parameter" "lab" {
     value = "ansible-syntax-check-walkthrough"
   }
   option {
+    name  = "Kubernetes manifest check walkthrough"
+    value = "kubernetes-manifest-check-walkthrough"
+  }
+  option {
     name  = "WSL Containers walkthrough"
     value = "wsl-containers-walkthrough"
   }
@@ -318,16 +322,12 @@ data "coder_parameter" "lab" {
     name  = "Docker sandbox agent walkthrough"
     value = "docker-sandbox-agent-walkthrough"
   }
-  option {
-    name  = "Kubernetes manifest check walkthrough"
-    value = "kubernetes-manifest-check-walkthrough"
-  }
   # END GENERATED lab-options
 
   validation {
     # BEGIN GENERATED lab-validation: written by scripts/generate-lab-list.mjs from the lab catalogue; do not edit by hand
-    regex = "^(landing-zone-builder-output|terraform-validate-walkthrough|ansible-syntax-check-walkthrough|wsl-containers-walkthrough|defender-wsl-plugin-walkthrough|aws-transit-gateway-walkthrough|gcp-shared-vpc-walkthrough|vmware-hcx-migration-walkthrough|docker-sandbox-agent-walkthrough|kubernetes-manifest-check-walkthrough)$"
-    error = "lab must be one of the catalogue ids: landing-zone-builder-output, terraform-validate-walkthrough, ansible-syntax-check-walkthrough, wsl-containers-walkthrough, defender-wsl-plugin-walkthrough, aws-transit-gateway-walkthrough, gcp-shared-vpc-walkthrough, vmware-hcx-migration-walkthrough, docker-sandbox-agent-walkthrough, kubernetes-manifest-check-walkthrough."
+    regex = "^(landing-zone-builder-output|terraform-validate-walkthrough|ansible-syntax-check-walkthrough|kubernetes-manifest-check-walkthrough|wsl-containers-walkthrough|defender-wsl-plugin-walkthrough|aws-transit-gateway-walkthrough|gcp-shared-vpc-walkthrough|vmware-hcx-migration-walkthrough|docker-sandbox-agent-walkthrough)$"
+    error = "lab must be one of the catalogue ids: landing-zone-builder-output, terraform-validate-walkthrough, ansible-syntax-check-walkthrough, kubernetes-manifest-check-walkthrough, wsl-containers-walkthrough, defender-wsl-plugin-walkthrough, aws-transit-gateway-walkthrough, gcp-shared-vpc-walkthrough, vmware-hcx-migration-walkthrough, docker-sandbox-agent-walkthrough."
     # END GENERATED lab-validation
   }
 }
