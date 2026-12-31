@@ -11,8 +11,8 @@ import {
   isCoderId,
   isLabWorkspaceName,
   isVisitorUsername,
-  VALID_LAB_WORKSPACES,
 } from './visitor-model.js';
+import { labParameter } from './visitor-lab-choice.js';
 
 /**
  * A signal that aborts a Coder call after `config.timeoutMs` (default
@@ -96,24 +96,6 @@ export async function getTemplateByName(fetchImpl, config, templateName = 'hcw-l
     throw new Error(`Coder template '${templateName}' not found`);
   }
   return matched;
-}
-
-/**
- * The part of the create request that says which lab to set up: the
- * template's one parameter, `lab` (lab-host/coder/templates/hcw-lab/main.tf).
- * Without it Coder uses the template's default lab, whatever the visitor
- * picked (LAB-09). Coder's field is `rich_parameter_values`, a list of name
- * and value pairs (codersdk/organizations.go at v2.40.4, CreateWorkspaceRequest).
- * No lab chosen sends nothing, so the default stays. A lab that is not in
- * `VALID_LAB_WORKSPACES` is refused here, before Coder is asked for anything,
- * and the refusal does not repeat the text that was asked for.
- */
-function labParameter(labId) {
-  if (labId === undefined || labId === null) return {};
-  if (typeof labId !== 'string' || !Object.hasOwn(VALID_LAB_WORKSPACES, labId)) {
-    throw new Error('Unknown lab for a visitor workspace');
-  }
-  return { rich_parameter_values: [{ name: 'lab', value: labId }] };
 }
 
 export async function createVisitorWorkspace(
