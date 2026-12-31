@@ -106,7 +106,8 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
   the owner has switched it on. It signs in to Docker Hub with a short-lived proof of which repository and tag is
   asking, so no password or access token is stored anywhere. The image is pushed by its checksum with no tag,
   proved and scanned, signed without any stored key, verified, and only then tagged. A manual run builds, proves and
-  scans and can publish nothing. **It has published four times:** `v0.2.1` and `v0.3.0` on 2026-12-26, and `v0.4.0` and `v0.4.1` on 2026-12-27
+  scans and can publish nothing. **It has published five times:** `v0.2.1` and `v0.3.0` on 2026-12-26, `v0.4.0` and `v0.4.1` on 2026-12-27, and
+  `v0.5.0` on 2026-12-29 (UTC)
   ([repository README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md#releasing-the-image)).
 - The deployment code gives the program no permission to read or change your Azure. Its one possible role is on its own
   records, with `keep_records`. Only the separate Azure MCP container's
@@ -117,7 +118,11 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
   applied to one development environment on 2026-12-26, updated there to `v0.4.0` and removed again on 2026-12-27 ([Deploy to Azure](deploy-to-azure.md)).
 - The engine release workflow (`publish-core.yml`) attaches a software bill of materials (SBOM, the list of what is
   inside the engine) to each release, and since `v0.2.0` a signed provenance file too, and it refuses to replace a
-  published file. It has run for seven real releases, from `v0.1.0` to `v0.4.1` (2026-12-27, the latest).
+  published file. GitHub locks a published release here ([immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)),
+  and the tag of a deleted one can never be used for a release again, so a published release is never deleted. If a
+  release run fails, times out or is cancelled, the release may still be public: delete only an entry marked "Draft"
+  ([repository README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md#if-a-release-goes-wrong)).
+  The workflow has run for eight real releases, from `v0.1.0` to `v0.5.0` (2026-12-29 UTC, the latest on 2026-12-31).
 
 ## What has not been tested
 

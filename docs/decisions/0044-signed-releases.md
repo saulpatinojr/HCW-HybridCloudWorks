@@ -307,7 +307,8 @@ by each App's own rule means an entry in its add-on's
 the last five releases that have files. An App shows 2 after its first
 release with provenance, then 4, 6, 8, and 10 after the fifth.
 
-**Immutable releases, as a second step.** Turning on **Enable release
+**Immutable releases, as a second step (taken on 2026-12-31, see the end of
+this part).** Turning on **Enable release
 immutability** (repository **Settings**, **General**, **Releases**;
 [GitHub Docs](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/establish-provenance-and-integrity/prevent-release-changes))
 locks the files and the tag of every later release and makes GitHub sign a
@@ -318,10 +319,9 @@ also scores 10 under Scorecard `v5.7.0`. Three things to know first:
 1. It applies only to releases published after it is switched on.
 2. A file can no longer be added to a published release. GitHub's advice is
    to create the release as a draft, attach everything, then publish. Cloud
-   Crawler and Migrate Orchestrator already do that. NetworkEyes'
-   `gh release create <tag> <files>` does it by itself ("creates a draft
-   release, uploads each asset, and then publishes",
-   [`create.go`](https://github.com/cli/cli/blob/trunk/pkg/cmd/release/create/create.go)).
+   Crawler and Migrate Orchestrator already do that. NetworkEyes' engine
+   release does too, since 2026-12-31 with a script of its own
+   (amended that day, see below).
    Cloud Assessor did not when this was written: `release.yml` published
    an empty release and `publish-core.yml` uploaded to it afterwards, which
    immutability would refuse. Since 2026-12-31 it does
@@ -330,7 +330,8 @@ also scores 10 under Scorecard `v5.7.0`. Three things to know first:
    and `release.yml` is gone. Its next version tag is the first real use of
    the new order.
 3. A release that went out wrong can be deleted, but its tag name can never
-   be used again.
+   be used again. So a published release is left as it is, and the next
+   version replaces it.
 
 **Switched on, 2026-12-31.** The setting is on in all four App repositories:
 Cloud Crawler, Migrate Orchestrator, NetworkEyes and, once its order was
@@ -339,6 +340,19 @@ changed, Cloud Assessor. It was read back from GitHub that day
 the same for the other three, answers `"enabled": true`). It covers the
 releases published after that. It is not a substitute for the file: the
 probe that reads it is experimental.
+
+**Amended 2026-12-31: NetworkEyes no longer uses `gh release create` with
+files.** This record first said that `gh release create <tag> <files>` was
+enough, because it "creates a draft release, uploads each asset, and then
+publishes"
+([`create.go`](https://github.com/cli/cli/blob/trunk/pkg/cmd/release/create/create.go)).
+That is true, but the command also deletes the release when its publish
+request ends in an error. If GitHub did publish and only the answer was
+lost, the command could delete a public release, and that version could
+never be released again.
+[HCW-NetworkEyes_App#519](https://github.com/saulpatinojr/HCW-NetworkEyes_App/pull/519)
+replaced it with a script that makes the draft, checks it, publishes it
+once and never deletes anything. It has not yet made a real release.
 
 ### 3. The four add-ons: no change
 

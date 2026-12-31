@@ -20,8 +20,8 @@ person to decide. This section is the long-form documentation for the
 **App**, the repository
 [saulpatinojr/HCW-CloudCrawler_App](https://github.com/saulpatinojr/HCW-CloudCrawler_App).
 The latest release is
-[`v0.4.1`](https://github.com/saulpatinojr/HCW-CloudCrawler_App/releases/tag/v0.4.1)
-(2026-12-27).
+[`v0.5.0`](https://github.com/saulpatinojr/HCW-CloudCrawler_App/releases/tag/v0.5.0)
+(2026-12-29 UTC).
 
 !!! tip "Try it without an Azure subscription"
     The [lab edition](lab-edition.md) runs the same engine on the website:

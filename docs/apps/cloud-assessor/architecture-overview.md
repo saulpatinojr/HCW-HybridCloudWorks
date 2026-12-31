@@ -112,5 +112,12 @@ The engine, the appliance and the image share one version number, and one
 check refuses a tag that disagrees with the version in the code. The steps
 are in the App's
 [README, "Releasing and versioning"](https://github.com/saulpatinojr/HCW-CloudAssessor_App/blob/main/README.md#releasing-and-versioning).
+A published release is locked by GitHub
+([immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases))
+and is never deleted, because the tag of a deleted one can never be used for a
+release again. If a release run fails, times out or is cancelled, the release
+may still be public: look at the
+[releases page](https://github.com/saulpatinojr/HCW-CloudAssessor_App/releases)
+and delete only an entry marked **Draft**. The README says what to do next.
 The lab edition then adopts a release through its own `core-update.yml`
 workflow, which opens the pull request that moves its pin.

@@ -15,9 +15,14 @@ without the usual review, and an admin could also switch the ruleset off). That 
 same code. Treat a wrong tag as permanent, so the first job of the workflow checks what it can before it builds anything in that
 workflow, and you can rehearse the whole run without a tag (section 2). The tag `v0.3.1` was moved once, before that ruleset
 existed. It cannot be repaired; treat `v0.3.1` as "the version whose first run failed" and do not rely on it being reproducible.
-Whether to tighten the creation rule, and whether to turn on GitHub's "immutable releases" setting, are owner decisions in the
-repository settings; this pipeline does not change them (draft-then-publish is the order GitHub documents for immutable releases,
-so turning it on later needs no change here).
+Whether to tighten the creation rule is an owner decision in the repository settings.
+
+A published release is **locked** too. GitHub's [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+setting is on for this repository (read on 2026-12-31): from the moment a release is public its files and its tag cannot be
+changed. **Deleting a published release does not undo it: its tag can never be used for a release again.** So a published release
+is never deleted, and a wrong one is followed by the next version. A *draft* (a release only people who can write to the
+repository see) is not locked and can be deleted. This pipeline makes the draft first and publishes it last, which is the order
+GitHub documents for this setting.
 
 Three workflows start from the same tag and run **independently** of each other: `release-cli.yml` (this runbook),
 `publish-npm.yml` (optional, section 5) and `publish-images.yml` (the appliance image, skipped while `DOCKERHUB_ENABLED` is not
@@ -255,11 +260,13 @@ file as it was at the tagged commit and the files built by that run, so a fix me
 | `sea`, `packages` or `inventory` | Nothing published | Re-run failed jobs if it was temporary; otherwise fix `main` and ship the next version |
 | `attest` | Nothing published; some signatures may exist | Same. Signatures of a version that was never released are harmless |
 | `verify-attestations` (a signature does not verify, or the provenance file does not name every file) | Nothing published | Same. The message names the file and what is wrong with it |
-| `release`, before its last step | A **draft** release may exist (only repository writers see it) | Open the [Releases page](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases), delete the draft (the tag stays), then re-run failed jobs if it was temporary, or ship the next version. The job refuses to touch an existing draft or release |
+| `release`, and the [Releases page](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases) shows the version marked **Draft**, or not at all | Nothing is public. Only repository writers see a draft | Delete the draft if there is one (the tag stays), then re-run failed jobs if it was temporary, or ship the next version. The job refuses to touch an existing draft or release |
+| `release`, and the Releases page shows the version **without** the word Draft. Look there each time this job fails, times out or is cancelled, also when it left no message | The release is public. GitHub's answer to the last request can get lost after GitHub has published, and a person can publish the draft by hand | Leave it as it is and **never delete it**. `post-release` did not run, and a re-run does not start it, so check the release with the commands in the [README, "Checking a public release by hand"](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/blob/main/README.md). If the check passes, the release is complete. If it fails, ship the next version |
 | `post-release`, a temporary failure (a network or registry error while it downloads or installs react) | The release is public and the earlier jobs verified it | "Re-run failed jobs" |
-| `post-release`, a real failure (a file or digest differs from the release, an attestation does not verify, or `packages:verify` fails on a second try) | The release is public but something about the published files is wrong | Delete the release on the Releases page (downstream may have pinned its hashes, so tell them), fix `main`, ship the next version |
+| `post-release`, a real failure (a file or digest differs from the release, an attestation does not verify, or `packages:verify` fails on a second try) | The release is public but something about the published files is wrong | Leave the release: it is locked, and deleting it would only make its tag unusable for a release. Tell the downstream edition, which may have pinned its hashes, fix `main`, and ship the next version |
 
-Never delete a release asset and upload a replacement: the workflow never replaces a file, and the downstream edition pins hashes.
+Never try to replace a file of a public release: GitHub refuses it, the workflow never does it, and the downstream edition pins
+hashes.
 
 ## 5. npm publishing (optional)
 

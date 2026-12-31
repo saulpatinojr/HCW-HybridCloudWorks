@@ -147,3 +147,12 @@ no section with a summary, before anything is built (the same check runs first i
 without it. Reason: the releases up to `v0.4.1` had empty pages or linked to a CHANGELOG whose changes were all under
 "Unreleased", which does not meet the OpenSSF Best Practices `release_notes` criterion. The past sections were rebuilt from the
 CHANGELOG as it stood at each tag. Rejected: GitHub's generated release notes (a list of pull request titles, not a summary).
+
+## Amendment (2026-12-31): published releases are locked
+
+GitHub's [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+setting is now on for this repository (read from GitHub's API on 2026-12-31). Two statements under "Consequences" no longer hold:
+that the setting is off, and that a real mismatch found by `post-release` means deleting the release. A published release cannot be
+changed, and the tag of a deleted one can never be used for a release again. So a wrong public release is left as it is and the
+next version is shipped. The order chosen here, a draft first and publishing last, is unchanged. The
+[release runbook](../release.md) has the steps.
