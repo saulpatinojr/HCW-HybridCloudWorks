@@ -70,7 +70,8 @@
  * Six labs are `coming` since 2026-12-30: their steps named files, folders or
  * commands the workspace does not have (checked against lab-image/ and the
  * workspace template that day). A lab goes back to `available` only once
- * every step has been run in the workspace it opens.
+ * every step has been run in the image its workspace opens, on the lab host
+ * (docs/architecture/labs-host.md, "A lab can be written before its image").
  *
  * EVERY STRING HERE IS VISITOR COPY. The rows render on public pages, so
  * they name what a learner sees (the workspace, the lab host, the runner's
@@ -239,10 +240,6 @@ const PREREQUISITE_ACCESS =
 const HELD_BACK_SINCE = '2026-12-30';
 const HELD_BACK_REASON =
   'This lab is being rebuilt, and it returns once every step has been run from start to finish.';
-
-/** Why a lab that has just been written is not open yet. */
-const NEW_LAB_REASON =
-  'This lab is new, and it opens once every step has been run from start to finish in the browser workspace.';
 
 /**
  * The fields every lab carries, in the order the test reports a missing one.
@@ -1359,9 +1356,7 @@ export const labs = Object.freeze([
     tools: Object.freeze(['kubeconform', 'helm']),
     difficulty: 'intro',
     estimatedMinutes: 20,
-    status: 'coming',
-    comingSince: '2026-12-30',
-    comingReason: NEW_LAB_REASON,
+    status: 'available',
     objectives: Object.freeze([
       'Check a ConfigMap and a Service against the Kubernetes schemas, with no cluster to talk to.',
       'Read what the check reports for a field that does not exist and for a value of the wrong type.',

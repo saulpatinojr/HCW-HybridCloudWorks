@@ -539,12 +539,13 @@ and its `labNeeds.js` entry can merge first, with the lab held back
 (`coming`), because no page opens a held-back lab. The set-up script then goes
 in its own pull request, which publishes an image when it merges. The lab's
 folder must be on `main` before that, because the script copies the folder
-from the commit the image was built from. The Kubernetes lab
+from the commit the image was built from. To open such a lab: publish and pin
+the image with its script, have the owner run the lab host, then run every
+step in that image on the lab host, as the user and with the limits and set-up
+script a workspace has. When every step gives the promised result, change its
+status and open it once from its own page. The Kubernetes lab
 (`kubernetes-manifest-check-walkthrough`, folder
-`lab-host/labs/kubernetes-manifest-check/`) is in that state since
-2026-12-30. To open it: publish and pin the image with its script, have the
-owner run the lab host, follow every step in a real workspace, then change its
-status.
+`lab-host/labs/kubernetes-manifest-check/`) was opened this way on 2026-12-31.
 
 The order of the generated lists is the available labs first, then the rest,
 each in the catalogue's order. So marking a lab `available` or `coming` moves

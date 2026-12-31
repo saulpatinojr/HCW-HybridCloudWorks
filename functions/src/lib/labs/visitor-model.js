@@ -101,13 +101,13 @@ export const VALID_LAB_WORKSPACES = Object.freeze({
   'landing-zone-builder-output': 'lab-lzb',
   'terraform-validate-walkthrough': 'lab-tfv',
   'ansible-syntax-check-walkthrough': 'lab-asc',
+  'kubernetes-manifest-check-walkthrough': 'lab-k8s-check',
   'wsl-containers-walkthrough': 'lab-wslc',
   'defender-wsl-plugin-walkthrough': 'lab-dwsl',
   'aws-transit-gateway-walkthrough': 'lab-tgw',
   'gcp-shared-vpc-walkthrough': 'lab-gsvpc',
   'vmware-hcx-migration-walkthrough': 'lab-hcx',
   'docker-sandbox-agent-walkthrough': 'lab-dsba',
-  'kubernetes-manifest-check-walkthrough': 'lab-k8s-check',
   // END GENERATED lab-workspaces
 });
 export const LAB_WORKSPACE_NAMES = new Set(Object.values(VALID_LAB_WORKSPACES));

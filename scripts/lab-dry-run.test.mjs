@@ -93,6 +93,7 @@ const TEXT = Object.fromEntries(
     'lab-image/bootloaders/landing-zone-builder-output.sh',
     'lab-image/bootloaders/terraform-validate-walkthrough.sh',
     'lab-image/bootloaders/ansible-syntax-check-walkthrough.sh',
+    'lab-image/bootloaders/kubernetes-manifest-check-walkthrough.sh',
     'lab-image/smoke/providers-only/main.tf',
     'lab-host/ansible/ansible.cfg',
     'lab-host/ansible/site.yml',
@@ -162,12 +163,13 @@ function dryRun(id, needs = LAB_NEEDS[id], content = labContent(id)) {
 }
 
 describe('what the dry run reads', () => {
-  it('finds the catalogue rows, and the three labs that are available', () => {
+  it('finds the catalogue rows, and the four labs that are available', () => {
     expect(labs).toHaveLength(10);
     expect(available).toEqual([
       'landing-zone-builder-output',
       'terraform-validate-walkthrough',
       'ansible-syntax-check-walkthrough',
+      'kubernetes-manifest-check-walkthrough',
     ]);
   });
 
@@ -234,14 +236,16 @@ describe('every available lab can be followed in its workspace', () => {
 });
 
 describe('a held-back lab whose entry is already written', () => {
-  it('is the Kubernetes lab today', () => {
-    expect(described).toEqual(['kubernetes-manifest-check-walkthrough']);
+  it('is no lab today', () => {
+    expect(described).toEqual([]);
   });
 
   it.each(described)('%s: its programs and files are there', (id) => {
     expect(dryRun(id)).toEqual([]);
   });
+});
 
+describe('the Kubernetes lab', () => {
   it('sends the runner the manifest its folder opens on', () => {
     const file = TEXT['lab-host/labs/kubernetes-manifest-check/manifests/web.yaml'];
     const wanted = file.split('\n').filter((line) => line && !line.startsWith('#'));

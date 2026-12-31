@@ -25,6 +25,7 @@ import {
   availableLabs,
   labDurationLabel,
   labs,
+  labsByProvider,
   labsForProvider,
   primaryProvider,
 } from '@/data/labs/catalogue';
@@ -151,7 +152,11 @@ describe('LabsLearnPage', () => {
 
     const cards = [...container.querySelectorAll('li[data-lab]')];
     // Only the labs that are listed: a held-back lab has no card.
-    expect(cards.map((card) => card.dataset.lab)).toEqual(availableLabs.map((lab) => lab.id));
+    // The page's order is by home provider, so a group's labs stand together.
+    expect(cards.map((card) => card.dataset.lab)).toEqual(
+      labsByProvider().flatMap((group) => group.labs.map((lab) => lab.id))
+    );
+    expect(cards).toHaveLength(availableLabs.length);
     expect(availableLabs.length).toBeLessThan(labs.length);
     // Each group is headed by its provider and links to that provider's list.
     for (const provider of ['azure', 'terraform', 'ansible']) {

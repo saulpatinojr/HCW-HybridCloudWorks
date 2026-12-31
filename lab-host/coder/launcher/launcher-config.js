@@ -52,13 +52,13 @@ export const LAB_WORKSPACES = Object.freeze({
   'landing-zone-builder-output': 'lab-lzb',
   'terraform-validate-walkthrough': 'lab-tfv',
   'ansible-syntax-check-walkthrough': 'lab-asc',
+  'kubernetes-manifest-check-walkthrough': 'lab-k8s-check',
   'wsl-containers-walkthrough': 'lab-wslc',
   'defender-wsl-plugin-walkthrough': 'lab-mde-wsl',
   'aws-transit-gateway-walkthrough': 'lab-aws-tgw',
   'gcp-shared-vpc-walkthrough': 'lab-gcp-vpc',
   'vmware-hcx-migration-walkthrough': 'lab-vmw-hcx',
   'docker-sandbox-agent-walkthrough': 'lab-dck-sbx',
-  'kubernetes-manifest-check-walkthrough': 'lab-k8s-check',
   // END GENERATED lab-workspaces
 });
 

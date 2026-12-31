@@ -253,16 +253,14 @@ describe('the lists the pages derive', () => {
       'landing-zone-builder-output',
       'terraform-validate-walkthrough',
       'ansible-syntax-check-walkthrough',
+      'kubernetes-manifest-check-walkthrough',
     ]);
   });
 
   it('holds back the six labs whose steps the workspace cannot follow, with a date and a reason', () => {
     // Checked against lab-image/ and the workspace template on 2026-12-30:
     // each named files, folders or commands the workspace does not have.
-    // The Kubernetes lab is new and has its own test below.
-    const held = labs.filter(
-      (lab) => lab.status === 'coming' && lab.id !== 'kubernetes-manifest-check-walkthrough'
-    );
+    const held = labs.filter((lab) => lab.status === 'coming');
     expect(held.map((lab) => lab.id)).toEqual([
       'wsl-containers-walkthrough',
       'defender-wsl-plugin-walkthrough',
@@ -276,13 +274,6 @@ describe('the lists the pages derive', () => {
       // One sentence a visitor reads on the lab's own address.
       expect(lab.comingReason).toMatch(/^[A-Z][^.]*\.$/);
     }
-  });
-
-  it('keeps the new Kubernetes lab out of the lists until it has been run in a workspace', () => {
-    const lab = labById('kubernetes-manifest-check-walkthrough');
-    expect(lab.status).toBe('coming');
-    expect(lab.comingReason).toMatch(/^[A-Z][^.]*\.$/);
-    expect(availableLabs).not.toContain(lab);
   });
 
   it('gives a listed lab no command its workspace lacks', () => {
@@ -346,7 +337,10 @@ describe('the lists the pages derive', () => {
       'landing-zone-builder-output',
       'terraform-validate-walkthrough',
     ]);
-    expect(labsForProvider('azure').map((lab) => lab.id)).toEqual(['landing-zone-builder-output']);
+    expect(labsForProvider('azure').map((lab) => lab.id)).toEqual([
+      'landing-zone-builder-output',
+      'kubernetes-manifest-check-walkthrough',
+    ]);
     expect(labsForProvider('ansible').map((lab) => lab.id)).toEqual([
       'ansible-syntax-check-walkthrough',
     ]);
@@ -358,7 +352,7 @@ describe('the lists the pages derive', () => {
     expect(
       labsByProvider().map((group) => [group.provider, group.labs.map((lab) => lab.id)])
     ).toEqual([
-      ['azure', ['landing-zone-builder-output']],
+      ['azure', ['landing-zone-builder-output', 'kubernetes-manifest-check-walkthrough']],
       ['terraform', ['terraform-validate-walkthrough']],
       ['ansible', ['ansible-syntax-check-walkthrough']],
     ]);
