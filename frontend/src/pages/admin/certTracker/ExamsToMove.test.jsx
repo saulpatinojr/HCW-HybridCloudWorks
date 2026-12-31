@@ -1,10 +1,11 @@
 /**
- * The exams still on the Dates tab (#2436): what is moved and where to, that
+ * The exams and vouchers still on the old list (#2436): what is moved and where to, that
  * the record is opened afterwards, and that a refusal is said. Every value is
  * made up.
  */
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runAxe } from '@/test-utils/axe';
 import ExamsToMove from './ExamsToMove';
@@ -32,11 +33,18 @@ const exam = (over = {}) => ({
 });
 const answers = (...lists) => {
   getJSON.mockReset();
-  for (const items of lists) getJSON.mockResolvedValueOnce({ ok: true, items });
+  for (const list of lists) {
+    getJSON.mockResolvedValueOnce({ ok: true, ...(Array.isArray(list) ? { items: list } : list) });
+  }
 };
 const onMoved = vi.fn();
 const onOpen = vi.fn();
-const draw = () => render(<ExamsToMove onMoved={onMoved} onOpen={onOpen} />);
+const draw = () =>
+  render(
+    <MemoryRouter>
+      <ExamsToMove onMoved={onMoved} onOpen={onOpen} />
+    </MemoryRouter>
+  );
 const button = () => screen.findByRole('button', { name: 'Move it here: Example Cloud Associate' });
 
 beforeEach(() => {
@@ -53,7 +61,7 @@ describe('ExamsToMove', () => {
     expect(
       screen.getByText('2027-02-11 · 9:00 AM to 11:00 AM Eastern · Example Test Center')
     ).toBeInTheDocument();
-    expect(screen.getByText(/voucher it was booked with stays/)).toBeInTheDocument();
+    expect(screen.getByText(/Move this first, then the voucher/)).toBeInTheDocument();
     expect(await runAxe(container)).toHaveNoViolations();
     fireEvent.click(press);
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith(ID));
@@ -64,7 +72,7 @@ describe('ExamsToMove', () => {
     });
     expect(onMoved).toHaveBeenCalledTimes(1);
     await waitFor(() =>
-      expect(screen.queryByRole('region', { name: 'Exams still on the Dates tab' })).toBeNull()
+      expect(screen.queryByRole('region', { name: 'Still on the old list' })).toBeNull()
     );
   });
 
@@ -88,10 +96,43 @@ describe('ExamsToMove', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
-  it('draws nothing when no exam is left', async () => {
+  it('draws nothing when none is left', async () => {
     answers([]);
     const { container } = draw();
     await waitFor(() => expect(getJSON).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('moves a voucher, and says first which box will not be copied', async () => {
+    const voucher = {
+      id: 'cert_voucher_1',
+      name: 'Conference voucher',
+      covers: 'The full price',
+      expiresOn: '2027-02-28',
+      used: true,
+      leftOut: ['where its code is'],
+      suggestedId: null,
+      records: [{ id: ID, etag: '"e1"', name: 'Example Cloud Associate', examDate: null }],
+    };
+    answers({ items: [], vouchers: [voucher] }, { items: [], vouchers: [] });
+    const { container } = draw();
+    const press = await screen.findByRole('button', { name: 'Move it here: Conference voucher' });
+    expect(
+      screen.getByText('Voucher, used · last day 2027-02-28 · The full price')
+    ).toBeInTheDocument();
+    expect(screen.getByText(/looks like a voucher code: where its code is/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Look at it on Renewals' })).toHaveAttribute(
+      'href',
+      '/admin/certifications?tab=renewals'
+    );
+    expect(await runAxe(container)).toHaveNoViolations();
+    fireEvent.change(screen.getByLabelText('Move it to'), { target: { value: ID } });
+    fireEvent.click(press);
+    await waitFor(() => expect(onOpen).toHaveBeenCalledWith(ID));
+    expect(postJSON).toHaveBeenCalledWith(ROUTE, {
+      planId: 'cert_voucher_1',
+      recordId: ID,
+      etag: '"e1"',
+    });
   });
 });

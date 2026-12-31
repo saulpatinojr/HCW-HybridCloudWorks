@@ -6,19 +6,19 @@
  * OWNER ONLY: lib/calendar.js runs it only for a person with the owner's
  * role (OWNER_ONLY_SOURCES).
  * A used voucher and a cancelled exam are left out: neither needs anything.
- * So is an exam the Cert tracker took over: that source shows it, with the
- * hours the tracker has (lib/cert-tracker/carry-over.js).
+ * So is an exam or a voucher the Cert tracker took over: that source shows it,
+ * with what the tracker says of it (lib/cert-tracker/carry-over.js).
  */
 import { inWindow, item, toInstant } from '../calendar/items.js';
-import { takenOverExams } from '../cert-tracker/store.js';
+import { takenOverPlans } from '../cert-tracker/store.js';
 import { timedSpan } from '../wall-time.js';
 import { storedExam, storedVoucher } from './fields.js';
 import { listPlansInWindow } from './store.js';
 
-/** The Dates tab, open at this record's certification. */
-export const planHref = (id) => `/admin/certifications?tab=dates&plan=${encodeURIComponent(id)}`;
+/** Where the old list is shown, read only: the Renewals tab, which `dates` now opens. */
+export const PLANS_HREF = '/admin/certifications?tab=dates';
 
-const common = (doc) => ({ href: planHref(doc.id), sourceId: doc.id, sourceCollection: 'admin_config' });
+const common = (doc) => ({ href: PLANS_HREF, sourceId: doc.id, sourceCollection: 'admin_config' });
 
 function examItem(doc) {
   const exam = storedExam(doc);
@@ -71,9 +71,9 @@ export async function collectCertPlans({ store, from, to }) {
   const [exams, vouchers, taken] = await Promise.all([
     listPlansInWindow(store, 'exams', { from, to }),
     listPlansInWindow(store, 'vouchers', { from, to }),
-    takenOverExams(store),
+    takenOverPlans(store),
   ]);
-  return [...exams.filter(({ id }) => !taken.has(id)).map(examItem), ...vouchers.map(voucherItem)]
+  return [...exams.filter(({ id }) => !taken.has(id)).map(examItem), ...vouchers.filter(({ id }) => !taken.has(id)).map(voucherItem)]
     .filter((entry) => entry && inWindow(entry.when, from, to))
     .map((entry) => entry.item);
 }

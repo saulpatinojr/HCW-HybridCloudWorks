@@ -2,7 +2,7 @@
  * cert-tracker/collector.js: the tracker's dates as a Calendar source (#2436,
  * T4b). An exam is kind `exam`; every other date (book by, a voucher running
  * out, course access ending, a portal to check) is kind `voucher`. They are
- * the kinds the Dates tab of Certifications already uses, so an exam looks
+ * the kinds the old list on Certifications already uses, so an exam looks
  * and filters the same wherever it is kept.
  *
  * OWNER ONLY: lib/calendar.js runs it only for a person with the owner's role
@@ -12,10 +12,10 @@
  *   only a day takes the whole day. It stays once it is passed.
  * - "Renewal due" is left out: the Calendar already shows that day from the
  *   Certifications record itself (`collectCertifications`).
- * - AN EXAM IS SHOWN ONCE. One this tracker took over from the Dates tab
+ * - AN EXAM IS SHOWN ONCE. One this tracker took over from the old list
  *   (`exam.planId`) is shown from here, under the id it had there, so the
- *   owner's Outlook keeps the same entry; the Dates tab then leaves its copy
- *   out (cert-plans/collector.js). A date that is still on the Dates tab too
+ *   owner's Outlook keeps the same entry; the old list then leaves its copy
+ *   out (cert-plans/collector.js). A date that is still on the old list too
  *   is shown from there (same-date.js), also for a record that took over an
  *   earlier exam: a retake is on the Calendar once.
  * - `inHcwOnly`: these dates stay on this Calendar, except an exam whose
@@ -34,7 +34,7 @@ import { examSpan, storedExam } from './exam-details.js';
 import { trackerHref } from './links.js';
 import { CONTAINER } from './model.js';
 import { isOnDatesTab } from './same-date.js';
-import { isStoreMissing, listOpenRecords, listPassedExams, takenOverExams } from './store.js';
+import { isStoreMissing, listOpenRecords, listPassedExams, takenOverPlans } from './store.js';
 
 /** An exam that is booked, passed, one that did not go well, or a day the owner is aiming for. */
 const EXAM_STATUS = Object.freeze({ scheduled: 'booked', passed: 'passed', failed: 'missed' });
@@ -70,16 +70,16 @@ const dateItem = (record, deadline, when) =>
     meta: { inHcwOnly: true },
   });
 
-/** What the Dates tab puts on the Calendar in the window: an exam that was moved here or cancelled, and a used voucher, are not on it. */
+/** What the old list puts on the Calendar in the window: what was moved here, a cancelled exam and a used voucher are not on it. */
 async function datesTab(store, window) {
   const [exams, vouchers, taken] = await Promise.all([
     listPlansInWindow(store, 'exams', window),
     listPlansInWindow(store, 'vouchers', window),
-    takenOverExams(store),
+    takenOverPlans(store),
   ]);
   return {
     exams: exams.filter(({ id }) => !taken.has(id)).map(storedPlan).filter(({ status }) => status !== 'cancelled'),
-    vouchers: vouchers.map(storedVoucher).filter(({ used }) => !used),
+    vouchers: vouchers.filter(({ id }) => !taken.has(id)).map(storedVoucher).filter(({ used }) => !used),
   };
 }
 
@@ -103,7 +103,7 @@ async function datesInWindow(store, { from, to }) {
     .filter(({ when }) => when && inWindow(when, from, to));
 }
 
-/** The tracker's dates in the window, without the ones the Dates tab shows. */
+/** The tracker's dates in the window, without the ones the old list shows. */
 export async function collectTrackerDates({ store, from, to }) {
   const dates = await datesInWindow(store, { from, to });
   if (dates.length === 0) return [];

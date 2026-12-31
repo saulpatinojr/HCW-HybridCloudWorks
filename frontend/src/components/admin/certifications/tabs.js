@@ -12,7 +12,7 @@ export const CERTIFICATIONS_PATH = '/admin/certifications';
 export const TABS = Object.freeze([
   { id: 'catalog', label: 'Catalog' },
   { id: 'featured', label: 'Featured' },
-  { id: 'dates', label: 'Dates' },
+  { id: 'renewals', label: 'Renewals' },
   { id: 'publishing', label: 'Publishing' },
   { id: 'settings', label: 'Settings' },
 ]);
@@ -31,11 +31,11 @@ const TAB_IDS = new Set(TABS.map((tab) => tab.id));
 export const MOVED_TABS = Object.freeze({
   all: 'catalog',
   list: 'catalog',
-  // Renewals until 2026-12-28; the Calendar of an older server still links to it.
-  renewals: 'dates',
-  expiring: 'dates',
-  expired: 'dates',
-  renewal: 'dates',
+  // Dates while exams and vouchers were kept here; the Calendar still links to it.
+  dates: 'renewals',
+  expiring: 'renewals',
+  expired: 'renewals',
+  renewal: 'renewals',
   hidden: 'settings',
   snapshot: 'publishing',
   publish: 'publishing',

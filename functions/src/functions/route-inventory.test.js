@@ -1284,11 +1284,9 @@ describe("the owner's Microsoft Bookings routes", () => {
   });
 });
 
-describe("the exam date and voucher routes", () => {
+describe("the old list of exam dates and vouchers", () => {
   const VERBS = {
     "cms/cert-plans": ["GET"],
-    "cms/cert-plans/{type}": ["POST"],
-    "cms/cert-plans/{type}/{id}": ["PUT", "DELETE"],
   };
 
   it("registers exactly these, and none is public", () => {

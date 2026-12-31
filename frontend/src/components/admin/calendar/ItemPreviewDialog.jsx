@@ -56,6 +56,9 @@ import OutsideLine from './outside/OutsideLine';
 import { lookOf } from '@/lib/calendarLook';
 import { otherDayWords } from '@/lib/certRetirements';
 import { formatIsoDate } from '@/lib/certStatus';
+import { trackerHref } from '@/lib/itemLinks';
+import { satisfiesRole } from '@/config/adminNav';
+import { useAdminRole } from '@/hooks/useAdminRole';
 import {
   browserTimeZone,
   itemStatus,
@@ -253,14 +256,19 @@ function SocialActions({ item, busy, onEdit, onCancel }) {
   );
 }
 
-/** A certification a provider is retiring: put the exam on the Calendar, or read what the provider says. */
+/** A certification a provider is retiring: add the exam on the Cert tracker, or read what the provider says. */
 function RetirementActions({ item, label }) {
   const { vendorUrl } = item.meta || {};
+  // The Cert tracker is the owner's alone, so nobody else is sent there.
+  const role = useAdminRole();
+  const owner = role === null || satisfiesRole(role, 'super_admin');
   return (
     <>
-      <LinkAction to="/admin/certifications?tab=dates" icon={CalendarClock} primary>
-        Add an exam date
-      </LinkAction>
+      {owner && (
+        <LinkAction to={trackerHref(null)} icon={CalendarClock} primary>
+          Add an exam date
+        </LinkAction>
+      )}
       {vendorUrl ? (
         <Button asChild variant="outline" size="sm" className="gap-2">
           <a href={vendorUrl} target="_blank" rel="noopener noreferrer">

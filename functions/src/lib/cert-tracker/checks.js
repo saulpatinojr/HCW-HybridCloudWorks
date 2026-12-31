@@ -132,13 +132,16 @@ export function guardedText(value, label, max, options) {
 const EMAIL = /[\w.+-]{1,64}@[a-z0-9-]{1,63}\.[a-z0-9.-]{2,190}/gi;
 
 /**
- * Text beside a voucher's own words (a name, a note, a mailbox), where links,
- * page names and email addresses are ordinary: refused for a code on its own
- * or in a link that carries one, never for the long id a page's address has.
+ * Whether ordinary text (a name, a note, a mailbox), where links, page names
+ * and email addresses are expected, holds a code on its own or in a link that
+ * carries one. The long id a page's address has does not count.
  */
+export const textCarriesCode = (text) => anyWord(String(text ?? '').replace(EMAIL, ''), { inWord: hasCode, inUrl: linkCarriesCode });
+
+/** Text beside a voucher's own words, refused when it carries a code. */
 export function plainText(value, label, max, options) {
   const text = textOf(value, label, max, options);
-  if (anyWord(text.replace(EMAIL, ''), { inWord: hasCode, inUrl: linkCarriesCode })) fail(CODE_MESSAGE(label));
+  if (textCarriesCode(text)) fail(CODE_MESSAGE(label));
   return text;
 }
 

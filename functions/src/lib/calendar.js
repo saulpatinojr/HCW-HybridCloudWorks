@@ -8,7 +8,7 @@
  * their CFP deadlines, certification expirations and renewals, the
  * certifications providers are retiring, Ambassador deadlines, Listen & Learn releases, the owner's own calendar alerts and,
  * for the owner alone, the events they mean to attend (#2228), their exam dates
- * and vouchers (from the Dates tab of Certifications and from the Cert
+ * and vouchers (from the old list on Certifications and from the Cert
  * tracker) and the meetings booked with them. Each source is ONE collector
  * (./calendar/collectors.js) — a small function over the store that answers
  * calendar items — so adding a source is adding a collector to COLLECTORS and

@@ -24,7 +24,7 @@ const after = (...routes) => {
 describe('useOutlookNudge', () => {
   it('asks once for several saves in a row, and stays quiet when it fails', () => {
     renderHook(() => useOutlookNudge('super_admin'));
-    expect(after('upsertSpeakerEvent', 'cms/cert-plans/abc', 'cms/cert-tracker/abc')).toBe(1);
+    expect(after('upsertSpeakerEvent', 'cms/cert-tracker/abc')).toBe(1);
     expect(postJSON).toHaveBeenCalledWith('cms/outlook-calendar/sync', {});
   });
 

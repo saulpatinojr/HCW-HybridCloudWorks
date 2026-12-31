@@ -14,7 +14,6 @@ const ROUTES = [
   'upsertSpeakerEvent',
   'deleteSpeakerEvent',
   'cms/speaker-events',
-  'cms/cert-plans',
   'cms/cert-tracker',
   'cms/certifications',
   'cms/attend-events',

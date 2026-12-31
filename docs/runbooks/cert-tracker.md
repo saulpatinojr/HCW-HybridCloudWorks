@@ -47,27 +47,48 @@ Telegram says the exam a week before and again on the day, with its hours and
 place. When the exam starts before 8 or 9 in the morning Central, the second
 message comes the day before.
 
-## Move an exam from the Dates tab
+## Move the older exams and vouchers here
 
-The Dates tab of Certifications was the first home of exam dates. Exams booked
-there and not here yet are listed above the Queue, under **Exams still on the
-Dates tab**.
+Before this page, exam dates and vouchers were saved on Certifications, on a
+tab called **Dates**. Nothing can be added or changed there any more. The
+booked exams and the vouchers that are not here yet are listed above the
+[Queue](https://hybridcloudworks.com/admin/cert-tracker), under **Still on the
+old list**. The vouchers appear there after the server deploy that brings
+them; until then they show on
+[Certifications, Renewals](https://hybridcloudworks.com/admin/certifications?tab=renewals),
+under **Not in the Cert tracker yet**, and nothing is hidden.
 
-1. Look at **Move it to**. The likely record is chosen already. Choose another,
-   or **A new record**.
-2. Press **Move it here**. The day, hours, time zone, place and notes come over,
-   and the record opens. Hours or a place you had typed here already stay.
-3. Check it on your [Calendar](https://hybridcloudworks.com/admin/calendar). It
-   is there once, at the same time as before.
+1. If a line says **Not copied, because it looks like a voucher code**, press
+   **Look at it on Renewals** first and put that text somewhere safe, such as
+   the mail folder it came from. A voucher's code is never saved here, so that
+   text is left behind.
+2. Look at **Move it to**. The likely record is chosen already. Choose another,
+   or **A new record**. Move an exam before the voucher that pays for it: the
+   exam's record is then chosen for the voucher.
+3. Press **Move it here**. Everything it has comes over, and the record opens.
+   What you had typed here already stays. If you see a red line instead, read
+   it: nothing was changed.
+4. Check it on your [Calendar](https://hybridcloudworks.com/admin/calendar). It
+   is there once, on the same day as before.
 
-A voucher the exam was booked with stays on the Dates tab, and the line under
-the exam says so.
+When the last one has moved, the box is gone.
 
-The copy on the Dates tab is not deleted. Once you have checked the exam here,
-you can delete that copy there. Changing it no longer changes your Calendar.
-
-An exam already marked **Passed**, **Not passed** or **Canceled** on the Dates
-tab stays there and is not listed.
+- **A used voucher, or one that ran out,** comes over too, with that status.
+- **A voucher with no last day** gets a day to check its portal, two weeks on.
+- **What a voucher pays for and its notes** go into the record's notes.
+- **A voucher you had typed here as well,** with the same name, last day and
+  status, is joined to the old one and not added a second time. When that is
+  not certain it is added, so you may see it twice: take one off.
+- **Two old vouchers with the same name and last day** both come over.
+- **Move from one browser tab at a time.** Two tabs that move the same one into
+  two different records at the same moment can both succeed. Take one off then.
+- **An exam already over** (passed, not passed or canceled) is not moved. It
+  stays on Renewals, to read.
+- **The old copy is not deleted.** It stays stored and in the backup. If you
+  delete the record here, the old exam or voucher is listed again.
+- **Outlook:** a voucher's last day was on your Outlook calendar while it was on
+  the old list. Once moved it is on the Calendar here and Telegram reminds you,
+  and Outlook no longer has it. A moved exam stays on Outlook.
 
 ## Add a voucher
 

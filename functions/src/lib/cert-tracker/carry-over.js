@@ -1,13 +1,15 @@
 /**
- * cert-tracker/carry-over.js: **Move it here** (#2436). Takes a booked exam
- * from the Dates tab of Certifications into the tracker with its day, hours,
- * time zone, place and notes, so nothing is typed again and nothing is lost.
+ * cert-tracker/carry-over.js: **Move it here** (#2436). Takes a booked exam or
+ * a voucher from the old list on Certifications (the Dates tab, until it was
+ * retired) into the tracker. This file has the exams, with their day, hours,
+ * time zone, place and notes, and the two routes; carry-over-vouchers.js has
+ * the vouchers.
  *
  * The owner decided this on 2026-12-30 ("Move the exam details"): the tracker
- * keeps an exam's hours, zone and place, and the Dates tab's exams move here.
+ * keeps an exam's hours, zone and place, and the old list's exams move here.
  *
- * NOTHING ON THE DATES TAB IS CHANGED OR DELETED. Its copy stays as it is
- * until the owner deletes it there. The record keeps that copy's id
+ * NOTHING ON THE OLD LIST IS CHANGED OR DELETED. It stays as a safety copy,
+ * and in the backup. The record keeps that copy's id
  * (`exam.planId`), and with it the Calendar and Outlook show the exam once.
  *
  * - The owner picks the record, or a new one is made. Only a record that
@@ -16,31 +18,34 @@
  * - What the record already says is never written over: hours typed here stay,
  *   and so does a place. Only a missing end is filled in, when the start is
  *   the same.
- * - The voucher an exam was booked with stays on the Dates tab, with the rest
- *   of the vouchers there; the page says so.
+ * - The voucher an exam was booked with is moved on its own, and the exam's
+ *   record is then suggested for it.
  * - It is moved once. A new record's id is worked out from the exam's, and an
- *   exam already moved is refused, so a second press makes nothing twice.
+ *   exam already moved is refused, so a second press makes nothing twice. Two
+ *   tabs that move one at the same moment into two DIFFERENT records can both
+ *   succeed; it is then on both, and the owner takes one off.
  */
 import { storedExam as storedPlan } from '../cert-plans/fields.js';
 import { isPlanId, listPlans, readPlan } from '../cert-plans/store.js';
 import { AuthoredError } from '../http/error-response.js';
 import { DEFAULT_TIME_ZONE } from '../wall-time.js';
 import { NO_EXAM, examOf, storedExam } from './exam-details.js';
-import { plainText } from './checks.js';
+import { plainText, textCarriesCode } from './checks.js';
 import { TrackerValidationError, checkStatus, validateFields } from './fields.js';
 import { LIMITS } from './lists.js';
 import { newRecord, nextRecord, recordId } from './model.js';
 import { fixedUuid } from './pass-certification.js';
+import { moveVoucher, vouchersToMove } from './carry-over-vouchers.js';
 import { sameCertification } from './same-date.js';
 import { AUDIT_ACTIONS, Refusal, audit, idOf, lastLoggedFields, nowIso, readBody, readEtag, reply, viewOf } from './route-kit.js';
-import { createRecord, listOpenRecords, readRecordAt, replaceRecord, takenOverExams } from './store.js';
+import { createRecord, listOpenRecords, readRecordAt, replaceRecord, takenOverPlans } from './store.js';
 
-const GONE = 'That exam is no longer on the Dates tab, or is no longer booked. Reload the page.';
+const GONE = 'That is no longer on the old list, or is an exam that is no longer booked. Reload the page.';
 const NOT_THIS_ONE = 'That record has another exam day, so nothing was moved. Pick another record, or a new one.';
 
 export class AlreadyMovedError extends AuthoredError {
   constructor() {
-    super('That exam was moved here already, so nothing was changed. Reload the page to see its record.', {
+    super('That was moved here already, so nothing was changed. Reload the page to see its record.', {
       code: 'ALREADY_MOVED',
       status: 409,
     });
@@ -61,17 +66,32 @@ function likely(records, plan) {
   return best.length === 1 ? best[0].id : null;
 }
 
-/** A booked exam of the Dates tab, with its id, or null. */
-function bookedPlan(doc) {
-  const plan = doc ? { id: doc.id, ...storedPlan(doc) } : null;
-  return plan && plan.status === 'booked' && plan.date && plan.name ? plan : null;
+const NO_NAME = 'Exam from the Dates tab';
+
+/** The exam without text the tracker would refuse as a voucher code. `leftOut` names what was emptied; the notes say so. */
+function safeExam(plan) {
+  const held = ['name', 'place', 'notes'].filter((box) => textCarriesCode(plan[box]));
+  if (held.length === 0) return { ...plan, leftOut: held };
+  const emptied = Object.fromEntries(held.map((box) => [box, box === 'name' ? NO_NAME : '']));
+  const said = `Left out from the Dates tab, because it looked like a voucher code: ${held.join(', ')}.`;
+  return { ...plan, ...emptied, notes: [emptied.notes ?? plan.notes, said].filter(Boolean).join('\n\n'), leftOut: held };
 }
 
-/** GET: the booked exams still on the Dates tab only, soonest first, each with the records it could go to. */
+/** A booked exam of the old list, with its id, or null. */
+function bookedPlan(doc) {
+  const plan = doc ? { id: doc.id, ...storedPlan(doc) } : null;
+  return plan && plan.status === 'booked' && plan.date && plan.name ? safeExam(plan) : null;
+}
+
+/**
+ * GET: what is on the old list only: the booked exams, soonest first, and the
+ * vouchers, each with the records it could go to.
+ */
 export async function examsToMove(ctx) {
-  const [docs, taken, records] = await Promise.all([
+  const [docs, voucherDocs, taken, records] = await Promise.all([
     listPlans(ctx.store, 'exams'),
-    takenOverExams(ctx.store),
+    listPlans(ctx.store, 'vouchers'),
+    takenOverPlans(ctx.store),
     listOpenRecords(ctx.store),
   ]);
   const items = docs
@@ -80,7 +100,7 @@ export async function examsToMove(ctx) {
     .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
     .map((plan) => {
       const open = records.filter((record) => couldBe(record, plan));
-      const { id, name, date, startTime, endTime, timeZone, place, voucherId } = plan;
+      const { id, name, date, startTime, endTime, timeZone, place, voucherId, leftOut } = plan;
       return {
         id,
         name,
@@ -90,13 +110,15 @@ export async function examsToMove(ctx) {
         timeZone,
         place,
         hasVoucher: Boolean(voucherId),
+        leftOut,
         suggestedId: likely(open, plan),
         records: open
           .map((record) => ({ id: record.id, etag: record._etag ?? null, name: record.name ?? '', examDate: record.dates?.examDate ?? null }))
           .sort((a, b) => a.name.localeCompare(b.name)),
       };
     });
-  return reply(200, { ok: true, items });
+  const vouchers = await vouchersToMove(ctx, { docs: voucherDocs, exams: docs, taken, records });
+  return reply(200, { ok: true, items, vouchers });
 }
 
 /** Whether the record has hours of its own to keep: not when the exam's are the same ones with an end. */
@@ -111,7 +133,7 @@ function detailsFrom(plan, record) {
   const hours = hasOwnHours(kept, plan) ? kept : plan;
   const { startTime, endTime, timeZone } = hours;
   const details = examOf(
-    // The Dates tab's exams go to the owner's Outlook, so this one keeps going.
+    // The old list's exams go to the owner's Outlook, so this one keeps going.
     { startTime, endTime, timeZone, place: kept.place || plan.place, onOutlook: true },
     { examDate: plan.date }
   );
@@ -171,18 +193,26 @@ async function intoNewRecord(ctx, plan, { user, context }) {
   return stored;
 }
 
-/** POST { planId, recordId?, etag? }: move one exam into that record, or into a new one. */
+async function moveOneVoucher(ctx, planId, { taken, target, user, context }) {
+  const [doc, exams] = await Promise.all([readPlan(ctx.store, 'vouchers', planId), listPlans(ctx.store, 'exams')]);
+  if (!doc) throw new Refusal(404, 'NOT_FOUND', GONE);
+  return moveVoucher(ctx, doc, { ...target, exams, taken, user, context });
+}
+
+async function moveOneExam(ctx, planId, { target, user, context }) {
+  const plan = bookedPlan(await readPlan(ctx.store, 'exams', planId));
+  if (!plan) throw new Refusal(404, 'NOT_FOUND', GONE);
+  return target.id ? intoRecord(ctx, plan, { ...target, user, context }) : intoNewRecord(ctx, plan, { user, context });
+}
+
+/** POST { planId, recordId?, etag? }: move one exam or one voucher into that record, or into a new one. */
 export async function moveExam(ctx, request, context, user) {
   const body = await readBody(request);
-  if (!isPlanId('exams', body.planId)) throw new Refusal(404, 'NOT_FOUND', GONE);
-  const [plan, taken] = await Promise.all([
-    readPlan(ctx.store, 'exams', body.planId).then(bookedPlan),
-    takenOverExams(ctx.store),
-  ]);
+  const isVoucher = isPlanId('vouchers', body.planId);
+  if (!isVoucher && !isPlanId('exams', body.planId)) throw new Refusal(404, 'NOT_FOUND', GONE);
+  const taken = await takenOverPlans(ctx.store);
   if (taken.has(body.planId)) throw new AlreadyMovedError();
-  if (!plan) throw new Refusal(404, 'NOT_FOUND', GONE);
-  const doc = body.recordId
-    ? await intoRecord(ctx, plan, { id: idOf({ params: { id: body.recordId } }), etag: readEtag(body), user, context })
-    : await intoNewRecord(ctx, plan, { user, context });
+  const target = body.recordId ? { id: idOf({ params: { id: body.recordId } }), etag: readEtag(body) } : { id: null };
+  const doc = await (isVoucher ? moveOneVoucher : moveOneExam)(ctx, body.planId, { taken, target, user, context });
   return reply(200, { ok: true, item: await viewOf(ctx, doc) });
 }

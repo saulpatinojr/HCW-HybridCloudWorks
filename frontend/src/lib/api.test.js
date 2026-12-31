@@ -200,8 +200,8 @@ describe('a write the server accepted', () => {
     const heard = [];
     const stop = onWrite((route) => heard.push(route));
     await postJSON('upsertSpeakerEvent', {});
-    await sendJSON('cms/cert-plans/abc', 'PUT', {});
-    await getJSON('cms/cert-plans');
+    await sendJSON('cms/cert-tracker/abc', 'PUT', {});
+    await getJSON('cms/cert-tracker');
     fetch.mockResolvedValueOnce({
       ok: false,
       status: 400,
@@ -212,6 +212,6 @@ describe('a write the server accepted', () => {
     await expect(postJSON('deleteSpeakerEvent', {})).rejects.toThrow();
     stop();
     await postJSON('upsertSpeakerEvent', {});
-    expect(heard).toEqual(['upsertSpeakerEvent', 'cms/cert-plans/abc']);
+    expect(heard).toEqual(['upsertSpeakerEvent', 'cms/cert-tracker/abc']);
   });
 });

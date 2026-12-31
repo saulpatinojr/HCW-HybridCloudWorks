@@ -1,16 +1,16 @@
 /**
  * cert-tracker/same-date.js: is a tracker date already on the Calendar from
- * the Dates tab of Certifications?
+ * the old list on Certifications?
  *
- * The Dates tab keeps exam dates and vouchers of its own
+ * The old list keeps exam dates and vouchers of its own
  * (lib/cert-plans, a stopgap from before the tracker), so the owner can hold
- * one exam in both places. The Calendar then shows it once, from the Dates
- * tab, until the owner moves it here (carry-over.js); an exam that was moved
- * is told by its id, not by this file.
+ * one exam in both places. The Calendar then shows it once, from the
+ * old list, until the owner moves it here (carry-over.js); one that was moved is
+ * told by its id, not by this file.
  *
  * Two dates are the same one when the day is the same AND they are about the
  * same certification: both linked to the same record on Certifications, or
- * the Dates tab's name holds the tracker's name or its exam code, or a
+ * the old list's name holds the tracker's name or its exam code, or a
  * voucher is called the same in both. The day alone is not enough: two
  * vouchers can run out together, and hiding one of them is worse than showing
  * one twice.
@@ -33,16 +33,18 @@ export function sameCertification(plan, record) {
   return [record.name, record.examCode].map(wordsOf).some((part) => part !== '' && name.includes(part));
 }
 
-/** True when the voucher `voucherId` of a record carries the Dates tab's name for it. */
+/** True when two texts are the same words, whatever their capitals and marks; never for two empty ones. */
+export const sameWords = (a, b) => wordsOf(a) !== '' && wordsOf(a) === wordsOf(b);
+
+/** True when the voucher `voucherId` of a record carries the old list's name for it. */
 function sameLabel(plan, record, voucherId) {
-  const label = wordsOf(record.vouchers?.find(({ id }) => id === voucherId)?.label);
-  return label !== '' && label === wordsOf(plan.name);
+  return sameWords(record.vouchers?.find(({ id }) => id === voucherId)?.label, plan.name);
 }
 
 /**
- * True when `deadline` of `record` is one of the Dates tab's own.
+ * True when `deadline` of `record` is one of the old list's own.
  *
- * @param {{ exams: object[], vouchers: object[] }} plans what the Dates tab puts on the Calendar
+ * @param {{ exams: object[], vouchers: object[] }} plans what the old list puts on the Calendar
  */
 export function isOnDatesTab(record, deadline, { exams, vouchers }) {
   if (deadline.kind === 'examDate') {

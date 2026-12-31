@@ -73,10 +73,6 @@ vi.mock('@/components/admin/calendar/outside/useOutlook', async (importActual) =
   },
 }));
 
-vi.mock('@/components/admin/calendar/AddDate', () => ({
-  default: ({ onSaved }) => <button onClick={onSaved}>Add a date</button>,
-}));
-
 const renderPage = (at = '/admin/calendar') =>
   render(
     <MemoryRouter initialEntries={[at]}>
@@ -111,11 +107,12 @@ describe('CalendarPage', () => {
     expect(seen.grid.scheduleRequest.content.id).toBe('item-1');
   });
 
-  it('reads the calendar again when a date was added', () => {
+  it('sends the owner to the Cert tracker to add an exam or a voucher', () => {
     renderPage();
-    const first = seen.grid.refreshToken;
-    fireEvent.click(screen.getByText('Add a date'));
-    expect(seen.grid.refreshToken).toBe(first + 1);
+    expect(screen.getByRole('link', { name: 'Add an exam or voucher' })).toHaveAttribute(
+      'href',
+      '/admin/cert-tracker'
+    );
   });
 });
 

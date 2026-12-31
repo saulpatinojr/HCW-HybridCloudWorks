@@ -110,8 +110,6 @@
     "cmsCalendar",
     "cmsCalendarAlertById",
     "cmsCalendarAlerts",
-    "cmsCertPlanItem",
-    "cmsCertPlanType",
     "cmsCertPlans",
     "cmsCertTracker",
     "cmsCertTrackerDeadlines",
