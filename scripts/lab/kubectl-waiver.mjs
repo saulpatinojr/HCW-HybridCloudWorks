@@ -75,8 +75,10 @@ function fixedOnlyOnNamedLine(finding, pinned, fixedIn) {
 
 /** In software kubectl is built with, and the pinned kubectl is the newest release there is. */
 function waitsOnNextKubectl(finding, { pinned, newest, cves = [] }) {
+  if (!STABLE.test(newest ?? '') || newest !== pinned) return false;
   const pkg = String(finding?.PkgName ?? '');
-  return STABLE.test(newest ?? '') && newest === pinned && cves.includes(finding?.VulnerabilityID) && pkg !== '' && !pkg.startsWith('k8s.io/');
+  if (pkg === '' || pkg.startsWith('k8s.io/')) return false;
+  return cves.includes(finding?.VulnerabilityID);
 }
 
 /**
