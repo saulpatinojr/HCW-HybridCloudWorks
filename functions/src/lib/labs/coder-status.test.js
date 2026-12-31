@@ -178,12 +178,13 @@ describe('GET /api/public/labs/coder-status', () => {
     });
 
     // Every call went to the configured base and follows no redirect, and
-    // every one but the build info carried the session token header.
+    // every one but the build info carried the token header.
     expect(fetchImpl.calls.length).toBe(5);
     for (const { url, options } of fetchImpl.calls) {
       expect(url.startsWith('https://coder.lab.example/api/v2/')).toBe(true);
       expect(options.redirect).toBe('error');
       if (!url.endsWith('/buildinfo')) expect(options.headers.Authorization).toBe('Bearer read-only-token');
+      expect(options.headers).not.toHaveProperty('Coder-Session-Token');
     }
 
     expect(store.upsertDoc).toHaveBeenCalledWith(

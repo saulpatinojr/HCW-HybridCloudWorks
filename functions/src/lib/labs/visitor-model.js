@@ -83,9 +83,9 @@ export const BUSY_WORKSPACE_STATUSES = Object.freeze(['running', 'starting', 'pe
 
 /**
  * How every call to Coder is made: a redirect is a failure, never followed.
- * `fetch` keeps a custom header such as `Coder-Session-Token` on a redirect
- * to another site, so a Coder address that answered with one would send the
- * broker token wherever it pointed (#1403; coder-status.js does the same).
+ * Coder's API does not redirect, so one means something is wrong, and the
+ * broker token must reach nobody but Coder (#1403; coder-status.js does the
+ * same).
  */
 export const CODER_FETCH_OPTIONS = Object.freeze({ redirect: 'error' });
 
