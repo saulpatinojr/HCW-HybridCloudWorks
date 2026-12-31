@@ -1,6 +1,6 @@
 # ADR 0060: Three private files decide how everything the site writes sounds
 
-**Status:** Proposed (the owner asked for the three files on 2026-12-30; where they are kept is decided here and is the owner's to approve)
+**Status:** Accepted (the owner approved on 2026-12-31)
 **Decision date:** 2026-12-30
 **Owners:** Workload owner and architecture owner
 

@@ -1,6 +1,6 @@
 # ADR 0062: AI presets, task groups and undo
 
-**Status:** Proposed (built on a branch; the owner has not reviewed the preset names or the built-in set)
+**Status:** Accepted (the owner approved on 2026-12-31)
 **Decision date:** 2026-12-30
 **Owners:** Workload owner and architecture owner
 

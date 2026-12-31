@@ -66,15 +66,15 @@ describe('publicGet request dedupe', () => {
 
   it('keys on the full query, so a different request is not served stale data', async () => {
     const fetchMock = vi.fn(async (url) =>
-      okJson({ items: [{ id: String(url).includes('blogs') ? 'legacy' : 'content' }] })
+      okJson({ items: [{ id: String(url).includes('type=news') ? 'news' : 'all' }] })
     );
     vi.stubGlobal('fetch', fetchMock);
 
     const a = await fetchPublicContentList({ limit: PUBLIC_CORPUS_LIMIT });
-    const b = await fetchPublicContentList({ limit: PUBLIC_CORPUS_LIMIT, source: 'blogs' });
+    const b = await fetchPublicContentList({ limit: PUBLIC_CORPUS_LIMIT, type: 'news' });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(a).toEqual([{ id: 'content' }]);
-    expect(b).toEqual([{ id: 'legacy' }]);
+    expect(a).toEqual([{ id: 'all' }]);
+    expect(b).toEqual([{ id: 'news' }]);
   });
 
   it('keeps fresh snapshot reads out of the cache, in both directions', async () => {

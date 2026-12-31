@@ -94,9 +94,10 @@ trips. The session is the orchestrator of a team of agents and does the work.
   them through `gh` and the GraphQL API. Test before you ever say something
   cannot be done through the API, and show the evidence for a real limit
   (known one: GitHub has no API to create or edit a project's built-in
-  workflows, so the App repositories are added to the work board by
-  `C:\Users\saulp\.hcw\Sync-AppTicketsToBoard.ps1`, run hourly by the
-  `HCW-board-sync` scheduled task).
+  workflows. A script on the owner's computer used to add the App
+  repositories' tickets to the work board instead. The owner decided on
+  2026-12-31 that it is no longer needed, so App tickets are no longer added
+  to the board automatically).
   A cloud session (Claude Code on the web, claude.ai/code) has five more
   limits, because its GitHub calls go through the Claude GitHub App (the
   app installed on the owner's GitHub account for web sessions) and a
@@ -210,10 +211,13 @@ trips. The session is the orchestrator of a team of agents and does the work.
   Other Claude sessions work the App repositories: message them before
   touching the same files, never duplicate their branch, and never ask one
   to do something your own permissions refused.
-- **The board is the list of work.** Every open issue of the site, the four
-  add-on repositories and the four App repositories is on the
+- **The board is the list of work.** Every open issue of the site and the four
+  add-on repositories is on the
   [HCW Work Board](https://github.com/users/saulpatinojr/projects/6) (the
-  Ambassador outreach items stay on the private Ambassador board). Work it from
+  Ambassador outreach items stay on the private Ambassador board). The four
+  App repositories' tickets are no longer added to it automatically (owner
+  decision 2026-12-31), so a newer one may be missing: read those
+  repositories' own issue lists as well. Work the board from
   the top: P1 now, then P2 next, then P3 later; "Gated" items wait only for the
   named gate. Close a ticket when its acceptance lines are met and say how you
   checked, linking the evidence.
@@ -233,7 +237,7 @@ trips. The session is the orchestrator of a team of agents and does the work.
     why it could not wait.
   - **Report the count.** Say how many issues were open when the work
     started, how many the session closed, how many it opened, and how many
-    are open now, across every repository on the work board above (the
+    are open now, across every repository named in the bullet above (the
     site, the four add-ons and the four App repositories), with each ticket
     linked. Count other sessions' tickets too, so the number the owner sees
     is the real one. A repository the session cannot read is named as not
@@ -1141,7 +1145,7 @@ the owner's articles live on the Drafts page and never in a pull request.
   Drafts, as the next section says.
 - **It is written privately.** A session writes the document straight into the
   vault (through the agent key, when its **Spotlight (Speaking,
-  Certifications, Ambassador, Doc Vault)** switch, `admin.spotlight`, is on;
+  Certifications, Ambassador, Doc vault)** switch, `admin.spotlight`, is on;
   the vault has no switch of its own) or hands the
   owner a file to add; it never writes the text in an issue, a pull request, a
   commit, a review reply or a repository file first.
@@ -1613,8 +1617,8 @@ so it is recorded here, where every session reads it.
   Dependabot pull requests that fix an open security alert (those listed on
   the repository's
   [Dependabot alerts page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot))
-  and left ordinary version bumps to the owner. Now, in every repository on
-  the work board:
+  and left ordinary version bumps to the owner. Now, in the site's
+  repository, the four add-on repositories and the four App repositories:
   - A Dependabot pull request, a version bump or a security update, is taken
     off draft by the session (in a cloud session `POST
     repos/{owner}/{repo}/pulls/{n}/ccr/ready_for_review`) and merged once

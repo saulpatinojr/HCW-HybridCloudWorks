@@ -25,8 +25,6 @@ export const PUBLIC_CORPUS_LIMIT = 250;
  *   spelling aliases ('gcp' matches 'Google Cloud', etc.)
  * @param {number} [options.limit]
  * @param {number} [options.offset]
- * @param {string} [options.source] - 'blogs', the older store, which only the
- *   admin pages ask for; a server since ADR 0064 answers it with an empty list
  * @returns {Promise<object[]>} published documents, each projected by the
  *   server to an allowlist of fields (PUBLIC_CONTENT_LIST_FIELDS in
  *   functions/src/lib/public-reads.js); a field not on it is never sent
@@ -46,13 +44,12 @@ export async function fetchPublicContentList(options = {}) {
  * Same options, same url and so the same shared request as
  * `fetchPublicContentList`.
  */
-export async function fetchPublicContentPage({ type, provider, limit, offset, source } = {}) {
+export async function fetchPublicContentPage({ type, provider, limit, offset } = {}) {
   const params = new URLSearchParams();
   if (type) params.set('type', type);
   if (provider) params.set('provider', provider);
   if (limit) params.set('limit', String(limit));
   if (offset) params.set('offset', String(offset));
-  if (source) params.set('source', source);
   const qs = params.toString();
   const body = await publicGet(`public/content${qs ? `?${qs}` : ''}`);
   // The list route always exists, so "not found" (which arrives here as

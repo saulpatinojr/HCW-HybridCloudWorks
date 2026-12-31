@@ -650,7 +650,7 @@ test.describe('a short info card whose button is at the foot of the screen', () 
     // the press would then scroll the page to reach it.
     identity.answerApi('cms/calendar-alerts', { alerts: [], today: '2026-10-27' });
     await identity.signIn('/admin/live-pages');
-    const button = page.locator('#admin-main').getByRole('button', { name: 'About the old blog' });
+    const button = page.locator('#admin-main').getByRole('button', { name: 'About old status labels' });
     await button.scrollIntoViewIfNeeded();
     // Shorten the window until the button sits 40 px from its foot. Nothing
     // on the page is changed, so the card is measured as a visitor has it.
@@ -789,7 +789,7 @@ test.describe('an open info card on a Pixel 5', () => {
 
   for (const [route, name] of [
     ['/admin/health', /Health$/],
-    ['/admin/live-pages', 'About the old blog'],
+    ['/admin/live-pages', 'About old status labels'],
   ]) {
     test(`${route}: the card stays inside the screen, under its button, and the page does not scroll sideways`, async ({
       page,

@@ -185,7 +185,8 @@ const SPOTLIGHT_SOURCE_SECTIONS = Object.freeze(
  */
 export const POLICY = Object.freeze(
   [
-    // Pipeline: New Content, Drafts, Review Queue, Editor, Live Pages.
+    // Pipeline: Review queue, Editor and Live pages, with New content and
+    // Drafts (in the menu under Creative since 2026-12-30).
     ['GET', 'cms/content', P],
     ['GET', 'cms/content/item', P],
     ['POST', 'cms/content/item', P],
@@ -250,8 +251,9 @@ export const POLICY = Object.freeze(
       { segments: { container: { content: P, blogs: P, covers: P, certifications: S, speakerevents: S } } },
     ],
 
-    // Enhanced: Listen & Learn, Labs (read), Frameworks and Coder Corner
-    // (content routes above), Blogs.
+    // Enhanced: Listen & Learn and Labs (read), with the Blogs page's sources
+    // (in the menu under Creative since 2026-12-30). Frameworks and Coder
+    // Corner are content, so the Pipeline routes above open those.
     ['GET', 'cms/listen-and-learn', E],
     ['POST', 'cms/listen-and-learn', E],
     ['GET', 'cms/listen-and-learn/speech-options', E],

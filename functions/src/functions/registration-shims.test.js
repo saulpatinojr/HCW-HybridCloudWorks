@@ -121,7 +121,6 @@ const EXPECTED_SHIM_FILES = [
   "labs-http.js",
   "labs-jobs.js",
   "labs-public-http.js",
-  "legacy-blogs-telemetry-http.js",
   "listen-and-learn-http.js",
   "listen-and-learn-jobs.js",
   "manual-images-http.js",

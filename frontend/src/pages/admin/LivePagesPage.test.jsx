@@ -19,20 +19,11 @@ import { PUBLIC_PIECES_OLD_SERVER_QUERIES, PUBLIC_PIECES_QUERY } from '@/lib/pub
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 
 const getJSON = vi.fn();
-const fetchPublicContentList = vi.fn();
 const archiveLivePage = vi.fn();
 
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal()),
   getJSON: (...args) => getJSON(...args),
-  fetchPublicContentList: (...args) => fetchPublicContentList(...args),
-}));
-
-// The legacy list is read through the public API module. (The stand-in on
-// '@/lib/api' above never reached it: the page imports this module.)
-vi.mock('@/lib/publicApi', async (importOriginal) => ({
-  ...(await importOriginal()),
-  fetchPublicContentList: (...args) => fetchPublicContentList(...args),
 }));
 
 vi.mock('@/hooks/useAuthReady', () => ({
@@ -100,8 +91,6 @@ describe('LivePagesPage', () => {
   beforeEach(() => {
     rows.standIn = false;
     getJSON.mockReset();
-    fetchPublicContentList.mockReset();
-    fetchPublicContentList.mockResolvedValue([]);
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -207,7 +196,6 @@ describe('LivePagesPage', () => {
     expect(archiveLivePage).toHaveBeenCalledTimes(1);
     expect(archiveLivePage.mock.calls[0][0]).toMatchObject({
       id: 'content-2',
-      __source: 'content',
     });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument();
@@ -220,13 +208,10 @@ describe('LivePagesPage', () => {
 
   // The admin design system keeps explanations off the page (#1951): the
   // sentence that says what the list holds (it was a grey line under the
-  // Page's title) and the one that says what the legacy box does are each
-  // behind the question mark beside what they explain. One row each, so one
-  // that goes missing fails here.
-  it.each([
-    ['About Published URLs', /Draft, staged, or unpublished items do not appear here/],
-    ['About the old blog', /older pages from the site.s first blog/],
-  ])('keeps the explanation behind "%s"', async (name, says) => {
+  // Page's title) is behind the question mark beside the list's title.
+  it('keeps the explanation of the list behind its question mark', async () => {
+    const name = 'About Published URLs';
+    const says = /Draft, staged, or unpublished items do not appear here/;
     getJSON.mockResolvedValue({ items: [liveItem(1)] });
     renderPage();
     await screen.findByText('Live Page 1');
@@ -237,21 +222,11 @@ describe('LivePagesPage', () => {
     expect(screen.getByRole('group', { name }).textContent).toMatch(says);
   });
 
-  it('draws the legacy box’s question mark beside its label, not inside it, and pressing it ticks nothing', async () => {
+  it('has no box for the older article store (ADR 0064)', async () => {
     getJSON.mockResolvedValue({ items: [liveItem(1)] });
     renderPage();
     await screen.findByText('Live Page 1');
-
-    // A button inside a label is read out as part of the box's name by a
-    // screen reader. The test environment does not work a name out that
-    // way, so this checks where the button is drawn.
-    const button = screen.getByRole('button', { name: 'About the old blog' });
-    expect(button.closest('label')).toBeNull();
-    fireEvent.click(button);
-    expect(
-      screen.getByRole('checkbox', { name: 'Include pages from the old blog' })
-    ).not.toBeChecked();
-    expect(fetchPublicContentList).not.toHaveBeenCalled();
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 
   it('disables Archive on a live page in a status with no archive edge, and its title says why', async () => {
@@ -326,7 +301,7 @@ describe('LivePagesPage', () => {
       expect(archive).toBeEnabled();
       fireEvent.click(archive);
       expect(archiveLivePage).toHaveBeenCalledTimes(1);
-      expect(archiveLivePage.mock.calls[0][0]).toMatchObject({ id: 'odd-2', __source: 'content' });
+      expect(archiveLivePage.mock.calls[0][0]).toMatchObject({ id: 'odd-2' });
     });
 
     it('names the Publish page without a link for a role that cannot open it', async () => {
@@ -347,29 +322,6 @@ describe('LivePagesPage', () => {
       expect(await screen.findByText('1 live page found')).toBeInTheDocument();
       expect(screen.queryByText('Bare Page')).toBeNull();
     });
-  });
-
-  it('draws two records that share an id, one from each store, as two rows with their own keys', async () => {
-    // Two rows with no web address are never merged, so both stores' record
-    // with the same id can be on the page at once. Keyed by id alone, React
-    // would treat them as one row.
-    const shared = {
-      id: 'shared-1',
-      Live: true,
-      contentStatus: 'published',
-      publishedAt: '2026-10-01T00:00:00.000Z',
-      publicUrl: 'see the notes',
-    };
-    getJSON.mockResolvedValue({ items: [{ ...shared, Title: 'From Content' }] });
-    fetchPublicContentList.mockResolvedValue([{ ...shared, Title: 'From Legacy' }]);
-    renderPage();
-    expect(await screen.findByText('From Content')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('checkbox', { name: /old blog/i }));
-    expect(await screen.findByText('From Legacy')).toBeInTheDocument();
-    expect(screen.getByText('From Content')).toBeInTheDocument();
-    const complaints = console.error.mock.calls.map((call) => call.join(' '));
-    expect(complaints.filter((text) => /same key/i.test(text))).toEqual([]);
   });
 
   it('tells an editor Archive needs the publisher role, and a click archives nothing', async () => {
