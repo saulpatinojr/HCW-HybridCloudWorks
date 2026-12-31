@@ -1,6 +1,6 @@
 /**
  * The doorbell of the agents' notes (lab-host/ansible/roles/agent_notes): it
- * wakes an agent when the other one has left it a message. Run here for real,
+ * wakes an agent when another one has left it a message. Run here for real,
  * against stand-ins for the notes server and for the address that is called.
  */
 import { afterAll, test } from "vitest"
@@ -240,7 +240,7 @@ test("Claude's bell sends the key, the paths and no more", async () => {
 })
 test("Claude's bell says how many notes its list leaves out", async () => {
   await claudeBell({ address: `${claudeAt}/fire`, key: KEY })(Array.from({ length: 53 }, (_, i) => `Koda/Notes/${i}.md`))
-  assert.match(calls.at(-1).body.text, /"Koda\/Notes\/49\.md" and 3 more in the same folder$/)
+  assert.match(calls.at(-1).body.text, /"Koda\/Notes\/49\.md" and 3 more$/)
 })
 test("Claude's bell says when another try is safe, and never follows a redirect with the key", async () => {
   const ring = claudeBell({ address: `${claudeAt}/fire`, key: KEY })

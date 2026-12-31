@@ -1,4 +1,4 @@
-/** Now: what each agent that writes says it is working on, and what it may do. */
+/** Now: what each agent says it is working on, and what it may do. */
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import AdminLink from '@/components/admin/shared/AdminLink';
@@ -40,10 +40,9 @@ export default function VaultNow({ vault }) {
   const noteOf = (agent) => vault.now.find((entry) => entry.agent === agent)?.note ?? null;
   const modifiedOf = (agent) =>
     vault.changed.find(({ path }) => path === `${agent}/Now.md`)?.modified ?? null;
-  const writers = vault.control.agents.filter(({ readsOnly }) => !readsOnly);
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
-      {writers.map((state) => (
+      {vault.control.agents.map((state) => (
         <AgentCard
           key={state.agent}
           control={vault.control}

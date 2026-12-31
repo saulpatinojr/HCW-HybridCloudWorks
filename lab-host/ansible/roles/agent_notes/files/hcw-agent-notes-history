@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Ansible managed
 # Saves every change in the agents' notes as a version (roles/agent_notes).
-# The versions are a git repository on the host, outside the notes, so neither
-# agent nor Obsidian Sync can reach them. Run by hcw-agent-notes-history.timer.
+# The versions are a git repository on the host, outside the notes, so no
+# agent can reach them, and Obsidian Sync can't either. Run by hcw-agent-notes-history.timer.
 set -euo pipefail
 umask 077
 base="${HCW_AGENT_NOTES_HISTORY_DIR:-/var/lib/hcw-agent-notes}"
@@ -34,7 +34,7 @@ save() { # save <author> <paths...>
   fi
 }
 
-for agent in Claude Koda; do
+for agent in Claude Gemini Koda; do
   if [ -e "$notes/$agent" ] || [ -n "$(g ls-files -- "$agent")" ]; then save "$agent" "$agent"; fi
 done
 save Owner . ':(exclude).obsidian' ':(exclude).trash'

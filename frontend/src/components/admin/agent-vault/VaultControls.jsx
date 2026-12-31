@@ -1,6 +1,5 @@
 /**
- * Controls: pause an agent, or stop its writing. An agent that only reads
- * (`readsOnly`, Gemini) has the pause alone. The switches only take away:
+ * Controls: pause an agent, or stop its writing. The switches only take away:
  * the lab host's own setting for writing is above both, and is changed by a
  * pull request, never here.
  */
@@ -45,11 +44,7 @@ function AgentSwitches({ control, state, busy, onChange }) {
           id={`${id}-in`}
           name={name}
           label="Use the vault"
-          hint={
-            state.readsOnly
-              ? 'It can read every note and never write. Off pauses it: it cannot read.'
-              : 'Off pauses it: it cannot read or write.'
-          }
+          hint="Off pauses it: it cannot read or write."
           checked={!state.paused}
           disabled={busy}
           onChange={(on) =>
@@ -59,22 +54,20 @@ function AgentSwitches({ control, state, busy, onChange }) {
             )
           }
         />
-        {!state.readsOnly && (
-          <SwitchLine
-            id={`${id}-writes`}
-            name={name}
-            label="Write notes"
-            hint="Off lets it read only."
-            checked={state.writes}
-            disabled={busy}
-            onChange={(on) =>
-              onChange(
-                { agent: state.agent, writes: on },
-                `${name} ${on ? 'may write again' : 'can only read now'}.`
-              )
-            }
-          />
-        )}
+        <SwitchLine
+          id={`${id}-writes`}
+          name={name}
+          label="Write notes"
+          hint="Off lets it read only."
+          checked={state.writes}
+          disabled={busy}
+          onChange={(on) =>
+            onChange(
+              { agent: state.agent, writes: on },
+              `${name} ${on ? 'may write again' : 'can only read now'}.`
+            )
+          }
+        />
       </CardContent>
     </Card>
   );
@@ -86,14 +79,14 @@ export default function VaultControls({ control, switches }) {
     <div className="space-y-6">
       {!control.writesOn && (
         <EmptyState
-          title="Writing is off for both agents"
-          description="The lab host’s own setting is off, so neither agent can write whatever the switches say. It is changed in the lab host’s playbook, not here."
+          title="Writing is off for every agent"
+          description="The lab host’s own setting is off, so no agent can write whatever the switches say. It is changed in the lab host’s playbook, not here."
         />
       )}
       {!control.switchesKnown && (
         <EmptyState
           title="The saved switches could not be read"
-          description="Both agents can only read until you set the switches again."
+          description="Every agent can only read until you set the switches again."
         />
       )}
       <div className="grid items-start gap-6 lg:grid-cols-2">

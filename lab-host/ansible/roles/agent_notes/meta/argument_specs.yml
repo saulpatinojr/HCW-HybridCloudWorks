@@ -9,10 +9,10 @@ argument_specs:
         containers connect only to each other and to TCP 443 on public addresses.
       - Opens /control and a way to write in From Owner/ to the site, only while the optional vault key
         vault_agent_notes_site_key is set.
-      - Wakes Claude when Koda has left it a message, only while the two optional vault keys of Claude's bell are set.
+      - Wakes Claude when another agent has left it a message, only while the two optional vault keys of Claude's bell are set.
       - Answers Koda's script at /mail, yes or no, whether a message waits, only while the optional vault key
         vault_agent_notes_koda_bell_key is set.
-      - Lets Gemini sign in and read, and never write, only while the optional vault key
+      - Lets Gemini sign in, under the same rules as the other two, only while the optional vault key
         vault_agent_notes_gemini_secret is set.
       - Saves every change in the notes as a version in a git repository on the host.
       - Refuses to run while any of its four vault keys is unset, or a sign-in key is short, shared or
@@ -26,7 +26,7 @@ argument_specs:
       agent_notes_writes_enabled:
         type: bool
         required: true
-        description: Whether the agents may write in their own folders. False is read-only for both. Gemini never writes, whatever this says.
+        description: Whether the agents may write in their own folders. False is read-only for all of them.
       agent_notes_doorbell_enabled:
         type: bool
         required: true
@@ -73,7 +73,7 @@ argument_specs:
         type: int
         required: false
         default: 6
-        description: The most rings for one topic in an hour, both agents together.
+        description: The most rings for one topic in an hour, all agents together.
       agent_notes_doorbell_agent_per_day:
         type: int
         required: false

@@ -5,7 +5,7 @@ import { isChange } from "./switches.mjs"
 
 const setSwitches = async ({ switches, log }, req) => {
   const change = await readJson(req)
-  if (!isChange(change)) throw new Answer(400, { error: 'send {"agent":"Koda"} or "Claude", with paused, writes or both as true or false, or "Gemini" with paused' })
+  if (!isChange(change)) throw new Answer(400, { error: 'send {"agent":"Koda"}, "Claude" or "Gemini", with paused, writes or both as true or false' })
   try {
     await switches.set(change)
   } catch (e) {

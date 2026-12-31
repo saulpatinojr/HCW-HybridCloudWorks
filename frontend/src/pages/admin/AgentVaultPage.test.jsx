@@ -289,26 +289,26 @@ describe('Controls', () => {
     await waitFor(() => expect(api.readVault).toHaveBeenCalledTimes(2));
   });
 
-  it('gives Gemini a pause and no switch for writing, and leaves it out of Now', async () => {
-    const reader = { agent: 'Gemini', paused: false, writes: false, readsOnly: true };
-    const control = { ...CONTROL, agents: [...CONTROL.agents, reader] };
+  it('shows Gemini with the same two switches, and in Now, once the lab host names it', async () => {
+    const gemini = { agent: 'Gemini', paused: false, writes: false };
+    const control = { ...CONTROL, agents: [...CONTROL.agents, gemini] };
     api.readVault.mockResolvedValue({ ...VAULT, control });
     api.setVaultSwitches.mockResolvedValue(control);
     open('controls');
-    fireEvent.click(await screen.findByRole('switch', { name: 'Google Gemini: Use the vault' }));
+    fireEvent.click(await screen.findByRole('switch', { name: 'Google Gemini: Write notes' }));
     await waitFor(() =>
-      expect(api.setVaultSwitches).toHaveBeenCalledWith({ agent: 'Gemini', paused: true })
+      expect(api.setVaultSwitches).toHaveBeenCalledWith({ agent: 'Gemini', writes: true })
     );
     expect(screen.getByText('Reading only')).toBeInTheDocument();
-    expect(screen.getAllByRole('switch')).toHaveLength(5);
+    expect(screen.getAllByRole('switch')).toHaveLength(6);
     fireEvent.click(screen.getByRole('tab', { name: 'Now' }));
-    expect(screen.queryByText('Google Gemini')).not.toBeInTheDocument();
+    expect(screen.getByText('Google Gemini has no Now note yet')).toBeInTheDocument();
   });
 
-  it('says when the lab host’s own setting keeps both from writing', async () => {
+  it('says when the lab host’s own setting keeps them all from writing', async () => {
     api.readVault.mockResolvedValue({ ...VAULT, control: { ...CONTROL, writesOn: false } });
     open('controls');
-    expect(await screen.findByText('Writing is off for both agents')).toBeInTheDocument();
+    expect(await screen.findByText('Writing is off for every agent')).toBeInTheDocument();
     expect(screen.getByText('Reading only')).toBeInTheDocument();
   });
 });

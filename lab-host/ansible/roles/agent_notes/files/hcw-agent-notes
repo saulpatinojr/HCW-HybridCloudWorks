@@ -13,7 +13,7 @@ case "${1:-help}" in
   status)
     docker ps -a --filter name=hcw-agent-notes --format 'table {{.Names}}\t{{.Status}}'
     echo
-    echo "Switches set from the site (none means both agents follow the playbook):"
+    echo "Switches set from the site (none means every agent follows the playbook):"
     docker exec hcw-agent-notes-guard cat /home/node/switches.json 2> /dev/null || echo "none"
     echo
     echo
@@ -36,7 +36,7 @@ case "${1:-help}" in
   reset-switches)
     docker exec hcw-agent-notes-guard rm -f /home/node/switches.json
     docker restart hcw-agent-notes-guard > /dev/null
-    echo "The switches are cleared: neither agent is paused, and writing follows the playbook."
+    echo "The switches are cleared: no agent is paused, and writing follows the playbook."
     ;;
   restore)
     note=${2:?usage: hcw-agent-notes restore <note> <version>}

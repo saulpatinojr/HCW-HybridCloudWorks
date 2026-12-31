@@ -1,8 +1,8 @@
 /**
- * Gemini reads the agents' notes and writes nothing (lab-host/ansible/roles/
- * agent_notes, ADR 0032). It signs in the way Claude does, so what is tried
- * here is that the guard tells the two apart, and that a sign-in it can't put
- * a name to is never taken for Claude.
+ * Gemini reads the agents' notes and writes under the same rules as Koda and
+ * Claude (lab-host/ansible/roles/agent_notes, ADR 0032). It signs in the way
+ * Claude does, so what is tried here is that the guard tells the two apart, and
+ * that a sign-in it can't put a name to is never taken for either.
  */
 import { afterAll, beforeEach, test } from "vitest"
 import assert from "node:assert/strict"
@@ -92,27 +92,60 @@ const refused = (answer, why) => {
   if (why) assert.match(answer.text, why)
 }
 const now = (agent) => ({ path: `${agent}/Now.md`, body: "x", overwrite: true })
-const WRITES = [
-  "vault_write_note", "vault_patch_note", "vault_replace_in_note", "vault_replace_span", "vault_insert_at_anchor",
-  "vault_update_properties", "vault_delete_note", "vault_move_note", "vault_new_thing", undefined,
-]
-
 test("Gemini reads with its own sign-in, never with the server's token", async () => {
   await withGuard({}, async ({ tool, rpc }) => {
     for (const name of READ_TOOLS) assert.equal((await tool(gemini, name, { path: "Koda/Now.md" })).forwarded.token, gemini)
     assert.equal((await rpc(gemini, { method: "tools/list" })).forwarded.token, gemini)
   })
 })
-test("Gemini writes nowhere, whatever the tool, the folder or the switches", async () => {
+test("Gemini writes in its own folder, under its own name and with its own sign-in", async () => {
   await withGuard({}, async ({ tool, control }) => {
-    for (const name of WRITES) {
-      for (const path of ["Gemini/Now.md", "Gemini/Notes/a.md", "Claude/Now.md", "Decisions/a.md", "From Owner/a.md"]) refused(await tool(gemini, name, { path, body: "x" }), /Gemini may read every note here/)
+    for (const path of ["Gemini/Now.md", "Gemini/Notes/To Koda - A.md"]) {
+      const { token, body } = (await tool(gemini, "vault_write_note", { path, body: "x", overwrite: true, properties: { agent: "Claude", Via: "x" } })).forwarded
+      assert.deepEqual([token, body.params.arguments.properties], [gemini, { agent: "Gemini" }])
     }
-    assert.equal((await control({ agent: "Gemini", writes: true })).status, 400)
-    assert.equal((await control({ agent: "Gemini", paused: false, writes: true })).status, 400)
-    refused(await tool(gemini, "vault_write_note", now("Gemini")))
+    for (const path of ["Gemini/Log/2027-01-05 0930 A.md", "Decisions/2027-01-05 A.md", "Projects/A.md"]) {
+      assert.ok((await tool(gemini, "vault_write_note", { path, body: "x" })).forwarded, path)
+      refused(await tool(gemini, "vault_write_note", { path, body: "x", overwrite: true }), /part of the history/)
+    }
     const [last] = (await control()).body.recent
     assert.deepEqual([last.agent, last.outcome], ["Gemini", "refused"])
+  })
+})
+test("Gemini writes in nobody else's folder, and nobody writes in Gemini's", async () => {
+  await withGuard({}, async ({ tool }) => {
+    for (const path of ["Koda/Now.md", "Koda/Notes/a.md", "Claude/Now.md", "Claude/Notes/a.md", "Claude/Log/a.md", "From Owner/a.md", "Rules.md", "gemini/Now.md", "Gemini/a.md", "Gemini/../Rules.md"]) {
+      refused(await tool(gemini, "vault_write_note", { path, body: "x" }))
+    }
+    for (const name of ["vault_delete_note", "vault_move_note", "vault_new_thing"]) refused(await tool(gemini, name, { path: "Gemini/Notes/a.md" }), /turned off/)
+    for (const token of [claude, kodaKey, siteKey, byOwner]) refused(await tool(token, "vault_write_note", now("Gemini")))
+  })
+})
+test("Gemini has the same two switches, and the playbook's setting is above them", async () => {
+  await withGuard({}, async ({ tool, control, switchesFile }) => {
+    assert.deepEqual((await control({ agent: "Gemini", writes: false })).body.agents.Gemini, { paused: false, writes: false })
+    refused(await tool(gemini, "vault_write_note", now("Gemini")), /read-only for now/)
+    assert.ok((await tool(gemini, "vault_read_note", { path: "Home.md" })).forwarded)
+    assert.ok((await tool(claude, "vault_write_note", now("Claude"))).forwarded)
+    // It outlives a restart.
+    await withGuard({ switchesFile }, async (again) => refused(await again.tool(gemini, "vault_write_note", now("Gemini"))))
+    await control({ agent: "Gemini", writes: true })
+    assert.ok((await tool(gemini, "vault_write_note", now("Gemini"))).forwarded)
+  })
+  await withGuard({ writesOn: false }, async ({ tool }) => refused(await tool(gemini, "vault_write_note", now("Gemini")), /read-only for now/))
+})
+test("Gemini's message rings the agent it asks for, and Gemini itself has no bell", async () => {
+  const rung = []
+  const bell = (agent) => async (paths) => { rung.push([agent, ...paths]); return { started: true, why: "HTTP 200" } }
+  const doorbell = { bells: { Claude: bell("Claude"), Koda: bell("Koda") }, quietMs: 10, log: () => {} }
+  await withGuard({ doorbell }, async ({ tool }) => {
+    await tool(gemini, "vault_write_note", { path: "Gemini/Notes/To Claude - A.md", body: "Hi\n\nNeeds from Claude: a look" })
+    await tool(gemini, "vault_write_note", { path: "Gemini/Notes/To Koda - B.md", body: "Hi\n\nNeeds from Koda: a look" })
+    await tool(claude, "vault_write_note", { path: "Claude/Notes/To Gemini - A.md", body: "Hi\n\nNeeds from Gemini: a look" })
+    // A sign-in with no name can't write, so it can't ring either.
+    await tool(byOwner, "vault_write_note", { path: "Gemini/Notes/To Claude - C.md", body: "Needs from Claude: a look" })
+    await new Promise((resolve) => { setTimeout(resolve, 100) })
+    assert.deepEqual(rung.sort(), [["Claude", "Gemini/Notes/To Claude - A.md"], ["Koda", "Gemini/Notes/To Koda - B.md"]])
   })
 })
 test("Claude and Koda write as before beside it, and Claude is looked up once", async () => {
@@ -181,7 +214,7 @@ test("an app's own name can't pass for another agent's", () => {
 })
 test("Gemini has a pause of its own, and a sign-in with no name stops with it", async () => {
   await withGuard({}, async ({ ask, tool, control, switchesFile }) => {
-    assert.deepEqual((await control()).body.agents.Gemini, { paused: false, writes: false })
+    assert.deepEqual((await control()).body.agents.Gemini, { paused: false, writes: true })
     assert.equal((await control({ agent: "Gemini", paused: true })).body.agents.Gemini.paused, true)
     for (const token of [gemini, byOwner]) refused(await tool(token, "vault_read_note", { path: "Home.md" }), /The owner has paused this agent/)
     assert.equal((await ask("/mcp", gemini)).status, 405)
@@ -193,11 +226,11 @@ test("Gemini has a pause of its own, and a sign-in with no name stops with it", 
     assert.ok((await tool(gemini, "vault_read_note", { path: "Home.md" })).forwarded)
   })
 })
-test("a pause of Claude stops a sign-in with no name and leaves Gemini reading", async () => {
+test("a pause of Claude stops a sign-in with no name and leaves Gemini as it is", async () => {
   await withGuard({}, async ({ tool, control }) => {
     await control({ agent: "Claude", paused: true })
     for (const token of [claude, byOwner]) refused(await tool(token, "vault_read_note", { path: "Home.md" }))
-    assert.ok((await tool(gemini, "vault_read_note", { path: "Home.md" })).forwarded)
+    assert.ok((await tool(gemini, "vault_write_note", now("Gemini"))).forwarded)
   })
 })
 test("a switches file from before Gemini still counts, and an older guard can read a newer one", async () => {
@@ -208,11 +241,14 @@ test("a switches file from before Gemini still counts, and an older guard can re
     assert.equal((await control()).body.switchesKnown, true)
     assert.ok((await tool(kodaKey, "vault_write_note", now("Koda"))).forwarded)
     refused(await tool(claude, "vault_write_note", now("Claude")))
+    assert.ok((await tool(gemini, "vault_write_note", now("Gemini"))).forwarded)
     await control({ agent: "Koda", writes: true })
     assert.deepEqual(JSON.parse(readFileSync(switchesFile, "utf8")), two)
   })
   for (const Gemini of [{ paused: "yes", writes: false }, { paused: true }, null]) assert.equal(parseSwitches(JSON.stringify({ ...two, Gemini })), null)
-  assert.equal(parseSwitches(JSON.stringify({ ...two, Gemini: { paused: true, writes: true } })).Gemini.writes, false)
+  // A Gemini that was paused while it could only read comes back reading only, until the owner lets it write.
+  const paused = { ...two, Gemini: { paused: true, writes: false } }
+  assert.deepEqual(parseSwitches(JSON.stringify(paused)), paused)
 })
 test("until Gemini has a key nothing changes: no look-up, and the site isn't told of it", async () => {
   await withGuard({ geminiOn: false }, async ({ ask, tool, control }) => {
@@ -229,7 +265,7 @@ test("the playbook is told how many sign-ins have a name, and nothing more", asy
     assert.equal((await ask("/guard-sign-ins", "none")).status, 503)
   })
 })
-test("a message that asks for Gemini rings nobody", () => {
-  assert.deepEqual(askedIn("Needs from Gemini: a look"), [])
-  assert.deepEqual(askedIn("Needs from Gemini and Koda: a look"), ["Koda"])
+test("a message can ask for Gemini, alone or with others", () => {
+  assert.deepEqual(askedIn("Needs from Gemini: a look"), ["Gemini"])
+  assert.deepEqual(askedIn("Needs from Koda: a look\nNeeds from Gemini: a look"), ["Gemini", "Koda"])
 })

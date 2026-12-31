@@ -26,7 +26,7 @@ agent_notes_caddy_route_file: "{{ agent_notes_caddy_sites_dir }}/30-agent-notes.
 agent_notes_unavailable_response: "This isn't available right now."
 # The doorbell's limits (README.md, "The doorbell"). It rings after this many
 # quiet seconds, then not again until the agent has written or the hold is
-# over. A topic counts both agents' rings.
+# over. A topic counts every agent's rings.
 agent_notes_doorbell_quiet_seconds: 20
 agent_notes_doorbell_hold_seconds: 600
 agent_notes_doorbell_topic_per_hour: 6
