@@ -52,7 +52,11 @@ them by name or lists `source=blogs`, although the owner took the articles down.
    code lists, the framework lists and the design pages drop their fallback, and a single piece answered from `blogs`
    by a server not yet deployed counts as not found. It takes effect in the API with the server deploy that carries it.
 2. Leave the container as it is, unread, for one yearly archive ([ADR 0046](0046-content-archive.md)).
-3. Then the owner decides on deleting it. That needs its own approval, because it cannot be undone.
+3. Then the owner decides on deleting it. That needs its own approval, because it cannot be undone. Nobody has read
+   its 242 records, so a check was built on 2026-12-31 to answer first whether anything in them is worth keeping. The
+   owner runs it on [Health, Overview](https://hybridcloudworks.com/admin/health?tab=overview), card **Old article
+   store**. It sorts each record into one group: a copy, a note, text that is only there, or empty. It only reads, and
+   it cannot delete ([how to run and read it](../runbooks/content-archive.md#check-the-older-article-store)).
 
 If the five should stop being readable before that, a publisher can delete each through the existing route
 `DELETE /api/cms/blogs/{id}`. That is permanent, so it is the owner's choice.
@@ -82,6 +86,9 @@ Options A, C and D above.
 - After the server deploy, `GET public/content?source=blogs` and a read of any of the five answer no article.
 - `functions/src/lib/public-one-article-store.test.js` runs every public GET route against a store where `blogs`
   holds a public piece, and fails when a file those routes load names `blogs` without being on its list of reasons.
+- The check of step 3 counts a record as a copy only when every word of its text was found in one article or kept
+  version. A shared title or a stored link is not enough. The one exception is a linked record with no text of more
+  than a few words, and the check says so. It does not look inside the yearly archive files or the nightly backups.
 - Revisit if a record that exists only in `blogs` turns out to be wanted.
 
 ## Related decisions and references

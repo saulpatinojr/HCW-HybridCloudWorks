@@ -25,6 +25,7 @@ import ProbeGrid from './ProbeCards';
 import { PROBES } from './probeRegistry';
 import SentAlertsCard from './SentAlertsCard';
 import ArchiveCard from './ArchiveCard';
+import OldArticlesCard from './OldArticlesCard';
 import { formatTimestamp } from './signalParts';
 import ResolveBox from './ResolveBox';
 import { identityGuides, labsGuides, registryGuides } from './resolveGuides';
@@ -266,9 +267,11 @@ export function OverviewTab({ filter, onFilter, ...page }) {
       {filter ? FILTERED[filter.id](page) : <EveryCard {...page} />}
       {/* Its own read, and super_admin only: the yearly content archive and its dry run (ADR 0046).
           Hidden and not removed by a filter, so a dry run being started is not forgotten and Reset
-          does not read it again. */}
-      <div hidden={Boolean(filter)}>
+          does not read it again. The check of the older article store below it is super_admin only
+          too, and reads nothing until its button is pressed (ADR 0064). */}
+      <div hidden={Boolean(filter)} className="space-y-4">
         <ArchiveCard />
+        <OldArticlesCard />
       </div>
     </div>
   );
