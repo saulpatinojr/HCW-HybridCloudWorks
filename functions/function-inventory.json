@@ -138,6 +138,7 @@
     "cmsConfigDoc",
     "cmsContentArchive",
     "cmsContentArchiveDryRun",
+    "cmsContentOutputs",
     "cmsContentRehostImages",
     "cmsContentSetSlug",
     "cmsCostServiceById",

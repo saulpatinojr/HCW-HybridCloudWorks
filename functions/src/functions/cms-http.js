@@ -33,6 +33,7 @@ import { withArticleAudioCleanup } from '../lib/article-audio/cleanup.js';
 import { deleteBlob, getContainerClient } from '../lib/blob-storage.js';
 import { createDashboardStatsMaintainer } from "../lib/triggers/dashboard-stats.js";
 import { createContentCreateHandler } from "../lib/cms/content-create.js";
+import { createPieceOutputsHandler } from "../lib/cms/piece-outputs/handler.js";
 import {
   createContentUpdateHandler,
   createContentTransitionHandler,
@@ -134,4 +135,17 @@ httpRoute("cmsGetContentVersion", {
   authLevel: "anonymous",
   route: "cms/content/{id}/versions/{versionId}",
   handler: (request, context) => handlers().getVersion(request, context),
+});
+
+// What was made from one piece or points at it, and its packaging checklist
+// (lib/cms/piece-outputs/). Reads only; no agent key reaches it.
+httpRoute("cmsContentOutputs", {
+  methods: ["GET"],
+  authLevel: "anonymous",
+  route: "cms/content/{id}/outputs",
+  handler: (request, context) =>
+    createPieceOutputsHandler({
+      guard: getDefaultGuard(),
+      store: { queryDocs, readDoc },
+    })(request, context),
 });

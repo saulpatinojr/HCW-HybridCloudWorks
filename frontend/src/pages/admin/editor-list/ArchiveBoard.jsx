@@ -23,7 +23,7 @@ import React, { useMemo, useState } from 'react';
 import { Archive, ChevronDown, ChevronUp, Loader2, Search } from 'lucide-react';
 import { Row, Rows } from '@/components/admin/shared/Rows';
 import { Button } from '@/components/ui/button';
-import ConfirmModal from '@/components/admin/ConfirmModal';
+import DeletePieceModal from '@/components/admin/shared/piece-outputs/DeletePieceModal';
 import RoleGate from '@/components/admin/RoleGate';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { postJSON } from '@/lib/api';
@@ -389,7 +389,8 @@ export default function ArchiveBoard({ archivedList, loading, onRestored }) {
         </div>
       )}
 
-      <ConfirmModal
+      <DeletePieceModal
+        contentId={deleteTarget?.id}
         open={Boolean(deleteTarget)}
         title="Delete this page permanently?"
         description="This removes the record and its live URL for good, and nothing brings it back. To put it back on the site instead, choose Restore to live."

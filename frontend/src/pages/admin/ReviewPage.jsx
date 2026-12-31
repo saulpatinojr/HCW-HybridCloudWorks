@@ -31,6 +31,8 @@ import PipelineStepper from '@/components/admin/PipelineStepper';
 import DeepReviewPanel from '@/components/admin/deep-review/DeepReviewPanel';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import PageHeader from '@/components/admin/shared/PageHeader';
+import DeletePieceModal from '@/components/admin/shared/piece-outputs/DeletePieceModal';
+import PieceOutputsPanel from '@/components/admin/shared/piece-outputs/PieceOutputsPanel';
 import RelationsEditor from '@/components/admin/shared/RelationsEditor';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import CutBadge from '@/components/admin/shared/CutBadge';
@@ -206,7 +208,8 @@ function ReviewBoard({ blog, blogId, refresh, boardError, actions }) {
           onPublish={(formData) => actions.publishFields(formData, 'framework', 'Framework')}
           onDelete={() => actions.setFrameworkDeleteOpen(true)}
         />
-        <ConfirmModal
+        <DeletePieceModal
+          contentId={blogId}
           open={actions.frameworkDeleteOpen}
           title="Delete this framework?"
           description="This content item will be permanently deleted. This cannot be undone."
@@ -303,6 +306,7 @@ function ReviewContent({ blog, blogId, refresh, navigate, transitions, actions }
         onSaved={refresh}
         preferredTechnology={blog.cloudProvider || blog['Cloud Provider'] || undefined}
       />
+      <PieceOutputsPanel contentId={blogId} revision={blog.updatedAt} />
       {!NOT_REVIEWED_TYPES.has(blog.type) && (
         // Reads the stored article, so Save on the board first; the board's
         // own unsaved edits are not visible here.
