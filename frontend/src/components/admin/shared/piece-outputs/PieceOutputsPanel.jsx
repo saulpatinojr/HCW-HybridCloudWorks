@@ -12,7 +12,7 @@
  * @param {string} [props.revision] anything that changes when the piece is
  *   saved (its `updatedAt`), so the panel reads again after a save
  */
-import React, { useCallback, useId } from 'react';
+import React, { useCallback, useId, useMemo } from 'react';
 import { CheckCircle2, CircleDashed, CircleHelp, Loader2 } from 'lucide-react';
 import AdminLink from '@/components/admin/shared/AdminLink';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
@@ -102,8 +102,10 @@ function PanelBody({ read, contentId }) {
 
 export default function PieceOutputsPanel({ contentId, revision = '' }) {
   const headingId = useId();
-  // `revision` is not sent; a new one makes a new `load`, which reads again.
-  const load = useCallback(() => (revision, loadPieceOutputs(contentId)), [contentId, revision]);
+  // `revision` is not sent. A new one makes a new `piece`, so a new `load`,
+  // and the panel reads again.
+  const piece = useMemo(() => ({ id: contentId, revision }), [contentId, revision]);
+  const load = useCallback(() => loadPieceOutputs(piece.id), [piece]);
   const read = useGuardedLoad(load, {
     enabled: Boolean(contentId),
     empty: NO_OUTPUTS,
