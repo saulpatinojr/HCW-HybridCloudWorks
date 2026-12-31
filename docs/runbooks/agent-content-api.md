@@ -539,6 +539,22 @@ later, never inside the key's own request. The router:
    ("Kubernetes", "K8s") count once
    (`functions/src/lib/brain-capture/tag-registry.js`). A saved link's address
    is read too, without its ending, so `claude.ai` is not read as "AI".
+   With **Read saved pages** switched on (it is off until you do that, in the
+   captures window), a saved link that is too weak on its own words gets a
+   second look: the router opens the page and searches its title and short
+   description too. It asks over `https` only, never a private address, waits at
+   most ten seconds, and uses no AI and no reading service. It reads the first
+   512 KB of the page and then hangs up, so a title further down than that is
+   missed. Nothing from the page is written into the note, except that its words
+   can lead to a tag or be offered as a new area. A page that cannot be read changes nothing: the link
+   is decided on its own words. The website you saved sees a request from this
+   site for the full address, so a one-time link (a sign-in or confirm link)
+   would be used up; do not send those. It also means that, with this switch
+   on, any key that may send captures can make this server fetch any public
+   `https` page. The request carries no sign-in and no cookie, the key never
+   sees what the page said, and the limit of captures per hour applies. A
+   capture decided this way has `capture-rules-1-page` as its rule
+   (`functions/src/lib/brain-capture/page-words.js`).
 3. **Applies your three outcomes:**
    - two or more different words for one tag: **admitted**, written live as a
      private Inbox note through the Second Brain's own code, so sync, search,
@@ -549,14 +565,15 @@ later, never inside the key's own request. The router:
      most frequent words;
    - fewer than three words: **dropped**, with its reason. Its text is kept so
      it can be rescued; a rescued capture is held as proposed, never admitted
-     straight away. How long dropped captures are kept is still your decision
+     straight away, until you make it a note yourself. How long dropped captures are kept is still your decision
      (#2476); nothing deletes them yet.
 4. **Adds repeats to the note that exists, never a second note.** Only a
    capture strong enough to be admitted by itself is ever added to a note. A
    later one from the same key and `sourceId` goes under a dated heading that
    says whose words it is; the same words from another source add one "Seen
-   again" line. A weak repeat is
-   held beside the note instead. A note you archived, or one too full to take
+   again" line. When those words alone are too weak to be admitted, as in "Saved
+   for later", the address must be the same too, so two different links never
+   share a note. A weak repeat is held beside the note instead. A note you archived, or one too full to take
    the capture whole, is not written to: the capture is held for you
    (`held-for-owner`). If two captures with the same words arrive together,
    the second waits until the first note exists. If the first one's job died,
@@ -587,33 +604,48 @@ starts its routing again and counts as one of the key's captures for the hour.
 **The captures window** (step 4 of #2476). Open
 [Second Brain](https://hybridcloudworks.com/admin/second-brain) and press
 **Captures**. Only you can open it: it uses the same check as the rest of the
-Second Brain, and no agent key can call it, whatever its switches say. It is
-for looking, not for filing. From top to bottom it shows:
+Second Brain, and no agent key can call it, whatever its switches say.
+From top to bottom it shows:
 
 - **Router:** whether it is running or paused, with a **Pause** or **Resume**
-  button. Under it is one line on the last 30 days: how many captures were
-  decided and what share became notes (the *admission rate*), beside the same
+  button, and the **Read saved pages** switch described above (shown once the
+  server that has it is deployed). Between them is one line on the last 30
+  days: how many captures were decided and what share became notes (the *admission rate*), beside the same
   share for the 30 days before. When the two move apart, the router is letting
   in more or less than it used to. The days are counted from when a capture
-  came in, and one that nothing decided yet is left out of the share.
+  came in, and one that nothing decided yet is left out of the share. A capture
+  you made a note yourself counts as decided and not as admitted, because the
+  router had held it; the line says how many there were.
 - **Waiting:** captures nothing has decided, shown only when there are any.
   **Route again** gives the router one more job for that capture. Pressing it
   twice within two minutes makes one job. It is refused while the router is
   paused, because the job would do nothing, so resume first.
 - **Recently admitted:** captures that became notes, each with a button that
   opens its note.
-- **Proposed areas:** captures that are held. There is no button that makes one
-  a note, on purpose: what turns a held capture into a note or a new tag is
-  still to be built.
+- **Proposed areas:** captures that are held. **Make this a note** turns one
+  into a private note in your Inbox:
+  1. Press it. A list of your topic tags opens, with the ones the router
+     suggested ticked.
+  2. Tick up to five, or none. Only tags you already have are listed; this
+     never makes a new one.
+  3. Press **Save the note**. The capture moves to *Recently admitted*, with a
+     button that opens its note.
+
+  If a note has the same words already (and the same link, for a saved link),
+  the capture is added to that note instead, and that note keeps its own tags. An archived or full note is left
+  alone and the capture gets a note of its own. A second press changes nothing.
+  It makes no AI call and works while the router is paused. To undo it, archive
+  the note on the Second Brain page. If you do not see the button, the server
+  for it is not deployed yet.
 - **Dropped:** captures with too little in them. **Rescue** moves one to
-  *Proposed areas*. It is never made a note from there.
+  *Proposed areas*, where you can make it a note.
 
 Each list shows the newest ten. Each capture says when it came, which key sent
 it, whose words it is, the reason in plain words, and its tags with the words
 that led to them. A long text is cut in the list; the whole of it is stored.
 Every press that changes something writes a row to the audit log. The row names
 the switch or the capture's receipt id and never holds the capture's text. The
-code is `functions/src/lib/brain-capture/window.js` and
+code is `functions/src/lib/brain-capture/window.js`, `make-note.js` beside it, and
 `frontend/src/pages/admin/brain/CapturesPanel.jsx`.
 
 **In the news** (step 5 of #2476) is the last part of the captures window. It

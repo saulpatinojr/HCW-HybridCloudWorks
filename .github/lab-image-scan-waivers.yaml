@@ -2,747 +2,745 @@
 # Each entry sets aside one finding in the places listed, until expired_at, because the
 # fix waits on the software's maker (the statement names who). A new finding, the same
 # finding anywhere else, or a waiver past its date counts again and reopens the report issue.
-# Written by scripts/lab/scan-waivers.mjs on 2026-12-17; every entry expires 2027-01-16.
-# Renewed on 2026-12-17 (#2196) from fresh scans of the runner and full images the weekly run
-# scanned and a fresh build of the sandbox template, after every entry had lapsed on 2026-12-12.
-# It replaces the hand changes of 2026-11-24 (#1749) and 2026-12-05 (#2009). Each maker was
-# checked against its publisher that day. Left out on purpose, so the scan still counts them
-# until they are fixed here: the docker CLI in the sandbox template (Docker's apt source has a
-# newer docker-ce-cli), and the Debian and Ubuntu packages whose fixed builds are already
-# published (login.defs and passwd in the lab images, libc in the sandbox template). These
-# three are fixed by the build since #2221, which adds them to the --only-upgrade lines of
-# lab-image/Dockerfile and the sandbox template's Dockerfile; they leave the scan once the
-# images are rebuilt.
-# Added the same day (#2196): the five findings in kubectl 1.37.4 (CVE-2026-97044, -97047,
-# -97048, -97049 and -97053). Kubernetes 1.38.0 fixes them, but kubectl moves to the 1.38 line
-# only together with the 1.38 schemas kubeconform checks against, and kubernetes-json-schema
-# (the source lab-image/README.md names) had no v1.38 folder on 2026-12-17.
-# Removed on 2026-12-19 (#2246): kubernetes-json-schema had v1.38.0-standalone-strict by then, so
-# kubectl and the schemas moved to the 1.38 line (kubectl 1.38.0, which fixes all five) and the
-# five kubectl entries went with that change.
+# Written by scripts/lab/scan-waivers.mjs on 2026-12-31; every entry expires 2027-01-30.
+# Renewed on 2026-12-31 (#2246) by hand from the file of 2026-12-17, without a fresh scan: that
+# computer had no Docker and no Trivy. In place of the scan, each maker was checked again (no pinned
+# version has a newer release), and the pinned programs of the lab images were read for the Go modules
+# they are built with and compared with Trivy's own database of that day. The result is the 194
+# findings the weekly run of 2026-12-29 set aside in the runner image. The programs that come only
+# with the sandbox template were not read: its base image digest and Docker's two plugin packages
+# are the ones scanned on 2026-12-17.
+# Dropped that day: all 13 entries for CVE-2026-97047. The database now rates it MEDIUM, and the scan
+# looks at HIGH and CRITICAL only. If its rating goes up again, the scan reports it again.
+# Added that day: CVE-2026-97044 in kubectl 1.38.0. The fix is in golang.org/x/net 0.64.0; kubectl
+# 1.38.0 has 0.63.0, no newer stable kubectl exists, and the branch the next 1.38 release comes from
+# still had 0.63.0.
+# Left out on purpose, so the scan still counts them if they come back: the docker CLI in the sandbox
+# template, and the Debian and Ubuntu packages whose fixed builds are already published. The build
+# upgrades those itself (#2221).
 # Renew by rerunning scripts/lab/scan-waivers.mjs on fresh scans and reading the diff: docs/runbooks/labs-host.md,
 # "Image findings that wait on their maker".
 vulnerabilities:
   - id: "CVE-2025-47273"
     purls:
       - "pkg:pypi/setuptools@70.3.0"
-    statement: "Waits on pip: this setuptools is pip's own bundled copy, and no pip release newer than the pinned one carries a fixed copy yet. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on pip: this setuptools is pip's own bundled copy, and no pip release newer than the pinned one carries a fixed copy yet. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2025-61726"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2025-61729"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2025-68121"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-111943"
     paths:
       - "usr/bin/pebble"
-    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-111943"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-111943"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/random/3.9.1/linux_amd64/terraform-provider-random_v3.9.1_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-111943"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/time/0.14.2/linux_amd64/terraform-provider-time_v0.14.2_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-111943"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-111943"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-111943"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-111943"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-116591"
     paths:
       - "usr/bin/gh"
-    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-116591"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-17106"
     paths:
       - "usr/libexec/docker/cli-plugins/docker-buildx"
-    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-25679"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-25679"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-25681"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-27136"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-27137"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-27145"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-27145"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-27145"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-27145"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-32280"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-32280"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-32280"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-32281"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-32281"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-32281"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-32283"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-32283"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-32283"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-33810"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-33811"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-33811"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-33811"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-33814"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-33814"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-33814"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-33818"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-33818"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-33818"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-33818"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-33818"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39820"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39820"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39820"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39821"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39821"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39821"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39821"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39821"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39822"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39822"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39822"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39822"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39836"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39836"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-39836"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-42499"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-42499"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-42499"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-42504"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-42504"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-42504"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-42504"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-46600"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-46600"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-46600"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-46600"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56851"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56851"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56851"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56852"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56852"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56853"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56853"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56853"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56853"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56853"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56854"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56858"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56858"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56858"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56858"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56858"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56859"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56859"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56859"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56859"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56859"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56860"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56860"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56860"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56860"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56860"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56862"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56862"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56862"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56862"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56862"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56864"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56864"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56865"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-56865"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78661"
     paths:
       - "usr/libexec/docker/cli-plugins/docker-compose"
-    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78661"
     paths:
       - "usr/bin/gh"
-    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78661"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78661"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/random/3.9.1/linux_amd64/terraform-provider-random_v3.9.1_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78661"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/time/0.14.2/linux_amd64/terraform-provider-time_v0.14.2_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78661"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78661"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78661"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78667"
     paths:
       - "usr/bin/pebble"
-    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78667"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78667"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/random/3.9.1/linux_amd64/terraform-provider-random_v3.9.1_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78667"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/time/0.14.2/linux_amd64/terraform-provider-time_v0.14.2_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78667"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78667"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78667"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78667"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78669"
     paths:
       - "usr/bin/pebble"
-    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78669"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78669"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/random/3.9.1/linux_amd64/terraform-provider-random_v3.9.1_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78669"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/time/0.14.2/linux_amd64/terraform-provider-time_v0.14.2_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78669"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78669"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78669"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-78669"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-84304"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-84304"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-84445"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-84445"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97031"
     paths:
       - "usr/bin/pebble"
-    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97031"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97031"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/random/3.9.1/linux_amd64/terraform-provider-random_v3.9.1_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97031"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/time/0.14.2/linux_amd64/terraform-provider-time_v0.14.2_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97031"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97031"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97031"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97031"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "usr/libexec/docker/cli-plugins/docker-buildx"
-    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "usr/libexec/docker/cli-plugins/docker-compose"
-    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "usr/bin/gh"
@@ -758,145 +756,73 @@ vulnerabilities:
       - "usr/local/go/pkg/tool/linux_amd64/link"
       - "usr/local/go/pkg/tool/linux_amd64/preprofile"
       - "usr/local/go/pkg/tool/linux_amd64/vet"
-    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/5.16.0/linux_amd64/terraform-provider-azurerm_v5.16.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 5.16.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 5.16.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/random/3.9.1/linux_amd64/terraform-provider-random_v3.9.1_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/time/0.14.2/linux_amd64/terraform-provider-time_v0.14.2_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "usr/local/bin/terraform"
-    statement: "Waits on HashiCorp: the pinned terraform is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: the pinned terraform is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
+  - id: "CVE-2026-97044"
+    paths:
+      - "usr/local/bin/kubectl"
+    statement: "Waits on Kubernetes: kubectl 1.38.0 is the newest Kubernetes release and was built with this Go module. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97044"
     paths:
       - "usr/local/bin/helm"
-    statement: "Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "usr/libexec/docker/cli-plugins/docker-buildx"
-    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "usr/libexec/docker/cli-plugins/docker-compose"
-    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "usr/bin/gh"
-      - "usr/bin/pebble"
-      - "usr/local/bin/clipboard-bridge"
-      - "usr/local/go/bin/go"
-      - "usr/local/go/bin/gofmt"
-      - "usr/local/go/pkg/tool/linux_amd64/asm"
-      - "usr/local/go/pkg/tool/linux_amd64/cgo"
-      - "usr/local/go/pkg/tool/linux_amd64/compile"
-      - "usr/local/go/pkg/tool/linux_amd64/cover"
-      - "usr/local/go/pkg/tool/linux_amd64/fix"
-      - "usr/local/go/pkg/tool/linux_amd64/link"
-      - "usr/local/go/pkg/tool/linux_amd64/preprofile"
-      - "usr/local/go/pkg/tool/linux_amd64/vet"
-    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/5.16.0/linux_amd64/terraform-provider-azurerm_v5.16.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 5.16.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/hashicorp/random/3.9.1/linux_amd64/terraform-provider-random_v3.9.1_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/hashicorp/time/0.14.2/linux_amd64/terraform-provider-time_v0.14.2_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "usr/local/bin/terraform"
-    statement: "Waits on HashiCorp: the pinned terraform is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
-  - id: "CVE-2026-97047"
-    paths:
-      - "usr/local/bin/helm"
-    statement: "Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "usr/libexec/docker/cli-plugins/docker-buildx"
-    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "usr/libexec/docker/cli-plugins/docker-compose"
-    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "usr/bin/gh"
@@ -912,68 +838,68 @@ vulnerabilities:
       - "usr/local/go/pkg/tool/linux_amd64/link"
       - "usr/local/go/pkg/tool/linux_amd64/preprofile"
       - "usr/local/go/pkg/tool/linux_amd64/vet"
-    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/5.16.0/linux_amd64/terraform-provider-azurerm_v5.16.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 5.16.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 5.16.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/random/3.9.1/linux_amd64/terraform-provider-random_v3.9.1_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/time/0.14.2/linux_amd64/terraform-provider-time_v0.14.2_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "usr/local/bin/terraform"
-    statement: "Waits on HashiCorp: the pinned terraform is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: the pinned terraform is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97048"
     paths:
       - "usr/local/bin/helm"
-    statement: "Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "usr/libexec/docker/cli-plugins/docker-buildx"
-    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "usr/libexec/docker/cli-plugins/docker-compose"
-    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "usr/bin/gh"
@@ -989,68 +915,68 @@ vulnerabilities:
       - "usr/local/go/pkg/tool/linux_amd64/link"
       - "usr/local/go/pkg/tool/linux_amd64/preprofile"
       - "usr/local/go/pkg/tool/linux_amd64/vet"
-    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/5.16.0/linux_amd64/terraform-provider-azurerm_v5.16.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 5.16.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 5.16.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/random/3.9.1/linux_amd64/terraform-provider-random_v3.9.1_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/time/0.14.2/linux_amd64/terraform-provider-time_v0.14.2_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "usr/local/bin/terraform"
-    statement: "Waits on HashiCorp: the pinned terraform is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: the pinned terraform is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97049"
     paths:
       - "usr/local/bin/helm"
-    statement: "Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97050"
     paths:
       - "usr/libexec/docker/cli-plugins/docker-buildx"
-    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97050"
     paths:
       - "usr/libexec/docker/cli-plugins/docker-compose"
-    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97050"
     paths:
       - "usr/bin/gh"
@@ -1066,23 +992,23 @@ vulnerabilities:
       - "usr/local/go/pkg/tool/linux_amd64/link"
       - "usr/local/go/pkg/tool/linux_amd64/preprofile"
       - "usr/local/go/pkg/tool/linux_amd64/vet"
-    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97050"
     paths:
       - "usr/local/bin/helm"
-    statement: "Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "usr/libexec/docker/cli-plugins/docker-buildx"
-    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: the sandbox template upgrades docker-buildx-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "usr/libexec/docker/cli-plugins/docker-compose"
-    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: the sandbox template upgrades docker-compose-plugin to the newest package in Docker's apt source for Ubuntu, and that newest package was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "usr/bin/gh"
@@ -1098,65 +1024,65 @@ vulnerabilities:
       - "usr/local/go/pkg/tool/linux_amd64/link"
       - "usr/local/go/pkg/tool/linux_amd64/preprofile"
       - "usr/local/go/pkg/tool/linux_amd64/vet"
-    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/5.16.0/linux_amd64/terraform-provider-azurerm_v5.16.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 5.16.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 5.16.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/random/3.9.1/linux_amd64/terraform-provider-random_v3.9.1_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/random 3.9.1 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/time/0.14.2/linux_amd64/terraform-provider-time_v0.14.2_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/time 0.14.2 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "usr/local/bin/terraform"
-    statement: "Waits on HashiCorp: the pinned terraform is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: the pinned terraform is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "usr/local/bin/kubeconform"
-    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "CVE-2026-97053"
     paths:
       - "usr/local/bin/helm"
-    statement: "Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "GHSA-hrxh-6v49-42gf"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
-    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30
   - id: "GHSA-hrxh-6v49-42gf"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
-    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-17."
-    expired_at: 2027-01-16
+    statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-12-31."
+    expired_at: 2027-01-30

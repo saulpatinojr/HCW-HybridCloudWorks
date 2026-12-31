@@ -31,7 +31,9 @@
  * Add --kubectl-fixed-in <version> --kubectl-cves <id,id,...> only when those
  * kubectl findings are fixed in that release on a newer Kubernetes line and
  * you have checked that kubernetes-json-schema has no folder for that line
- * yet (kubectl-waiver.mjs).
+ * yet (kubectl-waiver.mjs). Or add --kubectl-newest <version> with the same
+ * list when the pinned kubectl is the newest stable Kubernetes release and the
+ * findings are in Go modules it is built with.
  *
  * Then read the diff before committing it: every line is a decision.
  */
@@ -55,8 +57,9 @@ export const MAKERS = [
   { match: /^usr\/local\/bin\/helm$/, reason: () => 'Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules.' },
   { match: /^usr\/local\/bin\/kubeconform$/, reason: () => 'Waits on kubeconform: the pinned release is its newest and was built with these Go modules.' },
   // A kubectl finding is waived only when its fix is on a newer Kubernetes
-  // line whose schemas are not published yet; kubectl-waiver.mjs says how
-  // that is checked, and returns null (no waiver) otherwise (#2196).
+  // line whose schemas are not published yet, or when no newer kubectl exists
+  // at all; kubectl-waiver.mjs says how that is checked, and returns null (no
+  // waiver) otherwise (#2196).
   { match: /^usr\/local\/bin\/kubectl$/, reason: (m, finding, context) => kubectlReason(finding, context?.kubectl) },
   {
     match: /^opt\/az\/lib\/python[^/]+\/site-packages\/(cryptography|oauthlib)-/,
@@ -173,10 +176,10 @@ export function renderYaml(entries, { expires, checked }) {
   return `${lines.join('\n')}\n`;
 }
 
-const VALUE_FLAGS = { '--expires': 'expires', '--checked': 'checked', '--kubectl-fixed-in': 'kubectlFixedIn', '--kubectl-cves': 'kubectlCves' };
+const VALUE_FLAGS = { '--expires': 'expires', '--checked': 'checked', '--kubectl-fixed-in': 'kubectlFixedIn', '--kubectl-newest': 'kubectlNewest', '--kubectl-cves': 'kubectlCves' };
 
 export function parseArgs(argv) {
-  const options = { expires: null, checked: null, kubectlFixedIn: null, kubectlCves: null, files: [] };
+  const options = { expires: null, checked: null, kubectlFixedIn: null, kubectlNewest: null, kubectlCves: null, files: [] };
   for (let i = 0; i < argv.length; i++) {
     if (VALUE_FLAGS[argv[i]]) options[VALUE_FLAGS[argv[i]]] = argv[++i];
     else options.files.push(argv[i]);
@@ -197,7 +200,7 @@ if (import.meta.main) {
   try {
     const options = parseArgs(process.argv.slice(2));
     const reports = options.files.map((f) => JSON.parse(readFileSync(f, 'utf8')));
-    const kubectl = { pinned: pinnedKubectl(), fixedIn: options.kubectlFixedIn, cves: listOf(options.kubectlCves) };
+    const kubectl = { pinned: pinnedKubectl(), fixedIn: options.kubectlFixedIn, newest: options.kubectlNewest, cves: listOf(options.kubectlCves) };
     process.stdout.write(renderYaml(waiversFrom(reports, { ...options, kubectl }), options));
   } catch (error) {
     process.stderr.write(`${error.message}\n`);

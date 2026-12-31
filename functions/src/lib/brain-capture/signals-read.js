@@ -11,6 +11,7 @@
  * and kept the words it found, so they are read from there.
  */
 import { CANDIDATE_TYPE } from './candidate.js';
+import { MADE_BY_OWNER } from './make-note.js';
 import { NEWS_SIGNAL_TYPE, SIGNAL_DAYS_KEPT, dayBefore, placeOf } from './news-signals.js';
 import { OWN_IDEAS_RULE, SAVED_LINKS_RULE, wouldBeTags } from './shadow-rules.js';
 import { askOwner } from './window-read.js';
@@ -38,7 +39,7 @@ function countable({ kind, authorship, url, capturedAt, decision }) {
     at: Date.parse(capturedAt),
     day: String(capturedAt).slice(0, 10),
     tags: Object.keys(why || {}),
-    topics: reason === 'new-area' ? proposedTerms || [] : [],
+    topics: ['new-area', MADE_BY_OWNER].includes(reason) ? proposedTerms || [] : [],
     ...placeOf(url),
   };
 }

@@ -11,6 +11,7 @@
 import { RECORDS } from '../brain/model.js';
 import { agentKeyById } from '../agent-content/agent-keys.js';
 import { CANDIDATE_STATUSES, CANDIDATE_TYPE, presentReceipt } from './candidate.js';
+import { MADE_BY_OWNER } from './make-note.js';
 
 /** Captures shown in each list. */
 export const LIST_LENGTH = 10;
@@ -32,7 +33,11 @@ const listSql = (order) => `SELECT TOP ${LIST_LENGTH + 1} * ${CAPTURES} AND c.st
 const NEWEST_RECEIVED = listSql('c.receivedAt');
 const NEWEST_DECIDED = listSql('c.decision.decidedAt');
 
-const COUNTS = `SELECT c.status, COUNT(1) AS n ${CAPTURES} AND c.receivedAt > @from AND c.receivedAt <= @until GROUP BY c.status`;
+const RECEIVED_IN = `${CAPTURES} AND c.receivedAt > @from AND c.receivedAt <= @until`;
+
+const COUNTS = `SELECT c.status, COUNT(1) AS n ${RECEIVED_IN} GROUP BY c.status`;
+
+const COUNT_BY_OWNER = `SELECT VALUE COUNT(1) ${RECEIVED_IN} AND c.decision.reason = "${MADE_BY_OWNER}"`;
 
 /** One query in the brain's own container and the owner's partition: the only way the captures window reads a list. */
 export const askOwner = ({ store, ownerId }, sql, parameters) =>
@@ -77,17 +82,23 @@ async function newest(deps, status) {
   return { items: found.slice(0, LIST_LENGTH).map(presentCapture), more: found.length > LIST_LENGTH };
 }
 
-/** How many of each status, how many were decided, and the share of those that were admitted (null when none was). */
+/**
+ * How many of each status, how many were decided, and the share of those the
+ * router admitted (null when none was). A capture the owner made a note was
+ * held by the router, so it counts as decided and not as admitted by it.
+ */
 async function counted(deps, fromMs, untilMs) {
-  const rows = await askOwner(deps, COUNTS, [
+  const window = [
     { name: '@from', value: new Date(fromMs).toISOString() },
     { name: '@until', value: new Date(untilMs).toISOString() },
-  ]);
+  ];
+  const [rows, [madeByOwner = 0]] = await Promise.all([askOwner(deps, COUNTS, window), askOwner(deps, COUNT_BY_OWNER, window)]);
   const counts = Object.fromEntries(
     CANDIDATE_STATUSES.map((status) => [status, rows.find((row) => row.status === status)?.n || 0]),
   );
   const decided = counts.admitted + counts.proposed + counts.dropped;
-  return { counts, decided, admissionRate: decided ? Math.round((100 * counts.admitted) / decided) : null };
+  const byRouter = counts.admitted - madeByOwner;
+  return { counts, decided, madeByOwner, admissionRate: decided ? Math.round((100 * byRouter) / decided) : null };
 }
 
 /** The lists and the counts. @param {{ store: { queryDocs: Function }, ownerId: string, now: () => Date }} deps */

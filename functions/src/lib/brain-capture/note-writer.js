@@ -51,6 +51,14 @@ export class NoteClosedError extends Error {
   }
 }
 
+/** The note went away or kept changing under the save. Nothing was added; trying again later may work. */
+export class NoteBusyError extends Error {
+  constructor(message) {
+    super(message);
+    this.code = 'NOTE_BUSY';
+  }
+}
+
 /**
  * The time a capture's save is stamped with: when it was received, so a
  * retried job builds the same record and the repository answers it as a
@@ -179,7 +187,7 @@ const isVersionConflict = (error) => error instanceof BrainError && ['CONFLICT',
 export async function appendCapture(deps, note, candidate, { sameText, now = () => new Date() }) {
   let current = note;
   for (let attempt = 0; attempt < SAVE_ATTEMPTS; attempt += 1) {
-    if (!current) throw new Error('appendCapture: the note was erased');
+    if (!current) throw new NoteBusyError('appendCapture: the note was erased');
     if (hasReceipt(current, candidate)) return current;
     try {
       return await save(deps, appendedRecord(current, candidate, { sameText, at: stampOf(candidate, now) }), current.version, candidate.receiptId);
@@ -188,17 +196,24 @@ export async function appendCapture(deps, note, candidate, { sameText, now = () 
       current = await deps.repo.read(note.id);
     }
   }
-  throw new Error('appendCapture: the note kept changing');
+  throw new NoteBusyError('appendCapture: the note kept changing');
 }
 
-/** Write a new note for an admitted capture; if one appeared at the same id meanwhile, add to it. */
-export async function admitCapture(deps, noteId, candidate, reading, { now = () => new Date() }) {
+/** Write a capture's own new note, or answer it when it is there. Null when another capture has that id. */
+export async function createCaptureNote(deps, noteId, candidate, reading, { now = () => new Date() }) {
+  const its = (note) => (note && hasReceipt(note, candidate) ? note : null);
   const existing = await deps.repo.read(noteId);
-  if (existing) return appendCapture(deps, existing, candidate, { sameText: false, now });
+  if (existing) return its(existing);
   try {
     return await save(deps, captureNoteRecord(noteId, candidate, reading, { at: stampOf(candidate, now) }), 0, candidate.receiptId);
   } catch (error) {
     if (!isVersionConflict(error)) throw error;
-    return appendCapture(deps, await deps.repo.read(noteId), candidate, { sameText: false, now });
+    return its(await deps.repo.read(noteId));
   }
+}
+
+/** Write a new note for an admitted capture; if another one is at the same id, add to it. */
+export async function admitCapture(deps, noteId, candidate, reading, { now = () => new Date() }) {
+  const own = await createCaptureNote(deps, noteId, candidate, reading, { now });
+  return own || appendCapture(deps, await deps.repo.read(noteId), candidate, { sameText: false, now });
 }

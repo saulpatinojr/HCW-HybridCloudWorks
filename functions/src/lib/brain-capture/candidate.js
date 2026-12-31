@@ -63,6 +63,7 @@ export const DECISION_REASONS = Object.freeze([
   'not-useful',
   'rescued',
   'held-for-owner',
+  'made-by-owner',
 ]);
 
 /** Why a candidate was not stored at all: the owner said it is not for the brain. */

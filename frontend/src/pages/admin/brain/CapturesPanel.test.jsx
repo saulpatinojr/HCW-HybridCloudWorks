@@ -8,7 +8,9 @@ vi.mock('@/lib/brainApi', () => ({
   captureApi: {
     overview: vi.fn(),
     setPaused: vi.fn(),
+    setReadPages: vi.fn(),
     rescue: vi.fn(),
+    makeNote: vi.fn(),
     routeAgain: vi.fn(),
   },
 }));
@@ -166,8 +168,8 @@ describe('the captures window', () => {
     expect(proposed.getByText('Proposed words…')).toBeInTheDocument();
     expect(proposed.getByRole('link')).toHaveAttribute('href', 'https://example.com/garden');
     expect(proposed.getByText(/There are more/)).toBeInTheDocument();
-    // Nothing here can make a held capture a note.
-    expect(proposed.queryAllByRole('button', { name: /admit|keep|save|rescue/i })).toEqual([]);
+    // An older server sends no tags to pick, so there is no button that would fail.
+    expect(proposed.queryAllByRole('button', { name: /note|rescue/i })).toEqual([]);
     expect(screen.getByText(/33% became notes \(1 of 3\), 1 held, 1 dropped/)).toBeInTheDocument();
   });
 
@@ -222,6 +224,25 @@ describe('the captures window', () => {
     expect(captureApi.setPaused).toHaveBeenLastCalledWith(false);
   });
 
+  it('switches the reading of saved pages on, and shows no switch when the live server is older', async () => {
+    const { unmount } = render(<CapturesPanel onOpen={vi.fn()} />);
+    await screen.findByText('Admitted words.');
+    expect(screen.queryByRole('switch')).toBeNull();
+    unmount();
+
+    const router = { paused: false, readPages: false, changedAt: null };
+    captureApi.overview.mockResolvedValue({ ...some, router });
+    captureApi.setReadPages.mockResolvedValue({ router: { ...router, readPages: true } });
+    mount();
+    const control = await screen.findByRole('switch', { name: 'Read saved pages' });
+    expect(control).not.toBeChecked();
+    await waitFor(() => expect(control).toBeEnabled());
+    fireEvent.click(control);
+    await waitFor(() => expect(control).toBeChecked());
+    expect(captureApi.setReadPages.mock.calls).toEqual([[true]]);
+    expect(captureApi.setPaused).not.toHaveBeenCalled();
+  });
+
   it('rescues a dropped capture once, with every button off while the request is out', async () => {
     let answer;
     captureApi.rescue.mockImplementation(
@@ -245,6 +266,98 @@ describe('the captures window', () => {
     answer({ capture: {} });
     expect(await screen.findByText(/^Rescued\./)).toBeInTheDocument();
     expect(screen.getByText('Nothing was dropped.')).toBeInTheDocument();
+    expect(screen.getByText(/^Rescued\./)).toHaveFocus();
+  });
+
+  it('ties every button of a capture to its words', async () => {
+    mount();
+    await screen.findByText('Hm.');
+    expect(button('Rescue')).toHaveAccessibleDescription('Hm.');
+    expect(button('Route again')).toHaveAccessibleDescription('Waiting words.');
+    expect(button('Open the note')).toHaveAccessibleDescription('Admitted words.');
+  });
+
+  describe('make this a note', () => {
+    const held = {
+      ...some,
+      noteTags: ['topic/ai', 'topic/devops', 'topic/finops'],
+      mostNoteTags: 2,
+      lists: {
+        ...some.lists,
+        proposed: list(
+          capture('cap_p', {
+            status: 'proposed',
+            reason: 'middle-confidence',
+            text: 'Held words.',
+            tags: ['topic/devops'],
+          })
+        ),
+      },
+    };
+    const open = async () => {
+      captureApi.overview.mockResolvedValue(held);
+      mount();
+      await screen.findByText('Held words.');
+      await waitFor(() => expect(button('Make this a note')).toBeEnabled());
+      fireEvent.click(button('Make this a note'));
+    };
+    const box = (name) => screen.getByRole('checkbox', { name });
+
+    it('offers it for held captures only, with the suggested tag ticked and no more than the most', async () => {
+      await open();
+      expect(screen.getAllByRole('button', { name: 'Make this a note' })).toHaveLength(1);
+      expect(button('Make this a note')).toHaveAttribute('aria-expanded', 'true');
+      for (const name of ['Make this a note', 'Save the note'])
+        expect(button(name)).toHaveAccessibleDescription('Held words.');
+      expect(box('topic/devops')).toBeChecked();
+      expect(box('topic/ai')).not.toBeChecked();
+      fireEvent.click(box('topic/ai'));
+      expect(box('topic/finops')).toBeDisabled();
+      fireEvent.click(box('topic/devops'));
+      expect(box('topic/finops')).toBeEnabled();
+      expect(captureApi.makeNote).not.toHaveBeenCalled();
+    });
+
+    it('sends the picked tags once, with every button off while the request is out', async () => {
+      let answer;
+      captureApi.makeNote.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          })
+      );
+      await open();
+      fireEvent.click(box('topic/ai'));
+      fireEvent.click(button('Save the note'));
+      for (const name of ['Save the note', 'Make this a note', 'Refresh'])
+        expect(button(name)).toBeDisabled();
+      fireEvent.click(button('Save the note'));
+      expect(captureApi.makeNote.mock.calls).toEqual([['cap_p', ['topic/devops', 'topic/ai']]]);
+      captureApi.overview.mockResolvedValue({
+        ...held,
+        lists: { ...held.lists, proposed: list() },
+      });
+      answer({ capture: {}, joined: false });
+      expect(await screen.findByText(/^It is a private note now\./)).toHaveFocus();
+      expect(screen.getByText('Nothing is held for you.')).toBeInTheDocument();
+    });
+
+    it('says so when it was added to a note that had the same words', async () => {
+      captureApi.makeNote.mockResolvedValue({ capture: {}, joined: true });
+      await open();
+      fireEvent.click(button('Save the note'));
+      expect(await screen.findByText(/^You had a note with these words/)).toBeInTheDocument();
+    });
+
+    it('keeps the capture and the picked tags when the server has no such route', async () => {
+      captureApi.makeNote.mockRejectedValue(Object.assign(new Error('failed'), { status: 404 }));
+      await open();
+      fireEvent.click(box('topic/ai'));
+      fireEvent.click(button('Save the note'));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Not ready yet');
+      expect(box('topic/ai')).toBeChecked();
+      expect(button('Save the note')).toBeEnabled();
+    });
   });
 
   it('routes a waiting capture again, and does not ask twice before a refresh', async () => {
