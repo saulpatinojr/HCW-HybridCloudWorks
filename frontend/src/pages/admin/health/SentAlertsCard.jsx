@@ -18,6 +18,7 @@ import React, { useCallback, useState } from 'react';
 import { BellRing, Loader2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import RefreshableCard from './RefreshableCard';
+import AlertSettingsLink from '@/components/admin/shared/AlertSettingsLink';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { useAdminRole } from '@/hooks/useAdminRole';
@@ -185,6 +186,9 @@ function SentAlertsList() {
       refreshLabel="Read the alerts again"
     >
       {body}
+      <div className="mt-4">
+        <AlertSettingsLink />
+      </div>
     </RefreshableCard>
   );
 }

@@ -11,7 +11,7 @@ import { DEFAULT_TAB, TABS, resolveTab } from './tabs';
  * the tab it opened before the list moved (#1951).
  */
 const LINKS = Object.freeze([
-  // The Dashboard's reminders card, the Cost page's Alerts tab, the
+  // The Dashboard's reminders card, the line that links here from Cost, Health and the Calendar, the
   // server's reminder link (with `&reminder=`), and four runbooks.
   ['reminders', 'reminders'],
   // A runbook's link to the list of jobs on a clock.
@@ -40,7 +40,7 @@ describe('the Platform settings tab list', () => {
       ['taxonomy', 'Content types & origins'],
       ['social', 'Social automation'],
       ['audio', 'Audio'],
-      ['reminders', 'Reminders'],
+      ['reminders', 'Alerts and reminders'],
       ['schedules', 'Scheduled tasks'],
       ['history', 'Change history'],
     ]);

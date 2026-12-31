@@ -8,6 +8,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { ExternalLink } from 'lucide-react';
+import { ALERT_SETTINGS_HREF } from '@/components/admin/platform-settings/tabs';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { labelForSource } from '@/pages/admin/AIEngineUsageTab';
 import { fmtUsd, percent } from '@/lib/cost';
@@ -139,8 +140,8 @@ function SubscriptionFigures({ facts }) {
 function BudgetNote({ budgetUsd, pct }) {
   if (!budgetUsd) {
     return (
-      <Link to={tabHref('alerts')} className="underline">
-        Set one under Alerts
+      <Link to={ALERT_SETTINGS_HREF} className="underline">
+        Set one under Cost alerts
       </Link>
     );
   }

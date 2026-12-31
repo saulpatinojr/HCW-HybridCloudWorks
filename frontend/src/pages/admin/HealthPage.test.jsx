@@ -49,6 +49,8 @@ vi.mock('react-router', async () => {
   return {
     // PageHeader reads the route to find its purpose sentence.
     useLocation: () => ({ pathname: '/admin/health', search: '' }),
+    // False here: a link inside the admin is then drawn as a plain one (AdminLink).
+    useInRouterContext: () => false,
     useSearchParams: () => {
       const [params, setParams] = useState(() => new URLSearchParams(searchParams));
       const set = (next) => {
