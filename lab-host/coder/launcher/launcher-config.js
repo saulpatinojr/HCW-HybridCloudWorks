@@ -58,6 +58,7 @@ export const LAB_WORKSPACES = Object.freeze({
   'gcp-shared-vpc-walkthrough': 'lab-gcp-vpc',
   'vmware-hcx-migration-walkthrough': 'lab-vmw-hcx',
   'docker-sandbox-agent-walkthrough': 'lab-dck-sbx',
+  'kubernetes-manifest-check-walkthrough': 'lab-k8s-check',
   // END GENERATED lab-workspaces
 });
 

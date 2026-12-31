@@ -83,7 +83,15 @@ import { PUBLISHED_ROUTES } from '@/data/publishedRoutes';
 import { TERRAFORM_REQUIRED_VERSION } from '@/lib/landingZone/terraformVersion';
 
 /** Every tool a lab may name; the test refuses anything outside this set. */
-export const LAB_TOOLS = Object.freeze(['az', 'terraform', 'kubectl', 'helm', 'ansible', 'docker']);
+export const LAB_TOOLS = Object.freeze([
+  'az',
+  'terraform',
+  'kubectl',
+  'helm',
+  'kubeconform',
+  'ansible',
+  'docker',
+]);
 
 /**
  * The provider hubs a lab may be listed under. A subset of VALID_PROVIDERS
@@ -231,6 +239,10 @@ const PREREQUISITE_ACCESS =
 const HELD_BACK_SINCE = '2026-12-30';
 const HELD_BACK_REASON =
   'This lab is being rebuilt, and it returns once every step has been run from start to finish.';
+
+/** Why a lab that has just been written is not open yet. */
+const NEW_LAB_REASON =
+  'This lab is new, and it opens once every step has been run from start to finish in the browser workspace.';
 
 /**
  * The fields every lab carries, in the order the test reports a missing one.
@@ -529,6 +541,33 @@ const DOCKER_SANDBOX_SAMPLE = md([
   '    var.sandbox.read_only ? "--read-only" : "",',
   '  ])',
   '}',
+]);
+
+/**
+ * The manifest the Kubernetes lab opens, without its comments, as the runner's
+ * text payload. scripts/lab-dry-run.test.mjs holds it to the lab's own file.
+ */
+const KUBERNETES_SAMPLE = md([
+  'apiVersion: v1',
+  'kind: ConfigMap',
+  'metadata:',
+  '  name: web-settings',
+  '  namespace: web',
+  'data:',
+  '  greeting: "Hello from the lab"',
+  '  max-items: "20"',
+  '---',
+  'apiVersion: v1',
+  'kind: Service',
+  'metadata:',
+  '  name: web',
+  '  namespace: web',
+  'spec:',
+  '  selector:',
+  '    app: web',
+  '  ports:',
+  '    - port: 80',
+  '      targetPort: 8080',
 ]);
 
 export const labs = Object.freeze([
@@ -1305,6 +1344,108 @@ export const labs = Object.freeze([
     validation: textValidation('terraform-validate', DOCKER_SANDBOX_SAMPLE),
     template: LAB_TEMPLATE,
     params: labParams('docker-sandbox-agent-walkthrough'),
+    articleSlugs: Object.freeze([]),
+  }),
+  Object.freeze({
+    id: 'kubernetes-manifest-check-walkthrough',
+    workspaceName: 'lab-k8s-check',
+    workspaceTitle: 'Kubernetes manifest check walkthrough',
+    workspaceSource: 'lab-host/labs/kubernetes-manifest-check',
+    title: 'Kubernetes manifests and a Helm chart, checked offline',
+    summary:
+      'Check a Kubernetes ConfigMap and Service against the Kubernetes schemas with no cluster, break them two ways to see what the check catches, then render the same objects from a Helm chart and find a mistake that rendering alone lets through.',
+    providers: Object.freeze(['azure']),
+    technology: Object.freeze(['kubernetes', 'helm', 'kubeconform']),
+    tools: Object.freeze(['kubeconform', 'helm']),
+    difficulty: 'intro',
+    estimatedMinutes: 20,
+    status: 'coming',
+    comingSince: '2026-12-30',
+    comingReason: NEW_LAB_REASON,
+    objectives: Object.freeze([
+      'Check a ConfigMap and a Service against the Kubernetes schemas, with no cluster to talk to.',
+      'Read what the check reports for a field that does not exist and for a value of the wrong type.',
+      'Render a Helm chart to plain manifests and check what comes out.',
+      'Say what a schema check cannot tell you about a real cluster.',
+    ]),
+    prerequisites: Object.freeze([
+      'Nothing to bring: the workspace opens on a small manifest and chart that already pass.',
+      'No Kubernetes cluster and no cloud account.',
+      PREREQUISITE_ACCESS,
+    ]),
+    steps: Object.freeze([
+      step(
+        'Read the folder',
+        md([
+          ...bash('ls manifests chart', 'cat manifests/web.yaml'),
+          '',
+          'A manifest is a text file that describes what you want a Kubernetes cluster to hold. `manifests/web.yaml` holds two objects: a ConfigMap, which keeps settings a program can read, and a Service, which gives the program’s running copies one address. `chart/` holds the same two as a Helm chart.',
+        ])
+      ),
+      step(
+        'Check the manifests',
+        md([
+          ...bash('hcw-kubeconform manifests/'),
+          '',
+          '`hcw-kubeconform` is a short script in this image. It runs kubeconform with the Kubernetes schemas (the list of every field and its type, for one Kubernetes version) already in the image, so the check needs no network and no cluster. Its first line names the Kubernetes version it checks against. Its last line should say `Valid: 2, Invalid: 0`.',
+        ])
+      ),
+      step(
+        'Break it two ways',
+        md([
+          'In `manifests/web.yaml`, change `targetPort: 8080` to `targetport: 8080`, with a small p, and run the check again:',
+          '',
+          ...bash('hcw-kubeconform manifests/'),
+          '',
+          'It reports the Service as invalid and says that the additional property `targetport` is not allowed: field names are case-sensitive, and the script asks for strict checking, which turns an unknown field into an error. Put the capital P back. Then take the quotes off `max-items: "20"`, so it reads `max-items: 20`, and run the check once more. The ConfigMap is now invalid: it got a number and wanted a string, because every value in a ConfigMap’s data is text. Put the quotes back and check that both objects are valid again.',
+        ])
+      ),
+      step(
+        'Render the chart, then check it',
+        md([
+          'A Helm chart is a set of templates with values put into them. Open `chart/values.yaml` and `chart/templates/`, then turn the chart into plain manifests:',
+          '',
+          ...bash('helm template web chart > rendered.yaml', 'hcw-kubeconform rendered.yaml'),
+          '',
+          '`helm template` renders the chart in this workspace and installs nothing. The two objects in `rendered.yaml` should be valid.',
+        ])
+      ),
+      step(
+        'Find what rendering lets through',
+        md([
+          'In `chart/values.yaml`, change `servicePort: 80` to `servicePort: eighty` and run both commands again:',
+          '',
+          ...bash('helm template web chart > rendered.yaml', 'hcw-kubeconform rendered.yaml'),
+          '',
+          'Helm renders the chart without a complaint, because it only puts text into templates. The schema check is what finds the wrong value: a port has to be a number. Change it back to `80` and run both once more.',
+        ])
+      ),
+      step(
+        'What this check cannot tell you',
+        md([
+          'A valid manifest can still fail on a real cluster: no program may be running behind the Service, the `web` namespace may not exist, or a rule of that cluster may refuse the change. Those are facts only the cluster knows. To see the runner reach the same verdict on your manifest, send it as a `kubeconform` job.',
+        ]),
+        {
+          jobType: 'kubeconform',
+          hint: 'Paste manifests/web.yaml as the text payload: the runner checks it with no network against the same schemas and prints the same summary.',
+        }
+      ),
+    ]),
+    resources: Object.freeze([
+      resource('kubeconform', 'https://github.com/yannh/kubeconform'),
+      resource('helm template', 'https://helm.sh/docs/helm/helm_template/'),
+      resource(
+        'Kubernetes ConfigMaps',
+        'https://kubernetes.io/docs/concepts/configuration/configmap/'
+      ),
+      resource(
+        'Kubernetes Services',
+        'https://kubernetes.io/docs/concepts/services-networking/service/'
+      ),
+    ]),
+    validation: textValidation('kubeconform', KUBERNETES_SAMPLE),
+    template: LAB_TEMPLATE,
+    params: labParams('kubernetes-manifest-check-walkthrough'),
     articleSlugs: Object.freeze([]),
   }),
 ]);

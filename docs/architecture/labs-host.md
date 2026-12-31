@@ -506,6 +506,11 @@ The steps, in order:
    those lines by hand. If it stops with a sentence naming a row and a field,
    that field holds a character the script will not write (a quote, a
    backslash or a `$`); change the field and run it again.
+   Then write the server's own list of labs, which an article can name a lab
+   from. In bash, from the repository's top folder:
+   `(cd frontend && node scripts/write-built-in-records.mjs)`. It writes
+   `functions/src/lib/cms/built-in-records.js`, and
+   `frontend/src/data/builtInRecordIndex.test.js` fails until it is run.
 3. Under `lab-image/`, with the owner's go-ahead for a new image: add the
    lab's setup script, `lab-image/bootloaders/<id>.sh`, and add the id to the
    list in `lab-image/smoke.sh` (the `for lab_id in` loop).
@@ -528,6 +533,18 @@ When each part is live after the merge:
 | The visitor workspace map (server code) | after the owner's next server deploy |
 | The workspace template and the launcher | after the owner's next lab host run, which publishes the templates under `lab-host/coder/templates/` and copies the launcher's files |
 | The setup script and the smoke list | after the next lab image is published and pinned in the template |
+
+**A lab can be written before its image.** The catalogue row, the lab's folder
+and its `labNeeds.js` entry can merge first, with the lab held back
+(`coming`), because no page opens a held-back lab. The set-up script then goes
+in its own pull request, which publishes an image when it merges. The lab's
+folder must be on `main` before that, because the script copies the folder
+from the commit the image was built from. The Kubernetes lab
+(`kubernetes-manifest-check-walkthrough`, folder
+`lab-host/labs/kubernetes-manifest-check/`) is in that state since
+2026-12-30. To open it: publish and pin the image with its script, have the
+owner run the lab host, follow every step in a real workspace, then change its
+status.
 
 The order of the generated lists is the available labs first, then the rest,
 each in the catalogue's order. So marking a lab `available` or `coming` moves
