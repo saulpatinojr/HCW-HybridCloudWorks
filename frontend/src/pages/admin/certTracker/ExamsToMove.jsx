@@ -7,7 +7,7 @@
  * there, and the Calendar shows the exam once. The box is gone when there is
  * nothing left to move.
  */
-import React, { useEffect, useId, useState } from 'react';
+import React, { useId, useState } from 'react';
 import { CalendarCheck2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import useGuardedLoad from '@/components/admin/shared/useGuardedLoad';
@@ -36,6 +36,11 @@ function ExamToMove({ exam, busy, onMove }) {
         <span className="block text-muted-foreground">
           {[exam.date, examHours(exam) || 'The whole day', exam.place].filter(Boolean).join(' · ')}
         </span>
+        {exam.hasVoucher && (
+          <span className="block text-muted-foreground">
+            The voucher it was booked with stays on the Dates tab.
+          </span>
+        )}
       </p>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 space-y-1">

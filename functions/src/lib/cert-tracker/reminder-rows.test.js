@@ -124,6 +124,29 @@ describe('a sync', () => {
   });
 });
 
+describe('an exam that starts before the morning check', () => {
+  const EARLY = 'Exam, Apr 12, 8:00 AM CDT: Example Cloud Associate';
+  const early = () => record({ dates: { examDate: '2027-04-12' }, exam: { startTime: '08:00', timeZone: 'America/Chicago' } });
+
+  it('is said by its own day and hour a week ahead and the day before, never as due or overdue', async () => {
+    const store = storeWith({ records: [early()], reminders: [] });
+    const said = [];
+    const notifier = {
+      notifyTelegram: async ({ title, message }) => {
+        said.push(title);
+        expect(message).not.toMatch(/Due |today|tomorrow|overdue/i);
+        return { sent: true };
+      },
+    };
+    const check = (day, syncProviders) => createReminderCheck({ store, notifier, now: () => at(day), syncProviders }).run();
+    const sync = (day) => () => syncTrackerReminders({ store, now: () => at(day) });
+    for (const day of ['2027-04-04', '2027-04-05', '2027-04-11']) await check(day, sync(day));
+    // A morning whose sync failed still has the row, and says nothing of it.
+    await check('2027-04-12', async () => {});
+    expect(said).toEqual([`Coming up: ${EARLY}`, EARLY]);
+  });
+});
+
 describe('what Telegram says, day by day', () => {
   /** The titles the daily timer says from one day to another. */
   async function saidBetween(store, first, days) {

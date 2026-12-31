@@ -178,6 +178,8 @@ describe('lock 1: nothing outside the Cert Tracker names its container or its co
     'frontend/src/App.jsx',
     'frontend/src/config/adminNav.js',
     'frontend/src/components/admin/cert-tracker/tabs.js',
+    // Asks for an Outlook check after a save; it names the owner-only route.
+    'frontend/src/components/admin/calendar/useOutlookNudge.js',
     'frontend/src/lib/itemLinks.js',
     'frontend/src/pages/admin/CertTrackerPage.jsx',
     // T4c: starts a Second Brain note from a record and hands its id back. Admin

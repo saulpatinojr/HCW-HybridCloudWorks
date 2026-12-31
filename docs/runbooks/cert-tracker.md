@@ -60,6 +60,9 @@ Dates tab**.
 3. Check it on your [Calendar](https://hybridcloudworks.com/admin/calendar). It
    is there once, at the same time as before.
 
+A voucher the exam was booked with stays on the Dates tab, and the line under
+the exam says so.
+
 The copy on the Dates tab is not deleted. Once you have checked the exam here,
 you can delete that copy there. Changing it no longer changes your Calendar.
 

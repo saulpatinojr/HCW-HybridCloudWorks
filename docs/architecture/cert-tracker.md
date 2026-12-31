@@ -218,7 +218,7 @@ refused.
 | `notionUrl` | `https://` link to `notion.so` or `notion.site`, optional | The matching row in the owner's Notion catalog. A link only; nothing from the row is copied. |
 | `vouchers` | list, at most 20 | The grants held for this certification, one entry each (next table). A certification can hold several over time. |
 | `dates` | object of typed calendar days (`YYYY-MM-DD`), each optional | The deadlines that belong to the certification rather than to one voucher: `courseAccessExpiry` and `examDate`. Also `retakeFrom` on a failed attempt (see `attempts`). See "Typed deadlines" below for the full list and where each kind is kept. |
-| `exam` | object | When and where the exam is: `startTime` and `endTime` (`HH:MM`, 24-hour), `timeZone` (a name such as `America/Chicago`), `place` (text, 200 max), `onOutlook` (also send it to the owner's Outlook; off unless ticked) and the server-kept `planId`, the Dates-tab exam this record took over. Hours need an exam day. Kept as booked, never as an instant, so they stay right when the clocks change. A save that leaves `exam` out keeps it. |
+| `exam` | object | When and where the exam is: `startTime` and `endTime` (`HH:MM`, 24-hour), `timeZone` (a name such as `America/Chicago`), `place` (text, 200 max), `onOutlook` (also send it to the owner's Outlook; off unless ticked) and the server-kept `planId`, the Dates-tab exam this record took over, with `earlierPlanIds`, the ones before a retake. Hours need an exam day. Kept as booked, never as an instant, so they stay right when the clocks change. A save that leaves `exam` out keeps it. |
 | `attempts` | list, at most 10 | One entry per exam sat: `{ id, examDate, result: 'passed' \| 'failed', retakeFrom (a day, failed only), voucherId (optional) }`. Added by the server when the owner records a result, never edited afterwards, so a failed attempt is never overwritten by the retake. |
 | `status` | one of the statuses below, required | Where the current attempt is in the lifecycle. |
 | `study` | object | `targetDate` (a day), `lastStudiedAt` (a day, set by the server when a spark is added, or by the owner), `domains` (topic tags, at most 20, each 60 max), `resources` (at most 50 links, each `{ label, url }`), `sparks` (short dated entries, see "Study sparks" below). No long text. |
@@ -497,8 +497,10 @@ warning time (the table in section 1).
   and for the same certification, show once, from the Dates tab
   (`same-date.js`), until the exam is moved: from then on it shows from the
   tracker, under the id it had, so Outlook changes its entry and does not
-  cancel it. The dates stay in HCW, because Outlook also invites the work
-  address to an exam; the one exception is an exam with `onOutlook` ticked. One item per typed date, with
+  cancel it. Archiving the record takes its exam off the Calendar; deleting it
+  brings the Dates tab's copy back. The dates stay in HCW, because Outlook
+  also invites the work address to an exam; the one exception is an exam with
+  `onOutlook` ticked. One item per typed date, with
   its label. `renewalDue` is left out, because the Calendar already shows
   the Certifications record's renewal date (`collectCertifications`) and a
   second item would be a duplicate. It reads only the name, the labels and
@@ -525,7 +527,8 @@ warning time (the table in section 1).
     then on the owner's when they differ ("Exam, Feb 11, 9:00 AM PST (11:00 AM
     CST): …"), and its notes say where it is. When it starts before that
     morning's check, or less than an hour after it, the last message comes the
-    day before. A changed hour is said again.
+    day before. A changed hour is said again, and such an
+    exam is never called due or overdue: its title has its own day.
   - At most 30 rows, the soonest first.
 
 The dates and their warning times are worked out in one place

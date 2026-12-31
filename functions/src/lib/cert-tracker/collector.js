@@ -15,8 +15,9 @@
  * - AN EXAM IS SHOWN ONCE. One this tracker took over from the Dates tab
  *   (`exam.planId`) is shown from here, under the id it had there, so the
  *   owner's Outlook keeps the same entry; the Dates tab then leaves its copy
- *   out (cert-plans/collector.js). Any other date the Dates tab also has is
- *   shown from there (same-date.js).
+ *   out (cert-plans/collector.js). A date that is still on the Dates tab too
+ *   is shown from there (same-date.js), also for a record that took over an
+ *   earlier exam: a retake is on the Calendar once.
  * - `inHcwOnly`: these dates stay on this Calendar, except an exam whose
  *   Outlook box is ticked (`exam.onOutlook`). Outlook also invites the work
  *   address to an exam (outlook-calendar/invites.js), so it is the owner's
@@ -33,7 +34,7 @@ import { examSpan, storedExam } from './exam-details.js';
 import { trackerHref } from './links.js';
 import { CONTAINER } from './model.js';
 import { isOnDatesTab } from './same-date.js';
-import { isStoreMissing, listOpenRecords, listPassedExams } from './store.js';
+import { isStoreMissing, listOpenRecords, listPassedExams, takenOverExams } from './store.js';
 
 /** An exam that is booked, passed, one that did not go well, or a day the owner is aiming for. */
 const EXAM_STATUS = Object.freeze({ scheduled: 'booked', passed: 'passed', failed: 'missed' });
@@ -69,14 +70,15 @@ const dateItem = (record, deadline, when) =>
     meta: { inHcwOnly: true },
   });
 
-/** What the Dates tab puts on the Calendar in the window: a cancelled exam and a used voucher are not on it. */
+/** What the Dates tab puts on the Calendar in the window: an exam that was moved here or cancelled, and a used voucher, are not on it. */
 async function datesTab(store, window) {
-  const [exams, vouchers] = await Promise.all([
+  const [exams, vouchers, taken] = await Promise.all([
     listPlansInWindow(store, 'exams', window),
     listPlansInWindow(store, 'vouchers', window),
+    takenOverExams(store),
   ]);
   return {
-    exams: exams.map(storedPlan).filter(({ status }) => status !== 'cancelled'),
+    exams: exams.filter(({ id }) => !taken.has(id)).map(storedPlan).filter(({ status }) => status !== 'cancelled'),
     vouchers: vouchers.map(storedVoucher).filter(({ used }) => !used),
   };
 }
@@ -101,16 +103,12 @@ async function datesInWindow(store, { from, to }) {
     .filter(({ when }) => when && inWindow(when, from, to));
 }
 
-/** An exam taken over from the Dates tab is this source's own; any other date gives way to the Dates tab's. */
-const isShownHere = ({ record, deadline }, plans) =>
-  (deadline.kind === 'examDate' && storedExam(record).planId !== null) || !isOnDatesTab(record, deadline, plans);
-
 /** The tracker's dates in the window, without the ones the Dates tab shows. */
 export async function collectTrackerDates({ store, from, to }) {
   const dates = await datesInWindow(store, { from, to });
   if (dates.length === 0) return [];
   const plans = await datesTab(store, { from, to });
   return dates
-    .filter((date) => isShownHere(date, plans))
+    .filter(({ record, deadline }) => !isOnDatesTab(record, deadline, plans))
     .map(({ record, deadline, when }) => (deadline.kind === 'examDate' ? examItem : dateItem)(record, deadline, when));
 }

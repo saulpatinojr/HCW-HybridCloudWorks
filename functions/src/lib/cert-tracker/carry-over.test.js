@@ -104,6 +104,30 @@ describe('moving one', () => {
     expect(item.attempts).toHaveLength(1);
   });
 
+  it('takes a second exam for the retake when the first was moved too, and offers neither again', async () => {
+    start([plan({ date: '2027-01-05' }), plan({ id: planId(2) })]);
+    const first = (await move()).item;
+    const failed = parse(await h.fail({ ...request({ etag: first.etag, examDate: '2027-01-05' }), params: { id: first.id } }, context())).item;
+    expect(await waiting()).toMatchObject([{ id: planId(2), suggestedId: failed.id }]);
+    const { status, item } = await move({ planId: planId(2), recordId: failed.id, etag: failed.etag });
+    expect(status).toBe(200);
+    expect(item.exam).toMatchObject({ planId: planId(2), earlierPlanIds: [planId(1)] });
+    expect(await waiting()).toEqual([]);
+    expect(await move()).toMatchObject({ status: 409, code: 'ALREADY_MOVED' });
+  });
+
+  it('fills in a missing end when the start is the same', async () => {
+    const record = await create({ dates: { examDate: '2027-02-11' }, exam: { startTime: '09:00', timeZone: 'America/New_York' } });
+    expect((await into(record)).item.exam).toMatchObject({ startTime: '09:00', endTime: '11:00' });
+  });
+
+  it('refuses notes the tracker would refuse later, and says when a voucher stays behind', async () => {
+    start([plan({ notes: 'https://example.com/redeem/AB12CD34EF56', voucherId: 'cert_voucher_00000000-0000-4000-8000-000000000001' })]);
+    const record = await create();
+    expect(await into(record)).toMatchObject({ status: 400, code: 'INVALID' });
+    expect(await waiting()).toMatchObject([{ hasVoucher: true }]);
+  });
+
   it('makes a new record when none is picked: earning it, or renewing the one it names', async () => {
     const { item } = await move();
     expect(item).toMatchObject({ kind: 'earn', name: 'Example Cloud Associate', status: 'scheduled', notes: 'Bring two forms of ID.', exam: { startTime: '09:00', planId: planId(1) } });

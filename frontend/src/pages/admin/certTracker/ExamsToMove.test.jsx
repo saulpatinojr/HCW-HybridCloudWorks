@@ -48,12 +48,13 @@ beforeEach(() => {
 
 describe('ExamsToMove', () => {
   it('shows each exam with its hours and place, moves it to the likely record and opens that', async () => {
-    answers([exam()], []);
+    answers([exam({ hasVoucher: true })], []);
     const { container } = draw();
     const press = await button();
     expect(
       screen.getByText('2027-02-11 · 9:00 AM to 11:00 AM Eastern · Example Test Center')
     ).toBeInTheDocument();
+    expect(screen.getByText(/voucher it was booked with stays/)).toBeInTheDocument();
     expect(await runAxe(container)).toHaveNoViolations();
     fireEvent.click(press);
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith(ID));

@@ -14,14 +14,19 @@
  *   could be this exam is offered: open, and with no exam day, the same day,
  *   or a failed one waiting for its retake.
  * - What the record already says is never written over: hours typed here stay,
- *   and so does a place.
+ *   and so does a place. Only a missing end is filled in, when the start is
+ *   the same.
+ * - The voucher an exam was booked with stays on the Dates tab, with the rest
+ *   of the vouchers there; the page says so.
  * - It is moved once. A new record's id is worked out from the exam's, and an
  *   exam already moved is refused, so a second press makes nothing twice.
  */
 import { storedExam as storedPlan } from '../cert-plans/fields.js';
 import { isPlanId, listPlans, readPlan } from '../cert-plans/store.js';
 import { AuthoredError } from '../http/error-response.js';
+import { DEFAULT_TIME_ZONE } from '../wall-time.js';
 import { NO_EXAM, examOf, storedExam } from './exam-details.js';
+import { plainText } from './checks.js';
 import { TrackerValidationError, checkStatus, validateFields } from './fields.js';
 import { LIMITS } from './lists.js';
 import { newRecord, nextRecord, recordId } from './model.js';
@@ -45,7 +50,6 @@ export class AlreadyMovedError extends AuthoredError {
 /** Whether a record could be this exam: it has no exam day, this one, or a failed exam behind it. */
 function couldBe(record, plan) {
   const day = record.dates?.examDate ?? null;
-  if (storedExam(record).planId) return false;
   return !day || day === plan.date || (record.status === 'failed' && day < plan.date);
 }
 
@@ -76,7 +80,7 @@ export async function examsToMove(ctx) {
     .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
     .map((plan) => {
       const open = records.filter((record) => couldBe(record, plan));
-      const { id, name, date, startTime, endTime, timeZone, place } = plan;
+      const { id, name, date, startTime, endTime, timeZone, place, voucherId } = plan;
       return {
         id,
         name,
@@ -85,6 +89,7 @@ export async function examsToMove(ctx) {
         endTime,
         timeZone,
         place,
+        hasVoucher: Boolean(voucherId),
         suggestedId: likely(open, plan),
         records: open
           .map((record) => ({ id: record.id, etag: record._etag ?? null, name: record.name ?? '', examDate: record.dates?.examDate ?? null }))
@@ -94,18 +99,23 @@ export async function examsToMove(ctx) {
   return reply(200, { ok: true, items });
 }
 
+/** Whether the record has hours of its own to keep: not when the exam's are the same ones with an end. */
+const hasOwnHours = (kept, plan) =>
+  Boolean(kept.startTime) && (Boolean(kept.endTime) || kept.startTime !== plan.startTime || kept.timeZone !== (plan.timeZone || DEFAULT_TIME_ZONE));
+
 /** The exam's own details, with what the record already says of it kept. A retake keeps nothing of the exam before it. */
 function detailsFrom(plan, record) {
   const isRetake = Boolean(record?.dates?.examDate) && record.dates.examDate !== plan.date;
-  const kept = isRetake ? NO_EXAM : storedExam(record);
-  const hours = kept.startTime ? kept : plan;
+  const before = storedExam(record);
+  const kept = isRetake ? NO_EXAM : before;
+  const hours = hasOwnHours(kept, plan) ? kept : plan;
   const { startTime, endTime, timeZone } = hours;
   const details = examOf(
     // The Dates tab's exams go to the owner's Outlook, so this one keeps going.
     { startTime, endTime, timeZone, place: kept.place || plan.place, onOutlook: true },
     { examDate: plan.date }
   );
-  return { ...details, planId: plan.id };
+  return { ...details, planId: plan.id, earlierPlanIds: [...before.earlierPlanIds, before.planId].filter(Boolean) };
 }
 
 /** The record's notes with the exam's under them, unless they are there already. */
@@ -116,7 +126,8 @@ function notesWith(record, plan) {
   if (both.length > LIMITS.notes) {
     throw new TrackerValidationError(`With the exam's notes, the record's notes would pass ${LIMITS.notes} characters. Shorten them, then move it.`);
   }
-  return both;
+  // The tracker's own check, now: notes it would refuse later would stop every save of this record.
+  return plainText(both, 'Notes', LIMITS.notes);
 }
 
 /** A failed exam on this same day already has its result, so only its details move; any other record is now booked. */

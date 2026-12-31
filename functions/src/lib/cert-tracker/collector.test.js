@@ -26,7 +26,7 @@ const exam = (over) => ({ id: `cert_exam_${UUID}01`, docType: 'cert_exam', name:
 const plannedVoucher = (over) => ({ id: `cert_voucher_${UUID}02`, docType: 'cert_voucher', name: 'Conference voucher', expiresOn: '2027-02-28', used: false, ...over });
 
 /** The tracker's records and the Dates tab's documents, as the two queries answer them. */
-const storeWith = (records, plans = [], movedInto = []) => ({
+const storeWith = (records, plans = [], movedInto = records.filter(({ exam }) => exam?.planId)) => ({
   queryDocs: vi.fn(async (container, _query, params) => {
     if (container === 'cert_tracker') {
       if (params.length === 0) return structuredClone(movedInto);
@@ -106,6 +106,22 @@ describe('an exam with its hours and place', () => {
     const datesTab = (records) => collectCertPlans({ store: { queryDocs: storeWith([], [exam()], records).queryDocs }, ...WINDOW });
     expect(await datesTab([moved])).toEqual([]);
     expect(await datesTab([])).toHaveLength(1);
+  });
+
+  it('is shown once when its retake is booked on the Dates tab, and again from here once that is moved too', async () => {
+    const retake = exam({ id: `cert_exam_${UUID}03` });
+    const failedOnce = booked({ planId: exam().id });
+    expect(await collect([failedOnce], [retake])).toEqual([]);
+    const both = booked({ planId: retake.id, earlierPlanIds: [exam().id] });
+    expect((await collect([both], [retake])).map(({ id }) => id)).toEqual([`exam:${retake.id}`]);
+    const left = await collectCertPlans({ store: { queryDocs: storeWith([], [exam(), retake], [both]).queryDocs }, ...WINDOW });
+    expect(left).toEqual([]);
+  });
+
+  it('does not give way to a copy that was moved into another record', async () => {
+    const other = { ...booked({ planId: exam().id }), id: ID.replace(/1$/, '2'), status: 'expired-unused' };
+    const store = storeWith([booked()], [exam()], [other]);
+    expect(await collectTrackerDates({ store, ...WINDOW })).toHaveLength(1);
   });
 });
 

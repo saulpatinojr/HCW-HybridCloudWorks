@@ -48,6 +48,7 @@ import {
   PROVIDED_ROWS,
   REMINDERS_CONFIG_ID,
   RemindersValidationError,
+  isTimedExamRow,
   mergeStamps,
   readStoredReminders,
 } from '../reminders/settings.js';
@@ -68,7 +69,6 @@ export function describeDistance(days) {
   return days === -1 ? '1 day overdue' : `${-days} days overdue`;
 }
 
-/** The Telegram text for one reminder at one stage. */
 /**
  * The message's last line. A kept row (PROVIDED_ROWS) cannot be marked done
  * on the sheet, so it says where it goes away instead.
@@ -85,19 +85,26 @@ function closingLine(reminder, stage) {
     : 'Mark it done on Platform Settings → Reminders once it is handled.';
 }
 
-export function reminderMessage(reminder, stage, today) {
+/** What a message opens with: the date and how far off it is, or nothing for an exam whose title has its own day and hour. */
+function opening(reminder, stage, today) {
+  if (isTimedExamRow(reminder)) return { prefix: stage === 'ahead' ? 'Coming up: ' : '', lines: [] };
   const days = daysUntil(reminder.dueDate, today);
-  const lines = [`Due ${reminder.dueDate} (${describeDistance(days)}).`];
+  return { prefix: `${TITLE_PREFIX[stage]}: `, lines: [`Due ${reminder.dueDate} (${describeDistance(days)}).`, ''] };
+}
+
+/** The Telegram text for one reminder at one stage. */
+export function reminderMessage(reminder, stage, today) {
+  const { prefix, lines } = opening(reminder, stage, today);
   if (reminder.notes) {
     const notes =
       reminder.notes.length > MAX_NOTES_IN_MESSAGE
         ? `${reminder.notes.slice(0, MAX_NOTES_IN_MESSAGE)}…`
         : reminder.notes;
-    lines.push('', notes);
+    lines.push(notes, '');
   }
-  if (reminder.url) lines.push('', reminder.url);
-  lines.push('', closingLine(reminder, stage));
-  return { title: `${TITLE_PREFIX[stage]}: ${reminder.title}`, message: lines.join('\n') };
+  if (reminder.url) lines.push(reminder.url, '');
+  lines.push(closingLine(reminder, stage));
+  return { title: `${prefix}${reminder.title}`, message: lines.join('\n') };
 }
 
 /** The stored document as reminders, or null (logged) when it does not validate. */
@@ -191,7 +198,8 @@ async function sayDue(deps, reminders, today, at) {
   const stamps = new Map();
   const stages = { ahead: 0, due: 0, overdue: 0 };
   for (const [index, reminder] of reminders.entries()) {
-    const stage = stageDue(reminder, today, at.getTime());
+    const due = stageDue(reminder, today, at.getTime());
+    const stage = due === 'overdue' && isTimedExamRow(reminder) ? null : due;
     if (stage && (await sayReminder(deps, reminder, index, stage, today))) {
       stamps.set(reminder.id, {
         cycle: { dueDate: reminder.dueDate, title: reminder.title },

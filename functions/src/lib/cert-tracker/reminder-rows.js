@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto';
 import { PRODUCTION_ORIGINS } from '../auth/cors.js';
 import { dateOnly } from '../reminders/calendar.js';
 import { readReminderDoc, syncProvidedRows } from '../reminders/provided-rows.js';
-import { MAX_TITLE_LENGTH, PROVIDED_ROWS } from '../reminders/settings.js';
+import { MAX_TITLE_LENGTH, PROVIDED_ROWS, TIMED_EXAM_ROW_PREFIX } from '../reminders/settings.js';
 import { trackerAttention } from './attention.js';
 import { trackerHref } from './links.js';
 import { readRenewalDates } from './live-certification.js';
@@ -37,9 +37,12 @@ const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` 
 
 export const isTrackerRow = (row) => typeof row?.id === 'string' && row.id.startsWith(TRACKER_ROW_PREFIX);
 
-/** A date's row id: a hash of its key, so it is the same every day and fits the sheet's 64 characters. */
-export const trackerRowId = (key) =>
-  `${TRACKER_ROW_PREFIX}${createHash('sha256').update(key).digest('hex').slice(0, 16)}`;
+/**
+ * A date's row id: a hash of its key, so it is the same every day and fits the
+ * sheet's 64 characters. An exam with its hours is told by its prefix.
+ */
+export const trackerRowId = (key, { timed = false } = {}) =>
+  `${timed ? TIMED_EXAM_ROW_PREFIX : TRACKER_ROW_PREFIX}${createHash('sha256').update(key).digest('hex').slice(0, 16)}`;
 
 /** "Exam, Feb 11, 9:00 AM CST: name", or the label and the name for a date with no hours. */
 const titleOf = ({ label, when, name }) => `${when ? `${label}, ${when}` : label}: ${name}`;
@@ -50,7 +53,7 @@ const notesOf = ({ place }) => (place ? `Where: ${place}\n${KEPT}` : KEPT);
 /** The rows the tracker wants on the sheet, from the attention items. */
 export function wantedTrackerRows(items) {
   return items.slice(0, MAX_TRACKER_ROWS).map((item) => ({
-    id: trackerRowId(item.key),
+    id: trackerRowId(item.key, { timed: Boolean(item.when) }),
     title: clip(titleOf(item), MAX_TITLE_LENGTH),
     dueDate: item.due,
     leadDays: item.leadDays,

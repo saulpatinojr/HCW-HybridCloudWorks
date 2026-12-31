@@ -168,7 +168,7 @@ export async function takenOverExams(store) {
   return new Map(
     (Array.isArray(rows) ? rows : [])
       .filter((row) => isRecordId(row?.id) && typeof row.exam?.planId === 'string')
-      .map((row) => [row.exam.planId, row.id])
+      .flatMap((row) => [row.exam.planId, ...(row.exam.earlierPlanIds ?? [])].map((planId) => [planId, row.id]))
   );
 }
 

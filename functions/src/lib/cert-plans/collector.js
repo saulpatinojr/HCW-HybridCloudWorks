@@ -67,11 +67,12 @@ function voucherItem(doc) {
 
 /** The exams and the voucher last days in the window. */
 export async function collectCertPlans({ store, from, to }) {
-  const [exams, vouchers] = await Promise.all([
+  // All at once: a later read of what was taken over would miss an exam moved in between, here and there.
+  const [exams, vouchers, taken] = await Promise.all([
     listPlansInWindow(store, 'exams', { from, to }),
     listPlansInWindow(store, 'vouchers', { from, to }),
+    takenOverExams(store),
   ]);
-  const taken = exams.length ? await takenOverExams(store) : new Map();
   return [...exams.filter(({ id }) => !taken.has(id)).map(examItem), ...vouchers.map(voucherItem)]
     .filter((entry) => entry && inWindow(entry.when, from, to))
     .map((entry) => entry.item);

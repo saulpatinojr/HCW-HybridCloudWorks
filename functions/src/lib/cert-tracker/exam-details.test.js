@@ -24,6 +24,7 @@ describe('what a save sends', () => {
       place: 'Example Test Center',
       onOutlook: true,
       planId: null,
+      earlierPlanIds: [],
     });
     expect(check({ startTime: '09:00' }).timeZone).toBe('America/Chicago');
     expect(check({ place: 'Online', timeZone: 'America/New_York' })).toEqual({ ...NO_EXAM, place: 'Online' });
@@ -50,6 +51,11 @@ describe('what a save sends', () => {
     expect(check(undefined, { current })).toEqual({ ...NO_EXAM, ...current.exam });
     const saved = validateFields({ name: 'Example', vouchers: [], dates: { examDate: DAY } }, { current: { ...current, status: 'holding', kind: 'earn' }, uuid });
     expect(saved.exam.startTime).toBe('09:00');
+  });
+
+  it('drops the hours when such a page clears the exam day', () => {
+    const current = { exam: { startTime: '09:00', timeZone: 'America/Chicago', place: 'Online' } };
+    expect(check(undefined, { current, examDate: null })).toEqual({ ...NO_EXAM, place: 'Online' });
   });
 
   it('never lets a save say which Dates-tab exam it took over', () => {

@@ -10,14 +10,15 @@
  *
  * `planId` names the exam on the Dates tab of Certifications that this record
  * took over (carry-over.js). Only that action writes it. The Calendar then
- * shows the exam once, from the tracker.
+ * shows the exam once, from the tracker. `earlierPlanIds` names the ones it
+ * took over before, for exams that were retaken, so they never come back.
  */
 import { DEFAULT_TIME_ZONE, instantOf, timedSpan, timesProblem } from '../wall-time.js';
 import { fail, missing, onlyKnown, plainText, same } from './checks.js';
 import { LIMITS } from './lists.js';
 
 /** What a record holds with nothing filled in, and the shape every answer has. */
-export const NO_EXAM = Object.freeze({ startTime: '', endTime: '', timeZone: '', place: '', onOutlook: false, planId: null });
+export const NO_EXAM = Object.freeze({ startTime: '', endTime: '', timeZone: '', place: '', onOutlook: false, planId: null, earlierPlanIds: Object.freeze([]) });
 
 const FIELDS = Object.freeze(Object.keys(NO_EXAM));
 
@@ -33,6 +34,7 @@ export function storedExam(record) {
     place: textIn(exam.place),
     onOutlook: exam.onOutlook === true,
     planId: textIn(exam.planId) || null,
+    earlierPlanIds: (Array.isArray(exam.earlierPlanIds) ? exam.earlierPlanIds : []).filter((id) => textIn(id) !== ''),
   };
 }
 
@@ -51,14 +53,15 @@ export function hoursOf(value, examDate) {
 
 /**
  * The details a save sends. One that leaves them out keeps the stored ones, so
- * a page that was open since before they existed clears nothing.
+ * a page that was open since before they existed clears nothing. Without an
+ * exam day its hours mean nothing, so they go with the day.
  */
 export function examOf(value, { current = null, examDate }) {
   const stored = storedExam(current);
-  if (value === undefined) return stored;
+  if (value === undefined) return examDate ? stored : { ...stored, startTime: '', endTime: '', timeZone: '' };
   const sent = value ?? {};
   onlyKnown(sent, FIELDS, 'The exam');
-  if (sent.planId !== undefined && !same(sent.planId, stored.planId)) {
+  if (['planId', 'earlierPlanIds'].some((key) => sent[key] !== undefined && !same(sent[key], stored[key]))) {
     fail('Which exam on the Dates tab this record took over is set only by Move it here, so nothing was saved.');
   }
   if (sent.onOutlook !== undefined && typeof sent.onOutlook !== 'boolean') fail('Outlook must be ticked or not.');
@@ -67,6 +70,7 @@ export function examOf(value, { current = null, examDate }) {
     place: plainText(sent.place, 'Where', LIMITS.place),
     onOutlook: sent.onOutlook === true,
     planId: stored.planId,
+    earlierPlanIds: stored.earlierPlanIds,
   };
 }
 
