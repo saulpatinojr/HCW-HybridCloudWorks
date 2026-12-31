@@ -28,6 +28,20 @@ coder_launcher_files:
   - launcher.css
   - launcher.js
   - main.js
+# The visitor page's files, the same way (lab-host/coder/visitor/).
+# scripts/lab-host-visitor-page.test.mjs fails when this list, the directory and
+# the paths the Caddy route serves differ.
+coder_visitor_page_source: "{{ role_path }}/../../../coder/visitor"
+coder_visitor_page_files:
+  - index.html
+  - main.js
+  - visitor.css
+  - visitor.js
+# The only accounts coder_visitor_accounts may name. The workspace template and
+# the site know the same two (scripts/lab-visitor-accounts.test.mjs).
+coder_visitor_account_names:
+  - hcw-visitor-1
+  - hcw-visitor-2
 # The role removes coder_launcher_dir, and everything in it, while Coder is
 # disabled, so it must be a directory of the launcher's own.
 coder_launcher_dir_pattern: '^/etc/caddy/hcw-[a-z0-9-]+$'

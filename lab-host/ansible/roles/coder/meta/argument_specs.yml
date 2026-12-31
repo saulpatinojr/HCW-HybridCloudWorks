@@ -200,6 +200,23 @@ argument_specs:
             coder_domain, the page the site's panes load. Anything else in it is removed, and so is
             the directory while Coder is disabled, so the role refuses any path but a directory of
             its own, /etc/caddy/hcw-<name>.
+      coder_visitor_accounts:
+        type: list
+        elements: str
+        required: false
+        default: []
+        description:
+          - The Coder accounts that own visitors' lab workspaces (ADR 0065), hcw-visitor-1 and
+            hcw-visitor-2 or neither. While it names one, the Caddy route lets a visitor's key into
+            that account's editor address and refuses every other address of the account. Empty, the
+            route is the same as without the setting and the visitor page is removed.
+      coder_visitor_page_dir:
+        type: path
+        required: false
+        default: /etc/caddy/hcw-lab-visitor
+        description:
+          - Where the visitor page's static files (lab-host/coder/visitor/) are installed while
+            coder_visitor_accounts names an account. A directory of its own, /etc/caddy/hcw-<name>.
       coder_template_default_ttl:
         type: str
         required: false

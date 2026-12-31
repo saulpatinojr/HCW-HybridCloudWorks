@@ -432,6 +432,21 @@ test('the #954 checks cover every template there is', () => {
   assert.deepEqual(found, TEMPLATES);
 });
 
+test('hcw-lab: the two visitor accounts, and nobody else, start without the look-up and without a git identity (ADR 0065)', () => {
+  const locals = localsOf(mainTf);
+  assert.equal(attribute(locals, 'visitor_accounts'), '["hcw-visitor-1", "hcw-visitor-2"]');
+  assert.equal(attribute(locals, 'is_visitor'), 'contains(local.visitor_accounts, data.coder_workspace_owner.me.name)');
+  // The four git settings are what they were, for every owner that is not a visitor account.
+  assert.match(locals, /git_identity = \{ for name, value in \{[\s\S]*?\} : name => value if !local\.is_visitor \}/);
+  const [agent] = hclBlocks(mainTf, 'resource "coder_agent"');
+  assert.match(agent.body, /env\s*=\s*merge\(local\.cloud_creds_env, \{\s*HOME = local\.home\s*\}, local\.git_identity\)/);
+  // The account's name and address reach the workspace nowhere else: not in the agent, nor in the container's own settings.
+  const [container] = hclBlocks(mainTf, 'resource "docker_container"');
+  assert.doesNotMatch(agent.body, /coder_workspace_owner/);
+  const from = container.body.indexOf('env = [');
+  assert.doesNotMatch(container.body.slice(from, container.body.indexOf(']', from)), /coder_workspace_owner/);
+});
+
 for (const name of TEMPLATES) {
   const text = templateTf(name);
   const locals = localsOf(text);
@@ -557,7 +572,8 @@ for (const name of TEMPLATES) {
     assert.ok(listing, 'data "http" "owner_workspaces"');
     assert.equal(
       attribute(listing.body, 'count'),
-      'data.coder_workspace.me.start_count > 0 && nonsensitive(data.coder_workspace_owner.me.session_token != "") ? 1 : 0'
+      // hcw-lab leaves the look-up out for the two visitor accounts, and only for them (ADR 0065).
+      `data.coder_workspace.me.start_count > 0 && ${name === 'hcw-lab' ? '!local.is_visitor && ' : ''}nonsensitive(data.coder_workspace_owner.me.session_token != "") ? 1 : 0`
     );
     assert.equal(attribute(locals, 'coder_api_url'), '"http://127.0.0.1:7080"');
     assert.equal(attribute(listing.body, 'url'), '"${local.coder_api_url}/api/v2/workspaces?q=owner:me"');
