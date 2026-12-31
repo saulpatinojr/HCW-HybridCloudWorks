@@ -1,7 +1,7 @@
 # The chart's name and version. It has no dependencies, so nothing is fetched.
 apiVersion: v2
 name: web
-description: The same Deployment and Service as manifests/web.yaml, as a chart.
+description: The same ConfigMap and Service as manifests/web.yaml, as a chart.
 type: application
 version: 0.1.0
 appVersion: "1.0.0"

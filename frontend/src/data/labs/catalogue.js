@@ -511,42 +511,20 @@ const DOCKER_SANDBOX_SAMPLE = md([
  * text payload. scripts/lab-dry-run.test.mjs holds it to the lab's own file.
  */
 const KUBERNETES_SAMPLE = md([
-  'apiVersion: apps/v1',
-  'kind: Deployment',
+  'apiVersion: v1',
+  'kind: ConfigMap',
   'metadata:',
-  '  name: web',
-  '  labels:',
-  '    app: web',
-  'spec:',
-  '  replicas: 2',
-  '  selector:',
-  '    matchLabels:',
-  '      app: web',
-  '  template:',
-  '    metadata:',
-  '      labels:',
-  '        app: web',
-  '    spec:',
-  '      containers:',
-  '        - name: web',
-  '          image: registry.example.com/web:1.0.0',
-  '          ports:',
-  '            - containerPort: 8080',
-  '          resources:',
-  '            requests:',
-  '              cpu: 100m',
-  '              memory: 128Mi',
-  '            limits:',
-  '              memory: 256Mi',
-  '          securityContext:',
-  '            allowPrivilegeEscalation: false',
-  '            readOnlyRootFilesystem: true',
-  '            runAsNonRoot: true',
+  '  name: web-settings',
+  '  namespace: web',
+  'data:',
+  '  greeting: "Hello from the lab"',
+  '  max-items: "20"',
   '---',
   'apiVersion: v1',
   'kind: Service',
   'metadata:',
   '  name: web',
+  '  namespace: web',
   'spec:',
   '  selector:',
   '    app: web',
@@ -1338,7 +1316,7 @@ export const labs = Object.freeze([
     workspaceSource: 'lab-host/labs/kubernetes-manifest-check',
     title: 'Kubernetes manifests and a Helm chart, checked offline',
     summary:
-      'Check a Kubernetes Deployment and Service against the published schemas with no cluster, break them two ways to see what the check catches, then render the same objects from a Helm chart and find a mistake that rendering alone lets through.',
+      'Check a Kubernetes ConfigMap and Service against the Kubernetes schemas with no cluster, break them two ways to see what the check catches, then render the same objects from a Helm chart and find a mistake that rendering alone lets through.',
     providers: Object.freeze(['azure']),
     technology: Object.freeze(['kubernetes', 'helm', 'kubeconform']),
     tools: Object.freeze(['kubeconform', 'helm']),
@@ -1348,7 +1326,7 @@ export const labs = Object.freeze([
     comingSince: '2026-12-30',
     comingReason: NEW_LAB_REASON,
     objectives: Object.freeze([
-      'Check a Deployment and a Service against the Kubernetes schemas, with no cluster to talk to.',
+      'Check a ConfigMap and a Service against the Kubernetes schemas, with no cluster to talk to.',
       'Read what the check reports for a field that does not exist and for a value of the wrong type.',
       'Render a Helm chart to plain manifests and check what comes out.',
       'Say what a schema check cannot tell you about a real cluster.',
@@ -1364,7 +1342,7 @@ export const labs = Object.freeze([
         md([
           ...bash('ls manifests chart', 'cat manifests/web.yaml'),
           '',
-          'A manifest is a text file that describes what you want a Kubernetes cluster to run. `manifests/web.yaml` holds two: a Deployment, which keeps copies of a container running, and a Service, which gives those copies one address. `chart/` holds the same two as a Helm chart.',
+          'A manifest is a text file that describes what you want a Kubernetes cluster to hold. `manifests/web.yaml` holds two objects: a ConfigMap, which keeps settings a program can read, and a Service, which gives the program’s running copies one address. `chart/` holds the same two as a Helm chart.',
         ])
       ),
       step(
@@ -1372,17 +1350,17 @@ export const labs = Object.freeze([
         md([
           ...bash('hcw-kubeconform manifests/'),
           '',
-          '`hcw-kubeconform` is a short script in this image. It runs kubeconform with the Kubernetes schemas (the published list of every field and its type) already in the image, so the check needs no network and no cluster. Its first line names the Kubernetes version it checks against. It should end with `Valid: 2, Invalid: 0`.',
+          '`hcw-kubeconform` is a short script in this image. It runs kubeconform with the Kubernetes schemas (the list of every field and its type, for one Kubernetes version) already in the image, so the check needs no network and no cluster. Its first line names the Kubernetes version it checks against. Its last line should say `Valid: 2, Invalid: 0`.',
         ])
       ),
       step(
         'Break it two ways',
         md([
-          'In `manifests/web.yaml`, change `replicas: 2` to `replicaz: 2` and run the check again:',
+          'In `manifests/web.yaml`, change `targetPort: 8080` to `targetport: 8080`, with a small p, and run the check again:',
           '',
           ...bash('hcw-kubeconform manifests/'),
           '',
-          'It reports the Deployment as invalid and says that the additional property `replicaz` is not allowed. The script asks for strict checking, which is what turns an unknown field into an error. Now change the line to `replicas: two` and run it once more: the field exists, but the check says it got a string and wanted an integer. Put the line back to `replicas: 2` and check that both objects are valid again.',
+          'It reports the Service as invalid and says that the additional property `targetport` is not allowed: field names are case-sensitive, and the script asks for strict checking, which turns an unknown field into an error. Put the capital P back. Then take the quotes off `max-items: "20"`, so it reads `max-items: 20`, and run the check once more. The ConfigMap is now invalid: it got a number and wanted a string, because every value in a ConfigMap’s data is text. Put the quotes back and check that both objects are valid again.',
         ])
       ),
       step(
@@ -1398,17 +1376,17 @@ export const labs = Object.freeze([
       step(
         'Find what rendering lets through',
         md([
-          'In `chart/values.yaml`, change `replicaCount: 2` to `replicaCount: two` and run both commands again:',
+          'In `chart/values.yaml`, change `servicePort: 80` to `servicePort: eighty` and run both commands again:',
           '',
           ...bash('helm template web chart > rendered.yaml', 'hcw-kubeconform rendered.yaml'),
           '',
-          'Helm renders the chart without a complaint, because it only puts text into templates. The schema check is what finds the wrong value. Change it back to `2` and run both once more.',
+          'Helm renders the chart without a complaint, because it only puts text into templates. The schema check is what finds the wrong value: a port has to be a number. Change it back to `80` and run both once more.',
         ])
       ),
       step(
         'What this check cannot tell you',
         md([
-          'A valid manifest can still fail on a real cluster: the image may not exist, there may be no room for it, or a rule of that cluster may refuse it. Those are facts only the cluster knows. To see the runner reach the same verdict on your manifest, send it as a `kubeconform` job.',
+          'A valid manifest can still fail on a real cluster: no program may be running behind the Service, the `web` namespace may not exist, or a rule of that cluster may refuse the change. Those are facts only the cluster knows. To see the runner reach the same verdict on your manifest, send it as a `kubeconform` job.',
         ]),
         {
           jobType: 'kubeconform',
@@ -1420,8 +1398,8 @@ export const labs = Object.freeze([
       resource('kubeconform', 'https://github.com/yannh/kubeconform'),
       resource('helm template', 'https://helm.sh/docs/helm/helm_template/'),
       resource(
-        'Kubernetes Deployments',
-        'https://kubernetes.io/docs/concepts/workloads/controllers/deployment/'
+        'Kubernetes ConfigMaps',
+        'https://kubernetes.io/docs/concepts/configuration/configmap/'
       ),
       resource(
         'Kubernetes Services',

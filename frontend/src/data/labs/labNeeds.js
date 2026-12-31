@@ -111,7 +111,6 @@ export const LAB_NEEDS = Object.freeze({
     tools: Object.freeze(['ls', 'cat', 'hcw-kubeconform', 'helm']),
     providers: Object.freeze([]),
     files: Object.freeze([
-      'README.md',
       'manifests/',
       'manifests/web.yaml',
       'chart/',
@@ -120,8 +119,9 @@ export const LAB_NEEDS = Object.freeze({
       'chart/templates/',
     ]),
     contains: Object.freeze([
-      text('manifests/web.yaml', '  replicas: 2'),
-      text('chart/values.yaml', 'replicaCount: 2'),
+      text('manifests/web.yaml', 'targetPort: 8080'),
+      text('manifests/web.yaml', 'max-items: "20"'),
+      text('chart/values.yaml', 'servicePort: 80'),
     ]),
     made: Object.freeze(['rendered.yaml']),
   }),

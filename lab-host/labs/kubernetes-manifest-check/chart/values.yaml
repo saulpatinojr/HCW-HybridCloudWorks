@@ -1,4 +1,4 @@
 # The values the templates read. Change one here and render the chart again.
-replicaCount: 2
-image: registry.example.com/web:1.0.0
+greeting: Hello from the lab
+maxItems: 20
 servicePort: 80
