@@ -131,17 +131,21 @@ export function tokenKeyId(token) {
 
 /**
  * A GET to Coder, with the token only when one is given. Throws on anything
- * but 2xx, a redirect included: Coder's API does not redirect, and fetch
- * following one to another origin would carry `Coder-Session-Token` along,
- * because it drops only Authorization, Cookie and Proxy-Authorization.
+ * but 2xx, a redirect included: Coder's API does not redirect, and the token
+ * must reach nobody but Coder.
  * `exactly200` narrows that to 200 alone, for the reads that decide whether
  * a token may be stored (verifyStatusToken): every one of them is documented
  * as 200, and a 201 or a 204 there is not the answer the check was written
  * against.
+ *
+ * The token goes in `Authorization` and not in Coder's own
+ * `Coder-Session-Token`: these calls pass through Caddy (the lab host's web
+ * server), which writes a request's headers in some warnings and hides only
+ * the first of the two. visitor-coder.js (`coderHeaders`) does the same.
  */
 export async function coderGet(fetchImpl, config, path, token, { exactly200 = false } = {}) {
   const headers = { Accept: 'application/json' };
-  if (token) headers['Coder-Session-Token'] = token;
+  if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetchWithTimeout(fetchImpl, `${config.base}${path}`, {
     method: 'GET',
     headers,

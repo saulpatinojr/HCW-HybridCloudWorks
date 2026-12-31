@@ -1117,7 +1117,7 @@ appears on a command line.
    Check what `$s` holds, PowerShell:
 
    ```powershell
-   Invoke-RestMethod 'https://coder.lab.hybridcloudworks.com/api/v2/workspaces?q=status:running' -Headers @{ 'Coder-Session-Token' = "$s".Trim() } | Select-Object count
+   Invoke-RestMethod 'https://coder.lab.hybridcloudworks.com/api/v2/workspaces?q=status:running' -Headers @{ Authorization = "Bearer $("$s".Trim())" } | Select-Object count
    ```
 
    Success is a `count` row (`0` until someone starts a workspace). A `401`

@@ -33,7 +33,7 @@ function visitorPlaceProbe({ account, tokenSetting }, name) {
     failureSentence: (status) =>
       status === 401 ? `Coder did not accept ${secret}: it has expired, was deleted, or was not pasted whole` : null,
     accepts: (data) => accountProblem(data, account) === null,
-    // The token travels in a header that fetch keeps on a redirect.
+    // Coder's API does not redirect, and the token must reach nobody else.
     redirect: 'manual',
     summarize: () => ({}),
   };

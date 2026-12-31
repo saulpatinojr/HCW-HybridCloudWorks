@@ -53,8 +53,9 @@
  *       Unauthenticated (registered outside the API-key middleware), and so
  *       sent with no token at all. `version` is a string.
  *
- * The detail calls carry the `Coder-Session-Token` header, which is how the
- * reference authenticates each of them:
+ * The detail calls carry the token in `Authorization` (`coderGet` in
+ * coder-api.js says why). The reference shows Coder's own
+ * `Coder-Session-Token`, and Coder takes either:
  *
  *   GET /api/v2/templates
  *       codersdk.Template[] — `name`, `active_version_id`, … ; deprecated
