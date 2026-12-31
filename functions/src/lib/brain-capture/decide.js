@@ -11,7 +11,7 @@
 import { BrainError, digest } from '../brain/model.js';
 import { classifyCandidate } from './classify.js';
 import { NoteClosedError, admitCapture, appendCapture, hasReceipt } from './note-writer.js';
-import { claimWords, noteWithTheseWords, readNote, rememberWords, takeWords } from './same-words.js';
+import { claimWords, noteItIsOn, noteWithTheseWords, readNote, rememberWords, takeWords } from './same-words.js';
 
 /** The note a key's source id goes to: the same source always lands on the same note, so a race cannot make twins. */
 export const sourceNoteId = (agentId, sourceId) => `capture-${digest(`${agentId}\n${sourceId}`).slice(0, 40)}`;
@@ -78,9 +78,6 @@ async function decideBesideSource(deps, doc, reading, note) {
 /** Held with no note: points at the first capture with the same words, when there is one. */
 async function decideHeld(deps, doc, reading) {
   const record = await claimWords(deps, doc, null);
-  // A first run that read the page may have put this capture on a note already.
-  const note = record.noteId ? await readNote(deps, record.noteId) : null;
-  if (note && hasReceipt(note, doc)) return replayed(note, doc, reading);
   return record.candidateId === doc.id ? reading : { ...reading, recurrenceOf: record.candidateId };
 }
 
@@ -111,6 +108,9 @@ export async function decideCapture(deps, doc, pageWords = '') {
   const ownNoteId = sourceNoteId(doc.agent, doc.sourceId);
   const sourceNote = await readNote(deps, ownNoteId);
   if (sourceNote) return decideBesideSource(deps, doc, reading, sourceNote);
-  if (reading.outcome === 'drop') return reading;
-  return reading.outcome === 'propose' ? decideHeld(deps, doc, reading) : decideStrong(deps, doc, reading, ownNoteId);
+  if (reading.outcome === 'admit') return decideStrong(deps, doc, reading, ownNoteId);
+  // An earlier try may have read the page and put this capture on a note, though the page does not answer now.
+  const note = await noteItIsOn(deps, doc);
+  if (note) return replayed(note, doc, reading);
+  return reading.outcome === 'drop' ? reading : decideHeld(deps, doc, reading);
 }

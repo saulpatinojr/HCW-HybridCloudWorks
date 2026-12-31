@@ -407,14 +407,16 @@ describe('capture router: the page of a saved link', () => {
   it.each([
     ['on its own note', 'msg-0001', 'capture-rules-1-page'],
     ['on a note that had the same words', 'msg-0009', 'capture-rules-1'],
-  ])('keeps a capture %s when the decision was not saved and the page is gone on the next try', async (_what, sourceId, version) => {
+    ['too short to keep by its own words', 'msg-0009', 'capture-rules-1', { text: 'Ok.', url: 'https://x.example/' }],
+  ])('keeps a capture %s when the decision was not saved and the page is gone on the next try', async (_what, sourceId, version, short = {}) => {
+    const link = { ...LINK, ...short };
     const readPage = vi.fn(async () => PAGE);
     const { store, repo, router } = setup({ readPage });
     await allow(store);
-    const first = await capture(store, LINK);
+    const first = await capture(store, link);
     await router.route(first);
     const own = sourceId === 'msg-0001';
-    const id = own ? first : await capture(store, { ...LINK, sourceId });
+    const id = own ? first : await capture(store, { ...link, sourceId });
     if (own) await store.upsertDoc(RECORDS, { ...(await read(store, id)), status: 'received', decision: null });
     else {
       store.fail(RECORDS, id, 'replaceDocIfMatch', new Error('store down'));
@@ -425,6 +427,23 @@ describe('capture router: the page of a saved link', () => {
     expect(await router.route(id)).toEqual({ outcome: 'admitted' });
     expect((await read(store, id)).decision).toMatchObject({ noteId: sourceNoteId('koda', 'msg-0001'), version });
     expect(repo.commit).toHaveBeenCalledTimes(saves);
+  });
+
+  it('makes two notes of two links saved with the same short words, each under its own page\'s tag', async () => {
+    const readPage = vi.fn(async (url) => (url.endsWith('/a/1') ? 'Terraform modules with GitHub Actions' : 'Kubernetes clusters and Helm charts'));
+    const { store, repo, router } = setup({ readPage });
+    await allow(store);
+    const link = (path, sourceId) => capture(store, { ...LINK, text: 'Saved for later reading.', url: `https://news.example${path}`, sourceId });
+    const [a, b, again] = [await link('/a/1', 'msg-0001'), await link('/b/2', 'msg-0002'), await link('/a/1', 'msg-0003')];
+    for (const id of [a, b, again]) await router.route(id);
+    expect(repo.notes.size).toBe(2);
+    for (const [id, tag, url] of [[a, 'topic/devops', '/a/1'], [b, 'topic/kubernetes', '/b/2']]) {
+      const { decision } = await read(store, id);
+      expect(decision.tags).toEqual([tag]);
+      expect(repo.notes.get(decision.noteId)).toMatchObject({ tags: ['capture', tag], urls: [`https://news.example${url}`] });
+    }
+    // The same link again is the same thing, and joins its note.
+    expect((await read(store, again)).decision.noteId).toBe(sourceNoteId('koda', 'msg-0001'));
   });
 
   it.each([
