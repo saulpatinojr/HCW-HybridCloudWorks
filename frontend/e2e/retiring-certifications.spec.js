@@ -112,7 +112,6 @@ test.describe('the Calendar', () => {
   }) => {
     if (!isMobile) await page.setViewportSize(WIDE);
     identity.answerApi('cms/calendar-alerts', { alerts: [], today: READ_ON });
-    identity.answerApi('cms/cert-plans', { exams: [], vouchers: [] });
     identity.answerApi('cms/outlook-calendar', { ok: true, connection: null });
     identity.answerApi('cms/work-bookings', { ok: true, bookings: null });
     identity.answerApi('cms/calendar', (request) => {

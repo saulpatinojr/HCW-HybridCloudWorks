@@ -16,12 +16,10 @@ built** too: the pass and fail routes (T4a), the Decision Center source (T4b)
 and the Pipeline's entry for the tracker (T4c). **The website half of T4c and
 T5 are built**: the two dialogs, the pieces box, the outline, the Second Brain
 capture, the browser test and the runbook, which says how to use the page:
-[Cert tracker](../runbooks/cert-tracker.md). **One part of T4b is half built:**
-moving what the Dates tab of Certifications keeps (the stopgap, a small place
-for exam dates and vouchers from before this tracker) into the tracker. Its
-exams can be moved. Its vouchers cannot yet, and the stopgap is still there.
-That waits for the owner to check the moved exams on the live site (see "Since
-this note" in point 1 below).
+[Cert tracker](../runbooks/cert-tracker.md). **The last part of T4b is built
+too:** the exam dates and vouchers from before this tracker (the "old list" on
+Certifications, once its **Dates** tab) are moved here one by one, and nothing
+new is saved there (see "Since this note" in point 1 below).
 
 **The order matters: Terraform apply first, then the server deploy.** The new
 server code adds `cert_tracker` to the nightly backup's list. If that code is
@@ -118,10 +116,17 @@ know. Each changes the design, so they come first.
    *Exams, decided by the owner on 2026-12-30: "Move the exam details".* The
    tracker keeps an exam's hours, time zone and place too (`exam`, section 1).
    **Move it here** (`carry-over.js`, on the Queue tab) brings each booked exam
-   over, and changes nothing on the Dates tab. Vouchers are still kept in both
-   places. What is left of this step: once the owner has seen the moved exams
-   on the live site, the vouchers follow the same way, and the Dates tab then
-   reads the tracker and its own forms and the `cert-plans` folder go.
+   over, and changes nothing on the Dates tab.
+   *Vouchers, 2026-12-31.* They follow the same way (`carry-over-vouchers.js`),
+   used and run-out ones too. The record keeps the ids it took over
+   (`voucherPlanIds`), so a voucher is moved once. Text shaped like a voucher
+   code is never copied: the page and the record's notes name the box it was
+   in. The Dates tab is **Renewals** again. For the owner it also shows, read
+   only, what is not in the tracker yet; an exam that is already over has
+   nowhere to go and stays on that list. `cms/cert-plans` only answers a list
+   now. **The old documents stay** in `admin_config`, unchanged and in the
+   backup, as a safety copy; the code that reads them goes with them, if the
+   owner ever wants them deleted.
 2. **The "admin key store" cannot hold voucher codes.** The Keys tab
    ([Integrations → Keys](https://hybridcloudworks.com/admin/integrations?tab=keys))
    only lists secrets that code and Terraform already declare
@@ -220,7 +225,8 @@ refused.
 | `notionUrl` | `https://` link to `notion.so` or `notion.site`, optional | The matching row in the owner's Notion catalog. A link only; nothing from the row is copied. |
 | `vouchers` | list, at most 20 | The grants held for this certification, one entry each (next table). A certification can hold several over time. |
 | `dates` | object of typed calendar days (`YYYY-MM-DD`), each optional | The deadlines that belong to the certification rather than to one voucher: `courseAccessExpiry` and `examDate`. Also `retakeFrom` on a failed attempt (see `attempts`). See "Typed deadlines" below for the full list and where each kind is kept. |
-| `exam` | object | When and where the exam is: `startTime` and `endTime` (`HH:MM`, 24-hour), `timeZone` (a name such as `America/Chicago`), `place` (text, 200 max), `onOutlook` (also send it to the owner's Outlook; off unless ticked) and the server-kept `planId`, the Dates-tab exam this record took over, with `earlierPlanIds`, the ones before a retake. Hours need an exam day. Kept as booked, never as an instant, so they stay right when the clocks change. A save that leaves `exam` out keeps it. |
+| `exam` | object | When and where the exam is: `startTime` and `endTime` (`HH:MM`, 24-hour), `timeZone` (a name such as `America/Chicago`), `place` (text, 200 max), `onOutlook` (also send it to the owner's Outlook; off unless ticked) and the server-kept `planId`, the exam of the old list this record took over, with `earlierPlanIds`, the ones before a retake. Hours need an exam day. Kept as booked, never as an instant, so they stay right when the clocks change. A save that leaves `exam` out keeps it. |
+| `voucherPlanIds` | list of text | Kept by the server and never answered: the vouchers of the old list this record took over. An id stays when the voucher is taken off the record, so it is not offered again. |
 | `attempts` | list, at most 10 | One entry per exam sat: `{ id, examDate, result: 'passed' \| 'failed', retakeFrom (a day, failed only), voucherId (optional) }`. Added by the server when the owner records a result, never edited afterwards, so a failed attempt is never overwritten by the retake. |
 | `status` | one of the statuses below, required | Where the current attempt is in the lifecycle. |
 | `study` | object | `targetDate` (a day), `lastStudiedAt` (a day, set by the server when a spark is added, or by the owner), `domains` (topic tags, at most 20, each 60 max), `resources` (at most 50 links, each `{ label, url }`), `sparks` (short dated entries, see "Study sparks" below). No long text. |
@@ -492,15 +498,15 @@ warning time (the table in section 1).
   ([`calendar/collectors.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/calendar/collectors.js),
   [`calendar.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/calendar.js)),
   listed in `OWNER_ONLY_SOURCES` like Events. *As built,* it uses the kinds
-  the Dates tab already has, `exam` for an exam and `voucher` for every other
+  the old list already has, `exam` for an exam and `voucher` for every other
   date, so an exam looks and filters the same wherever it is kept. An exam
   with its hours is at them, in its own time zone, and it stays once passed.
-  An exam and a voucher's last day that the Dates tab also has, on the same day
-  and for the same certification, show once, from the Dates tab
-  (`same-date.js`), until the exam is moved: from then on it shows from the
-  tracker, under the id it had, so Outlook changes its entry and does not
-  cancel it. Archiving the record takes its exam off the Calendar; deleting it
-  brings the Dates tab's copy back. The dates stay in HCW, because Outlook
+  An exam and a voucher's last day that the old list also has, on the same day
+  and for the same certification, show once, from the old list
+  (`same-date.js`), until it is moved: from then on it shows from the
+  tracker. A moved exam keeps the id it had, so Outlook changes its entry and
+  does not cancel it. Archiving the record takes its exam off the Calendar; deleting it
+  brings the old list's copy back. The dates stay in HCW, because Outlook
   also invites the work address to an exam; the one exception is an exam with
   `onOutlook` ticked. One item per typed date, with
   its label. `renewalDue` is left out, because the Calendar already shows

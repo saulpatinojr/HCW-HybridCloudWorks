@@ -1,8 +1,7 @@
 /**
- * Exam dates and vouchers. What must hold: only the owner reaches them; a
- * voucher's code cannot be saved, by name or pasted into another box; two
- * tabs never overwrite each other; and the Calendar shows an exam at its
- * hour, and leaves out what no longer needs anything.
+ * The old list of exam dates and vouchers, read only. What must hold: only the
+ * owner reaches it, it says what the Cert tracker took over, and the Calendar
+ * shows an exam at its hour and leaves out what no longer needs anything.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -11,90 +10,60 @@ import { collectorsFor } from '../calendar.js';
 import { collectCertPlans } from './collector.js';
 import { createCertPlanHandlers } from './handlers.js';
 
-const CODE = 'EXAMPLE-CODE-123';
-const NOW = new Date('2027-02-09T15:00:00.000Z');
-
-/** Just enough of the store: one container, a version stamp that changes on every write. */
-function memoryStore() {
-  const docs = new Map();
-  let version = 0;
-  const stamp = (doc) => {
-    const saved = { ...structuredClone(doc), _etag: `"${(version += 1)}"` };
-    docs.set(doc.id, saved);
-    return structuredClone(saved);
-  };
-  const failure = (code) => Object.assign(new Error('store'), { code });
-  const check = (id, etag) => {
-    if (!docs.has(id)) throw failure(404);
-    if (docs.get(id)._etag !== etag) throw failure(412);
-  };
-  return {
-    docs,
-    audits: [],
-    readDoc: async (_container, id) => structuredClone(docs.get(id)) ?? null,
-    queryDocs: async (container, _sql, params) => {
-      // Which exams the Cert tracker took over: none here.
-      if (container === 'cert_tracker') return [];
-      const type = params.find((p) => p.name === '@type').value;
-      const from = params.find((p) => p.name === '@fromDay')?.value;
-      const to = params.find((p) => p.name === '@toDay')?.value;
-      return [...docs.values()].filter((doc) => {
-        const day = doc.date || doc.expiresOn;
-        return doc.docType === type && (!from || (day >= from && day < to));
-      });
-    },
-    createDoc: async (_container, doc) => stamp(doc),
-    replaceDocIfMatch: async (_container, doc) => {
-      check(doc.id, doc._etag);
-      return stamp(doc);
-    },
-    deleteDocIfMatch: async (_container, id, etag) => {
-      check(id, etag);
-      docs.delete(id);
-    },
-    async upsertDoc(_container, doc) {
-      this.audits.push(doc);
-    },
-  };
-}
-
-let store;
-let handlers;
-let context;
-let number;
-beforeEach(() => {
-  store = memoryStore();
-  number = 0;
-  context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
-  handlers = createCertPlanHandlers({
-    guard: { requireRole: async () => ({ user: { oid: 'owner' } }) },
-    store,
-    now: () => NOW,
-    uuid: () => `00000000-0000-4000-8000-${String((number += 1)).padStart(12, '0')}`,
-  });
-});
-
-const request = (params, body) => {
-  const text = JSON.stringify(body ?? {});
-  return { params, headers: new Headers({ 'content-length': String(text.length) }), text: async () => text, json: async () => body, body: new Response(text).body };
-};
-const answer = (res) => ({ status: res.status, headers: res.headers, ...JSON.parse(res.body) });
-const create = async (type, fields) => answer(await handlers.create(request({ type }, { fields }), context));
-const update = async (type, id, fields, etag) => answer(await handlers.update(request({ type, id }, { fields, etag }), context));
-
+const idOf = (type, n) => `${type}_00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const TRACKER = idOf('cert_tracker', 1);
 const EXAM = { name: 'Example exam', date: '2027-02-11', startTime: '09:00', endTime: '11:00', timeZone: 'America/Chicago', place: 'Online' };
 const VOUCHER = { name: 'Conference voucher', covers: 'The full price', expiresOn: '2027-02-28', codeAt: 'Work mail, the Vouchers folder' };
 
-describe('the owner’s role', () => {
-  it('is asked for by every route, and a refusal runs nothing', async () => {
+let docs;
+/** What the Cert tracker says it took over: [{ id, planId?, voucherPlanIds? }]. */
+let movedInto;
+let store;
+beforeEach(() => {
+  docs = [];
+  movedInto = [];
+  store = {
+    queryDocs: async (container, _sql, params) => {
+      if (container === 'cert_tracker') return movedInto;
+      const at = (name) => params.find((p) => p.name === name)?.value;
+      return docs.filter((doc) => {
+        const day = doc.date || doc.expiresOn;
+        return doc.docType === at('@type') && (!at('@fromDay') || (day >= at('@fromDay') && day < at('@toDay')));
+      });
+    },
+  };
+});
+const put = (docType, fields) => {
+  const doc = { id: idOf(docType, docs.length + 1), docType, ...fields };
+  docs.push(doc);
+  return doc;
+};
+const exam = (fields = EXAM) => put('cert_exam', fields);
+const voucher = (fields = VOUCHER) => put('cert_voucher', fields);
+const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+
+describe('the list', () => {
+  const read = async () => {
+    const res = await createCertPlanHandlers({ guard: { requireRole: async () => ({ user: { oid: 'owner' } }) }, store }).list({}, context);
+    return { status: res.status, headers: res.headers, ...JSON.parse(res.body) };
+  };
+
+  it('has each exam and voucher, and the tracker record that took it over', async () => {
+    const [first, second] = [exam(), voucher()];
+    voucher({ ...VOUCHER, name: 'Not moved yet' });
+    movedInto = [{ id: TRACKER, exam: { planId: first.id }, voucherPlanIds: [second.id] }];
+    const answer = await read();
+    expect(answer).toMatchObject({ status: 200, exams: [{ ...EXAM, trackerId: TRACKER }], vouchers: [{ ...VOUCHER, trackerId: TRACKER }, { name: 'Not moved yet', trackerId: null }] });
+    expect(answer.headers['Cache-Control']).toBe('private, no-store');
+  });
+
+  it('is the owner’s alone, and a refusal reads nothing', async () => {
     const requireRole = vi.fn(async () => ({ error: { status: 403, headers: {}, body: '{}' } }));
     const closed = createCertPlanHandlers({ guard: { requireRole }, store: {} });
-    for (const run of Object.values(closed)) {
-      const res = await run(request({ type: 'exams', id: 'x' }), context);
-      expect(res.status).toBe(403);
-      expect(res.headers['Cache-Control']).toBe('private, no-store');
-    }
-    expect(requireRole.mock.calls.map(([, role]) => role)).toEqual(Array(4).fill('super_admin'));
+    expect(Object.keys(closed)).toEqual(['list']);
+    const res = await closed.list({}, context);
+    expect(res).toMatchObject({ status: 403, headers: { 'Cache-Control': 'private, no-store' } });
+    expect(requireRole.mock.calls[0][1]).toBe('super_admin');
   });
 
   it('is needed by the Calendar source too, and an agent key never has it', () => {
@@ -105,101 +74,43 @@ describe('the owner’s role', () => {
   });
 });
 
-describe('a voucher’s code', () => {
-  it('has no field, and is refused when pasted into another box', async () => {
-    for (const fields of [{ code: CODE }, { codeAt: CODE }, { notes: `the code is ${CODE}` }, { covers: 'ABC123DEF456' }, { name: CODE }]) {
-      const res = await create('vouchers', { ...VOUCHER, ...fields });
-      expect(res.status).toBe(400);
-      expect(JSON.stringify([res, store.audits, context.error.mock.calls])).not.toContain(CODE);
-    }
-    expect(store.docs.size).toBe(0);
-  });
-
-  it('is said to be somewhere: a mail folder, a portal or its page', async () => {
-    for (const codeAt of ['Work mail, the Vouchers folder', 'https://portal.example.com/vouchers/2027-certification-1', 'Search the mail for AZ-700']) {
-      expect((await create('vouchers', { ...VOUCHER, codeAt })).item).toMatchObject({ codeAt, used: false });
-    }
-  });
-});
-
-describe('saving', () => {
-  it('stores an exam as it was written, with Central when no zone was named', async () => {
-    const made = await create('exams', { ...EXAM, timeZone: '' });
-    expect(made.item).toMatchObject({ ...EXAM, status: 'booked', voucherId: '', certificationId: '' });
-    expect(store.docs.get(made.item.id)).toMatchObject({ docType: 'cert_exam', configScope: expect.any(String), createdAt: NOW.toISOString() });
-  });
-
-  it.each([
-    ['exams', { ...EXAM, name: ' ' }, /name is needed/],
-    ['exams', { ...EXAM, date: '' }, /date is needed/],
-    ['exams', { ...EXAM, date: '2027-02-30' }, /real date/],
-    ['exams', { ...EXAM, endTime: '08:00' }, /after the start/],
-    ['exams', { ...EXAM, status: 'aced' }, /status must be/],
-    ['exams', { ...EXAM, voucherId: 'cert_voucher_00000000-0000-4000-8000-00000000dead' }, /no longer there/],
-    ['exams', { ...EXAM, surprise: 1 }, /does not know/],
-    ['vouchers', { ...VOUCHER, used: 'yes' }, /true or false/],
-    ['vouchers', { ...VOUCHER, codeAt: 'x '.repeat(200) }, /at most 300/],
-    ['vouchers', { ...VOUCHER, codeAt: CODE }, /where to find it/],
-    ['vouchers', null, /must be an object/],
-  ])('refuses %s %j', async (type, fields, sentence) => {
-    const res = await create(type, fields);
-    expect(res.status).toBe(400);
-    expect(res.error).toMatch(sentence);
-    expect(res.error).not.toContain(CODE);
-    expect(store.docs.size).toBe(0);
-  });
-
-  it('refuses a save or a delete made from an older version, and one that names no version', async () => {
-    const { item } = await create('exams', EXAM);
-    expect((await update('exams', item.id, { ...EXAM, place: 'A test center' }, item.etag)).status).toBe(200);
-    expect((await update('exams', item.id, EXAM, item.etag)).status).toBe(409);
-    expect((await update('exams', item.id, EXAM, undefined)).status).toBe(400);
-    const remove = (etag) => handlers.remove(request({ type: 'exams', id: item.id }, { etag }), context);
-    expect((await remove(item.etag)).status).toBe(409);
-    expect((await remove(store.docs.get(item.id)._etag)).status).toBe(200);
-    expect(store.docs.size).toBe(0);
-  });
-
-  it('never reaches another document of the same container', async () => {
-    store.docs.set('attend_1', { id: 'attend_1', docType: 'other', _etag: '"9"' });
-    for (const id of ['attend_1', 'cert_exam_1', '', '../x']) {
-      expect((await update('exams', id, EXAM, '"9"')).status).toBe(404);
-    }
-    expect((await create('toString', EXAM)).status).toBe(404);
-    const { item } = await create('vouchers', VOUCHER);
-    expect((await update('exams', item.id, EXAM, item.etag)).status).toBe(404);
-  });
-});
-
 describe('on the Calendar', () => {
   const window = { from: new Date('2027-02-01T00:00:00.000Z'), to: new Date('2027-03-01T00:00:00.000Z') };
 
   it('puts a timed exam at its hour, one with no time on the whole day, and a voucher on its last day', async () => {
-    await create('vouchers', VOUCHER);
-    const { item } = await create('exams', EXAM);
-    await create('exams', { name: 'No time yet', date: '2027-02-20' });
+    voucher();
+    exam();
+    exam({ name: 'No time yet', date: '2027-02-20' });
     const items = await collectCertPlans({ store, ...window });
     expect(items.map(({ kind, title, start, end, allDay, status }) => [kind, title, start, end, allDay, status])).toEqual([
       ['exam', 'Example exam', '2027-02-11T15:00:00.000Z', '2027-02-11T17:00:00.000Z', false, 'booked'],
       ['exam', 'No time yet', '2027-02-20T00:00:00.000Z', null, true, 'booked'],
       ['voucher', 'Conference voucher runs out', '2027-02-28T00:00:00.000Z', null, true, 'deadline'],
     ]);
-    expect(items[0].href).toBe(`/admin/certifications?tab=dates&plan=${item.id}`);
+    expect(items[0].href).toBe('/admin/certifications?tab=dates');
   });
 
   it('leaves out a used voucher, a cancelled exam and anything outside the window', async () => {
-    await create('vouchers', { ...VOUCHER, used: true });
-    await create('exams', { ...EXAM, status: 'cancelled' });
-    await create('exams', { ...EXAM, date: '2027-04-01' });
+    voucher({ ...VOUCHER, used: true });
+    exam({ ...EXAM, status: 'cancelled' });
+    exam({ ...EXAM, date: '2027-04-01' });
     expect(await collectCertPlans({ store, ...window })).toEqual([]);
+  });
+
+  it('leaves out what the tracker took over, a voucher as well as an exam', async () => {
+    const [moved, spent] = [exam(), voucher()];
+    movedInto = [{ id: TRACKER, exam: { planId: moved.id }, voucherPlanIds: [spent.id] }];
+    voucher({ ...VOUCHER, name: 'Still here' });
+    expect((await collectCertPlans({ store, ...window })).map(({ title }) => title)).toEqual(['Still here runs out']);
   });
 });
 
 /** Every file outside this folder that names the documents or imports it, with why. */
 const ALLOWED = Object.freeze({
-  'functions/cert-plans-http.js': 'registers the owner-only routes',
+  'functions/cert-plans-http.js': 'registers the owner-only list',
   'lib/calendar.js': 'runs the Calendar source for the owner only (OWNER_ONLY_SOURCES)',
   'lib/cert-tracker/carry-over.js': 'moves a booked exam into the owner-only tracker, and changes nothing here (#2436)',
+  'lib/cert-tracker/carry-over-vouchers.js': 'moves a voucher the same way, and never its code (#2436)',
   'lib/cert-tracker/collector.js': 'leaves out a date this source already shows; owner only itself (#2436)',
   'lib/calendar/collectors.js': 'lists the Calendar source; calendar.js decides who may run it',
   'lib/backup/archive-classification-admin.js': 'keeps the documents in the private backup',

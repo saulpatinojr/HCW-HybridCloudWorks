@@ -11,7 +11,7 @@ describe('resolveTab', () => {
     expect(TABS.map((tab) => tab.id)).toEqual([
       'catalog',
       'featured',
-      'dates',
+      'renewals',
       'publishing',
       'settings',
     ]);
@@ -21,9 +21,9 @@ describe('resolveTab', () => {
   it('sends the old view toggle ids to the tab that holds their content', () => {
     expect(resolveTab('all')).toBe('catalog');
     expect(resolveTab('featured')).toBe('featured');
-    expect(resolveTab('expiring')).toBe('dates');
-    expect(resolveTab('expired')).toBe('dates');
-    expect(resolveTab('renewals')).toBe('dates');
+    expect(resolveTab('expiring')).toBe('renewals');
+    expect(resolveTab('expired')).toBe('renewals');
+    expect(resolveTab('dates')).toBe('renewals');
     expect(resolveTab('hidden')).toBe('settings');
     expect(resolveTab('snapshot')).toBe('publishing');
     expect(resolveTab('publish')).toBe('publishing');
@@ -42,6 +42,6 @@ describe('resolveTab', () => {
   });
 
   it('builds a deep link', () => {
-    expect(tabHref('dates')).toBe('/admin/certifications?tab=dates');
+    expect(tabHref('renewals')).toBe('/admin/certifications?tab=renewals');
   });
 });

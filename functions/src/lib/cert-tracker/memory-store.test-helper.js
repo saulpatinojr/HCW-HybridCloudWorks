@@ -95,7 +95,7 @@ function patch(state, container, id, updates, { ifMatch } = {}) {
   return structuredClone(state.certs.get(id));
 }
 
-/** `plans`: the exams and vouchers of the Dates tab (lib/cert-plans), read only. */
+/** `plans`: the exams and vouchers of the old list (lib/cert-plans), read only. */
 export function memoryStore({ certifications = [], plans = [] } = {}) {
   const docs = new Map();
   const certs = new Map(certifications.map((c) => [c.id, c]));

@@ -14,7 +14,7 @@ const failure = (code) => Object.assign(new Error(`code ${code}`), { code });
 
 /** A store with three containers, version stamps, and the few queries the tracker sends. */
 function memoryStore() {
-  // `admin_config` holds the exams of the Dates tab, which Move it here reads.
+  // `admin_config` holds the old list's exams and vouchers, which Move it here reads.
   const containers = {
     cert_tracker: new Map(),
     certifications: new Map(),
@@ -125,9 +125,9 @@ export function certTrackerServer({ now }) {
     certifications: () => [...store.containers.certifications.values()],
     /** The names of the containers anything was written to, in order of the alphabet. */
     written: () => [...store.written].sort(),
-    datesTabExams: () => [...store.containers.admin_config.values()],
-    /** Put a booked exam on the Dates tab, as that page would have saved it. */
-    addDatesTabExam: (doc) => store.createDoc('admin_config', { docType: 'cert_exam', ...doc }),
+    oldPlans: () => [...store.containers.admin_config.values()],
+    /** Put an exam or a voucher on the old list, as it was saved there. */
+    addOldPlan: (doc) => store.createDoc('admin_config', { docType: 'cert_exam', ...doc }),
     answer: (request) => answer(handlers, request),
     /** Answer the page's tracker calls. Call it after the identity fixture is in place: the last route wins. */
     async install(page) {

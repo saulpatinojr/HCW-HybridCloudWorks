@@ -305,7 +305,7 @@ describe('beside the calendar', () => {
       end: at(20, 11),
       allDay: false,
       status: 'booked',
-      href: '/admin/certifications?tab=dates&plan=1',
+      href: '/admin/cert-tracker',
       meta: { location: 'Online' },
     };
     const talk = {
@@ -368,7 +368,7 @@ describe('beside the calendar', () => {
     expect(within(dialog).getByText('Feb 1, 2027')).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'Add an exam date' })).toHaveAttribute(
       'href',
-      '/admin/certifications?tab=dates'
+      '/admin/cert-tracker'
     );
     expect(within(dialog).getByRole('link', { name: 'Read the provider’s page' })).toHaveAttribute(
       'href',

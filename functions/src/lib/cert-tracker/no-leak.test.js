@@ -158,18 +158,16 @@ describe('lock 1: nothing outside the Cert Tracker names its container or its co
     // The API contract and the function inventory name routes.
     'functions/function-inventory.json',
     '.azure/api-surface.json',
-    // The exam-date and voucher stopgap on the Certifications page points at
-    // the design note in comments only (docs/architecture/cert-tracker.md);
-    // it goes once its records have moved, which waits for the owner.
+    // The old list of exam dates and vouchers, read only, points at the design
+    // note and at the move in comments only (docs/architecture/cert-tracker.md).
     'functions/src/lib/cert-plans/fields.js',
     'functions/src/lib/cert-plans/store.js',
-    // Which exams were moved into the tracker, so its own list and the
-    // Calendar show each once. Owner only, both; an id is all they read.
+    // What was moved into the tracker, so the old list and the Calendar show
+    // each once. Owner only, both; an id is all they read.
     'functions/src/lib/cert-plans/collector.js',
     'functions/src/lib/cert-plans/handlers.js',
     // The names of the Calendar's sources the owner's own Outlook is sent.
     'functions/src/lib/outlook-calendar/blocks.js',
-    'frontend/src/components/admin/cert-plans/PlanDialog.jsx',
     // T3: the owner-only admin Page. Its own folder (pages/admin/certTracker/)
     // is skipped below; these join it to the admin: the lazily loaded route,
     // the nav row (super_admin), its tabs, the `?tracker=` link builder, and

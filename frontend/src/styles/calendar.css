@@ -1,5 +1,5 @@
 /*
- * The calendars: the Admin Calendar, the Dates tab of Certifications and the
+ * The calendars: the Admin Calendar, the Renewals tab of Certifications and the
  * public Speaking page (docs/standards/admin-design-system.md, "Colour").
  *
  * A shape says whether the time is taken; a colour says what kind of thing it is.
@@ -718,23 +718,6 @@
   height: 1rem;
   border-radius: 0 0.5rem 0.5rem 0;
   background: var(--tone);
-}
-
-.cal-year-voucher {
-  top: 2.125rem;
-  height: 0.5rem;
-  border-radius: 0 0.25rem 0.25rem 0;
-  background: var(--cal-out);
-}
-
-.cal-year-exam {
-  top: 2px;
-  width: 1.75rem;
-  height: 1.75rem;
-  margin-left: -0.875rem;
-  border: 3px solid hsl(var(--card));
-  border-radius: 0.5625rem;
-  background: var(--cal-exam);
 }
 
 @media (width < 48rem) {

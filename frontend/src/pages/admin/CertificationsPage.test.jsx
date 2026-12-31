@@ -124,7 +124,7 @@ describe('the header and tabs', () => {
       hubTabs()
         .getAllByRole('tab')
         .map((t) => t.textContent)
-    ).toEqual(['Catalog', 'Featured', 'Dates', 'Publishing', 'Settings']);
+    ).toEqual(['Catalog', 'Featured', 'Renewals', 'Publishing', 'Settings']);
     expect(selectedTab()).toBe('Catalog');
   });
 
@@ -133,15 +133,15 @@ describe('the header and tabs', () => {
     // Catalog is open: clicking it again writes nothing.
     fireEvent.click(hubTabs().getByRole('tab', { name: 'Catalog' }));
     expect(setSearchParams).not.toHaveBeenCalled();
-    fireEvent.click(hubTabs().getByRole('tab', { name: 'Dates' }));
-    expect(setSearchParams).toHaveBeenCalledWith({ tab: 'dates' });
+    fireEvent.click(hubTabs().getByRole('tab', { name: 'Renewals' }));
+    expect(setSearchParams).toHaveBeenCalledWith({ tab: 'renewals' });
 
-    // Land the URL write, as the router would, so Dates is the open tab.
-    searchParams = 'tab=dates';
+    // Land the URL write, as the router would, so Renewals is the open tab.
+    searchParams = 'tab=renewals';
     setSearchParams.mockReset();
     rerender(<CertificationsPage />);
-    expect(selectedTab()).toBe('Dates');
-    fireEvent.click(hubTabs().getByRole('tab', { name: 'Dates' }));
+    expect(selectedTab()).toBe('Renewals');
+    fireEvent.click(hubTabs().getByRole('tab', { name: 'Renewals' }));
     expect(setSearchParams).not.toHaveBeenCalled();
     // And switching back to Catalog from there does write.
     fireEvent.click(hubTabs().getByRole('tab', { name: 'Catalog' }));
@@ -151,7 +151,8 @@ describe('the header and tabs', () => {
   it.each([
     ['all', 'Catalog'],
     ['featured', 'Featured'],
-    ['expiring', 'Dates'],
+    ['expiring', 'Renewals'],
+    ['dates&plan=cert_exam_1', 'Renewals'],
     ['hidden', 'Settings'],
     ['publish', 'Publishing'],
     ['constructor', 'Catalog'],
@@ -342,17 +343,14 @@ describe('the duty tabs', () => {
     expect(panel().getAllByTestId('cert-card')).toHaveLength(1);
   });
 
-  it('Dates lists what has run out and what will, and opens an old Renewals link', async () => {
+  it('Renewals lists what has run out and what will', async () => {
     searchParams = 'tab=renewals';
     render(<CertificationsPage />);
-    // The page's own list has landed; exams and vouchers are not served by this fixture's server.
     expect(await panel().findByRole('button', { name: /Ran out/ })).toHaveAttribute(
       'aria-pressed',
       'true'
     );
-    expect(
-      panel().getByRole('button', { name: /Runs out .*, no exam booked/ })
-    ).toBeInTheDocument();
+    expect(panel().getByRole('button', { name: /Runs out/ })).toBeInTheDocument();
     expect(panel().getByText('Marked inactive')).toBeInTheDocument();
   });
 

@@ -106,7 +106,7 @@ export default function CalendarPage() {
   return (
     <OutsideContext.Provider value={outlook.connection}>
       <div className="space-y-6">
-        <PageHeader help={HELP} actions={<AddDate enabled={authReady} onSaved={bumpGrid} />} />
+        <PageHeader help={HELP} actions={<AddDate />} />
         <HubTabs
           tabs={tabs}
           active={active}

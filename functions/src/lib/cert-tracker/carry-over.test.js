@@ -1,6 +1,6 @@
 /**
- * **Move it here** (#2436): an exam goes from the Dates tab into the tracker
- * with everything it has, once, and the Dates tab's copy is not touched.
+ * **Move it here** (#2436): an exam or a voucher goes from the old list into
+ * the tracker with everything it has, once, and the old copy is not touched.
  * Placeholder data only.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -121,11 +121,15 @@ describe('moving one', () => {
     expect((await into(record)).item.exam).toMatchObject({ startTime: '09:00', endTime: '11:00' });
   });
 
-  it('refuses notes the tracker would refuse later, and says when a voucher stays behind', async () => {
+  it('leaves out notes shaped like a voucher code, names them, and says when a voucher is moved on its own', async () => {
     start([plan({ notes: 'https://example.com/redeem/AB12CD34EF56', voucherId: 'cert_voucher_00000000-0000-4000-8000-000000000001' })]);
     const record = await create();
-    expect(await into(record)).toMatchObject({ status: 400, code: 'INVALID' });
-    expect(await waiting()).toMatchObject([{ hasVoucher: true }]);
+    const listed = await waiting();
+    expect(listed).toMatchObject([{ hasVoucher: true, leftOut: ['notes'] }]);
+    const { status, item } = await into(record);
+    expect(status).toBe(200);
+    expect(item.notes).toBe('Left out from the Dates tab, because it looked like a voucher code: notes.');
+    expect(JSON.stringify([listed, item, store.audits])).not.toContain('AB12CD34EF56');
   });
 
   it('makes a new record when none is picked: earning it, or renewing the one it names', async () => {
@@ -156,5 +160,141 @@ describe('moving one', () => {
     await into(await create());
     expect([...store.audits.at(-1).details.fields].sort()).toEqual(['dates', 'exam', 'notes', 'status']);
     expect(JSON.stringify(store.audits)).not.toMatch(/Test Center|forms of ID/);
+  });
+});
+
+describe('a voucher', () => {
+  const voucherId = (k) => `cert_voucher_00000000-0000-4000-8000-00000000000${k}`;
+  const voucher = (over = {}) => ({
+    id: voucherId(1),
+    docType: 'cert_voucher',
+    certificationId: '',
+    name: 'Conference voucher',
+    covers: 'The full price',
+    expiresOn: '2027-02-28',
+    used: false,
+    notes: 'One exam only.',
+    codeAt: 'Work mail, the Vouchers folder',
+    ...over,
+  });
+  // Made up, and shaped like a code: it must be nowhere but in the old document.
+  const CODE = 'ABCD1234EFGH';
+  const listed = async () => parse(await h.examsToMove(request(), context())).vouchers;
+  const moveV = (body = {}) => move({ planId: voucherId(1), ...body });
+  const intoV = ({ id, etag }, k = 1) => moveV({ planId: voucherId(k), recordId: id, etag });
+
+  it('is listed with where it could go, used and run-out ones too, and without its notes', async () => {
+    start([voucher(), voucher({ id: voucherId(2), name: 'Old one', expiresOn: '2026-05-01' }), voucher({ id: voucherId(3), name: 'Spent', expiresOn: '', used: true })]);
+    const record = await create();
+    const all = await listed();
+    expect(all.map(({ name, used }) => [name, used])).toEqual([['Old one', false], ['Conference voucher', false], ['Spent', true]]);
+    expect(all[1]).toMatchObject({ covers: 'The full price', expiresOn: '2027-02-28', leftOut: [], suggestedId: null, records: [{ id: record.id }] });
+    expect(JSON.stringify(all)).not.toMatch(/One exam only|Vouchers folder/);
+  });
+
+  it('goes into the record picked, once, and the old list stays as it is', async () => {
+    start([voucher()]);
+    const record = await create({ notes: 'Read chapter 4.' });
+    const { status, item } = await intoV(record);
+    expect(status).toBe(200);
+    expect(item.vouchers).toMatchObject([
+      { label: 'Conference voucher', obtainedVia: 'voucher', source: { hint: 'Work mail, the Vouchers folder' }, expires: '2027-02-28', status: 'live' },
+    ]);
+    expect(item.notes).toBe('Read chapter 4.\n\nFrom the Dates tab, Conference voucher:\nWhat it pays for: The full price\nOne exam only.');
+    expect(item).not.toHaveProperty('voucherPlanIds');
+    expect(store.plans).toEqual([voucher()]);
+    expect(await listed()).toEqual([]);
+    // A second press, into the record or a new one, changes nothing.
+    expect(await intoV(item)).toMatchObject({ status: 409, code: 'ALREADY_MOVED' });
+    expect(await moveV()).toMatchObject({ status: 409, code: 'ALREADY_MOVED' });
+    expect(store.docs.size).toBe(1);
+    expect(store.docs.get(record.id).vouchers).toHaveLength(1);
+  });
+
+  it('makes one new record when none is picked, however often it is pressed', async () => {
+    start([voucher({ certificationId: 'cert-example' })]);
+    const both = await Promise.all([moveV(), moveV()]);
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect(store.docs.size).toBe(1);
+    expect(both.find(({ status }) => status === 200).item).toMatchObject({ kind: 'renewal', certificationId: 'cert-example', name: 'Conference voucher', vouchers: [{ expires: '2027-02-28' }] });
+  });
+
+  it('can be carried on after a run that stopped half-way: what was moved is not offered, the rest is', async () => {
+    start([voucher(), voucher({ id: voucherId(2), name: 'Retake voucher', expiresOn: '2027-03-31' })]);
+    const record = await create();
+    const { item } = await intoV(record);
+    // The second press used the record as it was before the first: refused, and nothing is written.
+    expect(await intoV(record, 2)).toMatchObject({ status: 409, code: 'CONFLICT' });
+    expect(await listed()).toMatchObject([{ id: voucherId(2) }]);
+    expect((await intoV(item, 2)).item.vouchers.map(({ label }) => label)).toEqual(['Conference voucher', 'Retake voucher']);
+    expect(await listed()).toEqual([]);
+  });
+
+  it('never carries text shaped like a code, and says which box it was in without showing it', async () => {
+    start([voucher({ codeAt: CODE, notes: `use ${CODE}` })]);
+    const before = await listed();
+    expect(before[0].leftOut).toEqual(['where its code is', 'notes']);
+    const { status, item } = await intoV(await create());
+    expect(status).toBe(200);
+    expect(item.vouchers[0].source.hint ?? '').toBe('');
+    expect(item.notes).toContain('Left out, because it looked like a voucher code: where its code is, notes.');
+    expect(JSON.stringify([before, item, [...store.docs.values()], store.audits])).not.toContain(CODE);
+    // The old document still has it, so the owner can look.
+    expect(store.plans[0].codeAt).toBe(CODE);
+  });
+
+  it('is linked, not added again, when the record has it by name and last day', async () => {
+    start([voucher(), voucher({ id: voucherId(2), expiresOn: '2027-06-30' })]);
+    const mine = { label: 'conference voucher', obtainedVia: 'voucher', source: { kind: 'other', hint: 'My portal' }, expires: '2027-02-28', status: 'live' };
+    const record = await create({ vouchers: [mine] });
+    expect((await listed())[0].suggestedId).toBe(record.id);
+    const { item } = await intoV(record);
+    expect(item.vouchers).toMatchObject([{ label: 'conference voucher', source: { hint: 'My portal' } }]);
+    expect(item.vouchers).toHaveLength(1);
+    expect(item.notes).toContain('Where its code is: Work mail, the Vouchers folder');
+    // Another day is another voucher, whatever it is called.
+    expect((await intoV(item, 2)).item.vouchers).toHaveLength(2);
+  });
+
+  it('is suggested for the record that took over the exam it pays for', async () => {
+    start([plan({ voucherId: voucherId(1) }), voucher()]);
+    await create({ name: 'Another' });
+    const { item } = await move();
+    expect(await listed()).toMatchObject([{ suggestedId: item.id }]);
+    expect((await intoV(item)).status).toBe(200);
+  });
+
+  it('comes over as used, as run out, or with a day to look again when it has no last day', async () => {
+    start([voucher({ used: true }), voucher({ id: voucherId(2), expiresOn: '2026-05-01' }), voucher({ id: voucherId(3), expiresOn: '' })]);
+    const moved = async (k) => (await moveV({ planId: voucherId(k) })).item.vouchers[0];
+    expect(await moved(1)).toMatchObject({ status: 'used' });
+    expect(await moved(2)).toMatchObject({ status: 'expired', expires: '2026-05-01' });
+    expect(await moved(3)).toMatchObject({ status: 'live', expires: null, portalCheckDate: '2027-01-24' });
+  });
+
+  it('is not offered again once the owner takes it off the record', async () => {
+    start([voucher()]);
+    const { item } = await intoV(await create());
+    const { name, kind, status, notes, dates } = item;
+    const saved = parse(await h.update({ ...request({ etag: item.etag, fields: { name, kind, status, notes, dates, vouchers: [] } }), params: { id: item.id } }, context()));
+    expect(saved).toMatchObject({ status: 200, item: { vouchers: [] } });
+    expect(await listed()).toEqual([]);
+  });
+
+  it('is refused by a full record, by a finished one, and when it is gone', async () => {
+    start([voucher()]);
+    const full = await create({ vouchers: Array.from({ length: 20 }, (_, i) => ({ label: `Number ${i}`, obtainedVia: 'voucher', source: { kind: 'other' }, expires: '2027-02-28', status: 'live' })) });
+    expect((await listed())[0].records).toEqual([]);
+    expect(await intoV(full)).toMatchObject({ status: 400, code: 'INVALID' });
+    store.docs.set(full.id, { ...store.docs.get(full.id), vouchers: [], status: 'passed' });
+    expect(await intoV(full)).toMatchObject({ status: 400, code: 'INVALID' });
+    expect(await moveV({ planId: voucherId(9) })).toMatchObject({ status: 404 });
+  });
+
+  it('audits field names only', async () => {
+    start([voucher()]);
+    await intoV(await create());
+    expect([...store.audits.at(-1).details.fields].sort()).toEqual(['notes', 'voucherPlanIds', 'vouchers']);
+    expect(JSON.stringify(store.audits)).not.toMatch(/Conference|Vouchers folder/);
   });
 });

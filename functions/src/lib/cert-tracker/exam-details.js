@@ -8,7 +8,7 @@
  * Calendar, the calendar file and the Telegram rows each work out the instant
  * from here, so they cannot disagree.
  *
- * `planId` names the exam on the Dates tab of Certifications that this record
+ * `planId` names the exam on the old list on Certifications that this record
  * took over (carry-over.js). Only that action writes it. The Calendar then
  * shows the exam once, from the tracker. `earlierPlanIds` names the ones it
  * took over before, for exams that were retaken, so they never come back.
@@ -62,7 +62,7 @@ export function examOf(value, { current = null, examDate }) {
   const sent = value ?? {};
   onlyKnown(sent, FIELDS, 'The exam');
   if (['planId', 'earlierPlanIds'].some((key) => sent[key] !== undefined && !same(sent[key], stored[key]))) {
-    fail('Which exam on the Dates tab this record took over is set only by Move it here, so nothing was saved.');
+    fail('Which exam on the old list this record took over is set only by Move it here, so nothing was saved.');
   }
   if (sent.onOutlook !== undefined && typeof sent.onOutlook !== 'boolean') fail('Outlook must be ticked or not.');
   return {

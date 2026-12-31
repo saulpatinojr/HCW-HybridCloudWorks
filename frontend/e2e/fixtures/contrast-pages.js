@@ -466,7 +466,6 @@ const CALENDAR_PAGE = {
   ],
   api: {
     'cms/calendar': calendar,
-    'cms/cert-plans': { exams: [], vouchers: [] },
     'cms/outlook-calendar': { ok: true, connection: null },
     'cms/work-bookings': {
       ok: true,

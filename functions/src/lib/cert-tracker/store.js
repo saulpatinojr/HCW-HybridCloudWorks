@@ -151,13 +151,13 @@ export async function listPassedExams(store, params) {
   return (Array.isArray(rows) ? rows : []).filter((row) => isRecordId(row?.id) && row.status === 'passed');
 }
 
-const TAKEN_QUERY = `SELECT TOP ${OPEN_READ_MAX} c.id, c.exam FROM c WHERE IS_STRING(c.exam.planId)`;
+const TAKEN_QUERY = `SELECT TOP ${OPEN_READ_MAX} c.id, c.exam, c.voucherPlanIds FROM c WHERE IS_STRING(c.exam.planId) OR IS_ARRAY(c.voucherPlanIds)`;
 
 /**
- * The exams on the Dates tab that a record took over, as Dates-tab id to
- * record id, whatever the record's status. Empty while the container does not exist.
+ * The exams and vouchers of the old list on Certifications that a record took
+ * over, as their id there to the record's id, whatever the record's status. Empty while the container does not exist.
  */
-export async function takenOverExams(store) {
+export async function takenOverPlans(store) {
   let rows;
   try {
     rows = await store.queryDocs(CONTAINER, TAKEN_QUERY, []);
@@ -167,8 +167,12 @@ export async function takenOverExams(store) {
   }
   return new Map(
     (Array.isArray(rows) ? rows : [])
-      .filter((row) => isRecordId(row?.id) && typeof row.exam?.planId === 'string')
-      .flatMap((row) => [row.exam.planId, ...(row.exam.earlierPlanIds ?? [])].map((planId) => [planId, row.id]))
+      .filter((row) => isRecordId(row?.id))
+      .flatMap((row) =>
+        [row.exam?.planId, ...(row.exam?.earlierPlanIds ?? []), ...(row.voucherPlanIds ?? [])]
+          .filter((planId) => typeof planId === 'string')
+          .map((planId) => [planId, row.id])
+      )
   );
 }
 

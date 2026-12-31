@@ -9,8 +9,9 @@
  *
  *   Catalog     every cert: stats, search, the issuer filter, add and edit
  *   Featured    what Spotlight leads with, in display order
- *   Dates       what runs out, the exams booked and the vouchers that pay for
- *               them, and what the Sunday re-verify timer does
+ *   Renewals    what runs out, and what the Sunday re-verify timer does. For
+ *               the owner, also the older exam dates and vouchers that are not
+ *               in the Cert tracker yet
  *   Publishing  the public snapshot, when it was last published, what changed
  *               since, and Publish snapshot
  *   Settings    image rules, the verification source, the hidden-items list
@@ -40,7 +41,7 @@ import HubTabs from '@/components/admin/HubTabs';
 import { navItemById } from '@/config/adminNav';
 import CatalogTab from '@/components/admin/certifications/CatalogTab';
 import FeaturedTab from '@/components/admin/certifications/FeaturedTab';
-import DatesTab from '@/components/admin/certifications/DatesTab';
+import RenewalsTab from '@/components/admin/certifications/RenewalsTab';
 import PublishingTab from '@/components/admin/certifications/PublishingTab';
 import SettingsTab from '@/components/admin/certifications/SettingsTab';
 import CertEditor from '@/components/admin/certifications/CertEditor';
@@ -59,12 +60,12 @@ import { toneClasses } from '@/lib/status';
 const PANELS = {
   catalog: CatalogTab,
   featured: FeaturedTab,
-  dates: DatesTab,
+  renewals: RenewalsTab,
   publishing: PublishingTab,
   settings: SettingsTab,
 };
 
-/** Now, re-read every minute so expiry badges and Dates move on their own. */
+/** Now, re-read every minute so expiry badges and Renewals move on their own. */
 function useNowMs() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
