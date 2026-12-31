@@ -111,5 +111,23 @@ one that workflow built, and it must not be installed. The command is described 
 [GitHub CLI manual](https://cli.github.com/manual/gh_attestation_verify), and the attestations themselves in GitHub
 Docs, [artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations).
 
+### If a release run fails
+
+GitHub locks a published release in this repository
+([immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases);
+the setting was on when it was read on 2026-12-31): its files and its tag cannot be changed. The tag of a deleted one can never be used for a release
+again, so a published release is never deleted, not even a wrong one.
+
+When a job of `310` or `320` that makes a release fails, times out or is cancelled, the release may already be public,
+also when the job left no message. GitHub's answer can get lost after it has published, and a person can publish a draft
+by hand. Open the [Releases page](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases) and find the entry for the tag:
+
+- **Marked "Draft"**: it is not public, and only people who can write to the repository see it. Delete the entry (the tag
+  stays), then press **Re-run failed jobs** if the cause was temporary, or release the next version.
+- **Not marked "Draft"**: it is published. Leave it as it is. For an engine release, check it with the commands above. If
+  they pass, it is complete; if not, release the next version.
+- **No entry**: nothing was made public. Press **Re-run failed jobs** if the cause was temporary, or release the next
+  version.
+
 The [lab edition](lab-edition.md) pins the wheel by its release address and sha256, and its own scheduled workflow
 opens a pull request for each new `engine-v*` release.
