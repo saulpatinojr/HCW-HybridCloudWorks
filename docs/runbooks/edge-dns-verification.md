@@ -229,7 +229,7 @@ Invoke-RestMethod -Uri 'https://api-azure.hybridcloudworks.com/api/health'
 **Success:** `status` is `ok`, `service` is `hcw-functions`, and
 `unresolvedSecrets` matches the number of entries in `EXPECTED_UNRESOLVED` in
 `scripts/check-unresolved-secrets.mjs` (**3** as of 2026-11-01:
-`AZURE_SPEECH_KEY`, `CLOUDFLARE_ANALYTICS_TOKEN` and `CODER_BROKER_TOKEN`).
+`AZURE_SPEECH_KEY`, `CLOUDFLARE_ANALYTICS_TOKEN` `CODER_BROKER_TOKEN` and `CODER_BROKER_TOKEN_2`).
 `generation` names the CI run and commit that stamped the running
 configuration, which is worth comparing against the deploy you just made when
 the trigger was a Functions change.

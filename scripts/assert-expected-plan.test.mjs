@@ -1484,15 +1484,18 @@ describe('DECLARED', () => {
     expect(infraSource).toContain('"AIKIDO_CLIENT_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-SECRET)"');
   });
 
-  it('expects the Agent Vault key’s reference, and only a reference to its own secret (ADR 0057)', () => {
-    expect(infraSource).toContain('"AGENT_NOTES_SITE_KEY" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AGENT-NOTES-SITE-KEY)"');
+  it.each([
+    ['the Agent Vault key’s', 'AGENT_NOTES_SITE_KEY', 'AGENT-NOTES-SITE-KEY'], // ADR 0057
+    ['the second visitor place’s', 'CODER_BROKER_TOKEN_2', 'CODER-BROKER-TOKEN-2'], // ADR 0065
+  ])('expects %s reference, and only a reference to its own secret', (_name, setting, secret) => {
+    expect(infraSource).toContain(`"${setting}" = "@Microsoft.KeyVault(SecretUri=\${azurerm_key_vault.hcw.vault_uri}secrets/${secret})"`);
     const planned = (value) => {
       const added = fixture();
-      added.app.after.app_settings.AGENT_NOTES_SITE_KEY = value;
-      return checkPlan(added.plan).unexpected.filter((line) => line.includes('AGENT_NOTES_SITE_KEY'));
+      added.app.after.app_settings[setting] = value;
+      return checkPlan(added.plan).unexpected.filter((line) => line.includes(setting));
     };
     const vault = 'https://kv-site-prod-cus-01.vault.azure.net/secrets/';
-    expect(planned(`@Microsoft.KeyVault(SecretUri=${vault}AGENT-NOTES-SITE-KEY)`)).toEqual([]);
+    expect(planned(`@Microsoft.KeyVault(SecretUri=${vault}${secret})`)).toEqual([]);
     expect(planned(`@Microsoft.KeyVault(SecretUri=${vault}OTHER-KEY)`)).toHaveLength(1);
     expect(planned('a-value-in-the-open')).toHaveLength(1);
   });
@@ -2166,6 +2169,8 @@ describe('DECLARED', () => {
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES: false -> true`,
       // ADR 0057: the Agent Vault page's key reference, until the owner's run has applied it.
       `${FUNCTION_APP} app_settings.AGENT_NOTES_SITE_KEY: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AGENT-NOTES-SITE-KEY)`,
+      // ADR 0065: the second visitor place's token reference, until the owner's run has applied it.
+      `${FUNCTION_APP} app_settings.CODER_BROKER_TOKEN_2: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/CODER-BROKER-TOKEN-2)`,
       // ADR 0058: the Bee token's reference, its timer off and watched, and the arming plan.
       `${FUNCTION_APP} app_settings.BEE_API_TOKEN: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/BEE-API-TOKEN)`,
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_COLLECT_BEE_NOTES: undefined -> false`,

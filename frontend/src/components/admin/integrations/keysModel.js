@@ -16,7 +16,7 @@ import { presentationOf } from './StateDot';
 const TYPES = [
   [/-(CLIENT|ACCESS-KEY|WORKSPACE|CHAT)-ID$/, 'ID'],
   [/-URL$/, 'Address'],
-  [/(TOKEN|-token)$/, 'Token'],
+  [/(TOKEN|TOKEN-2|-token)$/, 'Token'],
   [/(SECRET|SECRET-KEY|SECRET-ACCESS-KEY|SALT|_secret)$/, 'Secret'],
   [/(KEY|_key)$/, 'API key'],
 ];
@@ -97,6 +97,7 @@ const CONNECTIONS_BY_KEY = {
   ],
   'GCP-BILLING-API-KEY': ['cloudbilling.googleapis.com/v1', 'API key in the address'],
   'CODER-BROKER-TOKEN': ['The Coder address stored here', 'Token in a header'],
+  'CODER-BROKER-TOKEN-2': ['The Coder address stored here', 'Token in a header'],
   'CF-ORIGIN-SECRET': ['Every request Cloudflare passes to this site', 'Shared secret in a header'],
   'TURNSTILE-SECRET-KEY': [
     'challenges.cloudflare.com/turnstile/v0/siteverify',

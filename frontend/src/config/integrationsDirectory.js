@@ -311,7 +311,8 @@ export const DIRECTORY = Object.freeze([
     id: 'hybrid-lab',
     category: 'cloud',
     summary: 'Browser workspaces on the lab host, behind a human check.',
-    powers: 'The labs learners open from the labs page.',
+    powers:
+      'The labs learners open from the labs page, and the short labs for visitors once those are switched on.',
     docsUrl: 'https://coder.com/docs',
   },
   {

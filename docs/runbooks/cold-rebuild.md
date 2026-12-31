@@ -281,6 +281,7 @@ az keyvault secret set --vault-name "kv-site-prod-cus-01" --name "CLOUDFLARE-ANA
 az keyvault secret set --vault-name "kv-site-prod-cus-01" --name "CODER-URL" --value "https://coder.lab.hybridcloudworks.com"
 az keyvault secret set --vault-name "kv-site-prod-cus-01" --name "CODER-STATUS-TOKEN" --value "<TOKEN>"
 az keyvault secret set --vault-name "kv-site-prod-cus-01" --name "CODER-BROKER-TOKEN" --value "<TOKEN>"
+# CODER-BROKER-TOKEN-2, the second visitor place (ADR 0065), the same way with its own token
 ```
 
 The Community Days key (`COMMUNITY-DAYS-API-KEY`) is not set from a command

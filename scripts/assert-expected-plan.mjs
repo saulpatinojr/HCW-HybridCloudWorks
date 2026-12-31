@@ -868,6 +868,16 @@ export const DECLARED = [
     reason: "ADR 0057: the Agent Vault page's key reference is new",
   },
 
+  // The second visitor place's Coder token (ADR 0065): a Key Vault reference,
+  // never a value. Delete this entry once the owner's run has applied it.
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.CODER_BROKER_TOKEN_2",
+    before: undefined,
+    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/CODER-BROKER-TOKEN-2)",
+    reason: "ADR 0065: the second visitor place's token reference is new",
+  },
+
   // The owner's Bee (ADR 0058): its token's reference, its timer catalogued
   // and off, and the timer's row on alert-timer-overdue. Delete these three
   // once the owner's run has applied them, and fold the row into

@@ -2061,25 +2061,19 @@ The flags were read from Coder's reference page for [`coder delete`](https://cod
 
    You should see two rows, `CODER_URL` and `CODER_BROKER_TOKEN`. `infra/` has declared `CODER_BROKER_TOKEN` (a Key Vault reference, [#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403)) since [pull request #1422](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1422), and the setting appears once the `hcw-azure` run that pull request queued has been confirmed and has finished: <https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs>. **If `CODER_BROKER_TOKEN` is missing, confirm that run first, and do not set it by hand.** Terraform removes any setting that `infra/` does not declare, and step 5 is a Terraform apply.
 
-   **1b. The token has been seeded.** A listed name is not enough: until its secret exists, the setting holds the unresolved reference, and the code treats that as no token. Open the Keys page, <https://hybridcloudworks.com/admin/integrations?tab=keys> (it needs the admin sign-in), and find **Coder broker token** in the Labs group. By the page's code a green light means the reference resolves; grey means it was never seeded or does not resolve; amber means it was seeded after the copy of the app answering you started, so that copy may still hold the old value (it can stay amber until the app restarts, and the apply in step 5 restarts it). If it is not green, do "Seeding the broker token" below first. Green is not proof that Coder accepts the token: nothing in the app tries it, so before you arm, check that seeding step 2 (deciding and measuring what the token may do) was done, because a token Coder refuses makes every tick spend clean-up tries. Armed without the token, the timer is safe but pointless: it logs one Warning after each restart, sweeps nothing and spends no clean-up try. One more thing to know before you count on it: `infra/` does not declare `LABS_VISITOR_SESSIONS_ENABLED` yet, so until it does, nothing in Terraform can switch visitor sessions on (a copy set by hand would be removed by the next apply), and the timer only has records left from earlier sessions to end. Arming it now is a safety net ahead of that, not a change anyone will see.
+   **1b. The token has been seeded.** A listed name is not enough: until its secret exists, the setting holds the unresolved reference, and the code treats that as no token. Open the Keys page, <https://hybridcloudworks.com/admin/integrations?tab=keys> (it needs the admin sign-in), and find **Coder broker token** in the Labs group. By the page's code a green light means the reference resolves; grey means it was never seeded or does not resolve; amber means it was seeded after the copy of the app answering you started, so that copy may still hold the old value (it can stay amber until the app restarts, and the apply in step 5 restarts it). If it is not green, do "Opening the visitor labs: the owner's steps" below first. Green is not proof that Coder accepts the token: nothing in the app tries it, so before you arm, check that seeding step 2 (deciding and measuring what the token may do) was done, because a token Coder refuses makes every tick spend clean-up tries. Armed without the token, the timer is safe but pointless: it logs one Warning after each restart, sweeps nothing and spends no clean-up try. One more thing to know before you count on it: `infra/` does not declare `LABS_VISITOR_SESSIONS_ENABLED` yet, so until it does, nothing in Terraform can switch visitor sessions on (a copy set by hand would be removed by the next apply), and the timer only has records left from earlier sessions to end. Arming it now is a safety net ahead of that, not a change anyone will see.
 2. In the `hcw-azure` variables, <https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables>, check that `schedulers_master_enabled` is `true`. If it is `false`, stop and ask the owner: setting it to `true` lets every timer that is in `enabled_timers` run, which is a separate decision.
 3. Edit `enabled_timers` (HCL) in the same place to add `"SWEEP_VISITOR_SESSIONS"` to the list, and save.
 4. Make sure the functions with the timer are deployed: <https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml> (**Run workflow** on `main`; the run then shows **Waiting** until `saulpatinojr` or `hcw-architect` approves it with **Review deployments**, or until an administrator of the repository starts it without an approval, because it runs in the reviewed `production-backend` environment since [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617)). The deploy refuses to start while a Terraform run is going or is waiting for confirmation, because a deploy and an apply that overlap can overwrite each other's app settings ([#454](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/454)). After a merge HCP Terraform queues a run by itself, so there usually is one waiting. The order this repository uses is **apply, then deploy**: confirm that run, wait for it to finish, then deploy. The cost: `alert-timer-overdue` watches a timer the host is not running yet, so it pages until the deploy lands, then clears by itself. The other order (discard the waiting run, deploy, then start a new run, step 5) avoids the page, but only when that waiting plan holds nothing else the new code needs: if the deploy's closing check, `scripts/assert-live-app-settings.mjs`, finds a setting the code reads missing, it fails after the package is live, and the fix is to apply `infra/` and deploy again.
 5. Start a run at <https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs> if none is waiting, read the plan, and confirm it. What the plan shows for this timer depends on what has applied: if the catalogue run from the merge has applied, the flag changes from `false` to `true`; if not (you discarded it, or it is this run), the flag appears as `true` from nothing and the alert's query gains the timer's row. Each of these is `DECLARED` in the plan check. Other changes that were merged earlier and have not applied yet can be in the same plan, each declared too; anything the plan check calls UNEXPECTED needs reading before you confirm.
 
-**Seeding the broker token (#1403).** `CODER-BROKER-TOKEN` is the Key Vault secret behind the app setting `CODER_BROKER_TOKEN`, the token the broker and this timer act in Coder with. `infra/` declares only the reference; a person makes the token and seeds its value, the way `docs/standards/variables-and-secrets.md` describes for every secret. The value is never written in the repository, a pull request, an issue or a chat. While the secret is missing nothing breaks: the broker is "not configured", a visitor session cannot start, and the timer logs its one Warning and calls nothing. One thing to expect after the merge: `scripts/assert-live-app-settings.mjs`, the closing check of a functions deploy, now requires the `CODER_BROKER_TOKEN` setting to exist on the live app, so a functions deploy fails its closing check (after the package is live) until the `hcw-azure` run that adds the setting has been confirmed and has finished, and the deploy refuses to start while that run waits. Confirm the run first, as arming step 4 says. Do these in order:
-
-1. Make sure the reference is applied and the functions that know the new key are deployed. The Keys page offers only the secrets in the deployed code, so before the deploy the **Coder broker token** row is not there. Open <https://hybridcloudworks.com/admin/integrations?tab=keys>; the row should be in the Labs group. If it is not, do arming step 4 (the deploy), after the `hcw-azure` run has been confirmed and has finished.
-2. Make the token in Coder. **This step has no written procedure yet, on purpose.** Which Coder user and which permissions the broker should have is the owner's decision ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403), item 4), and nobody has measured the smallest set that works on the lab host's Coder, as "The status token for the site" in `lab-host/README.md` did for the status token. What the code needs the token to be able to do (read from `functions/src/lib/labs/visitor-session.js`, not run against a live Coder): create a user, list templates and organizations, create a workspace for that user, start a delete build for a workspace, delete a user, and look a workspace up by its owner and name. A read-only token such as the status token is refused for all of that. Do not reuse the status token or your own Coder sign-in token. Decide the user and permissions first, measure them, and write the result into that README.
-3. Paste the value on the Keys page, in the **Coder broker token** row of the Labs group, and save. Paste it only there (or run `scripts/cutover/06-seed-secret.ps1 -Name CODER-BROKER-TOKEN`, which asks for the value at a hidden prompt and never prints it, if the site itself is what is broken). Success: the page says either "Stored. New workers pick it up immediately; this one keeps the old value until it recycles." or "Stored. It goes live within 24 hours or at the next deploy (…)", and the light goes amber, then green once the copy of the app answering you has the new value. If it stays amber, the app has to restart: the apply in arming step 5 does that, or restart the Function App in the Azure portal.
-4. Take the placeholder allowance away. Open a pull request that deletes the `CODER_BROKER_TOKEN` entry from `EXPECTED_UNRESOLVED` in `scripts/check-unresolved-secrets.mjs` and lowers the cap in `scripts/check-unresolved-secrets.test.mjs` from 6 to 5. Then run <https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/monitor-unresolved-secrets.yml> (**Run workflow** on `main`). Success: the run is green and does not name `CODER_BROKER_TOKEN`. From then on an unresolved broker token is a real finding.
-5. Arm the timer: steps 2 to 5 of "Arming it" above.
+**The two visitor tokens (#1403, ADR 0065).** `CODER-BROKER-TOKEN` and `CODER-BROKER-TOKEN-2` are the Key Vault secrets behind the app settings `CODER_BROKER_TOKEN` and `CODER_BROKER_TOKEN_2`: one Coder token for each of the two accounts that own visitors' workspaces. `infra/` declares only the references. Making the accounts and the tokens, storing them and testing them is one list, in "Opening the visitor labs: the owner's steps" below. While the first is missing nothing breaks: visitor sessions are "not configured" and the timer logs its one Warning and calls nothing. While only the second is missing, one visitor at a time can have a lab. After the merge that adds the second, a functions deploy fails its closing check (`scripts/assert-live-app-settings.mjs`) until the `hcw-azure` run that adds the setting has been confirmed and has finished, so confirm that run first.
 
 **Taking the broker token away again.** What actually stops the token working is deleting it in Coder; everything else only makes the app stop using it. Do these in order:
 
 1. If visitor sessions may be running, let them finish first, and leave the timer armed until the query under "Finding sessions Coder has not cleaned up" lists no `active`, `ending` or `cleanup_pending` row. Once the app has no token, nothing can delete a session's key and workspace.
 2. To stop the timer, remove `"SWEEP_VISITOR_SESSIONS"` from `enabled_timers` and apply (the flag goes from `true` to `false`; the plan check does not declare that direction, so it shows as UNEXPECTED, which is the prompt to read it).
-3. Delete the token in Coder, as whoever made it (see seeding step 2).
+3. Delete both tokens in Coder: they are `site` under the accounts `hcw-visitor-1` and `hcw-visitor-2`.
 4. Optional, and only if you want the secret gone too: two things to know first. The vault's firewall admits only the Function App's subnet, and the seeding script's window covers writes only, so a delete needs a window opened by hand and a data-plane role. And purge protection is on, so a deleted secret keeps its name until it is recovered: a later seed on the Keys page is refused until someone with the role runs `az keyvault secret recover`. If you only want the broker off, step 3 is enough and the secret can stay. To delete it anyway, from a place the firewall admits, paste this into PowerShell:
 
    ```powershell
@@ -2122,12 +2116,12 @@ The flags were read from Coder's reference page for [`coder delete`](https://cod
 
 A visitor session has never been started on the live site as far as this repository knows. So before the switch is left on, one person tries it once, from start to finish, and then switches it off again. This section is that test. Allow about an hour, most of it waiting.
 
-**Do not start while a fault below is open.** Both were read in the code on 2026-12-30, not seen live. The first is fixed ([#2564](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2564), live after the next server deploy). The second is not, and with it open the test can only fail: Coder refuses the visitor's account, so the start itself stops before any sign-in page. [ADR 0065](../decisions/0065-visitor-lab-sign-in.md) proposes the fix and waits for the owner.
+**Do not start before parts A to C of "Opening the visitor labs: the owner's steps" (below) are done.** Both faults in the table were read in the code on 2026-12-30, not seen live, and both are fixed in the code since. The second fix needs the accounts, the tokens and the lab host run in that list. Part D of it is the longer test, with two visitors at once; do this shorter one first.
 
 | Fault | What a visitor would see | Where it is | Fixed when |
 | --- | --- | --- | --- |
 | The chosen lab is not passed on (fixed by #2564) | The page says one lab and the workspace holds another: always the Terraform validate lab, which is the workspace template's default | `createVisitorWorkspace` in `functions/src/lib/labs/visitor-coder.js` is given `labId` and does not send it | the request carries the template's `lab` parameter and a test reads it |
-| The visitor's browser is not signed in (open) | A sign-in page inside the pane where the editor should be, while the session holds a place for an hour | the same file makes the visitor a user with a password, `lab-host/coder/docker-compose.yml` turns password sign-in off (`CODER_DISABLE_PASSWORD_AUTH`), and the site gives the browser only the workspace's address | the browser is handed a short-lived sign-in for that one workspace |
+| The visitor's browser is not signed in (fixed by [ADR 0065](../decisions/0065-visitor-lab-sign-in.md), once parts A to C are done) | A sign-in page inside the pane where the editor should be, while the session holds a place for an hour | the site made the visitor a Coder user with a password, `lab-host/coder/docker-compose.yml` turns password sign-in off (`CODER_DISABLE_PASSWORD_AUTH`), and the site gave the browser only the workspace's address | the browser is handed a short-lived sign-in for that one workspace |
 
 **While the switch is on, it is on for everybody.** There is no way to open it for one person. Pick a quiet hour, and switch it off again even when the test passes. At most two visitors can hold a session at once.
 
@@ -2150,7 +2144,7 @@ Every command here is PowerShell and only reads. The two changes (on, then off) 
    ```
 
    You should see `403`. If you see `200`, stop: visitors could not be told apart ("Who counts as one visitor", above).
-4. Check that the app can act for a visitor. Open <https://hybridcloudworks.com/admin/integrations?tab=keys> and find **Coder broker token** in the Labs group. Its light should be green. If it is not, do "Seeding the broker token" (above) first; without it nobody can start a session.
+4. Check that the app can act for a visitor. Open <https://hybridcloudworks.com/admin/integrations?tab=keys> and find **Coder broker token** in the Labs group. Its light should be green. If it is not, do parts A and B of "Opening the visitor labs: the owner's steps" (below) first; without it nobody can start a session.
 5. Check that the clean-up timer is armed, so that a session is removed even when nobody visits.
 
    ```powershell
@@ -2198,6 +2192,272 @@ gh run list --repo saulpatinojr/HCW-HybridCloudWorks --workflow deploy-functions
 ```
 
 Leaving it on afterwards is a separate decision for the owner. One visitor can start two sessions a day, so a test that fails twice has to wait until the next day (midnight UTC) or use another network.
+
+### Opening the visitor labs: the owner's steps
+
+This is everything only the owner can do before a visitor can have a lab
+([ADR 0065](../decisions/0065-visitor-lab-sign-in.md)). A visitor's lab belongs to one of two Coder accounts
+made for that and nothing else, and the site works with a token of each. Part A makes the accounts and the
+tokens, part B stores them, part C prepares the lab host, and part D is the seven tests. **Visitor sessions stay
+off until all four are done.** Allow an hour for A to C, and an hour for D on a quiet day.
+
+Every command is PowerShell. None of them prints a token. A token goes from Coder into a PowerShell variable,
+then to the clipboard, and is pasted in one place only: the site's Keys tab. Never paste one into a chat, an
+issue or a file. The lines were read against Coder's source at v2.40.4 on 2026-12-31 and have not been run.
+
+**Before you start**
+
+1. Check that the server code that knows the second token is live. Open
+   <https://hybridcloudworks.com/admin/integrations?tab=keys> and look in the Labs group. You should see two
+   rows, **Coder broker token** and **Coder broker token, second visitor place**. If the second is missing, the
+   `hcw-azure` run and the server deploy that follow its merge have not both finished: do those first.
+
+**Part A: the two accounts and their tokens**
+
+2. Get a short-lived Coder token of your own into `$t`. Step 1 of
+   ["The status token for the site"](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/README.md)
+   says how. It is an `Owner`'s token, so it is used here and never stored.
+3. Make the first account. It is an ordinary member with the sign-in type GitHub and an address that no GitHub
+   account can have, so nobody can ever sign in as it.
+
+   ```powershell
+   $t | ssh hcw-lab "sudo -n docker exec -i -e CODER_URL=http://127.0.0.1:7080 coder sh -c 'tr -d \\r | { read -r CODER_SESSION_TOKEN; export CODER_SESSION_TOKEN; coder users create --username hcw-visitor-1 --email hcw-visitor-1@hybridcloudworks.invalid --login-type github && coder users show hcw-visitor-1; }'"
+   ```
+
+   You should see `A new user has been created!`, then a table with `Username` `hcw-visitor-1` and no role under
+   `Roles` (or `Member`). If you see any other role, stop. If Coder refuses the address, or the sign-in type,
+   stop too: that is the part of the record that was only read and not tried.
+4. Make the second account the same way.
+
+   ```powershell
+   $t | ssh hcw-lab "sudo -n docker exec -i -e CODER_URL=http://127.0.0.1:7080 coder sh -c 'tr -d \\r | { read -r CODER_SESSION_TOKEN; export CODER_SESSION_TOKEN; coder users create --username hcw-visitor-2 --email hcw-visitor-2@hybridcloudworks.invalid --login-type github && coder users show hcw-visitor-2; }'"
+   ```
+
+5. Make the first account's token, into `$one`. It lasts a year.
+
+   ```powershell
+   $one = $t | ssh hcw-lab "sudo -n docker exec -i -e CODER_URL=http://127.0.0.1:7080 coder sh -c 'tr -d \\r | { read -r CODER_SESSION_TOKEN; export CODER_SESSION_TOKEN; coder tokens create --user hcw-visitor-1 --name site --lifetime 1y --scope coder:workspaces.create --scope coder:workspaces.delete --scope coder:application_connect --scope api_key:create --scope api_key:read --scope api_key:delete --scope organization:read --scope user:read; }'"
+   ```
+
+   Success prints nothing.
+6. Check whose it is, without showing it.
+
+   ```powershell
+   Invoke-RestMethod 'https://coder.lab.hybridcloudworks.com/api/v2/users/me' -Headers @{ 'Coder-Session-Token' = "$one".Trim() } | Select-Object username, login_type, @{ n = 'roles'; e = { $_.roles.name -join ', ' } }
+   ```
+
+   You should see `hcw-visitor-1`, `github` and no role. A `401` means `$one` holds no token: read what step 5
+   printed. A `404` means the token lacks a permission: tell the session, and do not add one by guessing.
+7. Make the second account's token, into `$two`.
+
+   ```powershell
+   $two = $t | ssh hcw-lab "sudo -n docker exec -i -e CODER_URL=http://127.0.0.1:7080 coder sh -c 'tr -d \\r | { read -r CODER_SESSION_TOKEN; export CODER_SESSION_TOKEN; coder tokens create --user hcw-visitor-2 --name site --lifetime 1y --scope coder:workspaces.create --scope coder:workspaces.delete --scope coder:application_connect --scope api_key:create --scope api_key:read --scope api_key:delete --scope organization:read --scope user:read; }'"
+   ```
+
+8. Check it the same way. You should see `hcw-visitor-2`.
+
+   ```powershell
+   Invoke-RestMethod 'https://coder.lab.hybridcloudworks.com/api/v2/users/me' -Headers @{ 'Coder-Session-Token' = "$two".Trim() } | Select-Object username, login_type, @{ n = 'roles'; e = { $_.roles.name -join ', ' } }
+   ```
+
+**Part B: store them**
+
+9. Copy the first token. This prints nothing.
+
+   ```powershell
+   "$one".Trim() | Set-Clipboard
+   ```
+
+10. Paste it in the **Coder broker token** row at <https://hybridcloudworks.com/admin/integrations?tab=keys> and
+    save. The page says it is stored, and the row's light turns green, at once or within a day.
+11. Copy the second token.
+
+    ```powershell
+    "$two".Trim() | Set-Clipboard
+    ```
+
+12. Paste it in the **Coder broker token, second visitor place** row on the same page and save.
+13. Empty the clipboard.
+
+    ```powershell
+    Set-Clipboard -Value ' '
+    ```
+
+14. When both lights are green, open
+    <https://hybridcloudworks.com/admin/integrations?tab=services&group=labs>, find **Hybrid Lab (Coder)** and
+    press **Test**. The sentence should end `2 of 2 visitor places have a working token.` If it names a place
+    that does not work, that token is in the wrong row or is not that account's.
+15. Record today as the day both tokens were made, on
+    <https://hybridcloudworks.com/admin/integrations?tab=credentials>.
+16. Delete your own token from step 2 in Coder, as step 2's page says.
+
+**Part C: the lab host**
+
+17. Ask a session for the pull request that names the two accounts to the lab host. It sets
+    `coder_visitor_accounts` in `lab-host/ansible/group_vars/all.yml`, takes the two tokens off the list of
+    secrets that are still expected to be missing, and so starts their yearly reminder. Go on when it has merged.
+18. Run the lab host's playbook. This changes the host.
+
+    ```powershell
+    ssh hcw-lab "sudo /opt/hcw-src/lab-host/bootstrap.sh"
+    ```
+
+    Success is a play recap with `failed=0`.
+19. Check that the visitor's address answers and lets nobody in.
+
+    ```powershell
+    curl.exe -s -w "%{http_code}" https://code-server--lab-tfv--hcw-visitor-1.coder.lab.hybridcloudworks.com/healthz
+    ```
+
+    You should see the sentence `Lab workspaces aren't available right now.` and `401`.
+20. Check that another address of the same account is refused.
+
+    ```powershell
+    curl.exe -s -w "%{http_code}" https://8080--main--lab-tfv--hcw-visitor-1.coder.lab.hybridcloudworks.com/
+    ```
+
+    You should see the same sentence and `404`. If either step shows something else, stop: visitor sessions stay
+    off.
+
+**Part D: the seven tests, before the switch stays on**
+
+Do ["The one live test"](#the-one-live-test-before-visitor-sessions-stay-on) (above) first. It switches visitor
+sessions on, tries one lab and switches them off again. Then do this part on another day, because one visitor can
+start two sessions a day. It needs **two visitors at once**, and the site tells visitors apart by their network. So
+use this computer for the first, and a second computer on a phone's hotspot for the second.
+
+21. Switch visitor sessions on: steps 1 to 9 of "The one live test". **From here they are open to everybody.**
+22. On this computer, open a private window at
+    <https://hybridcloudworks.com/ansible/education/labs/ansible-syntax-check-walkthrough> and press **Start
+    visitor session**. On the second computer, do the same at
+    <https://hybridcloudworks.com/terraform/education/labs/terraform-validate-walkthrough>.
+    **Test 1 passes** when each shows its own editor inside the page, with no sign-in page.
+23. Take the first visitor's key out of this computer's browser, to try to misuse it. In the private window press
+    **F12**, open **Application**, then **Cookies**, then the address that starts `https://code-server--`. Click the
+    row `__Host-hcw-visitor` and copy its value. It opens this one lab for the rest of the hour, and nothing else.
+24. Put it in a variable. This prints nothing.
+
+    ```powershell
+    $k = (Get-Clipboard).Trim()
+    ```
+
+25. See which account each visitor got. The address in step 23 ends in `hcw-visitor-1` or `hcw-visitor-2`. These two
+    lines take `hcw-visitor-1` for this computer. If it is the other one, change the `1` to `2` in the first and
+    the `2` to `1` in the second.
+
+    ```powershell
+    $mine = 'https://code-server--lab-asc--hcw-visitor-1.coder.lab.hybridcloudworks.com'
+    ```
+
+    ```powershell
+    $other = 'https://code-server--lab-tfv--hcw-visitor-2.coder.lab.hybridcloudworks.com'
+    ```
+
+26. Check that the key works where it should, so that the refusals below mean something.
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code}" -H "Cookie: __Host-hcw-visitor=$k" "$mine/healthz"
+    ```
+
+    You should see `200`.
+27. **Test 2.** Send the same key to the other visitor's lab.
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code}" -H "Cookie: __Host-hcw-visitor=$k" "$other/healthz"
+    ```
+
+    You should see `404`. A `200` is a failure: go to step 36 at once.
+28. **Test 3, first part.** Ask Coder itself who the key is, and what it can see.
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code}" -H "Coder-Session-Token: $k" https://coder.lab.hybridcloudworks.com/api/v2/users/me
+    ```
+
+    ```powershell
+    curl.exe -s -H "Coder-Session-Token: $k" https://coder.lab.hybridcloudworks.com/api/v2/workspaces
+    ```
+
+    You should see `404`, then an answer with `"count":0`.
+29. **Test 3, second part.** Try to make a new key with it, and try Coder's own hand-over.
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code}" -X POST -H "Coder-Session-Token: $k" -H "Content-Type: application/json" -d "{}" https://coder.lab.hybridcloudworks.com/api/v2/users/me/keys/tokens
+    ```
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code} %{redirect_url}" -H "Coder-Session-Token: $k" "https://coder.lab.hybridcloudworks.com/api/v2/applications/auth-redirect?redirect_uri=$mine/"
+    ```
+
+    The first should show a number from 400 to 599. The second should show no address that holds
+    `coder_application_connect_api_key`. A `201` on the first is a failure.
+30. **Test 3, third part.** Try the web terminal. This needs your own Coder token in `$t` again (step 2), to look up
+    the terminal's address.
+
+    ```powershell
+    $agent = (Invoke-RestMethod 'https://coder.lab.hybridcloudworks.com/api/v2/workspaces?q=name:lab-asc' -Headers @{ 'Coder-Session-Token' = "$t".Trim() }).workspaces.latest_build.resources.agents.id | Select-Object -First 1
+    ```
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code}" -H "Coder-Session-Token: $k" "https://coder.lab.hybridcloudworks.com/api/v2/workspaceagents/$agent/pty?reconnect=11111111-1111-4111-8111-111111111111&height=24&width=80"
+    ```
+
+    You should see `404`.
+31. **Test 4.** In the private window's F12 tools open **Console**, and in the list that says **top** choose the frame
+    that starts `code-server--`. Type this one line there. If this computer has `hcw-visitor-2`, change the `2` to
+    `1`.
+
+    ```text
+    fetch('https://code-server--lab-tfv--hcw-visitor-2.coder.lab.hybridcloudworks.com/healthz', { credentials: 'include' }).then((r) => r.status, () => 'blocked')
+    ```
+
+    You should see `'blocked'`.
+32. **Test 5.** In this computer's editor open **Terminal**, then **New Terminal**, and start a small web server. This
+    is typed in the lab, which is bash and not PowerShell:
+
+    ```bash
+    python3 -m http.server 8080
+    ```
+
+33. Ask for it at the address Coder would give it, with the key and without.
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code} " -H "Cookie: __Host-hcw-visitor=$k" $mine.Replace('code-server--', '8080--main--'); curl.exe -s -o NUL -w "%{http_code}" $mine.Replace('code-server--', 'anything--')
+    ```
+
+    You should see `404 404`. The second address stands for an app of any name, published as public or not: the host
+    refuses every name but the editor's before Coder is asked.
+34. **Test 6.** In the private window press **End session**. As soon as it says so, run the line from step 26 again. You
+    should see `401`. A `200` is a failure.
+35. **Test 7.** Look for the key's secret half in the host's logs. The first line should print `0`. The second looks
+    for the public half, which Coder does log, and should print more than `0`: it proves that the search works.
+
+    ```powershell
+    ($k -split '-')[1] | ssh hcw-lab "tr -d '\r' | sudo -n sh -c 'exec 3<&0; { journalctl --since=-3hours --no-pager; docker logs --since 3h coder; } 2>&1 | grep -cFf /dev/fd/3'"
+    ```
+
+    ```powershell
+    ($k -split '-')[0] | ssh hcw-lab "tr -d '\r' | sudo -n sh -c 'exec 3<&0; { journalctl --since=-3hours --no-pager; docker logs --since 3h coder; } 2>&1 | grep -cFf /dev/fd/3'"
+    ```
+
+    Then the site's own logs. The key is dead by now, so it may be part of a search. You should see no row.
+
+    ```powershell
+    az monitor app-insights query --app appi-site-prod-cus-01 -g rg-web-site-prod-cus --offset 3h --analytics-query "union traces, requests, exceptions, dependencies | where * has '$(($k -split '-')[1])' | project timestamp, itemType" -o table
+    ```
+
+36. End the second visitor's session, then switch visitor sessions off again: steps 15 and 16 of "The one live test".
+37. Forget the values.
+
+    ```powershell
+    Remove-Variable t, one, two, k -ErrorAction Ignore; Set-Clipboard -Value ' '
+    ```
+
+**They passed** only when all seven did. Tell the session the result of each, and it writes them on the record.
+Leaving the switch on is then your decision. **If one failed**, the switch stays off, and nothing else has to be
+undone: without the switch nobody can start a session, and the accounts and tokens do nothing on their own.
+
+**To take it all back:** delete both `site` tokens in Coder. From that moment the site can do nothing with the
+visitor accounts. Then ask for the pull request that empties `coder_visitor_accounts`, and run step 18 again.
 
 ### Counting lab starts
 
