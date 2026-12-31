@@ -413,6 +413,43 @@ keyed by the lab's id. To add or change one:
    the missing thing, for example `a step names "site.yml", which is not in
    lab-host/ansible/ in this repository`.
 
+### Which Terraform plug-ins a lab may use
+
+Terraform needs a plug-in (a "provider") for each cloud it talks to. The lab
+runner checks a lab's sample with its network switched off, so it can install
+only the plug-ins already inside the lab image, in a folder called the
+provider mirror. That folder holds `azurerm`, `azapi`, `alz`, `modtm`,
+`random` and `time`: the Azure ones, and the helpers they need.
+
+So the rule is: **a sample asks for a plug-in from that list, or for none.**
+`scripts/lab-dry-run.test.mjs` fails when a sample of any lab, available or
+not, asks for another. A lab about a cloud whose plug-in is not there writes
+its plan (addresses, folders, routes) as plain Terraform, which needs no
+plug-in, and says that no real resource of that cloud is checked.
+
+The other way, adding plug-ins to the image, was measured on 2026-12-30 and
+not taken. The sizes are the newest Linux release of each, read from the
+release files; all four have the
+[MPL-2.0 licence](https://www.mozilla.org/en-US/MPL/2.0/).
+
+| Plug-in | Version | Download | On disk |
+| --- | --- | --- | --- |
+| [`hashicorp/aws`](https://github.com/hashicorp/terraform-provider-aws) | 6.75.0 | 178 MB | 814 MB |
+| [`hashicorp/google`](https://github.com/hashicorp/terraform-provider-google) | 8.12.0 | 42 MB | 141 MB |
+| [`kreuzwerker/docker`](https://github.com/kreuzwerker/terraform-provider-docker) | 4.7.0 | 23 MB | 75 MB |
+| [`hashicorp/vsphere`](https://github.com/vmware/terraform-provider-vsphere) | 2.12.0 | 10 MB | 34 MB |
+
+- The four together would more than double the mirror (about 930 MB today) and
+  add about 253 MB to what every learner downloads.
+- `hashicorp/aws` would break a lab that works: a step of the Terraform
+  validate lab asks for it on purpose, to show the mirror refusing it.
+- The AWS plug-in is one 814 MB program. Whether it starts inside a runner
+  job's memory limit was not measured.
+- Any change to the image publishes a new one, which is the owner's decision.
+
+If a lab one day has to check real Google Cloud or VMware resources, those
+two are the small ones to add, each with its pin in `lab-image/versions.env`.
+
 What each test checks:
 
 | Test | Reads | Fails when |

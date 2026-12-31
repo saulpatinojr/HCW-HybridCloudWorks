@@ -60,6 +60,7 @@ import {
   moduleProblems,
   placeProblems,
   providerProblems,
+  samplePlugins,
   templateSources,
   textProblems,
   toolProblems,
@@ -225,6 +226,43 @@ describe('every available lab can be followed in its workspace', () => {
     expect(script, `add ${bootDir}${id}.sh to TEXT in this file`).toBeTypeOf('string');
     expect(bootSource(script)).toBe(sources[id]);
     if (sources[id] !== '') expect(sources[id]).toMatch(/^(lab-image|lab-host)\//);
+  });
+});
+
+/**
+ * The runner samples, of every lab and not only the available ones: the
+ * runner has no network, so a sample that asks for a plug-in the mirror does
+ * not hold stops at `terraform init`. Four samples did until December 2026.
+ */
+describe('every runner sample asks only for plug-ins the provider mirror holds', () => {
+  const problems = (text) =>
+    samplePlugins(text).asked.flatMap(({ sample, source, version }) =>
+      providerProblems(sample, { providers: [{ source, version }] }, mirror)
+    );
+
+  it('reads the plug-ins out of the samples', () => {
+    const { asked, unread } = samplePlugins(catalogue);
+    expect(unread).toEqual([]);
+    expect(asked.map(({ sample, source }) => `${sample} ${source}`)).toEqual([
+      'LANDING_ZONE_SAMPLE hashicorp/azurerm',
+      'PROVIDERS_ONLY_SAMPLE hashicorp/azurerm',
+      'PROVIDERS_ONLY_SAMPLE hashicorp/random',
+    ]);
+  });
+
+  it('finds each one in the mirror, at a version that fits', () => {
+    expect(problems(catalogue)).toEqual([]);
+  });
+
+  it('fails for a sample that asks for another plug-in, and for one it cannot read', () => {
+    const line = `      source  = "hashicorp/random"',`;
+    expect(catalogue.split(line)).toHaveLength(2);
+    expect(problems(catalogue.replace(line, `      source  = "hashicorp/aws"',`))).toEqual([
+      'PROVIDERS_ONLY_SAMPLE: needs the plug-in hashicorp/aws, which the provider mirror does not hold',
+    ]);
+    const versionGone = catalogue.replace(`${line}\n  '      version = "~> 3.6"',`, line);
+    expect(versionGone).not.toBe(catalogue);
+    expect(samplePlugins(versionGone).unread).toEqual(['PROVIDERS_ONLY_SAMPLE']);
   });
 });
 
