@@ -127,6 +127,23 @@ async function download(fetchImpl, token, address) {
   throw new BackupError(`${what}: redirected too many times.`);
 }
 
+const LINEAGE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** What a state must be to count as a backup, in order: a test, and what is said when it fails. */
+const STATE_CHECKS = [
+  [(state) => state?.version === 4, 'The download is not a Terraform state of format 4.'],
+  [(state) => Number.isSafeInteger(state.serial) && state.serial >= 0, 'The state has no usable serial.'],
+  [(state) => LINEAGE.test(String(state.lineage)), 'The state has no usable lineage.'],
+  [
+    (state, expectedSerial) => state.serial === expectedSerial,
+    'The state has another serial than the one HCP Terraform named, so it is not the current one.',
+  ],
+  [
+    (state) => Array.isArray(state.resources) && state.resources.length > 0,
+    'The state holds no resources. An empty state is not a backup of this estate.',
+  ],
+];
+
 /**
  * Checks that the bytes are a whole Terraform state, and the one asked for.
  *
@@ -141,17 +158,8 @@ export function readState(bytes, expectedSerial) {
   } catch {
     throw new BackupError('The download is not JSON, so it is not a Terraform state.');
   }
-  if (state?.version !== 4) throw new BackupError('The download is not a Terraform state of format 4.');
-  if (!Number.isSafeInteger(state.serial) || state.serial < 0) throw new BackupError('The state has no usable serial.');
-  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(state.lineage))) {
-    throw new BackupError('The state has no usable lineage.');
-  }
-  if (state.serial !== expectedSerial) {
-    throw new BackupError('The state has another serial than the one HCP Terraform named, so it is not the current one.');
-  }
-  if (!Array.isArray(state.resources) || state.resources.length === 0) {
-    throw new BackupError('The state holds no resources. An empty state is not a backup of this estate.');
-  }
+  const failed = STATE_CHECKS.find(([passes]) => !passes(state, expectedSerial));
+  if (failed) throw new BackupError(failed[1]);
   return { serial: state.serial, lineage: state.lineage };
 }
 
@@ -218,38 +226,47 @@ export function sayError(error) {
 }
 
 /**
- * Backs up every workspace and prints one block for each.
+ * Backs up one workspace and prints what happened.
  *
  * A failure that can pass by itself (no answer, a 429 or a 5xx) is tried
  * again. Each try has its own blob name, so a copy whose answer was lost is
  * left as an extra copy and is not in the way.
  *
+ * @returns {Promise<boolean>} whether a verified copy was stored
+ */
+async function backupWithRetries({ log, wait, ...options }, attempt = 1) {
+  const { workspace } = options;
+  try {
+    const copy = await backupWorkspace(options);
+    log(`OK      ${workspace}: serial ${copy.serial}, lineage ${copy.lineage}, ${copy.size} bytes`);
+    log(`        stored as ${copy.name}`);
+    log(`        sha256 ${copy.sha256}; Azure's own checksum of the stored copy matches`);
+    return true;
+  } catch (error) {
+    const again = error.retry === true && attempt < ATTEMPTS;
+    log(`${again ? 'RETRY ' : 'FAILED'}  ${workspace}: ${sayError(error)}`);
+    if (!again) return false;
+  }
+  await wait(attempt * 10_000);
+  return backupWithRetries({ log, wait, ...options }, attempt + 1);
+}
+
+/**
+ * Backs up every workspace, one after the other.
+ *
  * @returns {Promise<number>} the exit code
  */
-export async function run({ token, storageToken, fetchImpl = fetch, now, log = console.log, wait = sleep, workspaces = WORKSPACES }) {
+export async function run({ log = console.log, wait = sleep, workspaces = WORKSPACES, ...options }) {
   let failed = 0;
   for (const workspace of workspaces) {
-    for (let attempt = 1; ; attempt += 1) {
-      try {
-        const copy = await backupWorkspace({ workspace, token, storageToken, fetchImpl, now });
-        log(`OK      ${workspace}: serial ${copy.serial}, lineage ${copy.lineage}, ${copy.size} bytes`);
-        log(`        stored as ${copy.name}`);
-        log(`        sha256 ${copy.sha256}; Azure's own checksum of the stored copy matches`);
-        break;
-      } catch (error) {
-        if (error.retry === true && attempt < ATTEMPTS) {
-          log(`RETRY   ${workspace}: ${sayError(error)}`);
-          await wait(attempt * 10_000);
-          continue;
-        }
-        log(`FAILED  ${workspace}: ${sayError(error)}`);
-        failed += 1;
-        break;
-      }
-    }
+    if (!(await backupWithRetries({ ...options, workspace, log, wait }))) failed += 1;
   }
-  log(failed === 0 ? `All ${workspaces.length} copies stored and verified.` : `${failed} of ${workspaces.length} workspaces NOT backed up.`);
-  return failed === 0 ? 0 : 1;
+  if (failed > 0) {
+    log(`${failed} of ${workspaces.length} workspaces NOT backed up.`);
+    return 1;
+  }
+  log(`All ${workspaces.length} copies stored and verified.`);
+  return 0;
 }
 
 /** A short-lived Azure Storage token from the signed-in `az`, never printed. */
