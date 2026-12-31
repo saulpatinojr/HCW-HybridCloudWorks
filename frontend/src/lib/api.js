@@ -68,7 +68,7 @@ const FUNCTION_TIMEOUT_MS = {
   // instead of a client-side timeout; a plain read, not retried.
   'cms/labs/starts': 30000,
   // The read-only check of the older article store (ADR 0064): every old record and the
-  // articles like it. The server stops at 60 s (cms/old-articles/read-steps.js LIMITS) and
+  // articles like it. The server stops at 60 s (cms/old-articles/progress.js LIMITS) and
   // answers what it has; old-articles.test.js in functions holds this above that. Not retried.
   'cms/old-articles/check': 75000,
   // The ElevenLabs live check: an account read, one Text to Dialogue request

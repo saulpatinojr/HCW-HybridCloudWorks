@@ -7,80 +7,16 @@
  * A read that fails or runs out of time is noted by a fixed code and the
  * check goes on without it. The caller then answers "not complete".
  */
-import { errorFacts } from '../../http/error-response.js';
-import { RECORDS } from '../../brain/model.js';
 import { isSoftDeleted } from '../../public-read-rules.js';
 import { nameKey } from './compare-text.js';
+import { LIMITS } from './progress.js';
 import { readyToCompare } from './sort-record.js';
 import { BODY_FIELDS, SHORT_TEXT_FIELDS, oldRecordFacts, slugKey, textFieldsOf } from './old-record.js';
-
-export const LIMITS = Object.freeze({
-  /** Old records read. The store held 242 in December 2026. */
-  oldRecords: 1000,
-  /** Characters of text read from the old store. It held about 4.5 million bytes in December 2026. */
-  oldText: 40_000_000,
-  /** Articles of the current store whose names are read. */
-  articles: 5000,
-  /** Kept versions read for one group of articles. */
-  versions: 200,
-  /** Second Brain notes whose titles are read. */
-  notes: 5000,
-  /** How long the whole check may take. */
-  milliseconds: 60_000,
-});
 
 /** Old records read side by side, each by its own id. */
 const SIDE_BY_SIDE = 8;
 /** Articles whose text is asked for in one query. */
 const TEXTS_AT_ONCE = 10;
-
-class OutOfTime extends Error {}
-
-/**
- * The time limit and the list of what went wrong. `step` runs one read: it
- * answers null, and notes `code`, when the read failed or the time was up.
- */
-export function createProgress({ now, log, milliseconds = LIMITS.milliseconds }) {
-  const endsAt = now() + milliseconds;
-  const problems = new Set();
-
-  async function inTime(read) {
-    const left = endsAt - now();
-    if (left <= 0) throw new OutOfTime();
-    let timer;
-    const timeUp = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new OutOfTime()), left);
-    });
-    try {
-      return await Promise.race([read(), timeUp]);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  return {
-    /** For work between reads: true, and noted, once the time is up. */
-    isOver() {
-      if (now() < endsAt) return false;
-      problems.add('out-of-time');
-      return true;
-    },
-    note: (code) => problems.add(code),
-    problems: () => [...problems],
-    async step(code, read) {
-      try {
-        return await inTime(read);
-      } catch (error) {
-        if (error instanceof OutOfTime) problems.add('out-of-time');
-        else {
-          problems.add(code);
-          log.warn?.(`[oldArticles] a read failed: ${code} ${errorFacts(error)}`);
-        }
-        return null;
-      }
-    },
-  };
-}
 
 const chunksOf = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, at) => list.slice(at * size, (at + 1) * size));
 
@@ -160,7 +96,8 @@ export function fieldsToAskFor(records) {
   return [...new Set([...BODY_FIELDS, ...SHORT_TEXT_FIELDS, ...inOldRecords])].filter((name) => PLAIN_NAME.test(name));
 }
 
-const readyOf = (doc) => readyToCompare(textFieldsOf(doc));
+/** A record's text, ready to compare. */
+export const readyOf = (doc) => readyToCompare(textFieldsOf(doc));
 
 /**
  * The text of some articles, a few at a time. `each` gets one article's id
@@ -202,28 +139,4 @@ export async function readVersionTexts(store, progress, { ids, each }) {
       each(doc.contentId, readyOf({ draft: doc.draft, summary: doc.summary, sidebarContent: doc.sidebarContent }));
     }
   }
-}
-
-const NOTE_QUERY = `SELECT TOP ${LIMITS.notes + 1} c.id, c.title FROM c WHERE c.ownerId = @owner AND ARRAY_CONTAINS(["note", "topic", "project", "conflict"], c.type)`;
-
-/**
- * The titles of the Second Brain notes of the person who asked, and of no
- * one else: notes are private to the account that wrote them.
- */
-export async function readNoteTitles(store, progress, owner) {
-  if (!owner) {
-    progress.note('notes');
-    return [];
-  }
-  const rows = await progress.step('notes', () =>
-    store.queryDocs(RECORDS, NOTE_QUERY, [{ name: '@owner', value: owner }], { partitionKey: owner })
-  );
-  if (rows && rows.length > LIMITS.notes) progress.note('notes-too-many');
-  return (rows || []).map((row) => ({ id: row.id, titleKey: nameKey(row.title) }));
-}
-
-/** The text of one note, ready to compare, or null when it could not be read. */
-export async function readNoteText(store, progress, { id, owner }) {
-  const doc = await progress.step('notes', () => store.readDoc(RECORDS, id, owner));
-  return doc ? readyOf({ body: doc.body }) : null;
 }

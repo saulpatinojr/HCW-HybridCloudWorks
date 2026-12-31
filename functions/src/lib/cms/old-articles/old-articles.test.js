@@ -11,7 +11,7 @@ import { runsOf, wordsNotIn, wordsOf } from './compare-text.js';
 import { createOldArticlesHandler } from './handler.js';
 import { noteMarksOf } from './old-record.js';
 import { GROUPS } from './sort-record.js';
-import { LIMITS } from './read-steps.js';
+import { LIMITS } from './progress.js';
 
 /** `count` different words, so two texts made from different seeds share none. */
 const prose = (seed, count = 60) => Array.from({ length: count }, (_, at) => `${seed}${at}`).join(' ');

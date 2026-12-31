@@ -10,16 +10,14 @@
  */
 import { GROUPS, compareRecord, isCopy, sortRecord } from './sort-record.js';
 import {
-  LIMITS,
-  createProgress,
   fieldsToAskFor,
   readArticleTexts,
   readArticles,
-  readNoteText,
-  readNoteTitles,
   readOldRecords,
   readVersionTexts,
 } from './read-steps.js';
+import { LIMITS, createProgress } from './progress.js';
+import { readNoteText, readNoteTitles } from './read-notes.js';
 
 /** Copies that were not looked at. The page says it in words. */
 export const NOT_READ = Object.freeze(['yearly-archive', 'nightly-backup']);
