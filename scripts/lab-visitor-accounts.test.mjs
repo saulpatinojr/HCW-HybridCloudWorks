@@ -25,9 +25,10 @@ describe('the visitor accounts', () => {
   });
 
   it('are the ones the site holds tokens for', () => {
-    // The site's list arrives with the server part of ADR 0065. Until both have merged there is none to compare.
-    const named = [...read('functions/src/lib/labs/visitor-model.js').matchAll(/account: '([^']+)', tokenSetting/g)].map(([, name]) => name);
-    expect([[], ACCOUNTS]).toContainEqual(named);
+    // The site's list arrives with the server part of ADR 0065. Until then there is none to compare.
+    const model = read('functions/src/lib/labs/visitor-model.js');
+    if (!model.includes('VISITOR_PLACES')) return;
+    expect([...model.matchAll(/account: '([^']+)', tokenSetting/g)].map(([, name]) => name)).toEqual(ACCOUNTS);
   });
 
   it('are named by no host yet: the lab host has no visitor account until the owner has made them', () => {
