@@ -52,6 +52,21 @@ describe('trackerDeadlineRows', () => {
     );
   });
 
+  it('puts an exam with its hours at them, in UTC, and says where it is', () => {
+    const exam = {
+      startTime: '18:00',
+      endTime: '20:00',
+      timeZone: 'America/Chicago',
+      place: 'Example Test Center',
+    };
+    const text = unfold(
+      buildTrackerIcs([record({ vouchers: [], exam })], { origin: ORIGIN, now: NOW })
+    );
+    expect(text).toContain('DTSTART:20260325T230000Z');
+    expect(text).toContain('DTEND:20260326T010000Z');
+    expect(text).toContain('Where: Example Test Center');
+  });
+
   it('leaves out portal checks, used vouchers and closed records', () => {
     expect(trackerDeadlineRows([record()], ORIGIN).some((r) => r.title.startsWith('Check'))).toBe(
       false

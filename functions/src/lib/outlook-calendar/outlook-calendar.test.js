@@ -178,6 +178,7 @@ const collectors = {
   certification: async () => [],
   'cert-retirement': async () => [],
   exam: async () => [],
+  'cert-tracker': async () => [],
   attend: async () => [],
 };
 const deps = () => ({ store, fetch: outlook.fetch, now: () => clock, collectors, notify, log: context });

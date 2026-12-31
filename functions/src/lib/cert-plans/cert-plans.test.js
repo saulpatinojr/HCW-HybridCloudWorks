@@ -32,7 +32,9 @@ function memoryStore() {
     docs,
     audits: [],
     readDoc: async (_container, id) => structuredClone(docs.get(id)) ?? null,
-    queryDocs: async (_container, _sql, params) => {
+    queryDocs: async (container, _sql, params) => {
+      // Which exams the Cert tracker took over: none here.
+      if (container === 'cert_tracker') return [];
       const type = params.find((p) => p.name === '@type').value;
       const from = params.find((p) => p.name === '@fromDay')?.value;
       const to = params.find((p) => p.name === '@toDay')?.value;
@@ -197,6 +199,7 @@ describe('on the Calendar', () => {
 const ALLOWED = Object.freeze({
   'functions/cert-plans-http.js': 'registers the owner-only routes',
   'lib/calendar.js': 'runs the Calendar source for the owner only (OWNER_ONLY_SOURCES)',
+  'lib/cert-tracker/carry-over.js': 'moves a booked exam into the owner-only tracker, and changes nothing here (#2436)',
   'lib/cert-tracker/collector.js': 'leaves out a date this source already shows; owner only itself (#2436)',
   'lib/calendar/collectors.js': 'lists the Calendar source; calendar.js decides who may run it',
   'lib/backup/archive-classification-admin.js': 'keeps the documents in the private backup',

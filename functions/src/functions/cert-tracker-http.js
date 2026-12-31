@@ -45,6 +45,15 @@ httpRouteByMethod('cmsCertTrackerDeadlines', {
   },
 });
 
+httpRouteByMethod('cmsCertTrackerExamsToMove', {
+  authLevel: 'anonymous',
+  route: 'cms/cert-tracker/exams-to-move',
+  handlers: {
+    GET: (request, context) => handlers().examsToMove(request, context),
+    POST: (request, context) => handlers().moveExam(request, context),
+  },
+});
+
 httpRouteByMethod('cmsCertTrackerItem', {
   authLevel: 'anonymous',
   route: 'cms/cert-tracker/{id}',

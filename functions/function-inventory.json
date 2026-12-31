@@ -114,6 +114,7 @@
     "cmsCertPlans",
     "cmsCertTracker",
     "cmsCertTrackerDeadlines",
+    "cmsCertTrackerExamsToMove",
     "cmsCertTrackerFail",
     "cmsCertTrackerItem",
     "cmsCertTrackerPass",

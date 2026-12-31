@@ -31,6 +31,7 @@ import { Button } from '@/components/ui/button';
 import { navItemById, satisfiesRole } from '@/config/adminNav';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { useAuthReady } from '@/hooks/useAuthReady';
+import ExamsToMove from './certTracker/ExamsToMove';
 import FailDialog from './certTracker/FailDialog';
 import PassDialog from './certTracker/PassDialog';
 import PortalChecks from './certTracker/PortalChecks';
@@ -162,6 +163,7 @@ function RecordPane({ tracker, desk }) {
         storedStatus={desk.mode === 'edit' ? (current?.status ?? null) : null}
         // The server's day when it has answered; this computer's until then.
         today={tracker.today || localToday()}
+        keepsExam={tracker.keepsExam}
       />
     );
   }
@@ -307,6 +309,9 @@ function DeskBody({ tracker, desk }) {
     >
       <div className="space-y-4">
         <Problems tracker={tracker} onReload={desk.reloadLatest} />
+        {desk.tab === 'queue' && tracker.keepsExam && (
+          <ExamsToMove onMoved={tracker.reload} onOpen={desk.select} />
+        )}
         <div className="grid gap-4 lg:grid-cols-[minmax(18rem,24rem)_1fr]">
           <TabList tab={desk.tab} tracker={tracker} onSelect={desk.select} />
           <div className="min-w-0">

@@ -8,76 +8,107 @@
  * OWNER ONLY: lib/calendar.js runs it only for a person with the owner's role
  * (OWNER_ONLY_SOURCES).
  *
+ * - An exam with its hours is at those hours, in its own time zone; one with
+ *   only a day takes the whole day. It stays once it is passed.
  * - "Renewal due" is left out: the Calendar already shows that day from the
  *   Certifications record itself (`collectCertifications`).
- * - A date the Dates tab already puts there is left out (same-date.js).
- * - `inHcwOnly`: these dates stay on this Calendar. They are not sent to the
- *   owner's Outlook, which also invites the work address to an exam
- *   (outlook-calendar/invites.js); sending them is the owner's to ask for.
+ * - AN EXAM IS SHOWN ONCE. One this tracker took over from the Dates tab
+ *   (`exam.planId`) is shown from here, under the id it had there, so the
+ *   owner's Outlook keeps the same entry; the Dates tab then leaves its copy
+ *   out (cert-plans/collector.js). A date that is still on the Dates tab too
+ *   is shown from there (same-date.js), also for a record that took over an
+ *   earlier exam: a retake is on the Calendar once.
+ * - `inHcwOnly`: these dates stay on this Calendar, except an exam whose
+ *   Outlook box is ticked (`exam.onOutlook`). Outlook also invites the work
+ *   address to an exam (outlook-calendar/invites.js), so it is the owner's
+ *   to ask for.
  *
- * An item carries the certification's name, the deadline's label and the day,
- * never where a voucher is kept, a hint or a note.
+ * An item carries the certification's name, the deadline's label, the day and
+ * an exam's hours and place, never where a voucher is kept, a hint or a note.
  */
-import { inWindow, item, toInstant } from '../calendar/items.js';
-import { storedExam, storedVoucher } from '../cert-plans/fields.js';
+import { dayParams, inWindow, item, toInstant } from '../calendar/items.js';
+import { storedExam as storedPlan, storedVoucher } from '../cert-plans/fields.js';
 import { listPlansInWindow } from '../cert-plans/store.js';
 import { recordDeadlines } from './deadlines.js';
+import { examSpan, storedExam } from './exam-details.js';
 import { trackerHref } from './links.js';
 import { CONTAINER } from './model.js';
 import { isOnDatesTab } from './same-date.js';
-import { isStoreMissing, listOpenRecords } from './store.js';
+import { isStoreMissing, listOpenRecords, listPassedExams, takenOverExams } from './store.js';
 
-/** An exam that is booked, one that did not go well, or a day the owner is aiming for. */
-const EXAM_STATUS = Object.freeze({ scheduled: 'booked', failed: 'missed' });
+/** An exam that is booked, passed, one that did not go well, or a day the owner is aiming for. */
+const EXAM_STATUS = Object.freeze({ scheduled: 'booked', passed: 'passed', failed: 'missed' });
 
-function dateItem(record, deadline, when) {
-  const isExam = deadline.kind === 'examDate';
+const common = (record) => ({ href: trackerHref(record.id), sourceId: record.id, sourceCollection: CONTAINER });
+const ownId = (record, deadline) => ['cert-tracker', record.id, deadline.kind, deadline.voucherId].filter(Boolean).join(':');
+
+function examItem(record, deadline, when) {
+  const exam = storedExam(record);
+  const hours = examSpan(record);
   return item({
-    id: ['cert-tracker', record.id, deadline.kind, deadline.voucherId].filter(Boolean).join(':'),
-    kind: isExam ? 'exam' : 'voucher',
-    title: isExam ? record.name : `${deadline.label}: ${record.name}`,
-    start: when.iso,
-    allDay: true,
-    status: isExam ? EXAM_STATUS[record.status] ?? 'pending' : 'deadline',
-    href: trackerHref(record.id),
-    sourceId: record.id,
-    sourceCollection: CONTAINER,
-    meta: { inHcwOnly: true },
+    ...common(record),
+    id: exam.planId ? `exam:${exam.planId}` : ownId(record, deadline),
+    kind: 'exam',
+    title: record.name,
+    start: hours ? hours.start : when.iso,
+    end: hours ? hours.end : null,
+    allDay: !hours,
+    status: EXAM_STATUS[record.status] ?? 'pending',
+    meta: { inHcwOnly: !exam.onOutlook, location: exam.place || null, timeZone: exam.timeZone || null },
   });
 }
 
-/** What the Dates tab puts on the Calendar in the window: a cancelled exam and a used voucher are not on it. */
+const dateItem = (record, deadline, when) =>
+  item({
+    ...common(record),
+    id: ownId(record, deadline),
+    kind: 'voucher',
+    title: `${deadline.label}: ${record.name}`,
+    start: when.iso,
+    allDay: true,
+    status: 'deadline',
+    meta: { inHcwOnly: true },
+  });
+
+/** What the Dates tab puts on the Calendar in the window: an exam that was moved here or cancelled, and a used voucher, are not on it. */
 async function datesTab(store, window) {
-  const [exams, vouchers] = await Promise.all([
+  const [exams, vouchers, taken] = await Promise.all([
     listPlansInWindow(store, 'exams', window),
     listPlansInWindow(store, 'vouchers', window),
+    takenOverExams(store),
   ]);
   return {
-    exams: exams.map(storedExam).filter(({ status }) => status !== 'cancelled'),
+    exams: exams.filter(({ id }) => !taken.has(id)).map(storedPlan).filter(({ status }) => status !== 'cancelled'),
     vouchers: vouchers.map(storedVoucher).filter(({ used }) => !used),
   };
 }
 
-/** The open records' dates that fall in the window; none while the container does not exist. */
-async function datesInWindow(store, { from, to }) {
-  let records;
+/** The open records, and the passed ones whose exam is in the window; none while the container does not exist. */
+async function recordsFor(store, { from, to }) {
   try {
-    records = await listOpenRecords(store);
+    const [open, passed] = await Promise.all([listOpenRecords(store), listPassedExams(store, dayParams(from, to))]);
+    return [...open, ...passed];
   } catch (error) {
     if (isStoreMissing(error)) return [];
     throw error;
   }
+}
+
+/** Every date in the window. Of a passed record only its exam: its vouchers and its course are done with. */
+async function datesInWindow(store, { from, to }) {
+  const records = await recordsFor(store, { from, to });
   return records
     .flatMap((record) => recordDeadlines(record).map((deadline) => ({ record, deadline, when: toInstant(deadline.date) })))
+    .filter(({ record, deadline }) => record.status !== 'passed' || deadline.kind === 'examDate')
     .filter(({ when }) => when && inWindow(when, from, to));
 }
 
-/** The tracker's dates in the window, without the ones the Dates tab already shows. */
+/** The tracker's dates in the window, without the ones the Dates tab shows. */
 export async function collectTrackerDates({ store, from, to }) {
   const dates = await datesInWindow(store, { from, to });
   if (dates.length === 0) return [];
   const plans = await datesTab(store, { from, to });
   return dates
     .filter(({ record, deadline }) => !isOnDatesTab(record, deadline, plans))
-    .map(({ record, deadline, when }) => dateItem(record, deadline, when));
+    .map(({ record, deadline, when }) => (deadline.kind === 'examDate' ? examItem : dateItem)(record, deadline, when));
 }

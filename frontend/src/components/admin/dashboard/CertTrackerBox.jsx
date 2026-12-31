@@ -17,6 +17,7 @@ import { satisfiesRole } from '@/config/adminNav';
 import { getJSON } from '@/lib/api';
 import { routeMissing } from '@/lib/adminWrite';
 import { trackerHref } from '@/lib/itemLinks';
+import { examHours } from '@/pages/admin/certTracker/examDetails';
 import {
   DEADLINES_ROUTE,
   TONE_CLASSES,
@@ -108,8 +109,8 @@ export default function CertTrackerBox({ role, enabled }) {
                   className={`block rounded-md border px-3 py-2 text-sm no-underline ${TONE_CLASSES[tone]}`}
                 >
                   {words ? <strong className="mr-1">{words}:</strong> : null}
-                  <span className="font-medium">{d.label}</span> · {d.name} · {d.date} (
-                  {daysWords(d.daysLeft)})
+                  <span className="font-medium">{d.label}</span> · {d.name} · {d.date}
+                  {examHours(d) ? `, ${examHours(d)}` : ''} ({daysWords(d.daysLeft)})
                 </AdminLink>
               </li>
             );

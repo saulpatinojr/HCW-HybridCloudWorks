@@ -6,6 +6,7 @@
  * THERE IS NO FIELD FOR A VOUCHER CODE. A voucher holds only where its code
  * already is, and the server refuses text shaped like one.
  */
+import { emptyExam, examForm, examPayload } from './examDetails';
 import {
   CONTENT_HOOKS,
   PORTAL_CHECK_STEP_DAYS,
@@ -48,6 +49,7 @@ export function emptyForm() {
     notionUrl: '',
     status: 'holding',
     dates: { courseAccessExpiry: '', examDate: '' },
+    exam: emptyExam(),
     vouchers: [],
     study: { targetDate: '', lastStudiedAt: '', domains: '', resources: '' },
     contentHooks: emptyHooks(),
@@ -118,6 +120,7 @@ export function formFromItem(item) {
       courseAccessExpiry: text(it.dates?.courseAccessExpiry),
       examDate: text(it.dates?.examDate),
     },
+    exam: examForm(it.exam),
     vouchers: list(it.vouchers).map(voucherForm),
     study: studyForm(it.study),
     contentHooks: hooksForm(it.contentHooks),
@@ -183,9 +186,11 @@ function certificationPayload(form, stored) {
  * and the record a renewal came from are left out: each is written by its
  * own route, and leaving them out is how a save keeps them as they are. A
  * voucher's `portalCheckedAt` is left out too (only **Checked today** writes it).
- * `stored` is the record being edited (null for a new one).
+ * `stored` is the record being edited (null for a new one). `keepsExam` is
+ * false while the server is older than the exam's hours and place: it would
+ * refuse a save that names them.
  */
-export function payloadFromForm(form, stored = null) {
+export function payloadFromForm(form, stored = null, { keepsExam = true } = {}) {
   return {
     kind: form.kind,
     name: form.name.trim(),
@@ -197,6 +202,7 @@ export function payloadFromForm(form, stored = null) {
       courseAccessExpiry: dayOrNull(form.dates.courseAccessExpiry),
       examDate: dayOrNull(form.dates.examDate),
     },
+    ...(keepsExam ? { exam: examPayload(form) } : {}),
     vouchers: form.vouchers.map((v) => ({
       ...(v.id ? { id: v.id } : {}),
       label: v.label.trim(),

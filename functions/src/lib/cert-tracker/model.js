@@ -14,6 +14,7 @@
  * NOTHING HERE IS PUBLIC. No public route, snapshot or export reads the
  * `cert_tracker` container (no-leak.test.js holds that).
  */
+import { storedExam } from './exam-details.js';
 import { EDITABLE_FIELDS, SERVER_KEPT_FIELDS } from './fields.js';
 
 export const CONTAINER = 'cert_tracker';
@@ -33,11 +34,12 @@ export const LOGGED_FIELDS = Object.freeze([...EDITABLE_FIELDS, ...SERVER_KEPT_F
 
 const actorOf = (user) => user?.oid || user?.sub || null;
 
+/** A field as it reads: a record from before the exam details had none, which is not a change to it. */
+const valueOf = (record, name) => (name === 'exam' ? storedExam(record) : record?.[name] ?? null);
+
 /** The names of the stored fields whose values differ, in LOGGED_FIELDS order. */
 export function changedFields(before, after) {
-  return LOGGED_FIELDS.filter(
-    (name) => JSON.stringify(before?.[name] ?? null) !== JSON.stringify(after?.[name] ?? null)
-  );
+  return LOGGED_FIELDS.filter((name) => JSON.stringify(valueOf(before, name)) !== JSON.stringify(valueOf(after, name)));
 }
 
 /** The server-kept fields of a new record. */
@@ -97,6 +99,7 @@ export function toView(doc, { certification } = {}) {
     notionUrl: doc.notionUrl ?? '',
     vouchers: list(doc.vouchers),
     dates: { courseAccessExpiry: doc.dates?.courseAccessExpiry ?? null, examDate: doc.dates?.examDate ?? null },
+    exam: storedExam(doc),
     attempts: list(doc.attempts),
     status: doc.status ?? 'holding',
     study: {
@@ -136,6 +139,7 @@ export const SUMMARY_FIELDS = Object.freeze([
   'status',
   'vouchers',
   'dates',
+  'exam',
   'attempts',
   'certificationId',
   'previousId',
@@ -160,6 +164,7 @@ export function toSummary(doc, { deadline = null, renewalDate = null } = {}) {
     status: doc.status ?? 'holding',
     vouchers: list(doc.vouchers),
     dates: { courseAccessExpiry: doc.dates?.courseAccessExpiry ?? null, examDate: doc.dates?.examDate ?? null },
+    exam: storedExam(doc),
     attemptCount: list(doc.attempts).length,
     study: {
       targetDate: doc.studyTargetDate ?? doc.study?.targetDate ?? null,

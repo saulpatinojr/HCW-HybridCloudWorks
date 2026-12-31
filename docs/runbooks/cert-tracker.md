@@ -31,6 +31,44 @@ Every name below is made up.
 5. Press **Save**. You should see the record in the **Queue** tab, nearest
    date first.
 
+## Say when and where the exam is
+
+1. Open the record, press **Edit** and fill in **Exam day**.
+2. Under **The exam's hours and place**, fill in **Starts** and **Ends** as the
+   test center gives them, and choose the test center's **Time zone**. For an
+   online exam, use the zone your booking shows.
+3. In **Where**, write *Online* or the test center's name and address.
+4. Tick the Outlook box if the exam should also be on your own Outlook
+   calendar. If you invite your work address to exams, it is invited too.
+5. Press **Save**. Your Calendar then holds those hours. With no start, it
+   holds the whole day.
+
+Telegram says the exam a week before and again on the day, with its hours and
+place. When the exam starts before 8 or 9 in the morning Central, the second
+message comes the day before.
+
+## Move an exam from the Dates tab
+
+The Dates tab of Certifications was the first home of exam dates. Exams booked
+there and not here yet are listed above the Queue, under **Exams still on the
+Dates tab**.
+
+1. Look at **Move it to**. The likely record is chosen already. Choose another,
+   or **A new record**.
+2. Press **Move it here**. The day, hours, time zone, place and notes come over,
+   and the record opens. Hours or a place you had typed here already stay.
+3. Check it on your [Calendar](https://hybridcloudworks.com/admin/calendar). It
+   is there once, at the same time as before.
+
+A voucher the exam was booked with stays on the Dates tab, and the line under
+the exam says so.
+
+The copy on the Dates tab is not deleted. Once you have checked the exam here,
+you can delete that copy there. Changing it no longer changes your Calendar.
+
+An exam already marked **Passed**, **Not passed** or **Canceled** on the Dates
+tab stays there and is not listed.
+
 ## Add a voucher
 
 1. Open the record and press **Edit**, then **Add voucher**.
@@ -141,6 +179,7 @@ status back to **Scheduled**.
 |---|---|
 | "The Cert tracker has no storage yet" | The database part is missing. Follow the order at the top of the [design note](../architecture/cert-tracker.md) |
 | "The server for this Page is not deployed yet", or a button says it works after the next server deploy | Run [Deploy Functions](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml) and approve it, then press **Refresh** |
+| An exam's hours are missing from the form, and a line says they work after the next server deploy | Run [Deploy Functions](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml) and approve it, then press **Refresh** |
 | The record changed since you opened it | Press **Reload the record** in the dialog, or **Reload latest** at the top of the page, and try again. Another tab or device saved it first |
 
 ## Where the parts live

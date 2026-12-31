@@ -15,6 +15,7 @@ const ROUTES = [
   'deleteSpeakerEvent',
   'cms/speaker-events',
   'cms/cert-plans',
+  'cms/cert-tracker',
   'cms/certifications',
   'cms/attend-events',
   'cms/community-days/events',

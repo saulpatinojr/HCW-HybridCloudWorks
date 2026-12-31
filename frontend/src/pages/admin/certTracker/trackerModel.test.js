@@ -291,6 +291,11 @@ describe('the form', () => {
     });
     expect(payload.contentHooks.blogDraft).toEqual({ done: true, note: 'Example' });
     expect(payload.dates).toEqual({ courseAccessExpiry: '2026-05-01', examDate: null });
+    // A server from before the exam's hours would refuse a save that names them.
+    expect(payload.exam).toMatchObject({ startTime: '', timeZone: '', onOutlook: false });
+    expect(payloadFromForm(formFromItem(item), null, { keepsExam: false })).not.toHaveProperty(
+      'exam'
+    );
     expect(payload.notes).toBe('Example notes');
   });
 

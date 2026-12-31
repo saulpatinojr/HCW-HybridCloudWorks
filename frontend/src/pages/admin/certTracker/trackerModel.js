@@ -21,6 +21,7 @@
 // ── routes ────────────────────────────────────────────────────────────────
 
 export const TRACKER_ROUTE = 'cms/cert-tracker';
+export const EXAMS_TO_MOVE_ROUTE = `${TRACKER_ROUTE}/exams-to-move`;
 export const DEADLINES_ROUTE = `${TRACKER_ROUTE}/deadlines`;
 const enc = encodeURIComponent;
 export const recordRoute = (id) => `${TRACKER_ROUTE}/${enc(id)}`;
@@ -102,6 +103,7 @@ export const LIMITS = Object.freeze({
   name: 200,
   vendor: 100,
   examCode: 40,
+  place: 200,
   notes: 4000,
   vouchers: 20,
   sparkText: 280,

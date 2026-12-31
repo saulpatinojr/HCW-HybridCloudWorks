@@ -170,6 +170,17 @@ export const isCredentialRow = (row) =>
   typeof row?.id === 'string' && row.id.startsWith(CREDENTIAL_ROW_PREFIX);
 
 /**
+ * The Cert tracker's rows for an exam with its hours (cert-tracker/
+ * reminder-rows.js). Such a title already has the exam's own day and time,
+ * and the row's `dueDate` is only the day of the last message, which is the
+ * day before for an early exam. So the timer says no "due" beside it, and
+ * never calls it overdue: the exam has been.
+ */
+export const TIMED_EXAM_ROW_PREFIX = 'cert-tracker-exam-';
+
+export const isTimedExamRow = (row) => typeof row?.id === 'string' && row.id.startsWith(TIMED_EXAM_ROW_PREFIX);
+
+/**
  * Every part of the platform that keeps its own rows on this sheet (#1886),
  * by reserved id prefix, with the rows kept for it and who keeps them. A
  * provider writes its rows through reminders/provided-rows.js; the owner's

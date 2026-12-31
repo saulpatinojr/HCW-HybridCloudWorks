@@ -8,7 +8,7 @@
  * escaped, lines folded at 75 octets.
  *
  * Alerts with no time become all-day events; alerts with a time become
- * 30-minute events at that UTC time. An alert marked done is left out.
+ * 30-minute events at that UTC time, or as long as the row's `minutes` say. An alert marked done is left out.
  */
 
 import { safeAlertLink } from './calendarAlertsLink';
@@ -30,8 +30,8 @@ const addDay = (day) =>
 /** `20261030T140000Z` from a UTC day and an HH:MM. */
 const compactInstant = (day, time) => `${compactDay(day)}T${time.replace(':', '')}00Z`;
 
-function endInstant(day, time) {
-  const end = new Date(Date.parse(`${day}T${time}:00.000Z`) + EVENT_MINUTES * 60 * 1000);
+function endInstant(day, time, minutes = EVENT_MINUTES) {
+  const end = new Date(Date.parse(`${day}T${time}:00.000Z`) + minutes * 60 * 1000);
   return end
     .toISOString()
     .replace(/[-:]/g, '')
@@ -56,7 +56,7 @@ function eventLines(alert, stamp, uidDomain) {
   if (time) {
     lines.push(
       `DTSTART:${compactInstant(alert.dueDate, time)}`,
-      `DTEND:${endInstant(alert.dueDate, time)}`
+      `DTEND:${endInstant(alert.dueDate, time, alert.minutes)}`
     );
   } else {
     lines.push(

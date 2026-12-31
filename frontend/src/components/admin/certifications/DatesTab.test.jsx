@@ -74,6 +74,18 @@ const renderTab = ({ at = '/', role = 'super_admin' } = {}) =>
   );
 const card = (name) => within(screen.getByRole('region', { name }));
 
+it('says an exam was moved to the Cert tracker, and opens it there', async () => {
+  const id = 'cert_tracker_00000000-0000-4000-8000-000000000001';
+  getJSON.mockResolvedValue({ exams: [{ ...EXAM, trackerId: id }], vouchers: [] });
+  renderTab();
+  fireEvent.click(await screen.findByRole('button', { name: /Network Engineer.*Exam on/ }));
+  expect(card('Exam').getByText(/The Cert tracker keeps this exam now/)).toBeInTheDocument();
+  expect(card('Exam').getByRole('link', { name: 'Open it on the Cert tracker' })).toHaveAttribute(
+    'href',
+    `/admin/cert-tracker?tracker=${id}`
+  );
+});
+
 it('shows the picked certification’s exam, voucher and last day, and axe finds nothing', async () => {
   const { container } = renderTab();
   fireEvent.click(

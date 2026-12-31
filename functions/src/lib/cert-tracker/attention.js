@@ -18,14 +18,25 @@
  *   it on, because the look at the portal is still to be done.
  * - "Book by" goes once the exam is booked (the record is `scheduled`).
  *
+ * - An exam with its hours is reminded of by them: on its own day, or the day
+ *   before when it starts before that morning's check (exam-details.js).
+ *
  * What an item carries: the record's id, name and status, the deadline's
- * kind, label and day. Never where a voucher is kept, a hint, a note or a spark.
+ * kind, label and day, and an exam's hours and place. Never where a voucher is kept, a hint, a note or a spark.
  */
 import { recordDeadlines } from './deadlines.js';
+import { examReminder, storedExam } from './exam-details.js';
 import { OPEN_STATUSES } from './lists.js';
 
 const isBooked = (record, deadline) => record.status === 'scheduled' && deadline.kind === 'bookingDeadline';
-const isOver = (deadline, today) => deadline.dated && deadline.date < today;
+const isOver = (item, today) => item.dated && item.due < today;
+
+/** An exam's own words: when, where, and the day to say it on. Nothing for any other date, or an exam with neither. */
+function examPart(record, deadline) {
+  if (deadline.kind !== 'examDate') return {};
+  const { place } = storedExam(record);
+  return { ...(place ? { place } : {}), ...(examReminder(record) ?? {}) };
+}
 
 function itemOf(record, deadline) {
   return {
@@ -38,6 +49,8 @@ function itemOf(record, deadline) {
     label: deadline.label,
     due: deadline.date,
     leadDays: deadline.warnDays,
+    dated: deadline.dated,
+    ...examPart(record, deadline),
   };
 }
 
@@ -52,8 +65,9 @@ export function trackerAttention(records, { today, renewalDates = new Map() }) {
     .filter((record) => OPEN_STATUSES.includes(record?.status))
     .flatMap((record) =>
       recordDeadlines(record, { renewalDate: renewalDates.get(record.certificationId) ?? null })
-        .filter((deadline) => !isOver(deadline, today) && !isBooked(record, deadline))
+        .filter((deadline) => !isBooked(record, deadline))
         .map((deadline) => itemOf(record, deadline))
+        .filter((item) => !isOver(item, today))
     )
     .sort((a, b) => a.due.localeCompare(b.due) || a.key.localeCompare(b.key));
 }

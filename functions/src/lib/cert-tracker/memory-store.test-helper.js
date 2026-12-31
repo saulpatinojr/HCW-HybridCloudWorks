@@ -36,7 +36,13 @@ function queryDocs(state, container, params) {
   const value = paramReader(params);
   if (container === CERTIFICATIONS) return certificationRows(state, value);
   if (container === CONTAINER) return trackerRows(state, value);
+  if (container === 'admin_config') return structuredClone(state.plans.filter(({ docType }) => docType === value('@type')));
   return [];
+}
+
+function readById(state, container, id) {
+  const found = container === CERTIFICATIONS ? state.certs.get(id) : state.plans.find((plan) => container === 'admin_config' && plan.id === id);
+  return found ? structuredClone(found) : null;
 }
 
 function queryDocsPage(state, container, params) {
@@ -89,7 +95,8 @@ function patch(state, container, id, updates, { ifMatch } = {}) {
   return structuredClone(state.certs.get(id));
 }
 
-export function memoryStore({ certifications = [] } = {}) {
+/** `plans`: the exams and vouchers of the Dates tab (lib/cert-plans), read only. */
+export function memoryStore({ certifications = [], plans = [] } = {}) {
   const docs = new Map();
   const certs = new Map(certifications.map((c) => [c.id, c]));
   const audits = [];
@@ -97,18 +104,20 @@ export function memoryStore({ certifications = [] } = {}) {
   const state = {
     docs,
     certs,
+    plans,
     stamp: (doc) => ({ ...doc, _etag: `"etag-${++n}"` }),
     all: () => [...docs.values()].map((d) => structuredClone(d)),
   };
   const store = {
     docs,
     certs,
+    plans,
     audits,
     /** Set before a write to make the next N replaces lose a race (a write lands in between). */
     raceNext: 0,
     queryDocs: vi.fn(async (container, query, params = []) => queryDocs(state, container, params)),
     queryDocsPage: vi.fn(async (container, query, params = []) => queryDocsPage(state, container, params)),
-    readDoc: vi.fn(async (container, id) => (container === CERTIFICATIONS && certs.has(id) ? structuredClone(certs.get(id)) : null)),
+    readDoc: vi.fn(async (container, id) => readById(state, container, id)),
     createDoc: vi.fn(async (container, doc) => createOnly(state, doc)),
     replaceDocIfMatch: vi.fn(async (container, doc) => replaceIfMatch(state, store, doc)),
     deleteDocIfMatch: vi.fn(async (container, id, etag) => deleteIfMatch(state, id, etag)),

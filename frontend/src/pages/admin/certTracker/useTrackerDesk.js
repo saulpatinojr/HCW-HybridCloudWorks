@@ -136,7 +136,7 @@ export function useTrackerDesk({ tracker, authReady }) {
 
   const submit = async () => {
     const { mode, form, editing } = open;
-    const fields = payloadFromForm(form, editing);
+    const fields = payloadFromForm(form, editing, { keepsExam: tracker.keepsExam });
     const saved =
       mode === 'new' ? await tracker.create(fields) : await tracker.update(fields, editing);
     if (!saved) return;

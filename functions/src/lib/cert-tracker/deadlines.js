@@ -15,9 +15,10 @@
  * - Only open records count (OPEN_STATUSES).
  *
  * What an answer carries: the record's id and name, the deadline's kind,
- * label and day. Never a source pointer, a hint, a note or a spark.
+ * label and day, and an exam's start with its time zone. Never a source pointer, a hint, a note or a spark.
  */
 import { DEFAULT_TIME_ZONE } from '../wall-time.js';
+import { storedExam } from './exam-details.js';
 import { DEADLINE_KINDS, OPEN_STATUSES, URGENT_DAYS } from './lists.js';
 
 /** The most dated deadlines the Dashboard answer lists. */
@@ -46,6 +47,12 @@ const entry = (kind, date, voucherId = null) => ({
   dated: KIND[kind].dated,
 });
 
+/** The exam's day, with its start and time zone when they are known. */
+function examEntry(record) {
+  const { startTime, timeZone } = storedExam(record);
+  return { ...entry('examDate', record.dates.examDate), ...(startTime ? { startTime, timeZone } : {}) };
+}
+
 const isDayText = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 /**
@@ -63,7 +70,7 @@ export function recordDeadlines(record, { renewalDate = null } = {}) {
     if (isDayText(v.portalCheckDate)) out.push(entry('portalCheckDate', v.portalCheckDate, v.id));
   }
   if (isDayText(record?.dates?.courseAccessExpiry)) out.push(entry('courseAccessExpiry', record.dates.courseAccessExpiry));
-  if (isDayText(record?.dates?.examDate)) out.push(entry('examDate', record.dates.examDate));
+  if (isDayText(record?.dates?.examDate)) out.push(examEntry(record));
   if (record?.kind === 'renewal' && isDayText(renewalDate)) out.push(entry('renewalDue', renewalDate));
   return out;
 }
@@ -78,6 +85,7 @@ function measured(deadline, today) {
     label: deadline.label,
     date: deadline.date,
     voucherId: deadline.voucherId,
+    ...(deadline.startTime ? { startTime: deadline.startTime, timeZone: deadline.timeZone } : {}),
     daysLeft,
     warning: daysLeft <= deadline.warnDays,
     urgent: daysLeft <= URGENT_DAYS,
