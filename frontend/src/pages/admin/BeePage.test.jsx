@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beeApi } from '@/lib/brainApi';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
@@ -21,15 +21,25 @@ function Where() {
   const { pathname, search } = useLocation();
   return <output data-testid="where">{`${pathname}${search}`}</output>;
 }
+// The page is drawn, asks how Bee is, is drawn again, and only then asks what
+// is waiting. `act` runs all of those steps before the test goes on. A
+// `findBy…` gives them one second instead, and on a busy machine that second
+// can end between two of them.
 const mount = () =>
-  render(
-    <MemoryRouter initialEntries={['/admin/bee']}>
-      <Routes>
-        <Route path="/admin/bee" element={<BeePage />} />
-        <Route path="*" element={<Where />} />
-      </Routes>
-    </MemoryRouter>
-  );
+  act(async () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/bee']}>
+        <Routes>
+          <Route path="/admin/bee" element={<BeePage />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  });
+const press = (name) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }));
+  });
 
 // Everything said here is invented for the test.
 beforeEach(() => {
@@ -64,33 +74,33 @@ beforeEach(() => {
 
 describe('the Bee page', () => {
   it('has one page title, Bee, and names what is under it', async () => {
-    mount();
+    await mount();
     expect(screen.getByRole('heading', { level: 1, name: 'Bee' })).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 2, name: 'Voice notes and conversations' })
     ).toBeInTheDocument();
-    expect(await screen.findByText('Soup.')).toBeInTheDocument();
+    expect(screen.getByText('Soup.')).toBeInTheDocument();
   });
 
   it('opens a conversation just kept in Second Brain', async () => {
-    mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Open the note' }));
+    await mount();
+    await press('Review');
+    await press('Keep');
+    await press('Open the note');
     expect(screen.getByTestId('where')).toHaveTextContent('/admin/second-brain?item=bee-talk-7');
   });
 
-  it('asks Bee nothing for an account without Second Brain', () => {
+  it('asks Bee nothing for an account without Second Brain', async () => {
     useBrainAccess.mockReturnValue({ enabled: false, loading: false });
-    mount();
+    await mount();
     expect(screen.getByRole('heading', { level: 1, name: 'Bee' })).toBeInTheDocument();
     expect(screen.getByText(/unavailable for this account/)).toBeInTheDocument();
     expect(beeApi.overview).not.toHaveBeenCalled();
   });
 
-  it('asks Bee nothing while access is still being checked', () => {
+  it('asks Bee nothing while access is still being checked', async () => {
     useBrainAccess.mockReturnValue({ enabled: false, loading: true });
-    mount();
+    await mount();
     expect(screen.getByRole('status')).toHaveTextContent('Checking workspace access');
     expect(beeApi.overview).not.toHaveBeenCalled();
   });

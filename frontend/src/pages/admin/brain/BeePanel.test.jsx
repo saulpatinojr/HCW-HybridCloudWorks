@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beeApi } from '@/lib/brainApi';
 import BeePanel, { lastRunSentence } from './BeePanel';
@@ -56,15 +56,25 @@ const opened = {
   ],
   holdWords: ['Acme'],
 };
-const mount = () => {
+// The panel is drawn, asks how Bee is, is drawn again, and only then asks what
+// is waiting; a press starts steps like these too. `act` runs all of them before
+// the test goes on. A `findBy…` gives them one second instead, and on a busy
+// machine that second can end between two of them.
+const mount = async () => {
   const props = { onOpen: vi.fn(), onSaved: vi.fn() };
-  render(
-    <MemoryRouter>
-      <BeePanel {...props} />
-    </MemoryRouter>
-  );
+  await act(async () => {
+    render(
+      <MemoryRouter>
+        <BeePanel {...props} />
+      </MemoryRouter>
+    );
+  });
   return props;
 };
+const press = (name, inside = screen) =>
+  act(async () => {
+    fireEvent.click(inside.getByRole('button', { name }));
+  });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -78,8 +88,8 @@ beforeEach(() => {
 describe('the Bee view', () => {
   it('says how to connect, and asks Bee nothing, until there is a token', async () => {
     beeApi.overview.mockResolvedValue({ ...overview, connected: false, holdWords: [] });
-    mount();
-    expect(await screen.findByText('Bee is not connected yet.')).toBeTruthy();
+    await mount();
+    expect(screen.getByText('Bee is not connected yet.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open Keys' }).getAttribute('href')).toBe(
       '/admin/integrations?tab=keys'
     );
@@ -88,25 +98,25 @@ describe('the Bee view', () => {
 
   it('says it waits for the server deploy when the live server is older', async () => {
     beeApi.overview.mockRejectedValue(Object.assign(new Error('failed'), { status: 404 }));
-    mount();
-    expect(await screen.findByText(/works after the next server deploy/)).toBeTruthy();
+    await mount();
+    expect(screen.getByText(/works after the next server deploy/)).toBeTruthy();
   });
 
   it('asks for the hold words first, and collects only once there is one', async () => {
     beeApi.overview.mockResolvedValue({ ...overview, holdWords: [] });
     beeApi.saveHoldWords.mockResolvedValue({ holdWords: ['Acme', 'Contoso'] });
     beeApi.collect.mockResolvedValue({ ...overview, holdWords: ['Acme', 'Contoso'] });
-    const { onSaved } = mount();
-    const box = await screen.findByLabelText('Hold words, one on each line');
+    const { onSaved } = await mount();
+    const box = screen.getByLabelText('Hold words, one on each line');
     expect(screen.getByRole('button', { name: 'Collect now' })).toBeDisabled();
     fireEvent.change(box, { target: { value: ' Acme \n\nContoso' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save hold words' }));
-    await waitFor(() => expect(beeApi.saveHoldWords).toHaveBeenCalledWith(['Acme', 'Contoso']));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Collect now' })).toBeEnabled());
+    await press('Save hold words');
+    expect(beeApi.saveHoldWords).toHaveBeenCalledWith(['Acme', 'Contoso']);
+    expect(screen.getByRole('button', { name: 'Collect now' })).toBeEnabled();
     // The box stays open around its own confirmation.
     expect(screen.getByText(/^Saved\. Notes already/).closest('details').open).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Collect now' }));
-    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    await press('Collect now');
+    expect(onSaved).toHaveBeenCalled();
   });
 
   it('shows Bee’s refusal in the sentence the server wrote', async () => {
@@ -115,29 +125,27 @@ describe('the Bee view', () => {
       timerOn: false,
       lastError: { message: 'Bee did not accept the token.' },
     });
-    mount();
-    expect(await screen.findByText('Bee did not accept the token.')).toBeTruthy();
+    await mount();
+    expect(screen.getByText('Bee did not accept the token.')).toBeTruthy();
     expect(screen.getByText(/timer is off/)).toBeTruthy();
   });
 
   it('keeps the edited summary, without the transcript unless it is ticked', async () => {
-    const { onSaved, onOpen } = mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
-    const summary = await screen.findByLabelText('What to save');
+    const { onSaved, onOpen } = await mount();
+    await press('Review');
+    const summary = screen.getByLabelText('What to save');
     expect(screen.getByText('Speaker 2:')).toBeTruthy();
     fireEvent.change(summary, { target: { value: 'We had soup.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
-    await waitFor(() =>
-      expect(beeApi.decideConversation).toHaveBeenCalledWith('7', 'keep', {
-        title: 'Lunch',
-        summary: 'We had soup.',
-        includeTranscript: false,
-        mutationId: expect.any(String),
-      })
-    );
-    expect(await screen.findByText('Saved in your Inbox: My lunch.')).toBeTruthy();
+    await press('Keep');
+    expect(beeApi.decideConversation).toHaveBeenCalledWith('7', 'keep', {
+      title: 'Lunch',
+      summary: 'We had soup.',
+      includeTranscript: false,
+      mutationId: expect.any(String),
+    });
+    expect(screen.getByText('Saved in your Inbox: My lunch.')).toBeTruthy();
     expect(onSaved).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Open the note' }));
+    await press('Open the note');
     expect(onOpen).toHaveBeenCalledWith('bee-talk-1');
     expect(screen.getByText('No conversations are waiting for you.')).toBeTruthy();
   });
@@ -147,42 +155,42 @@ describe('the Bee view', () => {
       item: { id: 'bee-talk-1', title: 'My lunch' },
       already: true,
     });
-    mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep' }));
-    expect(await screen.findByText(/changes you made just now are not in it/)).toBeTruthy();
+    await mount();
+    await press('Review');
+    await press('Keep');
+    expect(screen.getByText(/changes you made just now are not in it/)).toBeTruthy();
   });
 
   it('leaves the conversation where it is, with the same save, when Keep fails', async () => {
     beeApi.decideConversation.mockRejectedValueOnce(new Error('Bee could not be reached.'));
-    mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
-    fireEvent.click(await screen.findByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
-    expect(await screen.findByText('Bee could not be reached.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
-    await screen.findByText(/Saved in your Inbox/);
+    await mount();
+    await press('Review');
+    fireEvent.click(screen.getByRole('checkbox'));
+    await press('Keep');
+    expect(screen.getByText('Bee could not be reached.')).toBeTruthy();
+    await press('Keep');
+    expect(screen.getByText(/Saved in your Inbox/)).toBeTruthy();
     const [first, second] = beeApi.decideConversation.mock.calls.map(([, , fields]) => fields);
     expect(first).toEqual(second);
     expect(first.includeTranscript).toBe(true);
   });
 
   it('dismisses a conversation, and brings it back with Undo', async () => {
-    mount();
-    const list = await screen.findByRole('region', { name: 'Conversations' });
-    fireEvent.click(within(list).getByRole('button', { name: 'Dismiss' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(beeApi.decideConversation).toHaveBeenCalledWith('7', 'restore'));
-    expect(await screen.findByText('A chat about lunch.')).toBeTruthy();
+    await mount();
+    const list = screen.getByRole('region', { name: 'Conversations' });
+    await press('Dismiss', within(list));
+    await press('Undo');
+    expect(beeApi.decideConversation).toHaveBeenCalledWith('7', 'restore');
+    expect(screen.getByText('A chat about lunch.')).toBeTruthy();
   });
 
   it('shows a held voice note with its word, and saves it only when told to', async () => {
-    const { onSaved } = mount();
-    const list = await screen.findByRole('region', { name: 'Held voice notes' });
+    const { onSaved } = await mount();
+    const list = screen.getByRole('region', { name: 'Held voice notes' });
     expect(within(list).getByText(/Hold word found: Acme/)).toBeTruthy();
-    fireEvent.click(within(list).getByRole('button', { name: 'Save it anyway' }));
-    await waitFor(() => expect(beeApi.decideVoiceNote).toHaveBeenCalledWith('v1', 'keep'));
-    expect(await screen.findByText('Saved in your Inbox.')).toBeTruthy();
+    await press('Save it anyway', within(list));
+    expect(beeApi.decideVoiceNote).toHaveBeenCalledWith('v1', 'keep');
+    expect(screen.getByText('Saved in your Inbox.')).toBeTruthy();
     expect(onSaved).toHaveBeenCalled();
   });
 
@@ -191,9 +199,9 @@ describe('the Bee view', () => {
       conversations: [{ ...waiting.conversations[0], id: '8', summary: 'An older chat.' }],
       cursor: null,
     });
-    mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Load older conversations' }));
-    expect(await screen.findByText('An older chat.')).toBeTruthy();
+    await mount();
+    await press('Load older conversations');
+    expect(screen.getByText('An older chat.')).toBeTruthy();
     expect(screen.getByText('A chat about lunch.')).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Held voice notes' })).toBeTruthy();
     expect(beeApi.waiting).toHaveBeenLastCalledWith('next');
