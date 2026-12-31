@@ -1,5 +1,5 @@
 /**
- * The home page's opening: the Landing Zone Builder's default build, drawn,
+ * The Landing Zone Builder's default build, drawn on the home page's card for it,
  * with its monthly cost. Take a part out and whatever needs it goes too, as
  * in the Builder; the prices are the Builder's own (defaultFloor.js). It is a
  * taste of the tool and holds none of its code.

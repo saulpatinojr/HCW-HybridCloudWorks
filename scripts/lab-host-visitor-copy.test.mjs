@@ -125,10 +125,15 @@ describe('the scan itself', () => {
     expect(termsIn("Lab workspaces aren't available right now.")).toEqual([]);
   });
 
-  it('finds the five bodies a pane can show: the apex, the unknown name, Coder stopped, an add-on pending and an add-on stopped', () => {
+  it('finds the bodies a pane can show: the apex, the unknown name, Coder stopped, the five refusals on a visitor’s address, an add-on pending and an add-on stopped', () => {
     expect(paneBodies.map(({ status, file }) => `${status} ${file}`).sort()).toEqual([
       `200 ${APEX_ROUTE}`,
+      `401 ${CODER_ROUTE}`,
+      `401 ${CODER_ROUTE}`,
+      `403 ${CODER_ROUTE}`,
+      `403 ${CODER_ROUTE}`,
       `404 ${CADDYFILE} (TLS site)`,
+      `404 ${CODER_ROUTE}`,
       `503 ${ADDONS_ROUTE}`,
       `503 ${ADDONS_ROUTE}`,
       `503 ${CODER_ROUTE}`,
@@ -145,11 +150,13 @@ describe('what a pane can show from the lab host', () => {
     }
   );
 
-  it('answers "Coder stopped" with the site’s own sentence for the same state', () => {
+  it('answers "Coder stopped", and every refusal on a visitor’s address (ADR 0065), with the site’s own sentence', () => {
     const sentence = read(PANE_PAGE).match(/export const UNAVAILABLE_SENTENCE = "([^"]+)";/);
     expect(sentence, `${PANE_PAGE} no longer exports UNAVAILABLE_SENTENCE`).not.toBeNull();
     expect(DEFAULTS.coder_unavailable_response).toBe(sentence[1]);
-    expect(responds(read(CODER_ROUTE))).toEqual([{ body: sentence[1], status: 503 }]);
+    const bodies = responds(read(CODER_ROUTE));
+    expect(bodies.at(-1)).toEqual({ body: sentence[1], status: 503 });
+    for (const { body } of bodies) expect(body).toBe(sentence[1]);
   });
 
   it('answers "add-on pending" and "add-on stopped" with the site’s own sentence for the same state (ADR 0035)', () => {

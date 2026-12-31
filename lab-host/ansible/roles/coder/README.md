@@ -96,6 +96,17 @@ starts or stops it, adds the Caddy route and keeps a week of nightly dumps.
    (scripts, styles, fetches and frames from `coder.lab` only, nothing
    inline) and `Cache-Control: no-store`. The launcher has no top-level
    exemption.
+   While `coder_visitor_accounts` names an account (it is empty by default),
+   the route also has a part for visitors
+   ([ADR 0065](../../../../docs/decisions/0065-visitor-lab-sign-in.md)). On
+   those accounts' addresses only `code-server--<workspace>--<account>`
+   answers, a request from another address is refused, and the page in
+   `lab-host/coder/visitor/` (installed in `coder_visitor_page_dir`, served at
+   `/_hcw/visitor/`) turns the visitor's key into a cookie for that one
+   address. With no account named that part is not written, so the file is
+   byte for byte what it is without it, and the page is not installed.
+   `tests/visitor_route_check.py` asks a real Caddy what each rule does;
+   `roles/caddy/tests/caddy-adapt.test.sh` runs it.
 8. Installs `/usr/local/sbin/coder-postgres-backup` and the
    `coder-postgres-backup.service` and `.timer` units: nightly at 03:30 UTC
    (ten minutes of jitter, `Persistent=true`), `pg_dump` through `docker

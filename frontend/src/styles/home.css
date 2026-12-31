@@ -57,7 +57,7 @@
 @media (width >= 75rem) {
   .home-hero {
     gap: 3rem;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
 }
 

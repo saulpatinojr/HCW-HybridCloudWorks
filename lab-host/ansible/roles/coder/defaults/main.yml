@@ -35,6 +35,17 @@ coder_unavailable_response: "Lab workspaces aren't available right now."
 # root-owned and readable by the caddy group only.
 coder_launcher_dir: /etc/caddy/hcw-lab-launcher
 
+# Visitor sessions (ADR 0065, option I). The Coder accounts that own visitors'
+# workspaces, from the two names in vars/main.yml (coder_visitor_account_names).
+# Empty means no visitor can get in and nothing about this host changes: the
+# Caddy route has no visitor part and the page below is not installed. Set it in
+# group_vars once the accounts exist (docs/runbooks/labs-host.md, "Opening the
+# visitor labs: the owner's steps").
+coder_visitor_accounts: []
+# The page a visitor's browser meets first (lab-host/coder/visitor/), served on
+# the editor's own address at /_hcw/visitor/.
+coder_visitor_page_dir: /etc/caddy/hcw-lab-visitor
+
 # Secrets, from the vault file bootstrap.sh passes with -e. All three must be
 # set when coder_enabled is true; the role fails closed otherwise.
 coder_oauth2_github_client_id: "{{ vault_coder_oauth2_github_client_id | default('') }}"

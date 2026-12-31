@@ -39,6 +39,18 @@
       removes it, with everything in it, while Coder is disabled.
     quiet: true
 
+- name: Refuse a visitor account, or a visitor page directory, that is not one of the role's own
+  ansible.builtin.assert:
+    that:
+      - coder_visitor_accounts | difference(coder_visitor_account_names) | length == 0
+      - coder_visitor_page_dir is match(coder_launcher_dir_pattern)
+      - coder_visitor_page_dir != coder_launcher_dir
+    fail_msg: >-
+      coder_visitor_accounts may only name {{ coder_visitor_account_names | join(' and ') }}, which the
+      site and the workspace template know too, and coder_visitor_page_dir must be a directory of the
+      visitor page's own, /etc/caddy/hcw-<name>.
+    quiet: true
+
 # Enabled or not, because the helper is installed either way.
 - name: Refuse a template default autostop that is not whole hours
   ansible.builtin.assert:
@@ -261,6 +273,32 @@
     path: "{{ coder_launcher_dir }}"
     state: absent
   when: not coder_enabled | bool
+
+# The visitor page, only while a visitor account is named (ADR 0065).
+- name: Create the visitor page's directory, readable by Caddy
+  ansible.builtin.file:
+    path: "{{ coder_visitor_page_dir }}"
+    state: directory
+    owner: root
+    group: "{{ coder_caddy_group }}"
+    mode: "0750"
+  when: coder_enabled | bool and coder_visitor_accounts | length > 0
+
+- name: Install the visitor page's files from the repository checkout
+  ansible.builtin.copy:
+    src: "{{ coder_visitor_page_source }}/{{ item }}"
+    dest: "{{ coder_visitor_page_dir }}/{{ item }}"
+    owner: root
+    group: "{{ coder_caddy_group }}"
+    mode: "0640"
+  loop: "{{ coder_visitor_page_files }}"
+  when: coder_enabled | bool and coder_visitor_accounts | length > 0
+
+- name: Remove the visitor page while no visitor account is named, or Coder is disabled
+  ansible.builtin.file:
+    path: "{{ coder_visitor_page_dir }}"
+    state: absent
+  when: not coder_enabled | bool or coder_visitor_accounts | length == 0
 
 - name: Render the Caddy route for the coder names
   ansible.builtin.template:

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
-import { Button } from '@/components/ui/button';
 import { routes, staticRoutes } from '@/lib/routeFactory';
 import { getFunctionsBase } from '@/lib/functionsBase';
 import { fetchPublicContentPage } from '@/lib/publicApi';
@@ -14,7 +13,7 @@ import { WORDMARK_PROVIDERS } from '@/lib/providerLogos';
 import { PROVIDERS } from '@/lib/providerRegistry';
 import PlanDrawing from '@/components/architecture/PlanDrawing';
 import CapabilityLinks from '@/components/home/CapabilityLinks';
-import LandingZoneStage from '@/components/home/LandingZoneStage';
+import HomeOpening from '@/components/home/HomeOpening';
 import ProviderStrip from '@/components/home/ProviderStrip';
 import WorkbenchShowcase from '@/components/home/WorkbenchShowcase';
 import ToolsStrip from '@/components/home/ToolsStrip';
@@ -318,28 +317,7 @@ export default function HomePage() {
       </Helmet>
 
       <section>
-        <div className="home-hero">
-          <div>
-            <h1 className="type-display text-balance">
-              Multi-cloud architecture, engineered to ship.
-            </h1>
-            <p className="type-lead mt-4 text-ink-2">
-              Hybrid Cloud Works is a centralized platform for designing, documenting, and
-              operationalizing multi-cloud architectures across AWS, Azure, GCP, and FinOps: curated
-              reference designs, deployment blueprints, compliance checklists, and automation tools
-              for cloud architects and engineers.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button asChild size="lg">
-                <Link to="/tools/landing-zone">Open the Landing Zone Builder</Link>
-              </Button>
-              <Button asChild size="lg" variant="secondary">
-                <a href="#hubs">Browse all hubs</a>
-              </Button>
-            </div>
-          </div>
-          <LandingZoneStage />
-        </div>
+        <HomeOpening />
 
         {/* Counted, not typed: homeContent.js says where each number comes from. */}
         <div className="mt-8 flex flex-wrap items-center gap-x-10 gap-y-4 text-ink-2">
@@ -373,7 +351,7 @@ export default function HomePage() {
 
       {leadDesign && (
         <PageSection
-          title="Designs you can deploy"
+          title="Reference designs"
           id="designs"
           actions={<MoreLink to={staticRoutes.designs}>All designs</MoreLink>}
         >
