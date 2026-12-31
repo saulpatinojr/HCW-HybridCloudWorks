@@ -88,7 +88,7 @@ describe('the visitor’s key', () => {
       expect(text).not.toContain(secret);
     }
     // All three name the page that takes the key; only the first brings one.
-    const page = 'https://code-server--lab-lzb--hcw-visitor-1.coder.lab.hybridcloudworks.com/_hcw/visitor/';
+    const page = `https://code-server--lab-lzb-${sessionId.slice(0, 8)}--hcw-visitor-1.coder.lab.hybridcloudworks.com/_hcw/visitor/`;
     expect([parsed(first).body.openUrl, again.body.openUrl, read.body.session.openUrl]).toEqual([page, page, page]);
     // The record keeps the public id, which is what deletes it.
     expect(store.get('lab_jobs', sessionId).keyId).toBe(key.slice(0, 10));

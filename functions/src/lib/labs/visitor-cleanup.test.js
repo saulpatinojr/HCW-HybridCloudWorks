@@ -47,6 +47,7 @@ import {
   VISITOR_FAILED_DOC_TTL_SECONDS,
   VISITOR_PENDING_DOC_TTL_SECONDS,
 } from './visitor-session.js';
+import { visitorWorkspaceName } from './visitor-model.js';
 
 const NOW = Date.parse('2026-10-17T12:00:00Z');
 const iso = (ms) => new Date(ms).toISOString();
@@ -177,14 +178,13 @@ describe('when a visitor ends a session', () => {
     expect(record(store, 's-1').retryAt).toBeUndefined();
   });
 
-  it('counts a key and a workspace that Coder no longer has as done, and says so in the log when it was a 404', async () => {
+  it('counts a key that Coder no longer has as done, and says so in the log', async () => {
     const context = { warn: vi.fn() };
-    const { store, handlers } = setUp([running('s-1')], fakeCoder());
+    const { store, handlers } = setUp([running('s-1')], fakeCoder({ script: { workspaceRead: [410] } }));
     await stop(handlers, 's-1', ALICE, context);
-    expect(record(store, 's-1')).toMatchObject({ status: 'ended', keyConfirmedBy: 'gone', workspaceConfirmedBy: 'gone' });
-    // A 404 is also what a token that may not see the thing gets.
+    expect(record(store, 's-1')).toMatchObject({ status: 'ended', keyConfirmedBy: 'gone', workspaceConfirmedBy: 'deleted' });
     expect(context.warn.mock.calls).toEqual([
-      ["visitor-session: a session's Coder clean-up was taken as done on a 404 (key gone, workspace gone)"],
+      ["visitor-session: a session's Coder clean-up was taken as done on a 404 (key gone, workspace deleted)"],
     ]);
 
     const quiet = { warn: vi.fn() };
@@ -192,6 +192,48 @@ describe('when a visitor ends a session', () => {
     await stop(second.handlers, 's-2', ALICE, quiet);
     expect(record(second.store, 's-2').status).toBe('ended');
     expect(quiet.warn).not.toHaveBeenCalled();
+  });
+
+  it('never takes a 404 for a workspace it knows as deleted: the token may not be allowed to see it', async () => {
+    const fetchImpl = coderHolding(['s-1'], { workspaceRead: [404] });
+    const { store, handlers } = setUp([running('s-1')], fetchImpl);
+    const context = { warn: vi.fn() };
+    expect(parsed(await stop(handlers, 's-1', ALICE, context)).body.cleanup).toBe('pending');
+    expect(record(store, 's-1')).toMatchObject({ status: 'cleanup_pending', keyGone: true, workspaceGone: false });
+    expect(lines(context.warn)).toContain('workspace lookup HTTP 404');
+  });
+
+  it('forgets nothing when the two places’ tokens were stored in each other’s rows', async () => {
+    const fetchImpl = coderHolding(['s-1']);
+    const { store, handlers } = setUp([running('s-1')], fetchImpl);
+    vi.stubEnv('CODER_BROKER_TOKEN', 'broker-token-2');
+    vi.stubEnv('CODER_BROKER_TOKEN_2', 'broker-token');
+    const context = { warn: vi.fn() };
+    await stop(handlers, 's-1', ALICE, context);
+    expect(record(store, 's-1')).toMatchObject({ status: 'cleanup_pending', keyGone: false, workspaceGone: false });
+    expect(lines(context.warn)).toContain('key account mismatch, workspace lookup HTTP 404');
+    expect(fetchImpl.workspaces.size).toBe(1);
+
+    // Put right, the next try ends both.
+    vi.stubEnv('CODER_BROKER_TOKEN', 'broker-token');
+    vi.stubEnv('CODER_BROKER_TOKEN_2', 'broker-token-2');
+    now = NOW + CLEANUP_RETRY_BASE_MS;
+    await stop(handlers, 's-1');
+    expect(fetchImpl.keys.size).toBe(0);
+    expect(record(store, 's-1')).toMatchObject({ keyGone: true, workspaceGone: false });
+  });
+
+  it('takes over another request’s claim once its lease has run out, and not before', async () => {
+    const claim = running('s-1', { status: 'ending', endStatus: 'ended', retryAt: iso(NOW + CLEANUP_LEASE_MS), cleanupAttempts: 1 });
+    const fetchImpl = coderHolding(['s-1']);
+    const { store, handlers } = setUp([claim], fetchImpl);
+    now = NOW + CLEANUP_LEASE_MS - 1;
+    expect((await stop(handlers, 's-1')).status).toBe(200);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    now = NOW + CLEANUP_LEASE_MS;
+    await stop(handlers, 's-1');
+    expect(fetchImpl.calls()).toEqual([KEY('s-1'), READ('s-1'), DELETE('s-1')]);
+    expect(record(store, 's-1')).toMatchObject({ status: 'cleanup_pending', cleanupAttempts: 2 });
   });
 
   it.each([
@@ -373,6 +415,13 @@ describe('when the sweep finds one', () => {
     expect((await start(handlers, BOB, context)).status).toBe(502);
     expect(lines(context.error)).toContain('a start failed at the visitor account’s workspaces');
     expect(fetchImpl.steps()).not.toContain('create');
+
+    // Days later nothing has touched it, and a stop still says that it failed.
+    fetchImpl.mockClear();
+    now += 3 * 24 * 60 * 60 * 1000;
+    expect(await sweep(store, fetchImpl)).toEqual(tally());
+    expect(parsed(await stop(handlers, 'f-2')).body).toEqual({ ok: true, status: 'ended', cleanup: 'failed' });
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('takes over a claim whose holder never finished, once its lease has run out and not before', async () => {
@@ -571,6 +620,16 @@ describe('what a stored record is trusted to say', () => {
       expect(isCoderId(bad), String(bad)).toBe(false);
     }
     for (const ok of Object.values(VALID_LAB_WORKSPACES)) expect(isLabWorkspaceName(ok), ok).toBe(true);
+    for (const labId of Object.keys(VALID_LAB_WORKSPACES)) {
+      const name = visitorWorkspaceName(labId, '88888888-7933-4665-aef2-2393f84a0d05');
+      expect(isLabWorkspaceName(name), name).toBe(true);
+      // Coder's limit for a workspace's name, and the lab host's rule for the names it serves.
+      expect(name).toMatch(/^lab-[a-z0-9]+(?:-[a-z0-9]+)*$/);
+      expect(name.length).toBeLessThanOrEqual(32);
+    }
+    for (const bad of ['lab-lzb-1a2b3c4', 'lab-lzb-1A2B3C4D', 'lab-lzb-1a2b3c4d-1a2b3c4d', 'lab-other-1a2b3c4d']) {
+      expect(isLabWorkspaceName(bad), bad).toBe(false);
+    }
     for (const bad of ['lab-other', 'lab-lzb/x', '..', 'me', '', 7, null]) expect(isLabWorkspaceName(bad), String(bad)).toBe(false);
   });
 
@@ -629,7 +688,7 @@ describe('a start that fails after its record is written', () => {
       endStatus: 'ended',
       startFailed: true,
       slot: 0,
-      workspaceName: 'lab-lzb',
+      workspaceName: `lab-lzb-${note.id.slice(0, 8)}`,
       cleanupAttempts: 0,
       workspaceGone: false,
       keyGone: true, // never asked for
@@ -772,8 +831,36 @@ describe('the sweep finds what a start that failed, or whose process died, left 
     const fetchImpl = fakeCoder();
     now = NOW + PROVISION_LEASE_MS;
     expect(await sweep(store, fetchImpl)).toEqual(tally({ finished: 1 }));
-    expect(fetchImpl.calls()).toEqual(BY_NAME);
+    // Whose token it is is asked once, before "not there" is believed.
+    expect(fetchImpl.calls()).toEqual([BY_NAME[0], 'GET /api/v2/users/me', BY_NAME[1]]);
     expect(record(store, 'p-1')).toMatchObject({ status: 'ended', keyConfirmedBy: 'not found', workspaceConfirmedBy: 'not found' });
+  });
+
+  it.each([
+    ['another account’s', { username: 'hcw-visitor-2' }, 'account mismatch'],
+    ['one Coder refuses', 401, 'account HTTP 401'],
+    ['one it cannot find an account for', 404, 'account HTTP 404'],
+  ])('does not believe "not there" from a token that is %s', async (_name, me, logged) => {
+    const { store } = setUp([crashed({ retryAt: iso(NOW) })]);
+    const log = vi.fn();
+    expect(await sweep(store, fakeCoder({ script: { me: [me] } }), { log })).toEqual(tally({ pending: 1 }));
+    expect(record(store, 'p-1')).toMatchObject({ keyGone: false, workspaceGone: false });
+    expect(lines(log)).toContain(`key ${logged}, workspace ${logged}`);
+  });
+
+  it.each([
+    ['HTTP 500', 500],
+    ['a timeout', 'timeout'],
+    ['a network failure', 'network'],
+  ])('waits when the lookups by name get %s, and gives the round up after the last try', async (_name, answer) => {
+    const { store } = setUp([crashed({ retryAt: iso(NOW) })]);
+    const fetchImpl = fakeCoder({ script: { keyByName: [answer], workspaceByName: [answer] } });
+    for (let attempt = 1; attempt < MAX_CLEANUP_ATTEMPTS; attempt += 1) {
+      expect(await sweep(store, fetchImpl)).toEqual(tally({ pending: 1 }));
+      now = Date.parse(record(store, 'p-1').retryAt);
+    }
+    expect(await sweep(store, fetchImpl)).toEqual(tally({ failed: 1 }));
+    expect(record(store, 'p-1')).toMatchObject({ status: 'cleanup_failed', keyGone: false, workspaceGone: false });
   });
 
   it.each([

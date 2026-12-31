@@ -290,7 +290,7 @@ describe('#1403 item 5: a session whose workspace Coder has not confirmed as del
 describe('#1403 item 6: a session that leaves active drops the lab address', () => {
   it('keeps no accessUrl once a stop has claimed it, whether Coder finished or not', async () => {
     const s = store([session('s-1', { clientHash: ALICE_KEY }), session('s-2', { clientHash: keyOf(BOB) })]);
-    const fetchImpl = visitorFetch({ script: { workspaceRead: [500, undefined] } });
+    const fetchImpl = visitorFetch({ script: { workspaceRead: [500, 410] } });
     const handlers = createVisitorSessionHandlers({ store: s, identity: identity(), fetchImpl, clock });
 
     await stopAs(handlers, ALICE, 's-1');
@@ -788,7 +788,7 @@ describe('#1403, found while the timer was built: bounded queries, a deadline in
   it('returns no more rows than the TOP asks for, as Cosmos would, so a list past the bound is not read', async () => {
     const s = store(Array.from({ length: 5 }, (_, i) => expiredAt(`e-${i}`)));
 
-    const tally = await reapExpiredVisitorSessions(s, visitorFetch(), CODER, { nowIso: iso(now), limit: 2 });
+    const tally = await reapExpiredVisitorSessions(s, visitorFetch({ script: { workspaceRead: [410] } }), CODER, { nowIso: iso(now), limit: 2 });
 
     expect(tally).toMatchObject({ reaped: 2 });
     await expect(s.queryDocs.mock.results[0].value).resolves.toHaveLength(2);
@@ -799,7 +799,7 @@ describe('#1403, found while the timer was built: bounded queries, a deadline in
     // Every Coder call takes its whole timeout, and each session needs three (the key, the workspace's read, its
     // delete), so the deadline falls before the last session.
     const slow = fakeCoder({
-      script: { workspaceDelete: [201] },
+      script: { keyDelete: [204], workspaceDelete: [201] },
       onCall: () => {
         now += CODER_CALL_TIMEOUT_MS;
       },
@@ -825,6 +825,6 @@ describe('#1403, found while the timer was built: bounded queries, a deadline in
   it('pins the arithmetic: the deadline leaves room for the slowest session, and still leaves most of the lease for work', () => {
     expect(SWEEP_DEADLINE_MS + CODER_CALLS_PER_SESSION * CODER_CALL_TIMEOUT_MS).toBeLessThanOrEqual(CLEANUP_LEASE_MS);
     expect(SWEEP_DEADLINE_MS).toBeGreaterThan(CLEANUP_LEASE_MS / 2);
-    expect(CODER_CALLS_PER_SESSION).toBe(4);
+    expect(CODER_CALLS_PER_SESSION).toBe(5);
   });
 });

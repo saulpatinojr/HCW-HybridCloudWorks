@@ -53,9 +53,18 @@ export function isCoderId(value) {
   return typeof value === 'string' && CODER_ID_SHAPE.test(value);
 }
 
-/** Is this value one of the workspace names the broker makes (`VALID_LAB_WORKSPACES`)? */
+/**
+ * The name of one session's workspace: the lab's, and eight characters of the
+ * session's id. The name is part of the editor's address, and a browser keeps
+ * things for an address (scripts, saved pages, the editor's settings). With an
+ * address of its own, a session never meets what an earlier visitor left in a
+ * browser that two people share (ADR 0065).
+ */
+export const visitorWorkspaceName = (labId, sessionId) => `${VALID_LAB_WORKSPACES[labId]}-${sessionId.slice(0, 8)}`;
+
+/** Is this value a name the broker gives a workspace: a lab's (`VALID_LAB_WORKSPACES`), and a session's eight characters? */
 export function isLabWorkspaceName(value) {
-  return typeof value === 'string' && LAB_WORKSPACE_NAMES.has(value);
+  return typeof value === 'string' && LAB_WORKSPACE_NAMES.has(value.replace(/-[0-9a-f]{8}$/, ''));
 }
 
 /**
@@ -292,9 +301,10 @@ export const CLEANUP_LEASE_MS = 5 * 60 * 1000;
 export const CODER_CALL_TIMEOUT_MS = 10 * 1000;
 /**
  * The most Coder calls one session's clean-up makes in one try: the lookup of
- * the key by name, the key's delete, the read of the workspace, and its delete.
+ * the key by name, the key's delete, whose token it is, the read of the
+ * workspace, and its delete.
  */
-export const CODER_CALLS_PER_SESSION = 4;
+export const CODER_CALLS_PER_SESSION = 5;
 /**
  * After this much of a sweep has gone by, it takes up no more sessions, so
  * that the slowest session it could still take (CODER_CALLS_PER_SESSION calls,

@@ -4,6 +4,7 @@
  * explains the sessions): delete the visitor's key, then the workspace, and
  * say what Coder confirmed.
  */
+import { wrongAccount } from './visitor-account.js';
 import { placeConfig } from './visitor-model.js';
 import { deleteWorkspaceCall, readVisitorWorkspace } from './visitor-coder.js';
 import { deleteKeyCall, findVisitorKey } from './visitor-key.js';
@@ -16,7 +17,8 @@ import { deleteKeyCall, findVisitorKey } from './visitor-key.js';
  *
  * Everything is asked with the token of the slot the session held. A slot
  * whose place has no token now cannot be cleaned: the session waits, and is
- * tried again when there is one.
+ * tried again when there is one. An answer that a thing is not there counts
+ * only from the place's own account, which is asked once when it matters.
  *
  * @returns {Promise<{ key: Half, workspace: Half }>} each half is
  *   `{ gone, word, by?, id? }`: whether Coder has confirmed it is gone, a short
@@ -25,10 +27,20 @@ import { deleteKeyCall, findVisitorKey } from './visitor-key.js';
  */
 export async function cleanUpCoder(fetchImpl, config, session) {
   const place = placeConfig(config, session.slot);
-  const key = await endKey(fetchImpl, place, session);
-  const workspace = await endWorkspace(fetchImpl, place, session);
+  let whose;
+  const trusted = async (half) => {
+    if (!NOT_THERE.includes(half.by)) return half;
+    whose ??= wrongAccount(fetchImpl, place);
+    const wrong = await whose;
+    return wrong ? { gone: false, word: wrong } : half;
+  };
+  const key = await trusted(await endKey(fetchImpl, place, session));
+  const workspace = await trusted(await endWorkspace(fetchImpl, place, session));
   return { key, workspace };
 }
+
+/** What confirms a half when all Coder said is 404. */
+const NOT_THERE = ['gone', 'not found'];
 
 const DONE = Object.freeze({ gone: true, word: 'done' });
 const NONE = Object.freeze({ gone: true, word: 'none' });

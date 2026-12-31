@@ -202,14 +202,16 @@ const isBeingDeleted = (workspace) =>
  *    the id or the name is the one asked for, and its owner is the place's
  *    account. Anything else is `lookup mismatch` and is never deleted.
  *  - `{ missing: true, by }`: it is gone; `by` is what confirmed it
- *    (`deleted` for a 410, `gone` for a 404, `not found` for a name).
+ *    (`deleted` for a 410, `not found` for a name). A 404 for an id is not
+ *    that: this Coder made that workspace and answers 410 once it is deleted,
+ *    so a 404 means the token may not see it, and it may still be running.
  *  - `{ kind }`: Coder did not say, or the record's id or name may not be sent.
  */
 export async function readVisitorWorkspace(fetchImpl, config, session) {
   const path = workspacePath(session);
   if (!path) return { kind: session.workspaceId === undefined ? 'lookup invalid name' : 'invalid id' };
   const read = await coderRead(fetchImpl, config, path, 'lookup');
-  if (read.missing) return { missing: true, by: missingWord(session, read.status) };
+  if (read.missing) return missingWorkspace(session, read.status);
   if (!read.found) return { kind: read.kind };
   const workspace = read.found;
   const asked = session.workspaceId === undefined ? workspace.name === session.workspaceName : workspace.id === session.workspaceId;
@@ -217,9 +219,9 @@ export async function readVisitorWorkspace(fetchImpl, config, session) {
   return { id: workspace.id, deleting: isBeingDeleted(workspace) };
 }
 
-function missingWord(session, status) {
-  if (session.workspaceId === undefined) return 'not found';
-  return status === 410 ? 'deleted' : 'gone';
+function missingWorkspace(session, status) {
+  if (session.workspaceId === undefined) return { missing: true, by: 'not found' };
+  return status === 410 ? { missing: true, by: 'deleted' } : { kind: `lookup HTTP ${status}` };
 }
 
 /** Ask Coder to delete a workspace. `ok` means a delete build was queued, not that the workspace is gone. */

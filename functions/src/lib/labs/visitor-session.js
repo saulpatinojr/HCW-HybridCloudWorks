@@ -57,8 +57,9 @@
  * unattended. A value read from a session record is written into a Coder path
  * only when it has the shape of what it claims to be: a Coder id is a UUID
  * (`CODER_ID_SHAPE`), a key's public id is ten letters and digits, a key's name
- * is the one the broker gives (`visitorKeyName`), and a workspace name is one
- * of the lab names in `VALID_LAB_WORKSPACES`. Before a workspace is deleted it
+ * is the one the broker gives (`visitorKeyName`), and a workspace name is a
+ * lab's (`VALID_LAB_WORKSPACES`) with eight characters of the session's id
+ * (`visitorWorkspaceName`). Before a workspace is deleted it
  * is read back, and deleted only when Coder's answer is the one asked for,
  * owned by the account of the session's slot. The
  * three queries on `lab_jobs` are bounded with `TOP`, and the sweep stops
