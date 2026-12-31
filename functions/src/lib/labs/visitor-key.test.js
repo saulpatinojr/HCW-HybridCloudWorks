@@ -126,10 +126,10 @@ describe('the visitor’s key', () => {
     await start(handlers, ALICE);
     await start(handlers, BOB);
 
-    const tokens = fetchImpl.mock.calls.filter(([url]) => new URL(String(url)).origin === CODER_BASE).map(([, init]) => init.headers['Coder-Session-Token']);
+    const tokens = fetchImpl.mock.calls.filter(([url]) => new URL(String(url)).origin === CODER_BASE).map(([, init]) => init.headers.Authorization);
     const half = tokens.length / 2;
-    expect(new Set(tokens.slice(0, half))).toEqual(new Set([PLACE_TOKENS[0]]));
-    expect(new Set(tokens.slice(half))).toEqual(new Set([PLACE_TOKENS[1]]));
+    expect(new Set(tokens.slice(0, half))).toEqual(new Set([`Bearer ${PLACE_TOKENS[0]}`]));
+    expect(new Set(tokens.slice(half))).toEqual(new Set([`Bearer ${PLACE_TOKENS[1]}`]));
     // Two owners, one workspace each: neither key would open the other's even without its limit.
     expect([...fetchImpl.workspaces.values()].map((w) => w.owner_name)).toEqual(PLACES.map((p) => p.account));
   });

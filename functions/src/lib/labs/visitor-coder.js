@@ -31,11 +31,17 @@ export const coderInit = (config, init, fallbackMs = CODER_CALL_TIMEOUT_MS) => (
   signal: coderTimeout(config, fallbackMs),
 });
 
-/** The headers of a call: who is asking, and JSON both ways when there is a body. */
+/**
+ * The headers of a call: who is asking, and JSON both ways when there is a
+ * body. The token goes in `Authorization` and not in Coder's own
+ * `Coder-Session-Token`: these calls pass through Caddy on the lab host, which
+ * writes a request's headers in some warnings and hides only the first of the
+ * two. Coder takes either (coderd/httpmw/apikey.go at v2.40.4, `bearerToken`).
+ */
 export const coderHeaders = (config, hasBody = false) => ({
   ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
   Accept: 'application/json',
-  'Coder-Session-Token': config.token,
+  Authorization: `Bearer ${config.token}`,
 });
 
 /**

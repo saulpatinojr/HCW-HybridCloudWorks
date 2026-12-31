@@ -97,7 +97,7 @@ function coder(counts) {
 }
 
 const madeAnything = (fetchImpl) =>
-  fetchImpl.mock.calls.some(([, init]) => init?.method === 'POST' && init?.headers?.['Coder-Session-Token']);
+  fetchImpl.mock.calls.some(([, init]) => init?.method === 'POST' && init?.headers?.Authorization);
 
 async function start(fetchImpl, { enforceHostRoom = true, context, sessions = [] } = {}) {
   const handlers = createVisitorSessionHandlers({
