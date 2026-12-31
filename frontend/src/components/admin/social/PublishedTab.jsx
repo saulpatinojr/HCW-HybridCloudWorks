@@ -118,9 +118,6 @@ function LivePageCard({ item }) {
                 {provider}
               </Badge>
             )}
-            <Badge variant="outline" className="text-xs inline-block first-letter:uppercase">
-              {item.__source}
-            </Badge>
             <span className="text-sm text-muted-foreground">
               {fmtDate(item.publishedAt || item.updatedAt || item.createdAt)}
             </span>
@@ -221,7 +218,7 @@ export default function PublishedTab({ ready = true }) {
         {recentContent.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {recentContent.map((item) => (
-              <LivePageCard key={`${item.__source}-${item.id}`} item={item} />
+              <LivePageCard key={item.id} item={item} />
             ))}
           </div>
         )}

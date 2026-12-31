@@ -71,18 +71,17 @@ export function getRecency(item) {
 }
 
 /**
- * The live pages from one or more merged reads, de-duplicated by public URL,
- * newest first. Two reads can name the same page — the content container and
- * the legacy blogs container both do — and a duplicate in the picker is a post
+ * The live pages of a read, de-duplicated by public URL, newest first. Two
+ * records can name the same page, and a duplicate in the picker is a post
  * scheduled twice.
  */
-export function selectLivePages(merged, limit = 50) {
+export function selectLivePages(items, limit = 50) {
   const seen = new Set();
   const live = [];
-  for (const item of merged) {
+  for (const item of items) {
     if (!isLiveRecord(item)) continue;
     const url = getLiveUrl(item);
-    const key = (url || `${item.__source}:${item.id}`).trim().toLowerCase();
+    const key = (url || String(item.id)).trim().toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     live.push(item);

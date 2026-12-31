@@ -39,11 +39,16 @@ export {
 
 export const REMINDERS_CONFIG_ID = 'reminders';
 /**
- * 263 since 2026-12-30: the Cert tracker's 30 joined that day (#2436), then
- * one more for the Cloudflare audit-log token and two for the visitor accounts'
- * Coder tokens (ADR 0065), whose reminders start once those tokens exist. 180
- * rows for the owner (unchanged since #1886), 32
- * for the credential register (one more on 2026-12-30 for the Cloudflare
+ * 279 since 2026-12-31: 180 rows for the owner (unchanged since #1886), 48 for
+ * the credential register, 20 for Ambassador, 1 for the server deploy check
+ * and 30 for the Cert tracker (PROVIDED_ROWS below; it joined on 2026-12-30,
+ * #2436).
+ *
+ * The register's 48 are 32 in use and 16 free. Until 2026-12-31 the reserve
+ * was the exact number in use, so each new credential had to raise it. Raise
+ * it, and this total by the same number, when the free ones run out. The
+ * latest of the 32: two for the visitor accounts' Coder tokens (ADR 0065), whose reminders start
+ * once those tokens exist (one more on 2026-12-30 for the Cloudflare
  * audit-log token; two more on 2026-12-29 for the Agent Vault
  * site key, ADR 0057, and the Bee token, ADR 0058; one more on 2026-12-21 for the Agentic AI
  * worker token, ADR 0052; one more on 2026-12-20 for NetworkEyes'
@@ -51,10 +56,9 @@ export const REMINDERS_CONFIG_ID = 'reminders';
  * real one-year expiry was recorded, and the owner's laptop terraform login
  * token; the HCP Terraform token in the Claude cloud environment came
  * earlier that day in #2199, Hermes's agent key in #2149 and the
- * Tailscale OAuth client secret in #2140), 20 for Ambassador, 1 for the
- * server deploy check and 30 for the Cert tracker (PROVIDED_ROWS below).
+ * Tailscale OAuth client secret in #2140).
  */
-export const MAX_REMINDERS = 263;
+export const MAX_REMINDERS = 279;
 /**
  * Rows kept for the credential register's own reminders, which an editor's
  * save of the sheet cannot use (review of #1039): without the reserve, a
@@ -62,7 +66,7 @@ export const MAX_REMINDERS = 263;
  * would refuse every sync, and the renewal warnings would never appear.
  * credentials/reminders.test.js holds the register's rows under it.
  */
-export const REGISTER_RESERVED_ROWS = 32;
+export const REGISTER_RESERVED_ROWS = 48;
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_NOTES_LENGTH = 2000;
 export const MAX_LEAD_DAYS = 365;

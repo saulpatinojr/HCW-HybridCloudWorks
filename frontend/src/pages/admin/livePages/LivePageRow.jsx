@@ -46,30 +46,25 @@ function PublishPageName({ page }) {
  * web address (#1976). Such a page is still open to visitors, so it is
  * listed, but there is nothing here to link to.
  *
- * For a content record the line also says how to store an address: the Slug
- * control on that page's row of the Publish page writes the page's address
- * fields again (pages/admin/SetSlugPanel.jsx). A legacy blog has no row
- * there, so its line stops at the first sentence.
+ * The line also says how to store an address: the Slug control on that page's
+ * row of the Publish page writes the page's address fields again
+ * (pages/admin/SetSlugPanel.jsx).
  */
-function NoAddressNote({ item }) {
-  const publish = item.__source === 'content' ? navItemById('publish') : null;
+function NoAddressNote() {
+  const publish = navItemById('publish');
   return (
     <p className="mt-2 text-sm text-muted-foreground">
       {NO_WEB_ADDRESS}
-      {publish && (
-        <>
-          {' Use Slug on the '}
-          <PublishPageName page={publish} />
-          {' page to store one.'}
-        </>
-      )}
+      {' Use Slug on the '}
+      <PublishPageName page={publish} />
+      {' page to store one.'}
     </p>
   );
 }
 
 /** A row's address as a link, or the line that says the record has none. */
-function LiveAddress({ item, liveUrl }) {
-  if (!liveUrl) return <NoAddressNote item={item} />;
+function LiveAddress({ liveUrl }) {
+  if (!liveUrl) return <NoAddressNote />;
   return (
     <a
       href={safeUrl(liveUrl, '#')}
@@ -104,21 +99,18 @@ export default function LivePageRow({ item, archiving, archiveBlockedReason, onA
           <TaxonomyChips item={item} className="max-w-full" />
           {item.listenAudio ? <Badge variant="outline">Has audio</Badge> : null}
         </div>
-        <LiveAddress item={item} liveUrl={liveUrl} />
+        <LiveAddress liveUrl={liveUrl} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" asChild>
           <Link to={`/admin/editor/${editorTargetId(item)}`}>Open Editor</Link>
         </Button>
-        {item.__source === 'content' ? (
-          <ArticleAudioButton item={item} title={getTitle(item)} />
-        ) : null}
+        <ArticleAudioButton item={item} title={getTitle(item)} />
         {/* No confirm step: Archive is reversible from the toast it raises
-            (AP-F13, #937). A row the API would refuse — a legacy blog with
-            no content record behind it, or a live page in a status with no
-            edge to archived — has the button disabled, and its title says
-            why. Taking a page off the site is a publisher's edge
+            (AP-F13, #937). A row the API would refuse (a live page in a
+            status with no edge to archived) has the button disabled, and its
+            title says why. Taking a page off the site is a publisher's edge
             (lib/cms/content-update.js), so below that role the gate says
             why first (AP-F4). The role and the line are shared with the
             Editor list's live rows (lib/offSiteWords.js). */}

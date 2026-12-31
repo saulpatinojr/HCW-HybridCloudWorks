@@ -9,14 +9,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { getLiveUrl } from '@/lib/livePages';
-import {
-  editorTargetId,
-  getTypeLabel,
-  liveRecordKey,
-  liveRowKey,
-  liveUrlKey,
-  selectLiveItems,
-} from './liveItems';
+import { editorTargetId, getTypeLabel, liveRowKey, liveUrlKey, selectLiveItems } from './liveItems';
 
 const live = (id, url, extra = {}) => ({ id, Live: true, publishedUrl: url, ...extra });
 
@@ -33,41 +26,26 @@ describe('selectLiveItems', () => {
     { id: 'draft', title: 'Draft', publishedUrl: 'https://hybridcloudworks.com/x' },
     live('nourl', ''),
   ];
-  const blogItems = [
-    live('b1', 'https://hybridcloudworks.com/azure/blog/one', { title: 'One (legacy)' }),
-    live('b2', 'https://hybridcloudworks.com/gcp/blog/three', { title: 'Three' }),
-  ];
 
-  it('keeps only live records that hold an address, newest first, tagged with their source', () => {
+  it('keeps only live records that hold an address, newest first', () => {
     // `draft` is not live; `nourl` is live and holds nothing an address could come from.
+    const out = selectLiveItems({ contentItems, locallyDeletedKeys: {}, query: '' });
+    expect(out.map((i) => i.id)).toEqual(['c2', 'c1']);
+  });
+
+  it('lists two records at one URL as one row, the first of them', () => {
+    const twice = live('c3', 'https://hybridcloudworks.com/azure/blog/one', { title: 'One again' });
     const out = selectLiveItems({
-      contentItems,
-      blogItems,
-      includeLegacyPages: false,
+      contentItems: [...contentItems, twice],
       locallyDeletedKeys: {},
       query: '',
     });
     expect(out.map((i) => i.id)).toEqual(['c2', 'c1']);
-    expect(out.every((i) => i.__source === 'content')).toBe(true);
-  });
-
-  it('merges legacy blogs when asked and dedupes by URL, content first', () => {
-    const out = selectLiveItems({
-      contentItems,
-      blogItems,
-      includeLegacyPages: true,
-      locallyDeletedKeys: {},
-      query: '',
-    });
-    expect(out.map((i) => i.id)).toEqual(['c2', 'c1', 'b2']);
-    expect(out.find((i) => i.id === 'b2').__source).toBe('blogs');
   });
 
   it('drops a URL deleted since load, and filters by title, provider, type or URL', () => {
     const deleted = selectLiveItems({
       contentItems,
-      blogItems: [],
-      includeLegacyPages: false,
       locallyDeletedKeys: { 'https://hybridcloudworks.com/aws/blog/two': true },
       query: '',
     });
@@ -75,12 +53,10 @@ describe('selectLiveItems', () => {
 
     const searched = selectLiveItems({
       contentItems,
-      blogItems,
-      includeLegacyPages: true,
       locallyDeletedKeys: {},
-      query: '  GCP/BLOG ',
+      query: '  AWS/BLOG ',
     });
-    expect(searched.map((i) => i.id)).toEqual(['b2']);
+    expect(searched.map((i) => i.id)).toEqual(['c2']);
   });
 });
 
@@ -94,14 +70,7 @@ describe('a live page whose record holds no web address (#1976)', () => {
     ...extra,
   });
   const select = (contentItems, more = {}) =>
-    selectLiveItems({
-      contentItems,
-      blogItems: [],
-      includeLegacyPages: false,
-      locallyDeletedKeys: {},
-      query: '',
-      ...more,
-    });
+    selectLiveItems({ contentItems, locallyDeletedKeys: {}, query: '', ...more });
 
   it('stays on the list, with no address', () => {
     const out = select([oddOne('odd-1')]);
@@ -112,25 +81,16 @@ describe('a live page whose record holds no web address (#1976)', () => {
   it('is its own row: two of them do not collapse into one', () => {
     const out = select([oddOne('odd-1'), oddOne('odd-2'), oddOne('odd-3', { publicUrl: 42 })]);
     expect(out.map((i) => i.id).sort()).toEqual(['odd-1', 'odd-2', 'odd-3']);
-    // The same id in the legacy blogs is another record, so another row.
-    const both = selectLiveItems({
-      contentItems: [oddOne('same-id')],
-      blogItems: [oddOne('same-id')],
-      includeLegacyPages: true,
-      locallyDeletedKeys: {},
-      query: '',
-    });
-    expect(both.map((i) => i.__source).sort()).toEqual(['blogs', 'content']);
   });
 
   it('leaves the list when it is archived here, and takes no other row with it', () => {
     const out = select([oddOne('odd-1'), oddOne('odd-2')], {
-      locallyDeletedKeys: { 'content:odd-1': true },
+      locallyDeletedKeys: { 'odd-1': true },
     });
     expect(out.map((i) => i.id)).toEqual(['odd-2']);
     // And comes back when the archive is undone.
     const back = select([oddOne('odd-1'), oddOne('odd-2')], {
-      locallyDeletedKeys: { 'content:odd-1': false },
+      locallyDeletedKeys: { 'odd-1': false },
     });
     expect(back.map((i) => i.id).sort()).toEqual(['odd-1', 'odd-2']);
   });
@@ -173,14 +133,9 @@ describe('record helpers', () => {
     expect(liveUrlKey({ id: 'none' })).toBe('');
   });
 
-  it('tells rows apart by the live URL, or by source and id for a row with no web address', () => {
-    expect(liveRowKey({ ...live('x', 'https://Example.com/A'), __source: 'content' })).toBe(
-      'https://example.com/a'
-    );
-    expect(liveRowKey({ id: 'Piece-1', __source: 'content', publicUrl: 'see the notes' })).toBe(
-      'content:Piece-1'
-    );
-    expect(liveRowKey({ id: 'Piece-1', __source: 'blogs' })).toBe('blogs:Piece-1');
+  it('tells rows apart by the live URL, or by id for a row with no web address', () => {
+    expect(liveRowKey(live('x', 'https://Example.com/A'))).toBe('https://example.com/a');
+    expect(liveRowKey({ id: 'Piece-1', publicUrl: 'see the notes' })).toBe('Piece-1');
   });
 
   it('labels the canonical type, Blog by default', () => {
@@ -194,16 +149,5 @@ describe('record helpers', () => {
     expect(editorTargetId({ id: 'live', sourceContentId: 'src' })).toBe('src');
     expect(editorTargetId({ id: 'live', publishedContentId: 'pub' })).toBe('pub');
     expect(editorTargetId({ id: 'live' })).toBe('live');
-  });
-});
-
-describe('liveRecordKey', () => {
-  it('tells two records with the same id apart by the store each came from', () => {
-    const fromContent = { id: 'shared-1', __source: 'content' };
-    const fromBlogs = { id: 'shared-1', __source: 'blogs' };
-    expect(liveRecordKey(fromContent)).toBe('content:shared-1');
-    expect(liveRecordKey(fromBlogs)).toBe('blogs:shared-1');
-    // A row with no web address is told apart the same way.
-    expect(liveRowKey(fromContent)).toBe(liveRecordKey(fromContent));
   });
 });

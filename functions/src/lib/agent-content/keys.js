@@ -100,38 +100,42 @@ export const CAPABILITIES = Object.freeze([
     id: 'brain.capture',
     label: 'Send captures to the Second Brain',
     description:
-      'Send an idea, a saved web address or a short note for the Second Brain to consider, and ask what became of it by its receipt. It cannot read your notes, write a note, set a tag or publish; the site decides whether each capture becomes a note. Leave this off for now: you cannot yet see or delete a stored capture in the portal, and that needs the captures window, which is not built.',
+      'Send an idea, a saved web address or a short note for the Second Brain to consider, and ask what became of it by its receipt. It cannot read your notes, write a note, set a tag or publish; the site decides whether each capture becomes a note. You see every capture, and what became of it, under Captures on the Second Brain page. Nothing in the portal deletes a capture yet.',
   },
   // The admin sections (ADR 0038). Each opens the routes admin-access.js lists
-  // under it, through the admin role guard, with the same key.
+  // under it, through the admin role guard, with the same key. A label names
+  // the Pages by the menu (frontend/src/config/adminNav.js). A switch keeps
+  // its first name and id when the menu moves a Page, so where a Page is now
+  // under another Blade the label says which.
   {
     id: 'admin.pipeline',
-    label: 'Pipeline (New Content, Drafts, Review Queue, Editor, Live Pages)',
+    label: 'Pipeline (Review queue, Editor, Live pages), with New content and Drafts from Creative',
     description:
-      'Read all content, create and edit articles, generate drafts and images, move content between review states, and read the queue and publish boards. No publishing, scheduling, unpublishing or deleting.',
+      'Read all content, create and edit articles, frameworks and Coder Corner pieces, generate drafts and images, start content jobs, move content between review states, read the image gallery, and read the Home, queue and publish boards. No publishing, scheduling, unpublishing or deleting.',
   },
   {
     id: 'admin.enhanced',
-    label: 'Enhanced (Listen & Learn, Labs, Frameworks, Coder Corner, Blogs)',
+    label: 'Enhanced (Listen & Learn, Labs), with Blogs from Creative',
     description:
-      'Read, create and edit Listen & Learn books and chapters and blog sources; read the lab estate. No deleting, no lab launches, no agent changes.',
+      'Read, create and edit Listen & Learn books and chapters and the sources on the Blogs page; read the lab estate. The pieces on Frameworks, Coder Corner and Blogs are content, so the Pipeline switch opens those. No deleting, no lab launches, no agent changes.',
   },
   {
     id: 'admin.brain',
     label: 'Second Brain',
     description:
-      'Read, search, ask, create and edit your private notes and collections, acting as you. No reindex and no desktop sync routes.',
+      'Read, search, ask, create and edit your private notes and collections, and draft from a note, acting as you. That covers everything the Second Brain has indexed, the text of stored recordings included. Not the Bee page, no reindex and no desktop sync routes.',
   },
   {
     id: 'admin.spotlight',
-    label: 'Spotlight (Speaking, Certifications, Ambassador, Doc Vault)',
-    description: 'Read, create and edit talks, credentials, applications, evidence and vault documents. No deleting or trashing.',
+    label: 'Spotlight (Speaking, Certifications, Ambassador, Doc vault)',
+    description:
+      'Read, create and edit talks, credentials, applications, evidence and vault documents, and upload their images. Not Session catalog, Events or Cert tracker. No deleting or trashing.',
   },
   {
     id: 'admin.platform',
-    label: 'Platform (Health, Integrations, Cost, Search Insights, Settings and alerts)',
+    label: 'Platform (Platform settings, Health, Integrations, Cost, Search insights) and alerts',
     description:
-      'Read the Platform pages: health, the integration status, the Cost page, Search Insights and Platform Settings (Networking has its own switches below); read the alerts sent to your phone, the calendar alerts, job states and the review queue; run a connection test or a Search Insights run (a fresh read of Google Search Console); and acknowledge, resolve or reopen a workflow alert. No settings writes, keys or secrets, no change to the cost ledger, no sending an alert to your phone again, and no deleting.',
+      'Read the Platform pages: health, the integration status, the Cost page, Search insights and Platform settings (Networking has its own switches below); read the alerts sent to your phone, the calendar alerts, job states and the review queue; run a connection test or a Search insights run (a fresh read of Google Search Console); and acknowledge, resolve or reopen a workflow alert. No settings writes, keys or secrets, no change to the cost ledger, no sending an alert to your phone again, and no deleting.',
   },
   // The Cloudflare sections (#1905). Reading is one switch; each kind of
   // change is its own, so the owner opens only what a task needs. None of
