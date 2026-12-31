@@ -245,25 +245,22 @@ describe("evaluate", () => {
     expect(got.expected).toEqual([]);
   });
 
-  // The Coder broker token (#1403): the reference is applied before the owner
-  // has minted and seeded the token, so until then it is expected, once, under
-  // its plain name; the moment it resolves the list says it is stale, which is
-  // the prompt to delete the entry (and the point after which an unresolved
-  // one is a real finding).
-  it("expects the unseeded Coder broker token, once, and notices when it resolves", () => {
-    const unseeded = evaluate(
-      shapeA({
-        CODER_BROKER_TOKEN: { status: "SecretNotFound" },
-        APPSETTING_CODER_BROKER_TOKEN: { status: "SecretNotFound" },
-      }),
-    );
-    expect(unseeded.expected.map((s) => s.name)).toEqual(["CODER_BROKER_TOKEN"]);
-    expect(unseeded.unexpected).toEqual([]);
-
-    const seeded = evaluate(shapeA({ CODER_BROKER_TOKEN: { status: "Resolved" } }));
-    expect(seeded.staleAllowlist).toEqual(["CODER_BROKER_TOKEN"]);
-    expect(seeded.unexpected).toEqual([]);
-  });
+  // The two visitor places' Coder tokens (#1403, ADR 0065) were expected to be
+  // unresolved until the owner seeded both on 2026-12-31. Without them a
+  // visitor cannot have a lab, so an unresolved one is a real finding now.
+  it.each(["CODER_BROKER_TOKEN", "CODER_BROKER_TOKEN_2"])(
+    "flags an unresolved %s, which is seeded and must resolve",
+    (name) => {
+      const got = evaluate(
+        shapeA({
+          [name]: { status: "SecretNotFound" },
+          [`APPSETTING_${name}`]: { status: "SecretNotFound" },
+        }),
+      );
+      expect(got.unexpected.map((s) => s.name)).toEqual([name]);
+      expect(got.expected).toEqual([]);
+    },
+  );
 
   // The Community Days developer key (#1823) was expected to be unresolved
   // until the owner pasted it (reported 2026-11-24). It is off the list now,
@@ -335,9 +332,9 @@ describe("EXPECTED_UNRESOLVED", () => {
   });
 
   it("is deliberately small", () => {
-    // Five since #1302 (the Cloudflare analytics token, owner-seeded), six
-    // since #1403 (the Coder broker token, owner-minted and owner-seeded); the
-    // cap moves only with an entry that names the owner step that retires it.
-    expect(EXPECTED_UNRESOLVED.size).toBeLessThanOrEqual(6);
+    // Two since 2026-12-31, when the owner seeded the two visitor places' Coder
+    // tokens: the speech fallback and the Speaking intake secret. The cap moves
+    // only with an entry that names the owner step that retires it.
+    expect(EXPECTED_UNRESOLVED.size).toBeLessThanOrEqual(2);
   });
 });

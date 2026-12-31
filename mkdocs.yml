@@ -227,6 +227,9 @@ nav:
           - 0060 Writing guidelines: decisions/0060-writing-guidelines.md
           - 0061 Timers the owner can switch: decisions/0061-timers-the-owner-can-switch.md
           - 0062 AI presets, task groups and undo: decisions/0062-ai-presets-and-undo.md
+          - 0063 Former addresses redirect to the new page: decisions/0063-former-addresses.md
+          - 0064 Articles live in one store: decisions/0064-one-article-store.md
+          - 0065 How a visitor gets into a lab workspace: decisions/0065-visitor-lab-sign-in.md
       - Runbooks:
           - Deployment: runbooks/deployment-runbook.md
           - Admin sign-in rollback: runbooks/admin-signin-rollback.md

@@ -151,6 +151,8 @@ describe('the probe table', () => {
       'tailscale',
       'agentNotes',
       'bee',
+      'coderVisitorFirst',
+      'coderVisitorSecond',
     ]);
     for (const name of PROBE_NAMES) {
       const probe = PROBES[name];

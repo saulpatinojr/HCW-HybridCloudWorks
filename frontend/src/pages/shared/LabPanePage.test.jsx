@@ -869,6 +869,53 @@ describe('LabPanePage, the lab itself (ADR 0033 §4)', () => {
       expect(stopVisitorSession).toHaveBeenCalledWith('sess-v-101');
     });
 
+    it('opens the lab host’s page and gives it the key once, when the server sends one (ADR 0065)', async () => {
+      const origin = 'https://code-server--lab-tfv--hcw-visitor-1.coder.lab.hybridcloudworks.com';
+      const key = `${'a'.repeat(10)}-${'b'.repeat(22)}`;
+      fetchCoderStatus.mockResolvedValue(REACHABLE);
+      fetchVisitorSessionStatus.mockResolvedValue({ configured: true, open: true, code: 'OPEN' });
+      startVisitorSession.mockResolvedValue({
+        ok: true,
+        sessionId: 'sess-v-key',
+        labId: LAB.id,
+        accessUrl: `${origin}/?folder=/tmp/home/lab`,
+        openUrl: `${origin}/_hcw/visitor/`,
+        expiresAt: '2026-10-17T03:30:00Z',
+        key,
+        keySeconds: 3590,
+      });
+
+      const { container } = renderPane(LAB.id, 'azure', fakeTurnstile());
+      const startBtn = await screen.findByTestId('start-visitor-session-button');
+      await waitFor(() => expect(startBtn).not.toBeDisabled());
+      fireEvent.click(startBtn);
+      await screen.findByTestId('visitor-lab-pane');
+
+      const frame = container.querySelector('iframe');
+      expect(frame).toHaveAttribute('src', `${origin}/_hcw/visitor/`);
+      const post = vi.spyOn(frame.contentWindow, 'postMessage').mockImplementation(() => {});
+      const ready = {
+        source: frame.contentWindow,
+        origin,
+        data: { type: 'hcw-lab-visitor', state: 'ready' },
+      };
+      window.dispatchEvent(new MessageEvent('message', ready));
+      window.dispatchEvent(new MessageEvent('message', ready));
+      expect(post.mock.calls.map(([message, to]) => [message.key, to])).toEqual([
+        [key, origin],
+        [null, origin],
+      ]);
+      // It is nowhere on the page, in an address or in this browser's storage.
+      const kept = [
+        document.documentElement.outerHTML,
+        window.location.href,
+        JSON.stringify({ ...localStorage }),
+        JSON.stringify({ ...sessionStorage }),
+      ];
+      expect(kept.join()).not.toContain('b'.repeat(22));
+      expect(visibleWords(container)).not.toMatch(BEHIND_THE_SITE);
+    });
+
     it('states an access rule that holds beside the guest box, when guest sessions are on', async () => {
       fetchCoderStatus.mockResolvedValue(REACHABLE);
       fetchVisitorSessionStatus.mockResolvedValue({

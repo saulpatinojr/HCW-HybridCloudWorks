@@ -147,7 +147,10 @@ const PROVIDER_BLOCK = /source\s*=\s*"([a-z0-9-]+\/[a-z0-9-]+)"\s*version\s*=\s*
 const MODULE_BLOCK =
   /source\s*=\s*"([A-Za-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+)"\s*version\s*=\s*"([^"]+)"/g;
 
-describe('what each available lab needs', () => {
+/** Every lab with an entry: the available ones, and a held-back one whose entry is already written. */
+const describedLabs = labs.filter((lab) => LAB_NEEDS[lab.id]);
+
+describe('what each lab needs', () => {
   it('is written down for every available lab, and for no lab the catalogue lacks', () => {
     for (const lab of availableLabs) {
       expect(LAB_NEEDS, `${lab.id} is available but has no entry in labNeeds.js`).toHaveProperty(
@@ -158,7 +161,7 @@ describe('what each available lab needs', () => {
     expect(Object.keys(LAB_NEEDS).filter((id) => !known.includes(id))).toEqual([]);
   });
 
-  it.each(availableLabs.map((lab) => [lab.id, lab]))(
+  it.each(describedLabs.map((lab) => [lab.id, lab]))(
     '%s lists its tools, plug-ins and files',
     (id) => {
       const needs = LAB_NEEDS[id];
@@ -172,7 +175,7 @@ describe('what each available lab needs', () => {
 });
 
 describe('the steps name nothing the list does not have', () => {
-  const rows = availableLabs.map((lab) => [lab.id, lab, LAB_NEEDS[lab.id]]);
+  const rows = describedLabs.map((lab) => [lab.id, lab, LAB_NEEDS[lab.id]]);
 
   it('reads commands, files and variables out of the steps at all', () => {
     // A guard on the reader itself: if it found nothing, every check below would pass.

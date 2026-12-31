@@ -1935,21 +1935,23 @@ locally.*
 
 Visitors outside the `HybridCloudWorks` GitHub organization can start ephemeral 60-minute Coder lab sessions directly from the site without creating a Coder account.
 
+**Do not switch these on yet.** They are off, and they stay off until the two Coder accounts for visitors and their tokens exist, the lab host has been run with the visitor rules, and the seven tests in [ADR 0065](../decisions/0065-visitor-lab-sign-in.md) have passed. That record (accepted 2026-12-31) says how a visitor gets into a workspace and why it is done that way.
+
 ### Why Brokered
-Coder Community edition lacks per-user quotas, forced dormancy, and auto-stop enforcement. Opening GitHub sign-in to everyone would permit a visitor to consume the host's 5 workspace slots. To preserve team learner availability while offering interactive labs to visitors, the Function App brokers ephemeral Coder users and workspaces on demand.
+Coder Community edition lacks per-user quotas, forced dormancy, and auto-stop enforcement. Opening GitHub sign-in to everyone would permit a visitor to consume the host's 5 workspace slots. To preserve team learner availability while offering interactive labs to visitors, the Function App makes a workspace for a visitor on demand and removes it after its hour.
 
 ### Architecture & Broker Lifecycle
 1. **Request:** A visitor presses **Start visitor session** on a lab pane. The request sends the site's `Origin` and a Cloudflare Turnstile token (`action: visitor-session`) to `POST /api/public/labs/visitor-session`.
-2. **Provisioning:** The Function App broker (`functions/src/lib/labs/visitor-session.js`) first writes a `provisioning` record (see the table below), then uses `CODER_BROKER_TOKEN` to provision an ephemeral Coder user (`v-<hex>`) and workspace (`lab-lzb`, `lab-tfv`, etc.) from template `hcw-lab`, and saves the session over that record once both exist.
-3. **Access:** The workspace's code-server access URL is returned and embedded in the browser lab pane.
+2. **Provisioning:** The Function App broker (`functions/src/lib/labs/visitor-session.js`) first writes a `provisioning` record (see the table below). Visitors get no Coder user of their own. Each of the two places a visitor can hold has one ordinary Coder account, `hcw-visitor-1` and `hcw-visitor-2`, and the site has a token for each (`CODER_BROKER_TOKEN` and `CODER_BROKER_TOKEN_2`; with only the first, one visitor at a time). The broker asks Coder whose token it holds, checks that the account has no workspace, makes the workspace (the lab's name and eight characters of the session's id, such as `lab-lzb-1a2b3c4d`) from template `hcw-lab`, makes the visitor's key, and saves the session over that record once all of it worked.
+3. **Access:** The answer to the start carries the workspace's address and, once, the visitor's key: a Coder token that opens that one workspace's apps and nothing else, until the hour is up. The site never stores the key and never gives it again. The record keeps only its public id (`keyId`, the part before the dash), which is what deletes it. The answer also names the page that takes the key (`openUrl`), which the lab host serves on the workspace's own address.
 4. **Limits Enforced:**
    - Maximum concurrent visitor sessions: `LABS_VISITOR_MAX_CONCURRENT` (default: 2, leaving remaining slots for team members). A start under way, and a session that is over but whose workspace Coder has not confirmed as deleted, count against it too ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403), item 5): until Coder confirms, the lab may still be using one of the host's slots. One exception: a clean-up given up for good (its last round used) no longer counts, so two of them cannot close the lab to visitors for the week their records are kept. The log says so when it happens, and a person checks the host for its workspace ("What needs a person" below).
    - Starts that arrive at the same moment cannot get past the limits ([pull request #1464](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1464)). Two small documents in the `submission_quota` container make it so. Each is taken with a create that the database refuses (409) when the document already exists, so only one request can take it. A **start lock** (`visitor-start:<hash>`) lets one visitor run one start at a time: a second start meanwhile gets `409 VISITOR_START_IN_PROGRESS`. The lock is let go when the start ends, and runs out after 5 minutes if it is not. A **slot** (`visitor-slot:0`, `visitor-slot:1` and so on, one per lab the visitors may hold at once) must be taken before a lab is made, and is let go when the session no longer holds a lab. Once a start holds its lock, it reads the list of sessions again. If the visitor's own session appeared meanwhile, it hands that back. The limit then holds because **every holder owns one slot** ([pull request #1464](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1464), review round 3). A holder is a session that may still hold a lab (past its hour included, until its clean-up is confirmed), or a start that has taken its slot and not yet written its record. Any holding session that no slot names (one saved before slots existed, say) is given a slot first, and only then does the start take one for itself. If none is left, the lab is full. Slot documents never age out (`ttl: -1`), so a slot cannot vanish while its session's workspace is still on the host.
    - Daily limit: 2 new labs per visitor client key per UTC day. Only a start that is really going to make a new lab uses one ([#1400](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1400), item 1). Pressing start again while your session runs hands the same session back for free, a start refused because the lab is full costs nothing, and a start that fails in Coder gives its start back. The counter itself is never decreased. Instead a start that made no lab writes a **refund** document, `visitor-refund:<session id>`, in `submission_quota`, and the next start allows 2 plus that day's refunds. There is one refund document per session: writing it a second time is refused by the database (409) and counts as done. So a give-back that fails can simply be tried again, and a start can never be given back twice ([pull request #1464](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1464), review round 2). The session record says where it is, in `dailyCapRefund`: `pending` until the refund is written, `given` after, or `spent` for a session that started. A record still `pending` is not saved as over: the sweep writes the refund on its next try first. One narrow case loses a start rather than giving one back twice: the app stopping between taking the start and writing the record.
    - How often one visitor may ask ([#1400](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1400), item 2), counted per Function App instance (each running copy of the app keeps its own count) in a ten-minute window: at most 10 starts that reach the human verification check (`429 TURNSTILE_RATE_LIMITED`, the lab submission's own limit), and at most 60 status reads and stops together (`429 VISITOR_READS_RATE_LIMITED`). Both answers carry `Retry-After: 600`. The pane reads the status once when it opens, so a person never meets either.
    - Session duration: 60 minutes (`VISITOR_SESSION_DURATION_MS`).
-   - Hard auto-reap: expired sessions are reaped on status/start checks and, once the owner arms the `sweepVisitorSessions` timer, every two minutes whether or not anyone visits ("The sweep timer" below), and users can end their session via `DELETE /public/labs/visitor-session?sessionId=...`. A session counts as over only once Coder has confirmed that its workspace and user are deleted; one it has not confirmed is retried (see "When Coder does not confirm the clean-up" below).
-   - The host as a whole: a start is refused (`503 LAB_HOST_FULL`, "Every lab workspace is in use right now. Please try again in a few minutes.") when the workspaces that are up, coming up or queued, everyone's, are already the host's number (`CODER_MAX_WORKSPACES`, 5). The count is asked for with the status token (`CODER_STATUS_TOKEN`, the read-only token the status card uses), never the broker token, because Coder answers a token that cannot see other people's workspaces with a smaller count and no error. A start is also refused (`503 CODER_UNAVAILABLE`) when no count can be had, when no status token is set, or when the count is lower than the visitor sessions the site itself holds as running. **Before the switch below is turned on for the first time, check that count once:** while exactly one signed-in learner's workspace is running, run this in PowerShell: `(Invoke-RestMethod https://hybridcloudworks.com/api/public/labs/coder-status).capacity`. It should print `running` as 1 and `max` as 5, the same single running workspace the owner sees on the workspace service's own Workspaces page. If `running` is empty or 0 while that workspace runs, the status token is not being shown every workspace: leave the switch off and fix the token first ("The status token for the site" in `lab-host/README.md`). The card is cached for one minute, so wait a minute after the workspace starts.
+   - Hard auto-reap: expired sessions are reaped on status/start checks and, once the owner arms the `sweepVisitorSessions` timer, every two minutes whether or not anyone visits ("The sweep timer" below), and users can end their session via `DELETE /public/labs/visitor-session?sessionId=...`. A session counts as over only once Coder has confirmed that its key and its workspace are gone; one it has not confirmed is retried (see "When Coder does not confirm the clean-up" below).
+   - The host as a whole: a start is refused (`503 LAB_HOST_FULL`, "Every lab workspace is in use right now. Please try again in a few minutes.") when the workspaces that are up, coming up or queued, everyone's, are already the host's number (`CODER_MAX_WORKSPACES`, 5). The count is asked for with the status token (`CODER_STATUS_TOKEN`, the read-only token the status card uses), never the broker token, because Coder answers a token that cannot see other people's workspaces with a smaller count and no error. A start is also refused (`503 CODER_UNAVAILABLE`) when no count can be had, when no status token is set, or when the count is lower than the visitor sessions the site itself holds as running. **Before the switch below is turned on for the first time, check that count once:** while exactly one signed-in learner's workspace is running, run this in PowerShell: `(Invoke-RestMethod https://api-azure.hybridcloudworks.com/api/public/labs/coder-status).capacity`. It should print `running` as 1 and `max` as 5, the same single running workspace the owner sees on the workspace service's own Workspaces page. If `running` is empty or 0 while that workspace runs, the status token is not being shown every workspace: leave the switch off and fix the token first ("The status token for the site" in `lab-host/README.md`). The card is cached for one minute, so wait a minute after the workspace starts.
 5. **Emergency Switch:** `LABS_VISITOR_SESSIONS_ENABLED` closes the door to new visitor sessions whenever it is anything but exactly `true`. Since [#1400](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1400) and [#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403) it is declared in Terraform from the variable `labs_visitor_sessions_enabled` (`infra/variables.tf`, `false` by default, so the door is closed until the owner sets it to `true` in the `hcw-azure` workspace, <https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables>, and applies). To close it in a hurry, set the variable back to `false` and apply; a value set by hand in the portal is removed by the next apply, which is why it had to be declared. Closing it cuts off no running session, and the sweep timer keeps cleaning up whatever it says.
 
 ### Who counts as one visitor (#1387)
@@ -1963,81 +1965,77 @@ The three routes (`GET`, `POST` and `DELETE` on `/api/public/labs/visitor-sessio
 - **A session saved before this change** (if the switch was ever on) was filed under the text `unidentified`. Nobody can read or end one of those now; each is expired by the sweep (the clean-up that runs every two minutes once the timer is armed, and whenever a visitor asks for the status or starts a session while the switch is on) once its hour is up.
 
 ### When Coder does not confirm the clean-up (#1388)
-Ending a visitor session means asking Coder to delete two things: the visitor's workspace (the running lab) and the temporary Coder user the broker made for them. Coder deletes a workspace with a job that finishes a little later, and it refuses to delete a user who still has a workspace (it answers HTTP 417). So the request to delete the user, made straight after the workspace one is accepted, is refused for most sessions. That is expected, not a fault.
+Ending a visitor session means two things in Coder, in this order: the visitor's key is deleted, so every new request with it is refused at once, and then the workspace (the running lab) is deleted. Coder deletes a workspace with a job that finishes a little later. So the first try ends with the workspace still there for nearly every session, and the next one, two minutes later, finds it gone. That is expected, not a fault.
 
-The broker therefore marks a session `ended` (the visitor pressed **End session**) or `expired` (its hour ran out) only once Coder has confirmed both deletes: it accepted them, or answered 404 or 410 because the thing was already gone. Until then the session record says where it is:
+The broker marks a session `ended` (the visitor pressed **End session**) or `expired` (its hour ran out) only once Coder has confirmed both: the key's delete was accepted, and a read of the workspace says it is deleted. Until then the visitor place stays taken, because the next visitor in it gets the same Coder account. The session record says where it is:
 
 | `status` | What it means | What happens next |
 | --- | --- | --- |
-| `provisioning` | A start is under way (it also holds the visitor's start lock and a slot, and carries `dailyCapRefund: pending`): the broker wrote this before its first call to Coder, with the user name it chose (`coderUsername`) and the workspace name, so whatever Coder makes has a record ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403), item 2). | Becomes `active` when both Coder calls work, or `cleanup_pending` (`startFailed`) at once when one fails. If the Function App dies in between, the sweep takes it up after 5 minutes (`PROVISION_LEASE_MS`) and cleans up whatever Coder made. |
+| `provisioning` | A start is under way (it also holds the visitor's start lock and a slot, and carries `dailyCapRefund: pending`): the broker wrote this before its first call to Coder, with the place (`slot`) and the names of the workspace (`workspaceName`) and the key (`keyName`), so whatever Coder makes has a record ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403), item 2). | Becomes `active` when every Coder call works, or `cleanup_pending` (`startFailed`) at once when one fails. If the Function App dies in between, the sweep takes it up after 5 minutes (`PROVISION_LEASE_MS`) and cleans up whatever Coder made. |
 | `active` | The lab is running. | The visitor ends it, or its hour runs out. |
 | `ending` | One request is cleaning it up right now (it has "claimed" the record: only one request can, so two never call Coder for the same session). | If that request dies, its claim runs out after 5 minutes and the sweep takes over. |
-| `cleanup_pending` | Coder has not confirmed yet. The record keeps which half is done (`workspaceGone`, `userGone`) so the workspace delete is not asked for twice. A start that failed is kept this way too (`startFailed`). | Tried again after 2 minutes, then 4, 6 and 8, by the sweep or by the visitor pressing **End session** again once the time has come. After three refusals of the user delete in a row (`userRefusals`), the next try asks for the workspace delete again, because the delete job Coder accepted may have failed ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403), item 3). |
+| `cleanup_pending` | Coder has not confirmed yet. The record keeps which half is done (`keyGone`, `workspaceGone`). A start that failed is kept this way too (`startFailed`). | Tried again after 2 minutes, then 4, 6 and 8, by the sweep or by the visitor pressing **End session** again once the time has come. Each try reads the workspace first. A delete that is still under way is left alone, and one that failed is asked for again. |
 | `ended`, `expired` | Done: Coder confirmed both. | The record ages out two hours later. |
-| `cleanup_failed` | Five tries in a round, and Coder still has not confirmed. | Another round of five tries starts an hour later (its `retryAt`), up to 24 more rounds (`cleanupRounds` counts them), in case Coder was simply down for longer than a round lasts. After the last round there is no `retryAt` and nothing retries it. It no longer counts against the concurrent limit, and its slot is let go, but its workspace may still be on the host. The record keeps its Coder ids for 7 days so a person can finish the job (below). |
+| `cleanup_failed` | Five tries in a round, and Coder still has not confirmed. | Another round of five tries starts an hour later (its `retryAt`), up to 24 more rounds (`cleanupRounds` counts them), in case Coder was simply down for longer than a round lasts. After the last round there is no `retryAt` and nothing retries it. It no longer counts against the concurrent limit, and its slot is let go, but its workspace may still be on the host. While it is, a start that gets that slot is refused (`a start failed at the visitor account’s workspaces` in the log), so that no two visitors share an account. The record keeps its Coder ids for 7 days so a person can finish the job (below). |
 
 The sweep is the clean-up that ends sessions past their hour and retries the waiting ones. Two things run it, and each run ends at most 10 sessions. **A timer, `sweepVisitorSessions`, runs it every two minutes** once the owner arms it ("The sweep timer", below), whether or not anyone visits and whatever `LABS_VISITOR_SESSIONS_ENABLED` says. **A visitor** reading the lab's status, or starting a session, also runs it, at most once a minute per Function App worker. A run also stops taking up sessions once 260 seconds have passed since it started (`SWEEP_DEADLINE_MS`, [#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403)): the claim it puts on a session lasts 5 minutes from the run's start, and a session taken up later than that could still be in its Coder calls when the next run took it over. What is left waits for the next run, and the log says how many (`the sweep stopped before its lease ran out, leaving N sessions for the next run`). While the timer is off, only the visitors do, so with no visitors, or while `LABS_VISITOR_SESSIONS_ENABLED` is off, a waiting session waits; a waiting record is kept for 7 days for that reason.
 
-**A start that failed.** When a visitor presses start, the broker writes the `provisioning` record, makes a Coder user and then asks Coder for a workspace. If either call gets no answer within 30 seconds (or Coder refuses it), or the session cannot be saved after both worked, the visitor is told the lab is unreachable and gets their daily start back, but Coder may still have made the user or the workspace. The broker therefore turns the record into a note before it answers: a `cleanup_pending` record with `startFailed`, the user's name (`coderUsername`), its id when Coder gave one (`coderUserId`), the workspace's name (`workspaceName`) and its id only when Coder gave one (a start that failed at the user never asked for a workspace, so that half is saved as done and the note does not count against the concurrent limit), whose first try comes 2 minutes later so that a create Coder is still finishing can finish. The note has no `clientHash` and was never shown to a visitor, so no visitor can read or end it; only the sweep handles it.
+**A start that failed.** If any Coder call of a start gets no answer within 30 seconds, or is refused, or the session cannot be saved afterwards, the visitor is told the lab is unreachable and gets their daily start back. Coder may still have made something. The broker therefore turns the record into a note before it answers: a `cleanup_pending` record with `startFailed`, the slot, the names, and the ids Coder gave. Its first try comes 2 minutes later, so that something Coder is still making can finish. The note has no `clientHash` and was never shown to a visitor, so only the sweep handles it. A start that stopped before anything was made (the account was refused, or Coder plainly refused the workspace with a 4xx answer) is saved as `ended` at once.
 
-When Coder plainly refused the user create (a 4xx answer such as 409), it made nothing, so the record is saved as `ended` at once (`userConfirmedBy: refused at create`) and nothing is looked up by that name: a name Coder refused may belong to someone else. Only a create that got no answer, or a 5xx, may have made the user, and only then is it looked up.
+**A session whose key could not be made is not started.** The visitor gets no address, and the workspace is deleted like any other. The same happens when Coder made a key without the limits that were asked for: the key is never given out, and the clean-up deletes it.
 
-For a record with a user name and no user id, the sweep first asks Coder for the user by that name ([`GET /api/v2/users/{user}`](https://coder.com/docs/reference/api/users), which takes "User ID, username, or me", read 2026-10-31). It sends only a name of the broker's own shape (`v-` and twelve hexadecimal characters), never `me` or anyone else's. If Coder has no such user, nothing was made at all (the workspace is asked for only after the user exists), and the record is over. For a record with no workspace id the sweep then asks Coder for the workspace by its owner and name ([`GET /api/v2/users/{user}/workspace/{workspacename}`](https://coder.com/docs/reference/api/workspaces), read 2026-10-26) and deletes what it finds only when the name is the expected one and the owner is that user. If Coder has no such workspace, that counts as gone for that try only; the user delete, which Coder refuses while the user still has a workspace, is the confirmation, and a workspace that turns up later is found by the next try.
+**Finding what has no id.** When a note has no id for the key or the workspace, the sweep looks for it by its name, among the account's own things only. None of that name means none was made.
 
-**Before a user is deleted it is read back** ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403), found while the timer was built): `GET /api/v2/users/{id}`, and the delete is sent only when Coder's answer is that id under a visitor's name (`v-` and twelve hexadecimal characters). Coder having no such user counts as `gone`, like a delete that found nothing, and is said in the log the same way; any other answer (another id, a name that is not a visitor's, a refusal) leaves the user for the next try, with the word `user lookup mismatch` or `user lookup HTTP 500` in the log. The read is skipped when the lookup by name above has just read the user. **What the sweep trusts from a record** is held to a shape: a Coder id must be a UUID, a user name must be the broker's own (`v-` and twelve hex characters), and a workspace name must be one of the labs' (`lab-lzb`, `lab-tfv` and the rest of `VALID_LAB_WORKSPACES`). Anything else is never written into a Coder path, and the record waits with `invalid id` or `lookup invalid name` in the log (before, any one path segment that was not `.`, `..` or `me` was sent, so a stored value that was another person's name would have been). **No call to Coder follows a redirect** (`redirect: 'error'`): the broker token travels in a header that a browser-style `fetch` keeps on a redirect to another site, so a Coder address that answered with one would have sent the token wherever it pointed.
+**What the sweep trusts from a record** is held to a shape: a workspace id must be a UUID, a key id ten letters and digits, a key's name the one the broker gives, and a workspace name one of the labs' (`VALID_LAB_WORKSPACES`) with eight characters of the session's id. Anything else is never sent to Coder, and the record waits with `invalid id` or `lookup invalid name` in the log. A workspace is deleted only when Coder's answer to the read is the one asked for and its owner is the account of the session's place (`lookup mismatch` otherwise). **No call to Coder follows a redirect** (`redirect: 'error'`): the token must reach nobody but Coder. It is sent as `Authorization: Bearer`, which Caddy hides in its log lines, and not as `Coder-Session-Token`, which it does not.
 
-**What confirmed each half.** A finished record says how each delete was confirmed, in `workspaceConfirmedBy` and `userConfirmedBy` ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403), item 4): `ok` (Coder accepted the delete), `gone` (Coder answered 404 or 410), `not found` (a lookup by name found nothing), `no user` (there was no user, so no workspace), `never asked for` (the start failed before it asked for a workspace) or `refused at create` (Coder refused to make the user). A 404 is also what Coder may answer a token that is not allowed to see the thing, so the broker logs `visitor-session: a session's Coder clean-up was taken as done on a 404 or 410` whenever a half was confirmed that way. If those lines are common while the broker token's permissions are in doubt, check in Coder that the users and workspaces are really gone.
+**What confirmed each half.** A finished record says it in `keyConfirmedBy` and `workspaceConfirmedBy` ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403), item 4): `ok` (Coder accepted the key's delete), `deleted` (Coder says the workspace was deleted, HTTP 410), `gone` (Coder answered 404 for the key), `not found` (a lookup by name found nothing), or `never made` and `never asked for` (the start stopped earlier). A 404 is also what Coder answers a token that is not allowed to see the thing, so the broker believes one only after it has checked that the token is that place's account, and never for a workspace whose id it knows: Coder answers 410 for one of those once it is deleted. A log line with `account mismatch` means the two tokens were stored in each other's rows. One with `workspace lookup HTTP 404` means the token may not see the workspace, which may still be running. The session then waits, and becomes `cleanup_failed` if nobody puts it right. The broker also logs `visitor-session: a session's Coder clean-up was taken as done on a 404` when a key was confirmed that way.
 
 The visitor sees no difference: **End session** answers success (also when Coder has not confirmed yet), with a `cleanup` field that says `done`, `pending` or `failed` for anyone who looks ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403), item 7; the pane ignores it). A waiting session is no longer shown to them. Its lab address (`accessUrl`) is dropped from the record as soon as it stops being `active` ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403), item 6), since only a running session needs it. The lab itself may still exist in Coder, and use one of the host's 5 workspace slots, until Coder confirms the delete, so a waiting record whose `workspaceGone` is not true still counts against the concurrent limit.
 
 **Finding sessions Coder has not cleaned up.** Open the list of Azure Cosmos DB accounts in the Azure portal, <https://portal.azure.com/#blade/HubsExtension/BrowseResource/resourceType/Microsoft.DocumentDB%2FdatabaseAccounts>, and click the site's account (`cosmos-site-prod-cus` in production, named in [the cold rebuild runbook](cold-rebuild.md)). Then choose **Data Explorer**, the database `hcw` (the Function App's `COSMOS_DATABASE` setting names it), the container `lab_jobs` and **New SQL Query** ([Microsoft's steps](https://learn.microsoft.com/azure/cosmos-db/quickstart-portal#add-and-query-sample-data)), and run:
 
 ```sql
-SELECT c.id, c.status, c.endStatus, c.startFailed, c.endedAt, c.retryAt, c.cleanupAttempts, c.cleanupRounds, c.userRefusals, c.slot, c.dailyCapRefund, c.workspaceGone, c.userGone, c.workspaceId, c.coderUsername, c.workspaceName FROM c WHERE c.type = 'visitor-session' AND c.status IN ('provisioning', 'ending', 'cleanup_pending', 'cleanup_failed')
+SELECT c.id, c.status, c.endStatus, c.startFailed, c.endedAt, c.retryAt, c.cleanupAttempts, c.cleanupRounds, c.slot, c.dailyCapRefund, c.keyGone, c.keyId, c.workspaceGone, c.workspaceId, c.workspaceName FROM c WHERE c.type = 'visitor-session' AND c.status IN ('provisioning', 'ending', 'cleanup_pending', 'cleanup_failed')
 ```
 
-This query is the dependable way to find them. The broker also logs a line when it gives up on a session (`visitor-session: a session's Coder clean-up was given up`, with Coder's answer for each half, for example `user HTTP 417`, and no session id), but only when the try is made by the timer, a stop request or a session start; a try made by the status read's background sweep cannot write to the log, so do not rely on the log alone.
+This query is the dependable way to find them. The broker also logs a line when it gives up on a session (`visitor-session: a session's Coder clean-up was given up`, with Coder's answer for each half, for example `workspace HTTP 409`, and no session id), but only when the try is made by the timer, a stop request or a session start; a try made by the status read's background sweep cannot write to the log, so do not rely on the log alone.
 
 **What needs a person.** A `cleanup_pending` row is normal while its `retryAt` is still ahead or only a few minutes behind, and so is a `provisioning` row whose `retryAt` is ahead. A `cleanup_failed` row with no `retryAt` (its last round is used), or any of these rows whose `retryAt` is more than half an hour past, means Coder is not letting go of it, or no sweep has run since (the timer is off and nobody has visited). With the timer armed, check it first ("The sweep timer", below). Without it, run the tries yourself by opening a lab's page in a private browser window (so that it is not signed in to Coder), for example <https://hybridcloudworks.com/education/labs/terraform-validate-walkthrough>, once: the page asks for the visitors' status (`GET /api/public/labs/visitor-session`), and that runs the sweep (it does nothing while `LABS_VISITOR_SESSIONS_ENABLED` is off). The page asks only when Coder is reachable. The broker logs `visitor-session: a session's Coder clean-up was given up for good` when a record reaches that state, and from then on the record no longer counts against the concurrent limit. For a `cleanup_failed` one with no `retryAt`, finish the clean-up by hand:
 
-1. Put the leftover user's name (the query's `coderUsername`, which starts `v-`) and its workspace's name (`workspaceName`, for example `lab-lzb`) into variables. Paste each line, then type the value at the prompt:
+1. Put the account and the workspace's name into variables. The account comes from the query's `slot`: `0` is `hcw-visitor-1` and `1` is `hcw-visitor-2`. Paste each line, then type the value at the prompt:
 
    ```powershell
-   $visitor = Read-Host 'Leftover visitor username (starts with v-)'
+   $visitor = Read-Host 'The visitor account (hcw-visitor-1 for slot 0, hcw-visitor-2 for slot 1)'
    ```
 
    ```powershell
-   $workspace = Read-Host 'Its workspace name from the query (for example lab-lzb)'
+   $workspace = Read-Host 'Its workspace name from the query (for example lab-lzb-1a2b3c4d)'
    ```
 
-2. Delete the workspace. This needs a Coder token of the owner's in `$t`, made as "Adding a learner" below explains. Success is Coder saying the workspace is deleted; a message that it was not found means it is already gone, so go on:
+2. Delete the workspace. This needs a Coder token of the owner's in `$t`, made as "Adding a learner" below explains. Success is Coder saying the workspace is deleted; a message that it was not found means it is already gone:
 
    ```powershell
    $t | ssh hcw-lab "sudo -n docker exec -i -e CODER_URL=http://127.0.0.1:7080 coder sh -c 'tr -d \\r | { read -r CODER_SESSION_TOKEN; export CODER_SESSION_TOKEN; coder delete $visitor/$workspace --yes; }'"
    ```
 
-3. Delete the user, once step 2 has finished. If Coder says the user still has workspaces, the workspace is still being deleted, so wait a minute and run this line again:
+Do not delete the account: it is used for every visitor in that place. The visitor's key needs nothing by hand. It stopped working when the session's hour ended.
 
-   ```powershell
-   $t | ssh hcw-lab "sudo -n docker exec -i -e CODER_URL=http://127.0.0.1:7080 coder sh -c 'tr -d \\r | { read -r CODER_SESSION_TOKEN; export CODER_SESSION_TOKEN; echo yes | coder users delete $visitor; }'"
-   ```
+The flags were read from Coder's reference page for [`coder delete`](https://coder.com/docs/reference/cli/delete) on 2026-10-26, and the line follows the ones in "Adding a learner" below. It has not been run on the live host.
 
-The flags were read from Coder's reference pages for [`coder delete`](https://coder.com/docs/reference/cli/delete) and [`coder users delete`](https://coder.com/docs/reference/cli/users_delete) on 2026-10-26, and the lines follow the ones in "Adding a learner" below. They have not been run on the live host. Coder's own Users page does not cover deleting a user or the 417 answer, so there is no page to link for that. A record that is still `cleanup_pending` when you delete the user finishes on its own at its next try (Coder answers 404, which counts as done).
-
-**What the numbers are.** `MAX_CLEANUP_ATTEMPTS` (5 tries a round), `CLEANUP_REARM_MS` (an hour between rounds), `MAX_CLEANUP_ROUNDS` (24 rounds after the first), `USER_REFUSALS_BEFORE_WORKSPACE_RETRY` (3), `PROVISION_LEASE_MS` (5 minutes), `CLEANUP_RETRY_BASE_MS` (2 minutes), `CLEANUP_LEASE_MS` (5 minutes), `RETRY_SWEEP_EVERY_MS` (1 minute), `MAX_SWEEP_SESSIONS` (10), `VISITOR_PENDING_DOC_TTL_SECONDS` (7 days), `CODER_CALL_TIMEOUT_MS` (10 seconds for a delete or a read), `CODER_PROVISION_TIMEOUT_MS` (30 seconds for creating a user or a workspace), `CODER_CALLS_PER_SESSION` (4, the most Coder calls one session's try makes), `SWEEP_DEADLINE_MS` (the lease less four calls at their timeout: 260 seconds) and `MAX_HOLDING_RECORDS` (100, the most records the status and start routes read) are at the top of the clean-up section of `functions/src/lib/labs/visitor-session.js`. Every Coder call has a timeout, so a Coder that hangs cannot hold a request open.
+**What the numbers are.** `MAX_CLEANUP_ATTEMPTS` (5 tries a round), `CLEANUP_REARM_MS` (an hour between rounds), `MAX_CLEANUP_ROUNDS` (24 rounds after the first), `PROVISION_LEASE_MS` (5 minutes), `CLEANUP_RETRY_BASE_MS` (2 minutes), `CLEANUP_LEASE_MS` (5 minutes), `RETRY_SWEEP_EVERY_MS` (1 minute), `MAX_SWEEP_SESSIONS` (10), `VISITOR_PENDING_DOC_TTL_SECONDS` (7 days), `CODER_CALL_TIMEOUT_MS` (10 seconds for a delete or a read), `CODER_PROVISION_TIMEOUT_MS` (30 seconds for each call of a start), `CODER_CALLS_PER_START` (7), `CODER_CALLS_PER_SESSION` (4, the most Coder calls one session's try makes), `SWEEP_DEADLINE_MS` (the lease less four calls at their timeout: 260 seconds) and `MAX_HOLDING_RECORDS` (100, the most records the status and start routes read) are at the top of the clean-up section of `functions/src/lib/labs/visitor-session.js`. Every Coder call has a timeout, so a Coder that hangs cannot hold a request open.
 
 **Rollback.** Revert the pull request that closed [#1388](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1388). Code from before it only looks at `active` sessions and would never retry a waiting one, so run the query above first and clean up what it lists by hand. The same goes for reverting the follow-up for [#1400](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1400) and [#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403): code from before it does not know `provisioning` records or a second round for `cleanup_failed` ones, so those would wait for a person.
 
 ### The sweep timer (#1403)
 
-`sweepVisitorSessions` runs the sweep on its own every two minutes. Each scheduled run is called a *tick* below. Its schedule is `0 */2 * * * *`, six fields (seconds, minutes, hours, day, month, weekday) in UTC; with no hour in it, the schedule does not depend on the Function App's clock. Before the timer, the sweep ran only when a visitor read the lab's status or started a session, so a session waiting for its clean-up, and the Coder user and host workspace slot it held, waited for the next visitor. The code is `functions/src/functions/visitor-session-sweep.js` (the registration and the on/off check) and `functions/src/lib/timers/visitor-session-sweep.js` (what one run does).
+`sweepVisitorSessions` runs the sweep on its own every two minutes. Each scheduled run is called a *tick* below. Its schedule is `0 */2 * * * *`, six fields (seconds, minutes, hours, day, month, weekday) in UTC; with no hour in it, the schedule does not depend on the Function App's clock. Before the timer, the sweep ran only when a visitor read the lab's status or started a session, so a session waiting for its clean-up, and the workspace and visitor place it held, waited for the next visitor. The code is `functions/src/functions/visitor-session-sweep.js` (the registration and the on/off check) and `functions/src/lib/timers/visitor-session-sweep.js` (what one run does).
 
 **What one run does.** It does what the sweep above does and nothing else: it ends the sessions past their hour, retries the waiting clean-ups, and takes over a claim whose holder died, at most 10 sessions a run, with a 10-second limit on each Coder call. A run with nothing to do is two queries on the `lab_jobs` container (sessions past their hour; then, in one query, every record whose next try is due: waiting ones, claims and starts that ran out, and given-up ones due another round) and no call to Coder. Each query is bounded with `TOP` ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403)): the sweep reads no more than the 10 sessions it will take up, and the status and start routes read at most 100 records when they count what holds a lab.
 
 **What it never does.**
 
-- **It never creates a session or a Coder user.** It is given the three database operations the sweep uses (read, query, and a save that is refused if someone else changed the record meanwhile), plus a create that writes only refund documents (`visitor-refund:<id>`, to give back a dead start's daily start) and refuses anything else. A test watches every operation that would create or overwrite one, and checks that the only thing it ever asks Coder to build is a workspace delete.
-- **It does not wait for `LABS_VISITOR_SESSIONS_ENABLED`.** That switch closes the door to new visitors. If it is turned off while sessions exist, their Coder users and workspaces still have to be removed, so the timer keeps running with it off.
+- **It never creates a session, a workspace or a key.** It is given the three database operations the sweep uses (read, query, and a save that is refused if someone else changed the record meanwhile), plus a create that writes only refund documents (`visitor-refund:<id>`, to give back a dead start's daily start) and refuses anything else. A test watches every operation that would create or overwrite one, and checks that the only thing it ever asks Coder to build is a workspace delete.
+- **It does not wait for `LABS_VISITOR_SESSIONS_ENABLED`.** That switch closes the door to new visitors. If it is turned off while sessions exist, their keys and workspaces still have to be removed, so the timer keeps running with it off.
 - **It does nothing when Coder is not set up**, not even a query. "Set up" means `CODER_URL` and `CODER_BROKER_TOKEN` both have a value. The read-only status token (`CODER_STATUS_TOKEN`) does not count, and the broker no longer falls back to it: it cannot delete anything, so every try with it would be refused and used up. A sweep with no usable Coder settings would still spend one of a waiting session's five tries on every tick, and five tries end a round as `cleanup_failed`. The timer logs one Warning, `Coder is not set up (CODER_URL and CODER_BROKER_TOKEN): nothing swept, and no clean-up try spent`, the first time after each restart (and again after Coder was set up and then lost again), then an Information line each tick.
 - **It never fails a run.** A problem is one Warning line with the kind of error, never a session, a Coder id or text from Coder or the database, and the next tick tries again. The other side of that: a sweep that cannot run (the database is down, say) is a *successful* run to `alert-timer-overdue`, which only checks that the timer ran. So look for the Warning lines `the sweep could not run` and `could not be listed`, not for a failed run.
 
@@ -2063,25 +2061,19 @@ The flags were read from Coder's reference pages for [`coder delete`](https://co
 
    You should see two rows, `CODER_URL` and `CODER_BROKER_TOKEN`. `infra/` has declared `CODER_BROKER_TOKEN` (a Key Vault reference, [#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403)) since [pull request #1422](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1422), and the setting appears once the `hcw-azure` run that pull request queued has been confirmed and has finished: <https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs>. **If `CODER_BROKER_TOKEN` is missing, confirm that run first, and do not set it by hand.** Terraform removes any setting that `infra/` does not declare, and step 5 is a Terraform apply.
 
-   **1b. The token has been seeded.** A listed name is not enough: until its secret exists, the setting holds the unresolved reference, and the code treats that as no token. Open the Keys page, <https://hybridcloudworks.com/admin/integrations?tab=keys> (it needs the admin sign-in), and find **Coder broker token** in the Labs group. By the page's code a green light means the reference resolves; grey means it was never seeded or does not resolve; amber means it was seeded after the copy of the app answering you started, so that copy may still hold the old value (it can stay amber until the app restarts, and the apply in step 5 restarts it). If it is not green, do "Seeding the broker token" below first. Green is not proof that Coder accepts the token: nothing in the app tries it, so before you arm, check that seeding step 2 (deciding and measuring what the token may do) was done, because a token Coder refuses makes every tick spend clean-up tries. Armed without the token, the timer is safe but pointless: it logs one Warning after each restart, sweeps nothing and spends no clean-up try. One more thing to know before you count on it: `infra/` does not declare `LABS_VISITOR_SESSIONS_ENABLED` yet, so until it does, nothing in Terraform can switch visitor sessions on (a copy set by hand would be removed by the next apply), and the timer only has records left from earlier sessions to end. Arming it now is a safety net ahead of that, not a change anyone will see.
+   **1b. The token has been seeded.** A listed name is not enough: until its secret exists, the setting holds the unresolved reference, and the code treats that as no token. Open the Keys page, <https://hybridcloudworks.com/admin/integrations?tab=keys> (it needs the admin sign-in), and find **Coder broker token** in the Labs group. By the page's code a green light means the reference resolves; grey means it was never seeded or does not resolve; amber means it was seeded after the copy of the app answering you started, so that copy may still hold the old value (it can stay amber until the app restarts, and the apply in step 5 restarts it). If it is not green, do "Opening the visitor labs: the owner's steps" below first. Green is not proof that Coder accepts the token: the **Test** button in step 14 of that list is, so press it before you arm, because a token Coder refuses makes every tick spend clean-up tries. Armed without the token, the timer is safe but pointless: it logs one Warning after each restart, sweeps nothing and spends no clean-up try. One more thing to know before you count on it: visitor sessions have their own switch, the Terraform variable `labs_visitor_sessions_enabled`, which is `false`. While it is, the timer only has records left from earlier sessions to end. Arming it now is a safety net ahead of that, not a change anyone will see.
 2. In the `hcw-azure` variables, <https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables>, check that `schedulers_master_enabled` is `true`. If it is `false`, stop and ask the owner: setting it to `true` lets every timer that is in `enabled_timers` run, which is a separate decision.
 3. Edit `enabled_timers` (HCL) in the same place to add `"SWEEP_VISITOR_SESSIONS"` to the list, and save.
 4. Make sure the functions with the timer are deployed: <https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml> (**Run workflow** on `main`; the run then shows **Waiting** until `saulpatinojr` or `hcw-architect` approves it with **Review deployments**, or until an administrator of the repository starts it without an approval, because it runs in the reviewed `production-backend` environment since [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617)). The deploy refuses to start while a Terraform run is going or is waiting for confirmation, because a deploy and an apply that overlap can overwrite each other's app settings ([#454](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/454)). After a merge HCP Terraform queues a run by itself, so there usually is one waiting. The order this repository uses is **apply, then deploy**: confirm that run, wait for it to finish, then deploy. The cost: `alert-timer-overdue` watches a timer the host is not running yet, so it pages until the deploy lands, then clears by itself. The other order (discard the waiting run, deploy, then start a new run, step 5) avoids the page, but only when that waiting plan holds nothing else the new code needs: if the deploy's closing check, `scripts/assert-live-app-settings.mjs`, finds a setting the code reads missing, it fails after the package is live, and the fix is to apply `infra/` and deploy again.
 5. Start a run at <https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs> if none is waiting, read the plan, and confirm it. What the plan shows for this timer depends on what has applied: if the catalogue run from the merge has applied, the flag changes from `false` to `true`; if not (you discarded it, or it is this run), the flag appears as `true` from nothing and the alert's query gains the timer's row. Each of these is `DECLARED` in the plan check. Other changes that were merged earlier and have not applied yet can be in the same plan, each declared too; anything the plan check calls UNEXPECTED needs reading before you confirm.
 
-**Seeding the broker token (#1403).** `CODER-BROKER-TOKEN` is the Key Vault secret behind the app setting `CODER_BROKER_TOKEN`, the token the broker and this timer act in Coder with. `infra/` declares only the reference; a person makes the token and seeds its value, the way `docs/standards/variables-and-secrets.md` describes for every secret. The value is never written in the repository, a pull request, an issue or a chat. While the secret is missing nothing breaks: the broker is "not configured", a visitor session cannot start, and the timer logs its one Warning and calls nothing. One thing to expect after the merge: `scripts/assert-live-app-settings.mjs`, the closing check of a functions deploy, now requires the `CODER_BROKER_TOKEN` setting to exist on the live app, so a functions deploy fails its closing check (after the package is live) until the `hcw-azure` run that adds the setting has been confirmed and has finished, and the deploy refuses to start while that run waits. Confirm the run first, as arming step 4 says. Do these in order:
-
-1. Make sure the reference is applied and the functions that know the new key are deployed. The Keys page offers only the secrets in the deployed code, so before the deploy the **Coder broker token** row is not there. Open <https://hybridcloudworks.com/admin/integrations?tab=keys>; the row should be in the Labs group. If it is not, do arming step 4 (the deploy), after the `hcw-azure` run has been confirmed and has finished.
-2. Make the token in Coder. **This step has no written procedure yet, on purpose.** Which Coder user and which permissions the broker should have is the owner's decision ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403), item 4), and nobody has measured the smallest set that works on the lab host's Coder, as "The status token for the site" in `lab-host/README.md` did for the status token. What the code needs the token to be able to do (read from `functions/src/lib/labs/visitor-session.js`, not run against a live Coder): create a user, list templates and organizations, create a workspace for that user, start a delete build for a workspace, delete a user, and look a workspace up by its owner and name. A read-only token such as the status token is refused for all of that. Do not reuse the status token or your own Coder sign-in token. Decide the user and permissions first, measure them, and write the result into that README.
-3. Paste the value on the Keys page, in the **Coder broker token** row of the Labs group, and save. Paste it only there (or run `scripts/cutover/06-seed-secret.ps1 -Name CODER-BROKER-TOKEN`, which asks for the value at a hidden prompt and never prints it, if the site itself is what is broken). Success: the page says either "Stored. New workers pick it up immediately; this one keeps the old value until it recycles." or "Stored. It goes live within 24 hours or at the next deploy (…)", and the light goes amber, then green once the copy of the app answering you has the new value. If it stays amber, the app has to restart: the apply in arming step 5 does that, or restart the Function App in the Azure portal.
-4. Take the placeholder allowance away. Open a pull request that deletes the `CODER_BROKER_TOKEN` entry from `EXPECTED_UNRESOLVED` in `scripts/check-unresolved-secrets.mjs` and lowers the cap in `scripts/check-unresolved-secrets.test.mjs` from 6 to 5. Then run <https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/monitor-unresolved-secrets.yml> (**Run workflow** on `main`). Success: the run is green and does not name `CODER_BROKER_TOKEN`. From then on an unresolved broker token is a real finding.
-5. Arm the timer: steps 2 to 5 of "Arming it" above.
+**The two visitor tokens (#1403, ADR 0065).** `CODER-BROKER-TOKEN` and `CODER-BROKER-TOKEN-2` are the Key Vault secrets behind the app settings `CODER_BROKER_TOKEN` and `CODER_BROKER_TOKEN_2`: one Coder token for each of the two accounts that own visitors' workspaces. `infra/` declares only the references. Making the accounts and the tokens, storing them and testing them is one list, in "Opening the visitor labs: the owner's steps" below. While the first is missing nothing breaks: visitor sessions are "not configured" and the timer logs its one Warning and calls nothing. While only the second is missing, one visitor at a time can have a lab. After the merge that adds the second, a functions deploy fails its closing check (`scripts/assert-live-app-settings.mjs`) until the `hcw-azure` run that adds the setting has been confirmed and has finished, so confirm that run first.
 
 **Taking the broker token away again.** What actually stops the token working is deleting it in Coder; everything else only makes the app stop using it. Do these in order:
 
-1. If visitor sessions may be running, let them finish first, and leave the timer armed until the query under "Finding sessions Coder has not cleaned up" lists no `active`, `ending` or `cleanup_pending` row. Once the app has no token, nothing can delete a session's Coder user and workspace.
+1. If visitor sessions may be running, let them finish first, and leave the timer armed until the query under "Finding sessions Coder has not cleaned up" lists no `active`, `ending` or `cleanup_pending` row. Once the app has no token, nothing can delete a session's key and workspace.
 2. To stop the timer, remove `"SWEEP_VISITOR_SESSIONS"` from `enabled_timers` and apply (the flag goes from `true` to `false`; the plan check does not declare that direction, so it shows as UNEXPECTED, which is the prompt to read it).
-3. Delete the token in Coder, as whoever made it (see seeding step 2).
+3. Delete both tokens in Coder: they are `site` under the accounts `hcw-visitor-1` and `hcw-visitor-2`.
 4. Optional, and only if you want the secret gone too: two things to know first. The vault's firewall admits only the Function App's subnet, and the seeding script's window covers writes only, so a delete needs a window opened by hand and a data-plane role. And purge protection is on, so a deleted secret keeps its name until it is recovered: a later seed on the Keys page is refused until someone with the role runs `az keyvault secret recover`. If you only want the broker off, step 3 is enough and the secret can stay. To delete it anyway, from a place the firewall admits, paste this into PowerShell:
 
    ```powershell
@@ -2119,6 +2111,366 @@ The flags were read from Coder's reference pages for [`coder delete`](https://co
 
 - *Off.* Remove `"SWEEP_VISITOR_SESSIONS"` from `enabled_timers` the same way and apply: the next tick logs the skip and does nothing, and a run already under way finishes. The plan check lists that one flag line (`true` to `false`) as UNEXPECTED, because only arming is declared in `scripts/assert-expected-plan.mjs`; for a disarm that is expected, so read the plan, and if that line is the only change beyond the permanent diff, confirm it. Setting `schedulers_master_enabled` to `false` also holds this timer off, but it holds every timer off, and its plan line is `FEATURE_FLAG_SCHEDULERS`, not this flag. Nothing the timer did needs undoing, since all it does is finish clean-ups.
 - *Out completely.* Revert the pull request that added it. Apply the Terraform run first, then deploy the functions; the other way round leaves the alert watching a timer that no longer exists, and it pages. The plan check will list the removal of the flag and of the alert's row as UNEXPECTED (they are declared only as additions); read them, and confirm. A full revert also removes the id and name checks added to the sweep code in the same change, which the in-request sweep uses too; to keep them, remove only the registration, the inventory entry, the catalogue entry, the allowlist entry and the alert row. The in-request sweep keeps working throughout.
+
+### The one live test, before visitor sessions stay on
+
+A visitor session has never been started on the live site as far as this repository knows. So before the switch is left on, one person tries it once, from start to finish, and then switches it off again. This section is that test. Allow about an hour, most of it waiting.
+
+**Do not start before parts A to C of "Opening the visitor labs: the owner's steps" (below) are done.** Both faults in the table were read in the code on 2026-12-30, not seen live, and both are fixed in the code since. The second fix needs the accounts, the tokens and the lab host run in that list. Part D of it is the longer test, with two visitors at once; do this shorter one first.
+
+| Fault | What a visitor would see | Where it is | Fixed when |
+| --- | --- | --- | --- |
+| The chosen lab is not passed on (fixed by #2564) | The page says one lab and the workspace holds another: always the Terraform validate lab, which is the workspace template's default | `createVisitorWorkspace` in `functions/src/lib/labs/visitor-coder.js` is given `labId` and does not send it | the request carries the template's `lab` parameter and a test reads it |
+| The visitor's browser is not signed in (fixed by [ADR 0065](../decisions/0065-visitor-lab-sign-in.md), once parts A to C are done) | A sign-in page inside the pane where the editor should be, while the session holds a place for an hour | the site made the visitor a Coder user with a password, `lab-host/coder/docker-compose.yml` turns password sign-in off (`CODER_DISABLE_PASSWORD_AUTH`), and the site gave the browser only the workspace's address | the browser is handed a short-lived sign-in for that one workspace |
+
+**While the switch is on, it is on for everybody.** There is no way to open it for one person. Pick a quiet hour, and switch it off again even when the test passes. At most two visitors can hold a session at once.
+
+Every command here is PowerShell and only reads. The two changes (on, then off) are made in the browser by the owner.
+
+**Before switching on**
+
+1. Sign in to Azure if you have not today: `az login`. It ends by showing your subscription.
+2. Check that the door is closed now.
+
+   ```powershell
+   Invoke-RestMethod https://api-azure.hybridcloudworks.com/api/public/labs/visitor-session
+   ```
+
+   You should see `open` as `False` and `code` as `VISITOR_SESSIONS_CLOSED`. Anything else means it is already on: go to step 15 first.
+3. Check that a request that goes around Cloudflare (the service in front of the site) is refused.
+
+   ```powershell
+   curl.exe -s -o NUL -w "%{http_code}" https://func-site-prod-cus-01.azurewebsites.net/api/public/labs/visitor-session
+   ```
+
+   You should see `403`. If you see `200`, stop: visitors could not be told apart ("Who counts as one visitor", above).
+4. Check that the app can act for a visitor. Open <https://hybridcloudworks.com/admin/integrations?tab=keys> and find **Coder broker token** in the Labs group. Its light should be green. If it is not, do parts A and B of "Opening the visitor labs: the owner's steps" (below) first; without it nobody can start a session.
+5. Check that the clean-up timer is armed, so that a session is removed even when nobody visits.
+
+   ```powershell
+   az functionapp config appsettings list -g rg-web-site-prod-cus -n func-site-prod-cus-01 -o json | ConvertFrom-Json | Where-Object name -in 'FEATURE_FLAG_SWEEP_VISITOR_SESSIONS','LABS_VISITOR_SESSIONS_ENABLED' | Select-Object name, value
+   ```
+
+   You should see the timer's flag as `true` and the sessions switch as `false`. If the timer is `false`, do "Arming it" (above) first.
+6. Check that the site can count workspaces. Open any lab as a signed-in learner, for example <https://hybridcloudworks.com/terraform/education/labs/terraform-validate-walkthrough>, wait one minute, and run:
+
+   ```powershell
+   (Invoke-RestMethod https://api-azure.hybridcloudworks.com/api/public/labs/coder-status).capacity
+   ```
+
+   You should see `running` as 1 and `max` as 5. If `running` is 0 or empty while your lab is open, stop: fix the status token first ("The status token for the site" in `lab-host/README.md`). Then stop your lab, so the test starts from 0.
+
+**Switch on (this opens it to every visitor)**
+
+7. Open <https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables>. Set the Terraform variable `labs_visitor_sessions_enabled` to `true`, with the HCL box off, and save. If it is not in the list, add it with that exact name, as a Terraform variable.
+8. Open <https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs>, start a new run and read its plan. The line to expect is `LABS_VISITOR_SESSIONS_ENABLED` going from `false` to `true` on the Function App. If the plan changes anything you do not recognise, discard the run and stop. Otherwise confirm it and wait for **Applied**.
+9. Run the line from step 2 again. You should see `open` as `True`. If `code` is `VISITOR_NOT_CONFIGURED` or `TURNSTILE_NOT_CONFIGURED`, the app has no broker token or no key for the human check: go to step 15, then fix that.
+
+**The test**
+
+10. Open a private browser window (so you are not signed in to anything) and go to <https://hybridcloudworks.com/ansible/education/labs/ansible-syntax-check-walkthrough>. Use this lab and not the Terraform one: the Terraform lab is the default, so it would look right even when the choice is lost.
+11. Under **Guest / Visitor Access**, complete the check if one is shown and press **Start visitor session**. Within a few minutes an editor should open inside the page. **A sign-in page instead means the test failed** (the second fault in the table): go to step 14.
+12. In the editor, open **Terminal**, then **New Terminal**, and type this. It is typed in the workspace, which is bash, not PowerShell:
+
+    ```bash
+    ls ~/lab/lab-host/ansible/site.yml
+    ```
+
+    You should see the same path printed back. `No such file or directory` means the wrong lab opened (the first fault): the test failed.
+13. Type `ansible-playbook --version` in the same terminal. You should see `ansible-playbook [core` and a version number, which shows that the workspace works and not only that it opened.
+14. Press **End session**. The page should go back to the guest box. Wait three minutes and run the `capacity` line from step 6: `running` should be 0. If it is still 1 after ten minutes, use "Finding sessions Coder has not cleaned up" (above).
+
+**Switch off again, whatever happened**
+
+15. Go back to <https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables>, set `labs_visitor_sessions_enabled` to `false`, save, and start and confirm a run as in step 8. This time the line goes from `true` to `false`. The plan check may call that unexpected; it is what you asked for.
+16. Run the line from step 2. You should see `VISITOR_SESSIONS_CLOSED` again. A session that is still open is not cut off; the timer removes it when its hour is up.
+
+**It passed** only when all four are true: the editor opened with no sign-in page (11), the chosen lab's file was there (12), the command ran (13), and the workspace was gone afterwards (14). Write the date, the result of each of the four and the commit the server was running in the pull request that asks for the switch to stay on. This line prints that commit:
+
+```powershell
+gh run list --repo saulpatinojr/HCW-HybridCloudWorks --workflow deploy-functions.yml --status success --limit 1 --json headSha,createdAt
+```
+
+Leaving it on afterwards is a separate decision for the owner. One visitor can start two sessions a day, so a test that fails twice has to wait until the next day (midnight UTC) or use another network.
+
+### Opening the visitor labs: the owner's steps
+
+This is everything only the owner can do before a visitor can have a lab
+([ADR 0065](../decisions/0065-visitor-lab-sign-in.md)). A visitor's lab belongs to one of two Coder accounts
+made for that and nothing else, and the site works with a token of each. Part A makes the accounts and the
+tokens, part B stores them, part C prepares the lab host, and part D is the seven tests. **Visitor sessions stay
+off until all four are done.** Allow an hour for A to C, and an hour for D on a quiet day.
+
+Every command is PowerShell. None of them prints a token. A token goes from Coder into a PowerShell variable,
+then to the clipboard, and is pasted in one place only: the site's Keys tab. Never paste one into a chat, an
+issue or a file. On 2026-12-31 part A was done on Coder v2.40.4: Coder accepted both accounts and
+both tokens as written here, and each token answered as its own account. Both were then stored (steps 9 to 12). The
+tokens end on 2027-12-31.
+
+**Before you start**
+
+1. Check that the server code that knows the second token is live. Open
+   <https://hybridcloudworks.com/admin/integrations?tab=keys> and look in the Labs group. You should see two
+   rows, **Coder broker token** and **Coder broker token, second visitor place**. If the second is missing, the
+   `hcw-azure` run and the server deploy that follow its merge have not both finished: do those first.
+
+**Part A: the two accounts and their tokens**
+
+2. Get a short-lived Coder token of your own into `$t`. Step 1 of
+   ["The status token for the site"](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/README.md)
+   says how. It is an `Owner`'s token, so it is used here and never stored.
+3. Make the first account. It is an ordinary member with the sign-in type GitHub and an address that no GitHub
+   account can have, so nobody can ever sign in as it.
+
+   ```powershell
+   $t | ssh hcw-lab "sudo -n docker exec -i -e CODER_URL=http://127.0.0.1:7080 coder sh -c 'tr -d \\r | { read -r CODER_SESSION_TOKEN; export CODER_SESSION_TOKEN; coder users create --username hcw-visitor-1 --email hcw-visitor-1@hybridcloudworks.invalid --login-type github && coder users show hcw-visitor-1; }'"
+   ```
+
+   You should see `A new user has been created!`, then a table with `Username` `hcw-visitor-1` and no role under
+   `Roles` (or `Member`). If you see any other role, stop. If Coder refuses the address, or the sign-in type,
+   stop too.
+4. Make the second account the same way.
+
+   ```powershell
+   $t | ssh hcw-lab "sudo -n docker exec -i -e CODER_URL=http://127.0.0.1:7080 coder sh -c 'tr -d \\r | { read -r CODER_SESSION_TOKEN; export CODER_SESSION_TOKEN; coder users create --username hcw-visitor-2 --email hcw-visitor-2@hybridcloudworks.invalid --login-type github && coder users show hcw-visitor-2; }'"
+   ```
+
+5. Make the first account's token, into `$one`. It lasts a year.
+
+   ```powershell
+   $one = $t | ssh hcw-lab "sudo -n docker exec -i -e CODER_URL=http://127.0.0.1:7080 coder sh -c 'tr -d \\r | { read -r CODER_SESSION_TOKEN; export CODER_SESSION_TOKEN; coder tokens create --user hcw-visitor-1 --name site --lifetime 1y --scope coder:workspaces.create --scope coder:workspaces.delete --scope coder:application_connect --scope api_key:create --scope api_key:read --scope api_key:delete --scope organization:read --scope user:read; }'"
+   ```
+
+   Success prints nothing.
+6. Check whose it is, without showing it.
+
+   ```powershell
+   Invoke-RestMethod 'https://coder.lab.hybridcloudworks.com/api/v2/users/me' -Headers @{ Authorization = "Bearer $("$one".Trim())" } | Select-Object username, login_type, @{ n = 'roles'; e = { $_.roles.name -join ', ' } }
+   ```
+
+   You should see `hcw-visitor-1`, `github` and no role. A `401` means `$one` holds no token: read what step 5
+   printed. A `404` means the token lacks a permission: tell the session, and do not add one by guessing.
+7. Make the second account's token, into `$two`.
+
+   ```powershell
+   $two = $t | ssh hcw-lab "sudo -n docker exec -i -e CODER_URL=http://127.0.0.1:7080 coder sh -c 'tr -d \\r | { read -r CODER_SESSION_TOKEN; export CODER_SESSION_TOKEN; coder tokens create --user hcw-visitor-2 --name site --lifetime 1y --scope coder:workspaces.create --scope coder:workspaces.delete --scope coder:application_connect --scope api_key:create --scope api_key:read --scope api_key:delete --scope organization:read --scope user:read; }'"
+   ```
+
+8. Check it the same way. You should see `hcw-visitor-2`.
+
+   ```powershell
+   Invoke-RestMethod 'https://coder.lab.hybridcloudworks.com/api/v2/users/me' -Headers @{ Authorization = "Bearer $("$two".Trim())" } | Select-Object username, login_type, @{ n = 'roles'; e = { $_.roles.name -join ', ' } }
+   ```
+
+**Part B: store them**
+
+9. Copy the first token. This prints nothing.
+
+   ```powershell
+   "$one".Trim() | Set-Clipboard
+   ```
+
+10. Paste it in the **Coder broker token** row at <https://hybridcloudworks.com/admin/integrations?tab=keys> and
+    save. The page says it is stored, and the row's light turns green, at once or within a day.
+11. Copy the second token.
+
+    ```powershell
+    "$two".Trim() | Set-Clipboard
+    ```
+
+12. Paste it in the **Coder broker token, second visitor place** row on the same page and save.
+13. Empty the clipboard.
+
+    ```powershell
+    Set-Clipboard -Value ' '
+    ```
+
+14. When both lights are green, open
+    <https://hybridcloudworks.com/admin/integrations?tab=services&group=labs>, find **Hybrid Lab (Coder)** and
+    press **Test**. The sentence should end `2 of 2 visitor places have a working token.` If it names a place
+    that does not work, that token is in the wrong row or is not that account's.
+15. Record today as the day both tokens were made, on
+    <https://hybridcloudworks.com/admin/integrations?tab=credentials>.
+16. Delete your own token from step 2 in Coder, as step 2's page says.
+
+**Part C: the lab host**
+
+17. Ask a session for the pull request that names the two accounts to the lab host. It sets
+    `coder_visitor_accounts` in `lab-host/ansible/group_vars/all.yml`, takes the two tokens off the list of
+    secrets that are still expected to be missing, and so starts their yearly reminder. Go on when it has merged.
+18. Run the lab host's playbook. This changes the host.
+
+    ```powershell
+    ssh hcw-lab "sudo /opt/hcw-src/lab-host/bootstrap.sh"
+    ```
+
+    Success is a play recap with `failed=0`.
+19. Check that the visitor's address answers and lets nobody in.
+
+    ```powershell
+    curl.exe -s -w "%{http_code}" https://code-server--lab-tfv--hcw-visitor-1.coder.lab.hybridcloudworks.com/healthz
+    ```
+
+    You should see the sentence `Lab workspaces aren't available right now.` and `401`.
+20. Check that another address of the same account is refused.
+
+    ```powershell
+    curl.exe -s -w "%{http_code}" https://8080--main--lab-tfv--hcw-visitor-1.coder.lab.hybridcloudworks.com/
+    ```
+
+    You should see the same sentence and `404`. If either step shows something else, stop: visitor sessions stay
+    off.
+
+**Part D: the seven tests, before the switch stays on**
+
+Do ["The one live test"](#the-one-live-test-before-visitor-sessions-stay-on) (above) first. It switches visitor
+sessions on, tries one lab and switches them off again. Then do this part on another day, because one visitor can
+start two sessions a day. It needs **two visitors at once**, and the site tells visitors apart by their network. So
+use this computer for the first, and a second computer on a phone's hotspot for the second.
+
+21. Switch visitor sessions on: steps 1 to 9 of "The one live test". **From here they are open to everybody.**
+22. On this computer, open a private window at
+    <https://hybridcloudworks.com/ansible/education/labs/ansible-syntax-check-walkthrough> and press **Start
+    visitor session**. On the second computer, do the same at
+    <https://hybridcloudworks.com/terraform/education/labs/terraform-validate-walkthrough>.
+    **Test 1 passes** when each shows its own editor inside the page, with no sign-in page.
+23. Take the first visitor's key out of this computer's browser, to try to misuse it. In the private window press
+    **F12**, open **Application**, then **Cookies**, then the address that starts `https://code-server--`. Click the
+    row `__Host-hcw-visitor` and copy its value. It opens this one lab for the rest of the hour, and nothing else.
+24. Put it in a variable. This prints nothing.
+
+    ```powershell
+    $k = (Get-Clipboard).Trim()
+    ```
+
+25. Get a short-lived Coder token of your own into `$t` again, as in step 2.
+26. Look up the two labs' addresses, and sort out which one is this computer's. The first line asks Coder for the lab
+    of each account. The second keeps the one that lets the key in, and the third keeps the other.
+
+    ```powershell
+    $labs = 1, 2 | ForEach-Object { $w = (Invoke-RestMethod "https://coder.lab.hybridcloudworks.com/api/v2/workspaces?q=owner:hcw-visitor-$_" -Headers @{ Authorization = "Bearer $("$t".Trim())" }).workspaces | Select-Object -First 1; if ($w) { "https://code-server--$($w.name)--hcw-visitor-$_.coder.lab.hybridcloudworks.com" } }
+    ```
+
+    ```powershell
+    $mine = @($labs | Where-Object { (curl.exe -s -o NUL -w "%{http_code}" -H "Cookie: __Host-hcw-visitor=$k" "$_/healthz") -eq '200' })
+    ```
+
+    ```powershell
+    $other = "$($labs | Where-Object { $_ -notin $mine })"; "$(@($labs).Count) labs, $($mine.Count) opened by the key"; $mine = "$mine"
+    ```
+
+    You should see `2 labs, 1 opened by the key`. `2 opened by the key` is a failure: go to step 37 at once. With
+    fewer than two labs, or none opened, look again at steps 22 to 25.
+27. Check that the key works where it should, so that the refusals below mean something.
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code}" -H "Cookie: __Host-hcw-visitor=$k" "$mine/healthz"
+    ```
+
+    You should see `200`.
+28. **Test 2.** Send the same key to the other visitor's lab.
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code}" -H "Cookie: __Host-hcw-visitor=$k" "$other/healthz"
+    ```
+
+    You should see `404`. A `200` is a failure: go to step 37 at once.
+29. **Test 3, first part.** Ask Coder itself who the key is, and what it can see.
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code}" -H "Authorization: Bearer $k" https://coder.lab.hybridcloudworks.com/api/v2/users/me
+    ```
+
+    ```powershell
+    curl.exe -s -H "Authorization: Bearer $k" https://coder.lab.hybridcloudworks.com/api/v2/workspaces
+    ```
+
+    You should see `404`, then an answer with `"count":0`.
+30. **Test 3, second part.** Try to make a new key with it, and try Coder's own hand-over.
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code}" -X POST -H "Authorization: Bearer $k" -H "Content-Type: application/json" -d "{}" https://coder.lab.hybridcloudworks.com/api/v2/users/me/keys/tokens
+    ```
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code} %{redirect_url}" -H "Authorization: Bearer $k" "https://coder.lab.hybridcloudworks.com/api/v2/applications/auth-redirect?redirect_uri=$mine/"
+    ```
+
+    The first should show a number from 400 to 599. The second should show no address that holds
+    `coder_application_connect_api_key`. A `201` on the first is a failure.
+31. **Test 3, third part.** Try the web terminal. The first line looks up the terminal of this lab and prints its id.
+
+    ```powershell
+    $agent = (Invoke-RestMethod "https://coder.lab.hybridcloudworks.com/api/v2/workspaces?q=owner:$(($mine -split '--|\.')[2])" -Headers @{ Authorization = "Bearer $("$t".Trim())" }).workspaces.latest_build.resources.agents.id | Select-Object -First 1; $agent
+    ```
+
+    You should see one long id. If you see nothing, stop: without it the next line proves nothing.
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code}" -H "Authorization: Bearer $k" "https://coder.lab.hybridcloudworks.com/api/v2/workspaceagents/$agent/pty?reconnect=11111111-1111-4111-8111-111111111111&height=24&width=80"
+    ```
+
+    You should see `404`.
+32. **Test 4.** Copy a line that asks for the other visitor's lab.
+
+    ```powershell
+    Set-Clipboard "fetch('$other/healthz', { credentials: 'include' }).then((r) => r.status, () => 'blocked')"
+    ```
+
+    In the private window's F12 tools open **Console**, and in the list that says **top** choose the frame that starts
+    `code-server--`. Paste the line there and press Enter. If the browser says that pasting is not allowed, type
+    `allow pasting` first, as it asks.
+
+    You should see `'blocked'`.
+33. **Test 5.** In this computer's editor open **Terminal**, then **New Terminal**, and start a small web server. This
+    is typed in the lab, which is bash and not PowerShell:
+
+    ```bash
+    python3 -m http.server 8080
+    ```
+
+34. Ask for it at the address Coder would give it, with the key and without.
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code} " -H "Cookie: __Host-hcw-visitor=$k" $mine.Replace('code-server--', '8080--main--'); curl.exe -s -o NUL -w "%{http_code}" $mine.Replace('code-server--', 'anything--')
+    ```
+
+    You should see `404 404`. The second address stands for an app of any name, published as public or not: the host
+    refuses every name but the editor's before Coder is asked.
+35. **Test 6.** In the private window press **End session**. As soon as it says so, run the line from step 27 again. You
+    should see `401`. A `200` is a failure.
+36. **Test 7.** Look for the key's secret half in the host's logs. The first line should print `0`. The second looks
+    for the public half, which Coder does log, and should print more than `0`: it proves that the search works.
+
+    ```powershell
+    ($k -split '-')[1] | ssh hcw-lab "tr -d '\r' | sudo -n sh -c 'exec 3<&0; { journalctl --since=-3hours --no-pager; docker logs --since 3h coder; } 2>&1 | grep -cFf /dev/fd/3'"
+    ```
+
+    ```powershell
+    ($k -split '-')[0] | ssh hcw-lab "tr -d '\r' | sudo -n sh -c 'exec 3<&0; { journalctl --since=-3hours --no-pager; docker logs --since 3h coder; } 2>&1 | grep -cFf /dev/fd/3'"
+    ```
+
+    Then the site's own logs. The key is dead by now, so it may be part of a search. You should see no row.
+
+    ```powershell
+    az monitor app-insights query --app appi-site-prod-cus-01 -g rg-web-site-prod-cus --offset 3h --analytics-query "union traces, requests, exceptions, dependencies | where * has '$(($k -split '-')[1])' | project timestamp, itemType" -o table
+    ```
+
+37. End the second visitor's session, then switch visitor sessions off again: steps 15 and 16 of "The one live test".
+38. Delete your own token from step 25 in Coder, as you did in step 16. It is an `Owner`'s token, and it goes on
+    working for days if it is left.
+39. Forget the values.
+
+    ```powershell
+    Remove-Variable t, one, two, k -ErrorAction Ignore; Set-Clipboard -Value ' '
+    ```
+
+**They passed** only when all seven did. Tell the session the result of each, and it writes them on the record.
+Leaving the switch on is then your decision. **If one failed**, the switch stays off, and nothing else has to be
+undone: without the switch nobody can start a session, and the accounts and tokens do nothing on their own.
+
+**To take it all back:** delete both `site` tokens in Coder. From that moment the site can do nothing with the
+visitor accounts. Then ask for the pull request that empties `coder_visitor_accounts`, and run step 18 again.
 
 ### Counting lab starts
 
@@ -4035,19 +4387,19 @@ Success looks like: one line, `hcw-vault-set: set vault_addon_migration_turnstil
 appears on a command line or in output. The `addons` role refuses to start
 the container while this key is unset, naming the key and this line.
 
-**2. Write the digest in.** The add-on's `v0.4.0` release prints
+**2. Write the digest in.** The add-on's `v0.4.1` release prints
 `docker.io/hybridcloudworks/img-mo-lab-addon@sha256:…` in its
 `publish-images` run summary; the same value, read from the registry.
 PowerShell, anywhere with Docker:
 
 ```powershell
-docker buildx imagetools inspect docker.io/hybridcloudworks/img-mo-lab-addon:v0.4.0
+docker buildx imagetools inspect docker.io/hybridcloudworks/img-mo-lab-addon:v0.4.1
 ```
 
 The `Digest:` line is the value for `image_digest` of the `migration` row in
-`lab-host/ansible/group_vars/all.yml`: for `v0.4.0`,
-`sha256:350d78a85a12f944c90b4f33452f53be7c0914a5b2d03ed6779b4797dfb945f8`,
-read from Docker Hub's tag record on 2026-12-29. A row whose digest is empty deploys nothing and
+`lab-host/ansible/group_vars/all.yml`: for `v0.4.1`,
+`sha256:5dfb05c07bab069fa52b057dd8c25d9530e4653a58fb8a2ba1c75dfa73e5fee3`,
+read from Docker Hub's registry on 2026-12-31. A row whose digest is empty deploys nothing and
 says so.
 Merge, then run the playbook as after any merge. PowerShell:
 
@@ -4065,7 +4417,7 @@ ssh hcw-lab "curl -s http://127.0.0.1:18081/api/health"
 ```
 
 Success looks like a JSON body with `"ok":true`, `"id":"migration"` and a
-`"version"` matching the pinned tag without its `v` (`0.4.0`). From outside, the name answers
+`"version"` matching the pinned tag without its `v` (`0.4.1`). From outside, the name answers
 with the site-only `frame-ancestors` and the add-on's own headers. PowerShell:
 
 ```powershell
@@ -4083,7 +4435,7 @@ sent to `https://hybridcloudworks.com/tools/migration`.
 request sets it; nothing is seeded. Once applied,
 `https://hybridcloudworks.com/tools/migration` shows the pane, and
 `https://hybridcloudworks.com/admin/integrations?tab=services` (Tool add-ons,
-*Migration add-on*, **Test**) answers `Connected: version 0.4.0, edition lab.`
+*Migration add-on*, **Test**) answers `Connected: version 0.4.1, edition lab.`
 Until the host runs the container, the same page and the status read say the
 tool isn't available, which is the truth.
 
@@ -4110,7 +4462,7 @@ and gets a drift check. The first pull request of
 [#1357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1357) put
 everything the host needs into this repository: its row in
 `lab-host/ansible/group_vars/all.yml` (the `v0.2.0` image then, `v0.3.0` from
-2026-11-05 and `v0.5.0` on 2026-12-29, the row's `image_tag`, pinned by its
+2026-11-05 and `v0.5.1` on 2026-12-31, the row's `image_tag`, pinned by its
 digest, on port 18084), the vault key `vault_addon_cloud_crawler_turnstile_secret`
 in the documents, and the Function App setting `ADDON_CLOUD_CRAWLER_URL` (the
 address the site's backend reads to find the tool). **Nothing ran until the

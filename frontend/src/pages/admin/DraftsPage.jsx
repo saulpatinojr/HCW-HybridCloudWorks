@@ -31,6 +31,7 @@ import { useSearchParams } from 'react-router';
 import BrainContextPanel from '@/components/admin/BrainContextPanel';
 import { FilePen, Loader2, Plus, RefreshCw } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
+import DeletePieceModal from '@/components/admin/shared/piece-outputs/DeletePieceModal';
 import SharedPageHeader from '@/components/admin/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
@@ -372,7 +373,8 @@ export default function DraftsPage() {
           setChoosingNew(false);
         }}
       />
-      <ConfirmModal
+      <DeletePieceModal
+        contentId={current?.id}
         open={writes.confirmingDelete}
         title={deleteCopy.title}
         description={deleteCopy.description}

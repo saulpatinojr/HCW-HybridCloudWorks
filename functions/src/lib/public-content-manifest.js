@@ -55,6 +55,11 @@
  * designs, each sent apart from the articles because each has a page of its
  * own: `/azure/interviews/<slug>` (ADR 0040, D6) and
  * `/<provider>/architecture-designs/<slug>` (#1628).
+ *
+ * `moved` — the published pieces that used to be at another address, each with
+ * its name, its type and those addresses (cms/former-addresses.js, ADR 0063),
+ * for the redirects the site is built with. Every one of them was a public
+ * address; a piece that is not published is not on the list.
  */
 import {
   CONTENT_VISIBILITY_FIELDS,
@@ -68,6 +73,7 @@ import {
   projectInterview as projectPublicInterview,
 } from './public-reads.js';
 import { countSections } from './public-section-counts.js';
+import { cleanFormerAddresses } from './cms/former-addresses.js';
 import { errorFacts } from './http/error-response.js';
 
 // The fields the manifest keeps for an article live in their own file, which
@@ -245,16 +251,31 @@ const DESIGN_PROJECTION = [...new Set([...DESIGN_FIELDS, ...CONTENT_VISIBILITY_F
  * (`ORDER BY c._ts DESC` in getContent): the builder keeps the first design
  * per slug, so the built page and the live page show the same one.
  *
- * `content` ONLY, although `public/content` also falls back to the legacy
- * `blogs` container. Deliberate, and the same trade as the articles above:
- * nothing creates documents in `blogs` any more (its only writes are patches
- * to documents already there), and the section counts, which do read both
- * containers (public-section-counts.js), counted no design in `blogs`, on
- * 2026-09-07 and in the manifest of 2026-11-07. A design found there one day
- * would get no built page and answer 404 to a crawler, as every design did
- * before #1628; it would not break the build.
+ * `content` only, like every public read of a piece (ADR 0064).
  */
 export const PUBLISHED_DESIGN_QUERY = `SELECT ${DESIGN_PROJECTION} FROM c WHERE ${PUBLISHED_PREDICATE} AND ${SQL_IS_DESIGN} ORDER BY c._ts DESC`;
+
+/**
+ * The published pieces that carry former addresses. `ARRAY_LENGTH` of a
+ * missing field is undefined in Cosmos, which leaves the piece out.
+ */
+export const MOVED_QUERY =
+  `SELECT ${['slug', 'Slug', 'type', 'formerAddresses', ...CONTENT_VISIBILITY_FIELDS].map((field) => `c["${field}"]`).join(', ')} ` +
+  `FROM c WHERE ${PUBLISHED_PREDICATE} AND ARRAY_LENGTH(c.formerAddresses) > 0`;
+
+/** One moved piece: its name, its type and where it used to be. */
+const projectMoved = (item) => ({
+  slug: item.slug || item.Slug || '',
+  type: item.type || '',
+  formerAddresses: cleanFormerAddresses(item.formerAddresses),
+});
+
+/** The moved pieces out of the query's rows, held to the public rule again. */
+const movedPieces = (rows) =>
+  (Array.isArray(rows) ? rows : [])
+    .filter(isPublicDocument)
+    .map(projectMoved)
+    .filter((piece) => piece.slug && piece.formerAddresses.length > 0);
 
 /** Keep only the design allowlist: the projection `public/content` answers with. */
 export function projectDesign(item) {
@@ -276,10 +297,11 @@ export function createPublicContentManifestHandlers({ store }) {
         // next frontend deploy. A 500 fails `publish-content-manifest.yml`
         // loudly, leaves the committed manifest and its counts in place, and
         // is fixed by re-running.
-        const [rows, interviewRows, designRows, sections] = await Promise.all([
+        const [rows, interviewRows, designRows, movedRows, sections] = await Promise.all([
           store.queryDocs('content', PUBLISHED_QUERY, []),
           store.queryDocs('content', PUBLISHED_INTERVIEW_QUERY, []),
           store.queryDocs('content', PUBLISHED_DESIGN_QUERY, []),
+          store.queryDocs('content', MOVED_QUERY, []),
           countSections({ store }),
         ]);
         const items = (Array.isArray(rows) ? rows : []).map(projectArticle);
@@ -298,7 +320,15 @@ export function createPublicContentManifestHandlers({ store }) {
           // (ADR 0040, D6), for the /azure/interviews routes and seeds.
           // `designs` are the published architecture designs (#1628), for
           // the /<provider>/architecture-designs routes and seeds.
-          jsonBody: { success: true, items, count: items.length, interviews, designs, sections },
+          jsonBody: {
+            success: true,
+            items,
+            count: items.length,
+            interviews,
+            designs,
+            moved: movedPieces(movedRows),
+            sections,
+          },
           // The build reads this once a day and commits the result; a cached
           // copy would silently pre-render yesterday's corpus.
           headers: { 'Cache-Control': 'no-store' },

@@ -11,9 +11,20 @@
  * Opening GitHub sign-in to everyone would let one visitor exhaust the host's
  * 5 workspace slots (violating ADR 0032 Decision 4). In addition, every lab
  * template enforces 1 running workspace per owner at plan time (LAB-8).
- * The site acts as broker, creating ephemeral per-session Coder users
- * (v-<random>) and workspaces, enforcing strict concurrency caps, Turnstile/origin
- * verification, daily quotas, and automated session reaping.
+ * The site acts as broker: it makes the workspaces and hands out the way in,
+ * enforcing strict concurrency caps, Turnstile/origin verification, daily
+ * quotas, and automated session reaping.
+ *
+ * WHO OWNS THE WORKSPACES, AND HOW A VISITOR GETS IN (ADR 0065, option I).
+ * Visitors get no Coder user. Each slot has one ordinary Coder account, kept
+ * only for this, and the site holds one token for each (`VISITOR_PLACES`). A
+ * start checks that the token is that account's and that the account has no
+ * workspace (visitor-account.js), makes the workspace, and makes a key that
+ * opens that workspace's apps and nothing else until the session ends
+ * (visitor-key.js). The key goes to the visitor once, in the answer to the
+ * start, and nowhere else; the record keeps its public id. Ending a session
+ * deletes the key first and the workspace second. None of this needs, or
+ * accepts, a Coder `Owner` token.
  *
  * WHO IS CALLING (#1387). Every route here is anonymous, so a session belongs
  * to the hashed Cloudflare-verified address the client identity helper
@@ -41,14 +52,15 @@
  *
  * WHAT IS SENT TO CODER, AND WHAT IS TRUSTED FROM A RECORD (#1403, the items
  * found while the timer was built). Every call to Coder refuses to follow a
- * redirect (`redirect: 'error'`): the broker token travels in a custom header
- * that `fetch` keeps on a redirect to another site, and the sweep now runs
- * unattended. A value read from a session record is written into a Coder path
+ * redirect (`redirect: 'error'`): the broker token must reach nobody but
+ * Coder, and the sweep now runs unattended. A value read from a session record is written into a Coder path
  * only when it has the shape of what it claims to be: a Coder id is a UUID
- * (`CODER_ID_SHAPE`), a visitor's user name is `v-` and twelve hex characters
- * (`VISITOR_USERNAME_SHAPE`), and a workspace name is one of the lab names in
- * `VALID_LAB_WORKSPACES`. Before a user is deleted it is read back by its id,
- * and deleted only when Coder's answer is that id and a visitor's name. The
+ * (`CODER_ID_SHAPE`), a key's public id is ten letters and digits, a key's name
+ * is the one the broker gives (`visitorKeyName`), and a workspace name is a
+ * lab's (`VALID_LAB_WORKSPACES`) with eight characters of the session's id
+ * (`visitorWorkspaceName`). Before a workspace is deleted it
+ * is read back, and deleted only when Coder's answer is the one asked for,
+ * owned by the account of the session's slot. The
  * three queries on `lab_jobs` are bounded with `TOP`, and the sweep stops
  * taking up sessions before the claims it made can run out
  * (`SWEEP_DEADLINE_MS`).
@@ -66,9 +78,11 @@ export {
   CLEANUP_LEASE_MS,
   CLEANUP_REARM_MS,
   CLEANUP_RETRY_BASE_MS,
+  CODER_BROKER_TOKEN_2_SETTING,
   CODER_BROKER_TOKEN_SETTING,
   CODER_CALL_TIMEOUT_MS,
   CODER_CALLS_PER_SESSION,
+  CODER_CALLS_PER_START,
   CODER_FETCH_OPTIONS,
   CODER_ID_SHAPE,
   CODER_PROVISION_TIMEOUT_MS,
@@ -76,13 +90,11 @@ export {
   DOOR_CODES,
   DOOR_REASONS,
   FINISH_ATTEMPTS,
-  generateVisitorCredentials,
   givenUpForGood,
   HOLDING_STATUSES,
   holdsSlot,
   isCoderId,
   isLabWorkspaceName,
-  isVisitorUsername,
   LAB_WORKSPACE_NAMES,
   lostRace,
   MAX_CLEANUP_ATTEMPTS,
@@ -91,6 +103,7 @@ export {
   MAX_SWEEP_SESSIONS,
   mayHoldLab,
   PROVISION_LEASE_MS,
+  placeConfig,
   readBrokerConfig,
   readVisitorMaxConcurrent,
   RETRY_SWEEP_EVERY_MS,
@@ -98,7 +111,6 @@ export {
   SESSION_STATUS,
   SWEEP_DEADLINE_MS,
   TURNSTILE_SECRET_SETTING,
-  USER_REFUSALS_BEFORE_WORKSPACE_RETRY,
   VALID_LAB_WORKSPACES,
   VISITOR_CHECK_REASONS,
   VISITOR_CLIENT_DAILY_LIMIT,
@@ -107,30 +119,23 @@ export {
   VISITOR_JOB_TYPE,
   VISITOR_MAX_CONCURRENT_SWITCH,
   VISITOR_PENDING_DOC_TTL_SECONDS,
+  VISITOR_PLACES,
   VISITOR_READS_PER_WINDOW,
   VISITOR_SESSION_DURATION_MS,
   VISITOR_SESSION_SWITCH,
-  VISITOR_USERNAME_SHAPE,
   visitorSessionsEnabled,
 } from './visitor-model.js';
 export {
-  coderDelete,
   coderInit,
   coderRefusal,
   coderTimeout,
-  createVisitorCoderUser,
   createVisitorWorkspace,
-  deleteUserCall,
-  deleteVisitorUser,
-  deleteVisitorWorkspace,
   deleteWorkspaceCall,
   getTemplateByName,
-  hasSafeLookupNames,
-  INVALID_ID,
-  lookUpUserCall,
-  lookUpWorkspaceCall,
+  readVisitorWorkspace,
   releaseBody,
 } from './visitor-coder.js';
+export { createVisitorKey, deleteKeyCall, findVisitorKey, visitorKeyName } from './visitor-key.js';
 export {
   claimable,
   claimSession,

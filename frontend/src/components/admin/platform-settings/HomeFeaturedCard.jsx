@@ -20,7 +20,7 @@
  * the card then says the setting is not available yet instead of showing
  * an error, and the rest of the tab works as before.
  */
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Home, Plus, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -51,7 +51,7 @@ export const NOT_AVAILABLE_YET =
 
 /** Each section as the owner reads it: its name on the home page and one item of it. */
 export const SECTION_WORDS = Object.freeze({
-  designs: Object.freeze({ title: 'Designs you can deploy', one: 'design' }),
+  designs: Object.freeze({ title: 'Reference designs', one: 'design' }),
   tools: Object.freeze({ title: 'Assessment tools', one: 'tool' }),
 });
 
@@ -225,7 +225,10 @@ export function focusAfter(action, place, length) {
  */
 function useFocusAfterChange(box, refs) {
   const wanted = useRef(null);
-  useEffect(() => {
+  // A layout effect, so it runs in the same step that redraws the list. A plain
+  // effect waits, and one still waiting from an earlier draw used the place up
+  // before the list had moved.
+  useLayoutEffect(() => {
     if (!wanted.current) return;
     const { target } = wanted.current;
     wanted.current = null;

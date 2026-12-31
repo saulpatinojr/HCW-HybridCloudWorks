@@ -51,6 +51,7 @@ import {
   fetchCertificationsSnapshot,
   previousCertificationsEntry,
 } from './lib/content-manifest-certifications.mjs';
+import { withRedirects } from './lib/content-manifest-redirects.mjs';
 import { addDesigns, isDesignItem } from './lib/content-manifest-designs.mjs';
 import { describeSectionCounts, sectionCounts, serverSections, withArticleCounts } from './lib/content-manifest-sections.mjs';
 // The field lists, imported from functions/ rather than copied, so the
@@ -263,7 +264,7 @@ export async function main() {
   // — the query just lives in the app now
   // (functions/src/lib/public-content-manifest.js), where it is pinned by an
   // exact-match test for that reason.
-  const { items: resources, sections, interviews, designs } = await fetchPublished();
+  const { items: resources, sections, interviews, designs, moved } = await fetchPublished();
 
   // Read straight through instead of existsSync-then-read. The check-then-use
   // pair is a race the single read does not have, and a file that disappeared
@@ -295,9 +296,9 @@ export async function main() {
   const certifications =
     (read && read.items.length > 0 ? read : null) ?? previousCertificationsEntry(previous) ?? read;
 
-  const manifest = withCertifications(
-    buildManifest(resources, sections, interviews, designs, talks),
-    certifications
+  const manifest = withRedirects(
+    withCertifications(buildManifest(resources, sections, interviews, designs, talks), certifications),
+    moved
   );
   manifest.generatedAt = now.toISOString();
 

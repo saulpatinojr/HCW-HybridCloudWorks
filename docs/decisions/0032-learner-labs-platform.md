@@ -891,7 +891,7 @@ named. (3) The alert's fire test: stop the Coder backup timer for two nights
 **Context.** Under Decision 4, Coder is restricted to the `HybridCloudWorks` GitHub organisation (`CODER_OAUTH2_GITHUB_ALLOWED_ORGS: [HybridCloudWorks]`), and sign-ups remain off (`CODER_OAUTH2_GITHUB_ALLOW_SIGNUPS=false`). However, visitors outside the organisation who wish to complete interactive walkthroughs without GitHub organisation membership could not access workspaces. Coder Community edition lacks enterprise per-user quotas, auto-stop enforcement, and dormancy. Opening sign-up would permit any visitor to exhaust the host's 5 workspace slots, violating Decision 4.
 
 **Decision, accepted 2026-10-08 and 2026-10-16 (#1016).**
-1. **Brokered sessions:** The site brokers ephemeral Coder workspaces on behalf of visitors. Visitors never receive persistent Coder accounts. The Function App acts as broker using a dedicated Coder broker token held in Key Vault (`CODER-BROKER-TOKEN`).
+1. **Brokered sessions:** The site brokers ephemeral Coder workspaces on behalf of visitors. Visitors never receive persistent Coder accounts. The Function App acts as broker using a dedicated Coder broker token held in Key Vault (`CODER-BROKER-TOKEN`). (Changed on 2026-12-31 by [ADR 0065](0065-visitor-lab-sign-in.md): visitors get no Coder user at all. One ordinary account for each visitor place owns the workspaces, with a token each.)
 2. **Access & Verification:** Requests require the site's exact Origin and a Cloudflare Turnstile token for the `visitor-session` action (`functions/src/lib/labs/public-lock.js`).
 3. **Capacity & Rate Limits:**
    - Global concurrency cap (`LABS_VISITOR_MAX_CONCURRENT`, default 2), reserving remaining slots for team members.

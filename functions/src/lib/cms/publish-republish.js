@@ -18,6 +18,7 @@ import {
   querySlugHolders,
   resolveSlugPublishPath,
 } from './publish-slugs.js';
+import { formerAddressUpdate } from './former-addresses.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 /** The first value that is set (truthy), or `fallback`: what `a || b || fallback` gives. */
@@ -288,7 +289,10 @@ export async function republishWithSlug(deps, { contentId, contentData, currentS
     };
   }
 
-  const contentUpdate = { ...update, updatedAt: nowIso };
+  // The address the page leaves is kept in the same write (former-addresses.js).
+  // Like `updatedAt` it is not in `fields`, which names what the operator changed.
+  const former = formerAddressUpdate(contentData, update, nowIso);
+  const contentUpdate = { ...update, ...former, updatedAt: nowIso };
   if (!(await patchAsRead(deps.store, contentId, contentUpdate, contentData._etag))) {
     return { skipped: true, reason: 'Content changed while setting the slug; not retried' };
   }

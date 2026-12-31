@@ -30,6 +30,7 @@ vi.mock('@/data/publishedRoutes', async (original) => ({
 const base = vi.hoisted(() => ({ current: '' }));
 vi.mock('@/lib/functionsBase', () => ({ getFunctionsBase: () => base.current }));
 
+import { routes } from '../../../scripts/prerender-entry.jsx';
 import { fetchPublicContentPage } from '@/lib/publicApi';
 import { architecturesByProvider } from '@/data/architectures';
 import {
@@ -82,6 +83,38 @@ function renderHome() {
     </MemoryRouter>
   );
 }
+
+describe('the opening', () => {
+  it('says who built the site and offers the three ways in, in the owner’s words', () => {
+    renderHome();
+    const opening = screen.getByTestId('home-opening');
+    expect(within(opening).getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Go beyond the diagram. Build it well.'
+    );
+    expect(opening).toHaveTextContent('Built by Saul Patino, MultiCloud Architect.');
+    const ways = within(opening).getByRole('list');
+    const links = within(ways).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/frameworks',
+      '/designs',
+      '/education/labs',
+    ]);
+    // Each way in is a page the site builds.
+    const built = routes();
+    for (const link of links) expect(built).toContain(link.getAttribute('href'));
+  });
+
+  it('is not about one tool: the Landing Zone Builder has one place, its own card', () => {
+    renderHome();
+    expect(screen.getByTestId('home-opening')).not.toHaveTextContent(/Landing Zone/);
+    const card = screen.getByTestId('workbench-card-landing-zone');
+    expect(within(card).getByTestId('landing-zone-stage')).toBeInTheDocument();
+    const toBuilder = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href') === '/tools/landing-zone');
+    expect(toBuilder).toHaveLength(1);
+  });
+});
 
 describe('the stat row', () => {
   it('counts the blueprints the architecture pages export, and the published articles', async () => {
@@ -181,7 +214,7 @@ describe('the order of the page', () => {
     renderHome();
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Pick your platform',
-      'Designs you can deploy',
+      'Reference designs',
       'Assessment tools',
       'Engineered Workbenches. Zero Local Setup.',
       'Build. Learn. Scale.',

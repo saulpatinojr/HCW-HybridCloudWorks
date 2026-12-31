@@ -150,6 +150,7 @@ import { routes, staticRoutes } from '@/lib/routeFactory';
 import { safeUrl } from '@/lib/safeUrl';
 import SignInStep from './labPane/SignInStep';
 import { DEFAULT_TURNSTILE, LINK, MUTED, PRIMARY, SECONDARY } from './labPane/labPaneWords';
+import { useVisitorDoor, visitorDoor } from './labPane/visitorDoor';
 
 export {
   DEFAULT_TURNSTILE,
@@ -633,7 +634,10 @@ function VisitorPane({ lab, session, backTo, onStopSession }) {
     }
   };
 
-  const src = safeUrl(session.accessUrl);
+  // The lab host's page that lets this browser in, or the workspace itself with an older server (ADR 0065).
+  const frameRef = useRef(null);
+  const { src, origin } = visitorDoor(session);
+  useVisitorDoor(frameRef, origin, session.takeKey);
 
   return (
     <div className="flex flex-col gap-2">
@@ -663,6 +667,7 @@ function VisitorPane({ lab, session, backTo, onStopSession }) {
         </div>
         {src ? (
           <iframe
+            ref={frameRef}
             src={src}
             title={`Visitor lab workspace: ${lab.title}`}
             sandbox={PANE_SANDBOX}

@@ -7,7 +7,7 @@
  * platform could act on: "reminders should leverage Telegram as well", kept
  * on a sheet of their own under Platform Settings. One `admin_config`
  * document holds them (`admin_config/reminders`, edited on Platform Settings
- * → Reminders through cms/platform-settings/reminders), and the daily
+ * → Alerts and reminders through cms/platform-settings/reminders), and the daily
  * `sendReminders` timer (timers/reminders.js) reads it and tells the owner on
  * Telegram ahead of each date, on the day, and weekly after it until the
  * reminder is marked done.
@@ -39,9 +39,10 @@ export {
 
 export const REMINDERS_CONFIG_ID = 'reminders';
 /**
- * 261 since 2026-12-30: the Cert tracker's 30 joined that day (#2436), then
- * one more for the Cloudflare audit-log token. 180 rows
- * for the owner (unchanged since #1886), 30
+ * 263 since 2026-12-30: the Cert tracker's 30 joined that day (#2436), then
+ * one more for the Cloudflare audit-log token and two for the visitor accounts'
+ * Coder tokens (ADR 0065), whose reminders start once those tokens exist. 180
+ * rows for the owner (unchanged since #1886), 32
  * for the credential register (one more on 2026-12-30 for the Cloudflare
  * audit-log token; two more on 2026-12-29 for the Agent Vault
  * site key, ADR 0057, and the Bee token, ADR 0058; one more on 2026-12-21 for the Agentic AI
@@ -53,7 +54,7 @@ export const REMINDERS_CONFIG_ID = 'reminders';
  * Tailscale OAuth client secret in #2140), 20 for Ambassador, 1 for the
  * server deploy check and 30 for the Cert tracker (PROVIDED_ROWS below).
  */
-export const MAX_REMINDERS = 261;
+export const MAX_REMINDERS = 263;
 /**
  * Rows kept for the credential register's own reminders, which an editor's
  * save of the sheet cannot use (review of #1039): without the reserve, a
@@ -61,7 +62,7 @@ export const MAX_REMINDERS = 261;
  * would refuse every sync, and the renewal warnings would never appear.
  * credentials/reminders.test.js holds the register's rows under it.
  */
-export const REGISTER_RESERVED_ROWS = 30;
+export const REGISTER_RESERVED_ROWS = 32;
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_NOTES_LENGTH = 2000;
 export const MAX_LEAD_DAYS = 365;

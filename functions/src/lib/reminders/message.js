@@ -29,8 +29,8 @@ function closingLine(reminder, stage) {
       : `Kept by ${provider.keeper}: it goes once it is handled there.`;
   }
   return stage === 'overdue'
-    ? 'Said again weekly until it is marked done on Platform Settings → Reminders.'
-    : 'Mark it done on Platform Settings → Reminders once it is handled.';
+    ? 'Said again weekly until it is marked done on Platform Settings → Alerts and reminders.'
+    : 'Mark it done on Platform Settings → Alerts and reminders once it is handled.';
 }
 
 /** What a message opens with: the date and how far off it is, or nothing for an exam whose title has its own day and hour. */

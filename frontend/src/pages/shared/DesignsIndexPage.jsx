@@ -103,9 +103,9 @@ function DesignFilters({ groups, provider, onProvider, kinds, kind, onKind }) {
 export default function DesignsIndexPage() {
   const [provider, setProvider] = useState(ALL);
   const [kind, setKind] = useState(ALL);
-  const { current, older, failed } = usePublishedDesigns();
+  const { docs, failed } = usePublishedDesigns();
 
-  const groups = designsByProvider(allDesigns({ current, older }));
+  const groups = designsByProvider(allDesigns(docs));
   const inProvider = groups.filter((group) => provider === ALL || group.provider === provider);
   // The kinds are offered once one provider is chosen. Across every provider
   // they are more than twenty, which on a phone is a screen of buttons before

@@ -71,8 +71,8 @@ locals {
   # the tag is the commit the workflow built it from and is documentation
   # only (ADR 0032, decision 5: every learner-facing image is digest-pinned
   # where consumed).
-  image_tag    = "1e02f2d546f9a679d9002f90675aca401715b78b"
-  image_digest = "sha256:22d80d65d7d98edb096cc87d765a71ac8c8b35308a050941d030bc5489f1e813"
+  image_tag    = "7211f197fa6dacc83094bb8de470b72af4b5d458"
+  image_digest = "sha256:968d7cb4f73df42ebb4d308ac476fca3c42bf03e29af32a39df73825dd4e0a5d"
   image        = "docker.io/hybridcloudworks/hcw-lab@${local.image_digest}"
 
   # The image sets HOME=/tmp/home and owns it as 65534, so a named volume
@@ -117,6 +117,10 @@ locals {
       title  = "Ansible syntax-check walkthrough"
       source = "lab-host/ansible"
     }
+    "kubernetes-manifest-check-walkthrough" = {
+      title  = "Kubernetes manifest check walkthrough"
+      source = "lab-host/labs/kubernetes-manifest-check"
+    }
     "wsl-containers-walkthrough" = {
       title  = "WSL Containers walkthrough"
       source = ""
@@ -151,6 +155,28 @@ locals {
 data "coder_provisioner" "me" {}
 data "coder_workspace" "me" {}
 data "coder_workspace_owner" "me" {}
+
+# Visitors (ADR 0065, option I; docs/decisions/0065-visitor-lab-sign-in.md).
+# A visitor's workspace belongs to one of these two accounts, which nobody signs
+# in as; the site and the lab host's Caddy rules know the same names
+# (scripts/lab-visitor-accounts.test.mjs). For them alone:
+#   - the look-up of the owner's other workspaces is left out. Coder makes the
+#     key for it a GitHub one, and refuses it for an account with no GitHub
+#     account linked, so the start would stop on it. The site makes sure the
+#     account has no other workspace before it asks for one;
+#   - git gets no name and address, so the workspace does not hold the
+#     account's. git asks a visitor who wants to commit for their own.
+# For everybody else nothing differs.
+locals {
+  visitor_accounts = ["hcw-visitor-1", "hcw-visitor-2"]
+  is_visitor       = contains(local.visitor_accounts, data.coder_workspace_owner.me.name)
+  git_identity = { for name, value in {
+    GIT_AUTHOR_NAME     = coalesce(data.coder_workspace_owner.me.full_name, data.coder_workspace_owner.me.name)
+    GIT_AUTHOR_EMAIL    = data.coder_workspace_owner.me.email
+    GIT_COMMITTER_NAME  = coalesce(data.coder_workspace_owner.me.full_name, data.coder_workspace_owner.me.name)
+    GIT_COMMITTER_EMAIL = data.coder_workspace_owner.me.email
+  } : name => value if !local.is_visitor }
+}
 
 # Sign-ins in memory, and one running workspace per learner (owner decision
 # 2026-10-16, #954). The same block, the agent's env and the container's
@@ -217,7 +243,7 @@ locals {
 # CODER_WORKSPACE_OWNER_SESSION_TOKEN as ""). The token is sensitive, so
 # only whether it is set reaches count.
 data "http" "owner_workspaces" {
-  count = data.coder_workspace.me.start_count > 0 && nonsensitive(data.coder_workspace_owner.me.session_token != "") ? 1 : 0
+  count = data.coder_workspace.me.start_count > 0 && !local.is_visitor && nonsensitive(data.coder_workspace_owner.me.session_token != "") ? 1 : 0
 
   url = "${local.coder_api_url}/api/v2/workspaces?q=owner:me"
   request_headers = {
@@ -269,6 +295,10 @@ data "coder_parameter" "lab" {
     value = "ansible-syntax-check-walkthrough"
   }
   option {
+    name  = "Kubernetes manifest check walkthrough"
+    value = "kubernetes-manifest-check-walkthrough"
+  }
+  option {
     name  = "WSL Containers walkthrough"
     value = "wsl-containers-walkthrough"
   }
@@ -296,8 +326,8 @@ data "coder_parameter" "lab" {
 
   validation {
     # BEGIN GENERATED lab-validation: written by scripts/generate-lab-list.mjs from the lab catalogue; do not edit by hand
-    regex = "^(landing-zone-builder-output|terraform-validate-walkthrough|ansible-syntax-check-walkthrough|wsl-containers-walkthrough|defender-wsl-plugin-walkthrough|aws-transit-gateway-walkthrough|gcp-shared-vpc-walkthrough|vmware-hcx-migration-walkthrough|docker-sandbox-agent-walkthrough)$"
-    error = "lab must be one of the catalogue ids: landing-zone-builder-output, terraform-validate-walkthrough, ansible-syntax-check-walkthrough, wsl-containers-walkthrough, defender-wsl-plugin-walkthrough, aws-transit-gateway-walkthrough, gcp-shared-vpc-walkthrough, vmware-hcx-migration-walkthrough, docker-sandbox-agent-walkthrough."
+    regex = "^(landing-zone-builder-output|terraform-validate-walkthrough|ansible-syntax-check-walkthrough|kubernetes-manifest-check-walkthrough|wsl-containers-walkthrough|defender-wsl-plugin-walkthrough|aws-transit-gateway-walkthrough|gcp-shared-vpc-walkthrough|vmware-hcx-migration-walkthrough|docker-sandbox-agent-walkthrough)$"
+    error = "lab must be one of the catalogue ids: landing-zone-builder-output, terraform-validate-walkthrough, ansible-syntax-check-walkthrough, kubernetes-manifest-check-walkthrough, wsl-containers-walkthrough, defender-wsl-plugin-walkthrough, aws-transit-gateway-walkthrough, gcp-shared-vpc-walkthrough, vmware-hcx-migration-walkthrough, docker-sandbox-agent-walkthrough."
     # END GENERATED lab-validation
   }
 }
@@ -325,12 +355,8 @@ resource "coder_agent" "main" {
   # The agent hands these to every terminal, script and app it starts, so
   # the cloud CLIs find their configuration on the tmpfs (local.cloud_creds_env).
   env = merge(local.cloud_creds_env, {
-    HOME                = local.home
-    GIT_AUTHOR_NAME     = coalesce(data.coder_workspace_owner.me.full_name, data.coder_workspace_owner.me.name)
-    GIT_AUTHOR_EMAIL    = data.coder_workspace_owner.me.email
-    GIT_COMMITTER_NAME  = coalesce(data.coder_workspace_owner.me.full_name, data.coder_workspace_owner.me.name)
-    GIT_COMMITTER_EMAIL = data.coder_workspace_owner.me.email
-  })
+    HOME = local.home
+  }, local.git_identity)
 
   # Browser only: the site links learners to code-server, and the desktop
   # VS Code, SSH and port-forward helpers would advertise paths this lab does

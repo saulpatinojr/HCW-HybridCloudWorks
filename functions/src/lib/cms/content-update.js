@@ -56,6 +56,7 @@ import {
   relationsForUpdate,
   writePiece,
 } from "./relations-save.js";
+import { failedMoveAnswer, writeMovedPiece } from "./former-addresses-save.js";
 import {
   TaxonomyFieldError,
   hasTaxonomyFields,
@@ -194,7 +195,7 @@ const UPDATE_ROUTE = Object.freeze({ method: "POST", route: "updateContentItem" 
 /** A refusal about the piece's related records, in this route's shape. */
 const relationsRefusal = (status, error) => json(status, { error });
 
-/** The 409 for a save of the related records that lost its race. */
+/** The 409 for a guarded save that lost its race. */
 const relationsConflict = (status, error) => json(status, { error, code: "CONFLICT" });
 
 /**
@@ -254,12 +255,14 @@ export function createContentUpdateHandler({
 
       // Content patch first — see the ordering note in the header. A save
       // that names the related records carries the version it read
-      // (relations-save.js writePiece); any other save is written as before.
-      await writePiece(
-        store,
+      // (relations-save.js writePiece), and so does one that moves a live
+      // piece, which also keeps its old address (former-addresses-save.js);
+      // any other save is written as before.
+      await writeMovedPiece(
+        { store, write: writePiece },
         contentId,
         { ...normalizedUpdates, updatedAt: nowIso, updatedBy: editor },
-        target.writeArgs,
+        target,
       );
 
       await store.upsertDoc("content_versions", {
@@ -303,8 +306,10 @@ export function createContentUpdateHandler({
       await recordFieldCheck(fieldCheck, { user, store, context, now });
       return json(200, { success: true, contentId });
     } catch (error) {
-      return failedSaveAnswer(error, relationsConflict, () =>
-        errorResponse(context, "Failed to update content item", error, 500, request),
+      return failedMoveAnswer(error, relationsConflict, () =>
+        failedSaveAnswer(error, relationsConflict, () =>
+          errorResponse(context, "Failed to update content item", error, 500, request),
+        ),
       );
     }
   };

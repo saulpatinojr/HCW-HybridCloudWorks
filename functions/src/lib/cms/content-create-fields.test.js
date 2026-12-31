@@ -76,6 +76,7 @@ describe("the fields a create leaves alone, worked out from the save's list", ()
       "forgeGrade",
       "forgeMeta",
       "forgeReadyNotifyTrigger",
+      "formerAddresses",
       "listenAudio",
       "movedToBlogsAt",
       "publishedBlogId",

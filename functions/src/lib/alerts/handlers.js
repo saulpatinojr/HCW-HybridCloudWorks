@@ -63,7 +63,7 @@ const RESEND_REFUSALS = Object.freeze({
   not_found: [404, 'That alert is no longer in the log (it keeps the newest 50).'],
   too_soon: [429, 'That alert was sent again less than a minute ago. Wait a minute and press Send again once more.'],
   not_configured: [409, 'Telegram is not set up on this app, so nothing can be sent.'],
-  telegram_error: [502, 'Telegram refused the message. Platform Settings → Reminders → Test Telegram shows its reason.'],
+  telegram_error: [502, 'Telegram refused the message. Platform Settings → Alerts and reminders → Test Telegram shows its reason.'],
   exception: [502, 'The message could not be sent. Try again in a minute.'],
 });
 

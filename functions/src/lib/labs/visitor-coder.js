@@ -1,8 +1,10 @@
 /**
  * labs/visitor-coder.js — the calls the visitor sessions make to Coder
  * (visitor-session.js has the header that explains them): make a visitor's
- * user and workspace, look them up, and delete them, each under a timeout
- * and with nothing Coder wrote carried into an error.
+ * workspace, read it back, and delete it, each under a timeout and with
+ * nothing Coder wrote carried into an error. visitor-account.js checks the
+ * account a workspace is made for, and visitor-key.js makes and deletes the
+ * visitor's key.
  */
 import {
   CODER_CALL_TIMEOUT_MS,
@@ -10,8 +12,8 @@ import {
   CODER_PROVISION_TIMEOUT_MS,
   isCoderId,
   isLabWorkspaceName,
-  isVisitorUsername,
 } from './visitor-model.js';
+import { labParameter } from './visitor-lab-choice.js';
 
 /**
  * A signal that aborts a Coder call after `config.timeoutMs` (default
@@ -30,6 +32,19 @@ export const coderInit = (config, init, fallbackMs = CODER_CALL_TIMEOUT_MS) => (
 });
 
 /**
+ * The headers of a call: who is asking, and JSON both ways when there is a
+ * body. The token goes in `Authorization` and not in Coder's own
+ * `Coder-Session-Token`: these calls pass through Caddy on the lab host, which
+ * writes a request's headers in some warnings and hides only the first of the
+ * two. Coder takes either (coderd/httpmw/apikey.go at v2.40.4, `bearerToken`).
+ */
+export const coderHeaders = (config, hasBody = false) => ({
+  ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+  Accept: 'application/json',
+  Authorization: `Bearer ${config.token}`,
+});
+
+/**
  * The error a provisioning call throws when Coder refuses it: the step and the
  * HTTP status, and nothing Coder wrote in its answer (#1403, item 9). Coder's
  * text can name users, templates or its own settings, and this message reaches
@@ -40,56 +55,25 @@ export function coderRefusal(what, status) {
   return Object.assign(new Error(`${what}: ${shown}`), Number.isInteger(status) ? { statusCode: status } : {});
 }
 
-export async function createVisitorCoderUser(fetchImpl, config, { username, email, password }) {
-  const res = await fetchImpl(
-    `${config.base}/api/v2/users`,
-    coderInit(
-      config,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'Coder-Session-Token': config.token,
-        },
-        body: JSON.stringify({
-          username,
-          email,
-          name: username,
-          password,
-          user_login_type: 'password',
-        }),
-      },
-      CODER_PROVISION_TIMEOUT_MS
-    )
-  );
+/**
+ * One call of a start, answered as JSON: a GET, or a POST when there is a
+ * `body`. `what` is the sentence a refusal is thrown with (`coderRefusal`).
+ */
+export async function coderJson(fetchImpl, config, path, { what, body }) {
+  const init =
+    body === undefined
+      ? { method: 'GET', headers: coderHeaders(config) }
+      : { method: 'POST', headers: coderHeaders(config, true), body: JSON.stringify(body) };
+  const res = await fetchImpl(`${config.base}${path}`, coderInit(config, init, CODER_PROVISION_TIMEOUT_MS));
   if (!res.ok) {
     await releaseBody(res);
-    throw coderRefusal('Failed to create Coder user', res.status);
+    throw coderRefusal(what, res.status);
   }
   return res.json();
 }
 
 export async function getTemplateByName(fetchImpl, config, templateName = 'hcw-lab') {
-  const res = await fetchImpl(
-    `${config.base}/api/v2/templates`,
-    coderInit(
-      config,
-      {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json',
-          'Coder-Session-Token': config.token,
-        },
-      },
-      CODER_PROVISION_TIMEOUT_MS
-    )
-  );
-  if (!res.ok) {
-    await releaseBody(res);
-    throw coderRefusal('Failed to list Coder templates', res.status);
-  }
-  const templates = await res.json();
+  const templates = await coderJson(fetchImpl, config, '/api/v2/templates', { what: 'Failed to list Coder templates' });
   const matched = Array.isArray(templates) ? templates.find((t) => t.name === templateName) : null;
   if (!matched) {
     throw new Error(`Coder template '${templateName}' not found`);
@@ -97,92 +81,55 @@ export async function getTemplateByName(fetchImpl, config, templateName = 'hcw-l
   return matched;
 }
 
+/** The one organization this Coder has. */
+async function getOrganization(fetchImpl, config) {
+  const orgs = await coderJson(fetchImpl, config, '/api/v2/organizations', { what: 'Failed to list Coder organizations' });
+  const first = Array.isArray(orgs) ? orgs[0] : null;
+  if (!first) throw new Error('No default Coder organization found');
+  return first;
+}
+
+/** The address of a visitor's editor: the one address Caddy serves for the account (ADR 0065). */
+export const editorUrl = (workspaceName, account) =>
+  `https://code-server--${workspaceName}--${account}.coder.lab.hybridcloudworks.com/?folder=/tmp/home/lab`;
+
+/**
+ * Make the visitor's workspace, owned by the place's account. `config` is the
+ * place's (`placeConfig`), and `userId` the account's id as Coder just gave
+ * it (visitor-account.js). An answer that is not a workspace of that account is
+ * a failure, because the visitor's key is limited to the id in it.
+ */
 export async function createVisitorWorkspace(
   fetchImpl,
   config,
-  { userId, username, workspaceName, labId, templateName = 'hcw-lab' }
+  { userId, workspaceName, labId, templateName = 'hcw-lab' }
 ) {
+  const chosenLab = labParameter(labId);
   const template = await getTemplateByName(fetchImpl, config, templateName);
-  const orgRes = await fetchImpl(
-    `${config.base}/api/v2/organizations`,
-    coderInit(
-      config,
-      {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json',
-          'Coder-Session-Token': config.token,
-        },
-      },
-      CODER_PROVISION_TIMEOUT_MS
-    )
+  const organization = await getOrganization(fetchImpl, config);
+  const workspace = await coderJson(
+    fetchImpl,
+    config,
+    `/api/v2/organizations/${encodeURIComponent(organization.id)}/members/${encodeURIComponent(userId)}/workspaces`,
+    {
+      what: 'Failed to create visitor workspace',
+      body: { template_id: template.id, name: workspaceName, autostart: true, ...chosenLab },
+    }
   );
-  if (!orgRes.ok) {
-    await releaseBody(orgRes);
-    throw coderRefusal('Failed to list Coder organizations', orgRes.status);
-  }
-  const orgs = await orgRes.json();
-  const defaultOrg = Array.isArray(orgs) && orgs.length > 0 ? orgs[0] : null;
-  if (!defaultOrg) {
-    throw new Error('No default Coder organization found');
-  }
-
-  const res = await fetchImpl(
-    `${config.base}/api/v2/organizations/${encodeURIComponent(defaultOrg.id)}/members/${encodeURIComponent(userId)}/workspaces`,
-    coderInit(
-      config,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'Coder-Session-Token': config.token,
-        },
-        body: JSON.stringify({
-          template_id: template.id,
-          name: workspaceName,
-          autostart: true,
-        }),
-      },
-      CODER_PROVISION_TIMEOUT_MS
-    )
-  );
-  if (!res.ok) {
-    await releaseBody(res);
-    throw coderRefusal('Failed to create visitor workspace', res.status);
-  }
-  const workspace = await res.json();
-  const accessUrl = `https://code-server--${workspaceName}--${username}.coder.lab.hybridcloudworks.com/?folder=/tmp/home/lab`;
-  return { workspace, accessUrl };
+  if (!isPlacesWorkspace(workspace, config)) throw new Error('Coder answered with a workspace that is not the visitor account’s');
+  return { workspace, accessUrl: editorUrl(workspaceName, config.account) };
 }
 
-/**
- * Ask Coder to delete a workspace. True when Coder accepted it or the
- * workspace is already gone (404 or 410); false for anything else, a timeout
- * included. The sessions use the same call through `cleanUpCoder`, which also
- * keeps the reason for its log line.
- */
-export async function deleteVisitorWorkspace(fetchImpl, config, workspaceId) {
-  return (await deleteWorkspaceCall(fetchImpl, config, workspaceId)).confirmed;
-}
-
-/** Ask Coder to delete a user: true when accepted or already gone, false otherwise. */
-export async function deleteVisitorUser(fetchImpl, config, userId) {
-  return (await deleteUserCall(fetchImpl, config, userId)).confirmed;
-}
-
-
+/** Is this Coder's answer a workspace, by a real id, that the place's account owns? */
+const isPlacesWorkspace = (workspace, config) => isCoderId(workspace?.id) && workspace.owner_name === config.account;
 
 /*
  * What a stored id or name must look like before it is written into a Coder
- * URL path (`isCoderId`, `isVisitorUsername`, `isLabWorkspaceName` above).
- * These values come from Coder's own answers, or from the broker's own
- * choices, and are saved in the session record, which no visitor writes; the
- * unattended sweep still carries an administrator-grade token, so it sends
- * nothing that is not plainly what the record says it is. Until #1403's
- * follow-up the rule was looser (any one path segment that was not `.`,
- * `..` or `me`), so a stored value that was another valid name, another
- * person's for example, would still have been sent.
+ * URL path (`isCoderId`, `isLabWorkspaceName` above). These values come from
+ * Coder's own answers, or from the broker's own choices, and are saved in the
+ * session record, which no visitor writes; the unattended sweep still carries
+ * a token that can delete, so it sends nothing that is not plainly what the
+ * record says it is.
  */
 
 /** Let go of an answer's body without reading it; a failure to is no failure of the call. */
@@ -194,160 +141,99 @@ export async function releaseBody(res) {
   }
 }
 
+/** `timeout` or `network`: why a call to Coder gave no answer. */
+export const noAnswerKind = (error) =>
+  error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'timeout' : 'network';
+
 /**
- * One delete call to Coder, with a timeout. `confirmed` is true when Coder
- * accepted it, or answered 404 or 410 (the thing is already gone: a delete
- * that finds nothing to delete has done its job). `kind` says what happened
- * in a few safe words for a log line: `ok`, `gone`, `HTTP 417`, `timeout`,
- * `network`. Never the response text and never an id.
+ * One call of a clean-up, with a timeout, whose status is all that matters.
+ * `kind` says what happened in a few safe words for a log line: `ok`, `gone`
+ * (404 or 410), `HTTP 409`, `timeout`, `network`. Never the response text and
+ * never an id.
  */
-export async function coderDelete(fetchImpl, config, url, init) {
+export async function coderStatusCall(fetchImpl, config, url, init) {
   try {
     const res = await fetchImpl(url, coderInit(config, init));
     // Only the status matters; let go of the body so the connection is not held for it.
     await releaseBody(res);
-    if (res.ok) return { confirmed: true, kind: 'ok' };
-    if (res.status === 404 || res.status === 410) return { confirmed: true, kind: 'gone' };
-    return { confirmed: false, kind: Number.isInteger(res.status) ? `HTTP ${res.status}` : 'refused' };
+    if (res.ok) return { kind: 'ok' };
+    if (res.status === 404 || res.status === 410) return { kind: 'gone' };
+    return { kind: Number.isInteger(res.status) ? `HTTP ${res.status}` : 'refused' };
   } catch (error) {
-    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
-    return { confirmed: false, kind: timedOut ? 'timeout' : 'network' };
+    return { kind: noAnswerKind(error) };
   }
 }
 
-export const INVALID_ID = Object.freeze({ confirmed: false, kind: 'invalid id' });
+/**
+ * Read one thing of a clean-up back. `what` is the word its answers start
+ * with (`lookup`). It answers one of:
+ *  - `{ found }`: what Coder answered with, for the caller to check.
+ *  - `{ missing: true, status }`: Coder has no such thing (404), or has
+ *    deleted it (410).
+ *  - `{ kind }`: Coder did not say (`lookup HTTP 500`, `lookup timeout`,
+ *    `lookup network`). Never an id or any of Coder's text.
+ */
+export async function coderRead(fetchImpl, config, path, what) {
+  try {
+    const res = await fetchImpl(`${config.base}${path}`, coderInit(config, { method: 'GET', headers: coderHeaders(config) }));
+    if (res.ok) return { found: await res.json() };
+    await releaseBody(res);
+    if (res.status === 404 || res.status === 410) return { missing: true, status: res.status };
+    return { kind: Number.isInteger(res.status) ? `${what} HTTP ${res.status}` : `${what} refused` };
+  } catch (error) {
+    return { kind: `${what} ${noAnswerKind(error)}` };
+  }
+}
 
-export const deleteWorkspaceCall = (fetchImpl, config, workspaceId) =>
-  !isCoderId(workspaceId)
-    ? Promise.resolve(INVALID_ID)
-    : coderDelete(fetchImpl, config, `${config.base}/api/v2/workspaces/${encodeURIComponent(workspaceId)}/builds`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'Coder-Session-Token': config.token,
-        },
-        body: JSON.stringify({ transition: 'delete' }),
-      });
+/** Where a session's workspace is read: by its id, or by its name when Coder never gave one. Null when neither may be sent. */
+function workspacePath({ workspaceId, workspaceName }) {
+  if (workspaceId !== undefined) return isCoderId(workspaceId) ? `/api/v2/workspaces/${encodeURIComponent(workspaceId)}` : null;
+  return isLabWorkspaceName(workspaceName) ? `/api/v2/users/me/workspace/${encodeURIComponent(workspaceName)}` : null;
+}
 
-export const deleteUserCall = (fetchImpl, config, userId) =>
-  !isCoderId(userId)
-    ? Promise.resolve(INVALID_ID)
-    : coderDelete(fetchImpl, config, `${config.base}/api/v2/users/${encodeURIComponent(userId)}`, {
-        method: 'DELETE',
-        headers: {
-          Accept: 'application/json',
-          'Coder-Session-Token': config.token,
-        },
-      });
-
-/** Both names the lookup writes into its path are the broker's own: a visitor's user name and a lab's workspace name. */
-export const hasSafeLookupNames = (session) =>
-  isVisitorUsername(session.coderUsername) && isLabWorkspaceName(session.workspaceName);
+/** Is the workspace on its way out: a delete that is queued or running? One that failed or was stopped is not. */
+const isBeingDeleted = (workspace) =>
+  workspace.latest_build?.transition === 'delete' && ['pending', 'deleting'].includes(workspace.latest_build.status);
 
 /**
- * Look a visitor's workspace up by its owner's name and its own name, for a
- * record that has no workspace id: a start whose workspace call gave no answer
- * (it timed out, say) after Coder may have gone on and made the workspace, so
- * nothing tells us its id. Coder's API: `GET /api/v2/users/{user}/workspace/{workspacename}`
- * answers the workspace, or 404 when there is none (a deleted one too, unless
- * `include_deleted` is asked for, which it is not).
- * https://coder.com/docs/reference/api/workspaces (read 2026-10-26)
+ * Read a session's workspace back: by its id, or, for a start whose workspace
+ * call gave no answer (it timed out, say) after Coder may have gone on and
+ * made it, by its name among the account's own. Coder's API: `GET
+ * /api/v2/workspaces/{workspace}` answers 410 for one that was deleted
+ * (coderd/workspaces.go at v2.40.4, `workspace`), and `GET
+ * /api/v2/users/{user}/workspace/{workspacename}` 404 when there is none.
  *
  * It answers one of:
- *  - `{ id, kind: 'found' }`: the workspace, and only when it is the visitor's
- *    own: its name is the one this record was made for and its owner is the
- *    Coder user this record made. Anything else is `lookup mismatch` and is
- *    never deleted.
- *  - `{ missing: true, kind: 'not found' }`: Coder has no such workspace.
- *  - `{ kind }`: Coder did not say (`lookup HTTP 500`, `lookup timeout`,
- *    `lookup network`, `lookup mismatch`). Never an id or any of Coder's text.
+ *  - `{ id, deleting }`: the workspace, and only when it is this record's own:
+ *    the id or the name is the one asked for, and its owner is the place's
+ *    account. Anything else is `lookup mismatch` and is never deleted.
+ *  - `{ missing: true, by }`: it is gone; `by` is what confirmed it
+ *    (`deleted` for a 410, `not found` for a name). A 404 for an id is not
+ *    that: this Coder made that workspace and answers 410 once it is deleted,
+ *    so a 404 means the token may not see it, and it may still be running.
+ *  - `{ kind }`: Coder did not say, or the record's id or name may not be sent.
  */
-export async function lookUpWorkspaceCall(fetchImpl, config, session) {
-  if (!hasSafeLookupNames(session)) return { kind: 'lookup invalid name' };
-  const url =
-    `${config.base}/api/v2/users/${encodeURIComponent(session.coderUsername)}` +
-    `/workspace/${encodeURIComponent(session.workspaceName)}`;
-  try {
-    const res = await fetchImpl(
-      url,
-      coderInit(config, {
-        method: 'GET',
-        headers: { Accept: 'application/json', 'Coder-Session-Token': config.token },
-      })
-    );
-    if (res.status === 404 || res.status === 410) {
-      await releaseBody(res);
-      return { missing: true, kind: 'not found' };
-    }
-    if (!res.ok) {
-      await releaseBody(res);
-      return { kind: Number.isInteger(res.status) ? `lookup HTTP ${res.status}` : 'lookup refused' };
-    }
-    const workspace = await res.json();
-    const ours =
-      isCoderId(workspace?.id) &&
-      workspace.name === session.workspaceName &&
-      workspace.owner_id === session.coderUserId;
-    return ours ? { id: workspace.id, kind: 'found' } : { kind: 'lookup mismatch' };
-  } catch (error) {
-    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
-    return { kind: timedOut ? 'lookup timeout' : 'lookup network' };
-  }
+export async function readVisitorWorkspace(fetchImpl, config, session) {
+  const path = workspacePath(session);
+  if (!path) return { kind: session.workspaceId === undefined ? 'lookup invalid name' : 'invalid id' };
+  const read = await coderRead(fetchImpl, config, path, 'lookup');
+  if (read.missing) return missingWorkspace(session, read.status);
+  if (!read.found) return { kind: read.kind };
+  const workspace = read.found;
+  const asked = session.workspaceId === undefined ? workspace.name === session.workspaceName : workspace.id === session.workspaceId;
+  if (!asked || !isPlacesWorkspace(workspace, config)) return { kind: 'lookup mismatch' };
+  return { id: workspace.id, deleting: isBeingDeleted(workspace) };
 }
 
-/**
- * Read a visitor's Coder user back, by its id or by the name the broker chose
- * for it. Coder's API takes either where it takes a user: `GET
- * /api/v2/users/{user}`, "User ID, username, or me".
- * https://coder.com/docs/reference/api/users (read 2026-10-31 and 2026-11-03)
- *
- * Two callers:
- *  - A record that has the name and no id: a start whose user create gave no
- *    answer (it timed out, say), or whose process died before it saved the
- *    id (#1403, item 2). The name finds the id.
- *  - A record about to have its user deleted (#1403, the GET before the
- *    delete): the id is read back first, and the delete is sent only when
- *    Coder's answer is that id and a visitor's name. A stored id that is
- *    another person's, or a token that may not see the user, is caught here,
- *    before anything is deleted.
- *
- * Only an id that is plainly an id, or a name of the broker's own shape
- * (`v-` and twelve hex characters), is sent, so a stored value that is
- * another person's name, or `me`, never is. It answers one of:
- *  - `{ id, kind: 'user found' }`: the user, and only when Coder's answer
- *    carries an id that is plainly an id, a name of the broker's shape, and
- *    the same id or name as was asked for.
- *  - `{ missing: true, kind: 'user not found' }`: Coder has no such user.
- *  - `{ kind }`: Coder did not say (`user lookup HTTP 500`, `user lookup
- *    timeout`, `user lookup network`, `user lookup mismatch`, `user lookup
- *    invalid name`). Never an id or any of Coder's text.
- */
-export async function lookUpUserCall(fetchImpl, config, { id = undefined, username = undefined }) {
-  const byId = isCoderId(id);
-  if (!byId && !isVisitorUsername(username)) return { kind: 'user lookup invalid name' };
-  try {
-    const res = await fetchImpl(
-      `${config.base}/api/v2/users/${encodeURIComponent(byId ? id : username)}`,
-      coderInit(config, {
-        method: 'GET',
-        headers: { Accept: 'application/json', 'Coder-Session-Token': config.token },
-      })
-    );
-    if (res.status === 404 || res.status === 410) {
-      await releaseBody(res);
-      return { missing: true, kind: 'user not found' };
-    }
-    if (!res.ok) {
-      await releaseBody(res);
-      return { kind: Number.isInteger(res.status) ? `user lookup HTTP ${res.status}` : 'user lookup refused' };
-    }
-    const user = await res.json();
-    const ours =
-      isCoderId(user?.id) && isVisitorUsername(user.username) && (byId ? user.id === id : user.username === username);
-    return ours ? { id: user.id, kind: 'user found' } : { kind: 'user lookup mismatch' };
-  } catch (error) {
-    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
-    return { kind: timedOut ? 'user lookup timeout' : 'user lookup network' };
-  }
+function missingWorkspace(session, status) {
+  if (session.workspaceId === undefined) return { missing: true, by: 'not found' };
+  return status === 410 ? { missing: true, by: 'deleted' } : { kind: `lookup HTTP ${status}` };
 }
+
+/** Ask Coder to delete a workspace. `ok` means a delete build was queued, not that the workspace is gone. */
+export const deleteWorkspaceCall = (fetchImpl, config, workspaceId) =>
+  coderStatusCall(fetchImpl, config, `${config.base}/api/v2/workspaces/${encodeURIComponent(workspaceId)}/builds`, {
+    method: 'POST',
+    headers: coderHeaders(config, true),
+    body: JSON.stringify({ transition: 'delete' }),
+  });

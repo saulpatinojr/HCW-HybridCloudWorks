@@ -70,7 +70,8 @@
  * Six labs are `coming` since 2026-12-30: their steps named files, folders or
  * commands the workspace does not have (checked against lab-image/ and the
  * workspace template that day). A lab goes back to `available` only once
- * every step has been run in the workspace it opens.
+ * every step has been run in the image its workspace opens, on the lab host
+ * (docs/architecture/labs-host.md, "A lab can be written before its image").
  *
  * EVERY STRING HERE IS VISITOR COPY. The rows render on public pages, so
  * they name what a learner sees (the workspace, the lab host, the runner's
@@ -83,7 +84,15 @@ import { PUBLISHED_ROUTES } from '@/data/publishedRoutes';
 import { TERRAFORM_REQUIRED_VERSION } from '@/lib/landingZone/terraformVersion';
 
 /** Every tool a lab may name; the test refuses anything outside this set. */
-export const LAB_TOOLS = Object.freeze(['az', 'terraform', 'kubectl', 'helm', 'ansible', 'docker']);
+export const LAB_TOOLS = Object.freeze([
+  'az',
+  'terraform',
+  'kubectl',
+  'helm',
+  'kubeconform',
+  'ansible',
+  'docker',
+]);
 
 /**
  * The provider hubs a lab may be listed under. A subset of VALID_PROVIDERS
@@ -398,100 +407,164 @@ const ANSIBLE_SAMPLE = md([
   '        mode: "0755"',
 ]);
 
-/** A sample root for the AWS multi-account validation runner job. */
+/**
+ * The four samples below need no Terraform plug-in, on purpose. The runner has
+ * no network and its offline copy of the plug-ins holds the Azure ones and a
+ * few helpers, so a sample that asks for `hashicorp/aws` stops at
+ * `terraform init`. Each one writes its lab's plan as plain Terraform instead
+ * (docs/architecture/labs-host.md, "Which Terraform plug-ins a lab may use";
+ * scripts/lab-dry-run.test.mjs holds every sample to it).
+ */
+/** The AWS lab's address and route plan. */
 const AWS_TRANSIT_GATEWAY_SAMPLE = md([
   'terraform {',
   REQUIRED_VERSION_LINE,
-  '  required_providers {',
-  '    aws = {',
-  '      source  = "hashicorp/aws"',
-  '      version = "~> 5.80"',
-  '    }',
+  '}',
+  '',
+  'variable "vpcs" {',
+  '  description = "Each VPC, its address range and its Transit Gateway route table."',
+  '  type = map(object({',
+  '    cidr        = string',
+  '    route_table = string',
+  '  }))',
+  '  default = {',
+  '    inspection  = { cidr = "10.0.0.0/16", route_table = "shared" }',
+  '    production  = { cidr = "10.10.0.0/16", route_table = "workload" }',
+  '    development = { cidr = "10.20.0.0/16", route_table = "workload" }',
   '  }',
   '}',
   '',
-  'provider "aws" {',
-  '  region = "us-east-1"',
+  'locals {',
+  '  attachment_subnets = { for name, vpc in var.vpcs : name => cidrsubnet(vpc.cidr, 12, 0) }',
+  '  workload_vpcs      = [for name, vpc in var.vpcs : name if vpc.route_table == "workload"]',
   '}',
   '',
-  'resource "aws_organizations_organization" "org" {',
-  '  feature_set = "ALL"',
+  'output "attachment_subnets" {',
+  '  value = local.attachment_subnets',
+  '}',
+  '',
+  'output "workload_vpcs" {',
+  '  value = local.workload_vpcs',
   '}',
 ]);
 
-/** A sample root for the Google Cloud Shared VPC validation runner job. */
+/** The Google Cloud lab's folder and Shared VPC subnet plan. */
 const GCP_SHARED_VPC_SAMPLE = md([
   'terraform {',
   REQUIRED_VERSION_LINE,
-  '  required_providers {',
-  '    google = {',
-  '      source  = "hashicorp/google"',
-  '      version = "~> 6.15"',
-  '    }',
+  '}',
+  '',
+  'variable "folders" {',
+  '  description = "The folders under the organization."',
+  '  type        = set(string)',
+  '  default     = ["platform", "corp", "online"]',
+  '}',
+  '',
+  'variable "subnets" {',
+  '  description = "Each Shared VPC subnet, its address range and the folder whose projects use it."',
+  '  type = map(object({',
+  '    cidr   = string',
+  '    folder = string',
+  '  }))',
+  '  default = {',
+  '    corp-apps   = { cidr = "10.30.0.0/20", folder = "corp" }',
+  '    online-apps = { cidr = "10.30.16.0/20", folder = "online" }',
   '  }',
   '}',
   '',
-  'provider "google" {',
-  '  region = "us-central1"',
-  '}',
-  '',
-  'resource "google_folder" "platform" {',
-  '  display_name = "Platform"',
-  '  parent       = "organizations/123456789012"',
+  'output "subnets_by_folder" {',
+  '  value = {',
+  '    for folder in var.folders : folder => [',
+  '      for name, subnet in var.subnets : name if subnet.folder == folder',
+  '    ]',
+  '  }',
   '}',
 ]);
 
-/** A sample root for the VMware HCX / AVS validation runner job. */
+/** The VMware lab's network extension plan. */
 const VMWARE_HCX_SAMPLE = md([
   'terraform {',
   REQUIRED_VERSION_LINE,
-  '  required_providers {',
-  '    vsphere = {',
-  '      source  = "hashicorp/vsphere"',
-  '      version = "~> 2.11"',
-  '    }',
-  '    azurerm = {',
-  '      source  = "hashicorp/azurerm"',
-  '      version = "~> 4.0"',
-  '    }',
+  '}',
+  '',
+  'variable "extended_networks" {',
+  '  description = "Each network that keeps its addresses while its machines move."',
+  '  type = map(object({',
+  '    vlan_id = number',
+  '    gateway = string',
+  '  }))',
+  '  default = {',
+  '    app = { vlan_id = 110, gateway = "10.40.10.1/24" }',
+  '    db  = { vlan_id = 120, gateway = "10.40.20.1/24" }',
   '  }',
   '}',
   '',
-  'provider "vsphere" {',
-  '  user                 = "administrator@vsphere.local"',
-  '  password             = "stub-password-offline"',
-  '  vsphere_server       = "vcenter.corp.local"',
-  '  allow_unverified_ssl = true',
-  '}',
-  '',
-  'provider "azurerm" {',
-  '  features {}',
-  '}',
-  '',
-  'data "vsphere_datacenter" "dc" {',
-  '  name = "Datacenter-OnPrem"',
+  'output "extension_plan" {',
+  '  value = {',
+  '    for name, network in var.extended_networks : name => {',
+  '      vlan_id = network.vlan_id',
+  '      network = cidrsubnet(network.gateway, 0, 0)',
+  '    }',
+  '  }',
   '}',
 ]);
 
-/** A sample root for the Docker agent containment runner job. */
+/** The Docker lab's sandbox limits. */
 const DOCKER_SANDBOX_SAMPLE = md([
   'terraform {',
   REQUIRED_VERSION_LINE,
-  '  required_providers {',
-  '    docker = {',
-  '      source  = "kreuzwerker/docker"',
-  '      version = "~> 3.0"',
-  '    }',
+  '}',
+  '',
+  'variable "sandbox" {',
+  '  description = "The limits a sandbox container starts with."',
+  '  type = object({',
+  '    image     = string',
+  '    network   = string',
+  '    read_only = bool',
+  '    memory_mb = number',
+  '  })',
+  '  default = {',
+  '    image     = "hybridcloudworks/hcw-lab:latest"',
+  '    network   = "none"',
+  '    read_only = true',
+  '    memory_mb = 512',
   '  }',
   '}',
   '',
-  'provider "docker" {',
-  '  host = "unix:///var/run/docker.sock"',
+  'output "run_flags" {',
+  '  value = compact([',
+  '    "--network ${var.sandbox.network}",',
+  '    "--memory ${var.sandbox.memory_mb}m",',
+  '    var.sandbox.read_only ? "--read-only" : "",',
+  '  ])',
   '}',
-  '',
-  'resource "docker_image" "sandbox_image" {',
-  '  name = "hybridcloudworks/hcw-lab:latest"',
-  '}',
+]);
+
+/**
+ * The manifest the Kubernetes lab opens, without its comments, as the runner's
+ * text payload. scripts/lab-dry-run.test.mjs holds it to the lab's own file.
+ */
+const KUBERNETES_SAMPLE = md([
+  'apiVersion: v1',
+  'kind: ConfigMap',
+  'metadata:',
+  '  name: web-settings',
+  '  namespace: web',
+  'data:',
+  '  greeting: "Hello from the lab"',
+  '  max-items: "20"',
+  '---',
+  'apiVersion: v1',
+  'kind: Service',
+  'metadata:',
+  '  name: web',
+  '  namespace: web',
+  'spec:',
+  '  selector:',
+  '    app: web',
+  '  ports:',
+  '    - port: 80',
+  '      targetPort: 8080',
 ]);
 
 export const labs = Object.freeze([
@@ -851,7 +924,7 @@ export const labs = Object.freeze([
         ]),
         {
           jobType: 'terraform-validate',
-          hint: 'The runner checks that all AWS provider blocks and module calls adhere to Terraform HCL constraints offline.',
+          hint: 'The runner checks the lab’s address and route plan, written as plain Terraform. It works offline and has no AWS plug-in, so it checks no AWS resource.',
         }
       ),
     ]),
@@ -919,7 +992,7 @@ export const labs = Object.freeze([
         ]),
         {
           jobType: 'terraform-validate',
-          hint: 'The runner checks that all Google Cloud provider blocks and folder module calls validate cleanly.',
+          hint: 'The runner checks the lab’s folder and subnet plan, written as plain Terraform. It works offline and has no Google Cloud plug-in, so it checks no Google Cloud resource.',
         }
       ),
     ]),
@@ -987,7 +1060,7 @@ export const labs = Object.freeze([
         ]),
         {
           jobType: 'terraform-validate',
-          hint: 'The runner checks that all vSphere datacenter, cluster, and Azure VMware Solution peering blocks validate cleanly.',
+          hint: 'The runner checks the lab’s network extension plan, written as plain Terraform. It works offline and has no vSphere plug-in, so it checks no vSphere resource.',
         }
       ),
     ]),
@@ -1256,7 +1329,7 @@ export const labs = Object.freeze([
         ]),
         {
           jobType: 'terraform-validate',
-          hint: 'The runner checks that all Docker provider definitions, image tags, and sandbox container resources validate cleanly.',
+          hint: 'The runner checks the lab’s sandbox limits, written as plain Terraform. It works offline and has no Docker plug-in, so it starts no container.',
         }
       ),
     ]),
@@ -1268,6 +1341,106 @@ export const labs = Object.freeze([
     validation: textValidation('terraform-validate', DOCKER_SANDBOX_SAMPLE),
     template: LAB_TEMPLATE,
     params: labParams('docker-sandbox-agent-walkthrough'),
+    articleSlugs: Object.freeze([]),
+  }),
+  Object.freeze({
+    id: 'kubernetes-manifest-check-walkthrough',
+    workspaceName: 'lab-k8s-check',
+    workspaceTitle: 'Kubernetes manifest check walkthrough',
+    workspaceSource: 'lab-host/labs/kubernetes-manifest-check',
+    title: 'Kubernetes manifests and a Helm chart, checked offline',
+    summary:
+      'Check a Kubernetes ConfigMap and Service against the Kubernetes schemas with no cluster, break them two ways to see what the check catches, then render the same objects from a Helm chart and find a mistake that rendering alone lets through.',
+    providers: Object.freeze(['azure']),
+    technology: Object.freeze(['kubernetes', 'helm', 'kubeconform']),
+    tools: Object.freeze(['kubeconform', 'helm']),
+    difficulty: 'intro',
+    estimatedMinutes: 20,
+    status: 'available',
+    objectives: Object.freeze([
+      'Check a ConfigMap and a Service against the Kubernetes schemas, with no cluster to talk to.',
+      'Read what the check reports for a field that does not exist and for a value of the wrong type.',
+      'Render a Helm chart to plain manifests and check what comes out.',
+      'Say what a schema check cannot tell you about a real cluster.',
+    ]),
+    prerequisites: Object.freeze([
+      'Nothing to bring: the workspace opens on a small manifest and chart that already pass.',
+      'No Kubernetes cluster and no cloud account.',
+      PREREQUISITE_ACCESS,
+    ]),
+    steps: Object.freeze([
+      step(
+        'Read the folder',
+        md([
+          ...bash('ls manifests chart', 'cat manifests/web.yaml'),
+          '',
+          'A manifest is a text file that describes what you want a Kubernetes cluster to hold. `manifests/web.yaml` holds two objects: a ConfigMap, which keeps settings a program can read, and a Service, which gives the program’s running copies one address. `chart/` holds the same two as a Helm chart.',
+        ])
+      ),
+      step(
+        'Check the manifests',
+        md([
+          ...bash('hcw-kubeconform manifests/'),
+          '',
+          '`hcw-kubeconform` is a short script in this image. It runs kubeconform with the Kubernetes schemas (the list of every field and its type, for one Kubernetes version) already in the image, so the check needs no network and no cluster. Its first line names the Kubernetes version it checks against. Its last line should say `Valid: 2, Invalid: 0`.',
+        ])
+      ),
+      step(
+        'Break it two ways',
+        md([
+          'In `manifests/web.yaml`, change `targetPort: 8080` to `targetport: 8080`, with a small p, and run the check again:',
+          '',
+          ...bash('hcw-kubeconform manifests/'),
+          '',
+          'It reports the Service as invalid and says that the additional property `targetport` is not allowed: field names are case-sensitive, and the script asks for strict checking, which turns an unknown field into an error. Put the capital P back. Then take the quotes off `max-items: "20"`, so it reads `max-items: 20`, and run the check once more. The ConfigMap is now invalid: it got a number and wanted a string, because every value in a ConfigMap’s data is text. Put the quotes back and check that both objects are valid again.',
+        ])
+      ),
+      step(
+        'Render the chart, then check it',
+        md([
+          'A Helm chart is a set of templates with values put into them. Open `chart/values.yaml` and `chart/templates/`, then turn the chart into plain manifests:',
+          '',
+          ...bash('helm template web chart > rendered.yaml', 'hcw-kubeconform rendered.yaml'),
+          '',
+          '`helm template` renders the chart in this workspace and installs nothing. The two objects in `rendered.yaml` should be valid.',
+        ])
+      ),
+      step(
+        'Find what rendering lets through',
+        md([
+          'In `chart/values.yaml`, change `servicePort: 80` to `servicePort: eighty` and run both commands again:',
+          '',
+          ...bash('helm template web chart > rendered.yaml', 'hcw-kubeconform rendered.yaml'),
+          '',
+          'Helm renders the chart without a complaint, because it only puts text into templates. The schema check is what finds the wrong value: a port has to be a number. Change it back to `80` and run both once more.',
+        ])
+      ),
+      step(
+        'What this check cannot tell you',
+        md([
+          'A valid manifest can still fail on a real cluster: no program may be running behind the Service, the `web` namespace may not exist, or a rule of that cluster may refuse the change. Those are facts only the cluster knows. To see the runner reach the same verdict on your manifest, send it as a `kubeconform` job.',
+        ]),
+        {
+          jobType: 'kubeconform',
+          hint: 'Paste manifests/web.yaml as the text payload: the runner checks it with no network against the same schemas and prints the same summary.',
+        }
+      ),
+    ]),
+    resources: Object.freeze([
+      resource('kubeconform', 'https://github.com/yannh/kubeconform'),
+      resource('helm template', 'https://helm.sh/docs/helm/helm_template/'),
+      resource(
+        'Kubernetes ConfigMaps',
+        'https://kubernetes.io/docs/concepts/configuration/configmap/'
+      ),
+      resource(
+        'Kubernetes Services',
+        'https://kubernetes.io/docs/concepts/services-networking/service/'
+      ),
+    ]),
+    validation: textValidation('kubeconform', KUBERNETES_SAMPLE),
+    template: LAB_TEMPLATE,
+    params: labParams('kubernetes-manifest-check-walkthrough'),
     articleSlugs: Object.freeze([]),
   }),
 ]);

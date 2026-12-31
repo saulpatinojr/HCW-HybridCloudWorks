@@ -253,6 +253,7 @@ describe('the lists the pages derive', () => {
       'landing-zone-builder-output',
       'terraform-validate-walkthrough',
       'ansible-syntax-check-walkthrough',
+      'kubernetes-manifest-check-walkthrough',
     ]);
   });
 
@@ -336,7 +337,10 @@ describe('the lists the pages derive', () => {
       'landing-zone-builder-output',
       'terraform-validate-walkthrough',
     ]);
-    expect(labsForProvider('azure').map((lab) => lab.id)).toEqual(['landing-zone-builder-output']);
+    expect(labsForProvider('azure').map((lab) => lab.id)).toEqual([
+      'landing-zone-builder-output',
+      'kubernetes-manifest-check-walkthrough',
+    ]);
     expect(labsForProvider('ansible').map((lab) => lab.id)).toEqual([
       'ansible-syntax-check-walkthrough',
     ]);
@@ -348,7 +352,7 @@ describe('the lists the pages derive', () => {
     expect(
       labsByProvider().map((group) => [group.provider, group.labs.map((lab) => lab.id)])
     ).toEqual([
-      ['azure', ['landing-zone-builder-output']],
+      ['azure', ['landing-zone-builder-output', 'kubernetes-manifest-check-walkthrough']],
       ['terraform', ['terraform-validate-walkthrough']],
       ['ansible', ['ansible-syntax-check-walkthrough']],
     ]);

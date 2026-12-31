@@ -292,6 +292,14 @@ coder_oauth2_github_allowed_teams:
   - HybridCloudWorks/lab-learners
 coder_oauth2_github_allow_signups: false
 coder_domain: "coder.{{ lab_host_domain }}"
+# The two accounts that own visitors' labs (ADR 0065). The owner made them, and
+# a token of each, on 2026-12-31. Naming them here adds the visitor rules to the
+# Caddy route; it does not open visitor sessions, which have a switch of their
+# own (labs_visitor_sessions_enabled in infra/, off by default). Empty this list
+# to take the rules away again.
+coder_visitor_accounts:
+  - hcw-visitor-1
+  - hcw-visitor-2
 # Concurrent workspaces the host is sized for. Coder Community enforces no
 # count; the role asserts 5 x 2 GiB (the template's limit) + 2.5 GiB for
 # Coder, PostgreSQL and the OS fits the host's memory (12.5 of KVM 4's 16 GB),
@@ -451,8 +459,21 @@ cosign_checksum: sha256:51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c5
 # pulls and runs nothing for that row and says so, renders the route all the
 # same (the name then answers 503 with the site's sentence, and the site's
 # status proxy reads the add-on as unreachable), and asserts a non-empty
-# digest before deploying. The migration row's digest is v0.4.0's image
-# index, read on 2026-12-29 from Docker Hub's tag record and equal to the one
+# digest before deploying.
+# The migration row's image_digest is the v0.4.1 image INDEX, read on
+# 2026-12-31 from Docker Hub's registry for
+# docker.io/hybridcloudworks/img-mo-lab-addon:v0.4.1, which the tag run pushed
+# and attested
+# (https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/runs/52893527375,
+# tag on commit eea66d49). `gh attestation verify` accepted that digest,
+# signed by the publish-images workflow at refs/tags/v0.4.1; the role's cosign
+# check verifies the signature again on deploy. v0.4.1 stops writing the text
+# of an unexpected error to the log, refuses to start with a cloud identity in
+# its environment, and moves the upstream packages to v0.5.0 (no engine or
+# rule change). The env below is unchanged: it reads no new setting.
+# From 2026-12-29 to 2026-12-31 the row pinned v0.4.0, digest
+# sha256:350d78a85a12f944c90b4f33452f53be7c0914a5b2d03ed6779b4797dfb945f8,
+# v0.4.0's image index, read on 2026-12-29 from Docker Hub's tag record and equal to the one
 # the add-on's publish-images run pushed and attested at refs/tags/v0.4.0
 # (https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/runs/52446831590,
 # tag on commit 47f68698). GitHub's attestations API holds one SLSA
@@ -524,8 +545,8 @@ addons:
   - id: migration
     enabled: true
     image: docker.io/hybridcloudworks/img-mo-lab-addon
-    image_tag: "v0.4.0"
-    image_digest: "sha256:350d78a85a12f944c90b4f33452f53be7c0914a5b2d03ed6779b4797dfb945f8"
+    image_tag: "v0.4.1"
+    image_digest: "sha256:5dfb05c07bab069fa52b057dd8c25d9530e4653a58fb8a2ba1c75dfa73e5fee3"
     # ONE REPOSITORY NAME. The add-on's repository was renamed from HCW-AzMigrateOrchestrator_Addon on 2026-10-24, and a
     # build attestation names the repository that built the image. The image pinned above was built after the
     # rename and verified against the new name, so the old name is no longer accepted: an image attested under it is
@@ -551,7 +572,19 @@ addons:
     secret_env:
       TURNSTILE_SECRET: vault_addon_migration_turnstile_secret
   # NetworkEyes (#1779, #2009, #2196).
-  # image_digest is the v0.2.0 image INDEX, read on 2026-12-29 from Docker Hub's
+  # image_digest is the v0.2.1 image INDEX, read on 2026-12-31 from Docker
+  # Hub's registry for docker.io/hybridcloudworks/img-ne-lab-addon:v0.2.1,
+  # which the tag run pushed and attested
+  # (https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/runs/52893520373,
+  # tag on commit ef4793a7). `gh attestation verify` accepted that digest,
+  # signed by the publish-images workflow at refs/tags/v0.2.1; the role's
+  # cosign check verifies the signature again on deploy. v0.2.1 stops writing
+  # the text of an unexpected error to the log, and one upload no longer holds
+  # up every other request; the engine is unchanged. The env below is
+  # unchanged: it reads no new setting.
+  # From 2026-12-29 to 2026-12-31 the row pinned v0.2.0, digest
+  # sha256:cdde831c202a96db19df24eb5fd04db0b81cb6ce722145046aba18079ae88e35,
+  # the v0.2.0 image INDEX, read on 2026-12-29 from Docker Hub's
   # tag record for docker.io/hybridcloudworks/img-ne-lab-addon:v0.2.0, equal to the one
   # the tag run pushed and attested
   # (https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/runs/52446206013,
@@ -597,8 +630,8 @@ addons:
   - id: network-assessment
     enabled: true
     image: docker.io/hybridcloudworks/img-ne-lab-addon
-    image_tag: "v0.2.0"
-    image_digest: "sha256:cdde831c202a96db19df24eb5fd04db0b81cb6ce722145046aba18079ae88e35"
+    image_tag: "v0.2.1"
+    image_digest: "sha256:f738608c162dcd3e1e103c0ac0e57d843f16b792534dbb72028b11b6a51efef3"
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-NetworkEyes_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
     port: 18082
     memory: 512m
@@ -623,7 +656,20 @@ addons:
     secret_env:
       TURNSTILE_SECRET: vault_addon_network_assessment_turnstile_secret
   # Cloud Assessor (#1562, #1600, #1779, #2009, #2196).
-  # image_digest is the v0.2.0 image INDEX, read on 2026-12-29 from Docker Hub's
+  # image_digest is the v0.2.1 image INDEX, read on 2026-12-31 from Docker
+  # Hub's registry for docker.io/hybridcloudworks/img-ca-lab-addon:v0.2.1,
+  # which the tag run pushed and attested
+  # (https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/runs/52893264223,
+  # tag on commit 714d135e). `gh attestation verify` accepted that digest,
+  # signed by the publish-images workflow at refs/tags/v0.2.1; the role's
+  # cosign check verifies the signature again on deploy. v0.2.1 stops writing
+  # the text of an unexpected error to the log, one upload no longer holds up
+  # every other request, and the engine moves from 0.5.0 to 0.6.0 (only its
+  # version number changed). The env below is unchanged: it reads no new
+  # setting.
+  # From 2026-12-29 to 2026-12-31 the row pinned v0.2.0, digest
+  # sha256:1c1f17379dcd386c09baf1160d7d4e506029cd9eb4931944aa475f9089a68622,
+  # the v0.2.0 image INDEX, read on 2026-12-29 from Docker Hub's
   # tag record for docker.io/hybridcloudworks/img-ca-lab-addon:v0.2.0, equal to the one
   # the tag run pushed and attested
   # (https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/runs/52446416047,
@@ -671,8 +717,8 @@ addons:
   - id: cloud-assessment
     enabled: true
     image: docker.io/hybridcloudworks/img-ca-lab-addon
-    image_tag: "v0.2.0"
-    image_digest: "sha256:1c1f17379dcd386c09baf1160d7d4e506029cd9eb4931944aa475f9089a68622"
+    image_tag: "v0.2.1"
+    image_digest: "sha256:c32329037c72f09e9fbebfb785e6f80bba2d1eb9cdb2636071260caf779ccde8"
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-CloudAssessor_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
     port: 18083
     memory: 512m
@@ -695,7 +741,19 @@ addons:
   # `available`: the host runs the container first, and the site flips the row
   # (and its frame-src entry) once the status route answers configured and
   # reachable.
-  # image_digest is the v0.5.0 image INDEX, read on 2026-12-29 from Docker Hub's
+  # image_digest is the v0.5.1 image INDEX, read on 2026-12-31 from Docker
+  # Hub's registry for docker.io/hybridcloudworks/img-cc-lab-addon:v0.5.1,
+  # which the tag run pushed and attested
+  # (https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/52893513572,
+  # tag on commit 3ce72c2c). `gh attestation verify` accepted that digest,
+  # signed by the publish-images workflow at refs/tags/v0.5.1; the role's
+  # cosign check verifies the signature again on deploy. v0.5.1 stops writing
+  # the text of an unexpected error to the log, and the engine moves from
+  # 0.4.1 to 0.5.0 (only its version number changed). The env below is
+  # unchanged: it reads no new setting.
+  # From 2026-12-29 to 2026-12-31 the row pinned v0.5.0, digest
+  # sha256:454301d4aa1d30c81b83de03f1d519b0a6eb1ba1d06b3d63007e995a4016fe98,
+  # the v0.5.0 image INDEX, read on 2026-12-29 from Docker Hub's
   # tag record for docker.io/hybridcloudworks/img-cc-lab-addon:v0.5.0, equal to the one
   # the tag run pushed and attested
   # (https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/52446622318,
@@ -752,8 +810,8 @@ addons:
   - id: cloud-crawler
     enabled: true
     image: docker.io/hybridcloudworks/img-cc-lab-addon
-    image_tag: "v0.5.0"
-    image_digest: "sha256:454301d4aa1d30c81b83de03f1d519b0a6eb1ba1d06b3d63007e995a4016fe98"
+    image_tag: "v0.5.1"
+    image_digest: "sha256:bcc8beb7cf1c5ebfc5c0b53f8137e0d4fa10ad483a0490e349b922dcc5588f68"
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-CloudCrawler_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
     port: 18084
     memory: 512m

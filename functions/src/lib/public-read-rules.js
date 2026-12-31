@@ -57,7 +57,7 @@ export const PROVIDER_ALIASES = {
  * how the home page finds the item, and a group in the admin field.
  */
 export const HOME_FEATURED_SECTIONS = Object.freeze({
-  // "Designs you can deploy": three cards, the first one large.
+  // "Reference designs": three cards, the first one large.
   designs: Object.freeze({ max: 3, keys: Object.freeze(['provider', 'slug']) }),
   // "Assessment tools": one row of four.
   tools: Object.freeze({ max: 4, keys: Object.freeze(['id']) }),
@@ -1081,8 +1081,10 @@ export const CURATED_IMAGE_BATCH_MAX = 50;
  */
 export const SLUG_CANDIDATES = 10;
 
-// Containers the list endpoint may serve. 'blogs' is the legacy fallback the
-// list hooks query when 'content' comes back empty — the browser read it
-// directly under the old Firestore rules, so exposing it (public-filtered,
-// internal fields stripped) grants nothing new.
-export const LIST_SOURCES = new Set(['content', 'blogs']);
+// What the list endpoint may be asked for. `content` is the one store articles
+// are read from (ADR 0064). `blogs`, the older store, still holds copies of
+// articles that were taken down, so it is never read for a visitor: a list
+// that asks for it is answered as an empty one, and not refused, because a
+// website built before that decision still asks.
+export const LIST_SOURCE = 'content';
+export const RETIRED_LIST_SOURCE = 'blogs';

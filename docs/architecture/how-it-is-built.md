@@ -243,7 +243,9 @@ what they produce rather than the committed file:
   in `style-src`, and one per distinct `style` attribute value in
   `style-src-attr 'unsafe-hashes' …`. Styles React sets at runtime go
   through the CSSOM, which no policy governs, so hydration and client-side
-  navigation need nothing more.
+  navigation need nothing more. It also adds an HTTP 301 rule for each
+  address a published piece used to have
+  ([ADR 0063](../decisions/0063-former-addresses.md)).
 - [`check-image-hosts.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/scripts/check-image-hosts.mjs)
   reads every image the pages, the stylesheets and the article bodies
   reference and fails the build when one comes from a host `img-src` does

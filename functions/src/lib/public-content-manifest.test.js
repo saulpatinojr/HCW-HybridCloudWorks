@@ -10,6 +10,7 @@ import {
   ARTICLE_FIELDS,
   DESIGN_FIELDS,
   INTERVIEW_FIELDS,
+  MOVED_QUERY,
   PUBLISHED_DESIGN_QUERY,
   projectDesign,
   PUBLISHED_INTERVIEW_QUERY,
@@ -321,10 +322,8 @@ describe('the section counts it carries (issue #373)', () => {
     // do not.
     expect(res.jsonBody.count).toBe(1);
     expect(res.jsonBody.sections.azure.blog).toBe(1);
-    // The legacy `blogs` container is reached by the listing hooks on exactly
-    // the providers with nothing in `content` — the ones about to be declared
-    // empty — so it has to be in the count.
-    expect(res.jsonBody.sections.aws.blog).toBe(1);
+    // A copy in the older `blogs` container is on no page (ADR 0064).
+    expect(res.jsonBody.sections.aws.blog).toBe(0);
     expect(res.jsonBody.sections.gcp.audio).toBe(2);
     expect(res.jsonBody.sections.ansible['coder-corner']).toBe(0);
   });
@@ -518,5 +517,35 @@ describe('the published architecture designs it carries (#1628)', () => {
     expect(evaluatePredicate(designs, { ...live })).toBe(false);
     expect(evaluatePredicate(designs, { type: 'architecture', contentStatus: 'draft' })).toBe(false);
     expect(evaluatePredicate(designs, { ...live, type: 'architecture', contentStatus: 'archived' })).toBe(false);
+  });
+});
+
+describe('the pieces that changed address (ADR 0063)', () => {
+  const row = (over = {}) => ({
+    slug: 'new-name',
+    type: 'blog',
+    contentStatus: 'published',
+    formerAddresses: [{ path: '/azure/blog/old-name', until: '2026-12-30T12:00:00.000Z' }],
+    ...over,
+  });
+  const movedFrom = async (rows) => {
+    const queryDocs = vi.fn(async (_container, query) => (query === MOVED_QUERY ? rows : []));
+    const store = { queryDocs };
+    return (await createPublicContentManifestHandlers({ store }).getManifest({}, {})).jsonBody.moved;
+  };
+
+  it('answers the name, the type and the former addresses, and no other field', async () => {
+    expect(await movedFrom([row({ Title: 'Not sent' })])).toEqual([
+      { slug: 'new-name', type: 'blog', formerAddresses: row().formerAddresses },
+    ]);
+  });
+
+  it('asks for published pieces only, and checks each row again', async () => {
+    expect(MOVED_QUERY).toContain(PUBLISHED_PREDICATE);
+    expect(await movedFrom([row({ contentStatus: 'archived' }), row({ softDeletedAt: '2026-12-30' })])).toEqual([]);
+  });
+
+  it('drops an address of another shape', async () => {
+    expect(await movedFrom([row({ formerAddresses: [{ path: '//elsewhere.example' }] })])).toEqual([]);
   });
 });

@@ -91,6 +91,7 @@ export {
   redactSecrets,
 } from './probe-answer.js';
 export { TAILSCALE_PROBE, summarizeTailscaleDevices } from './tailscale-probe.js';
+import { VISITOR_PLACE_PROBES } from './coder-visitor-probe.js';
 import { API_KEY_SETTING as COMMUNITY_DAYS_KEY_SETTING, PROBE_URL as COMMUNITY_DAYS_PROBE_URL, sentenceForStatus as communityDaysSentence } from '../community-days/api.js';
 import { PROBE_URL as BEE_PROBE_URL, TOKEN_SETTING as BEE_TOKEN_SETTING, isProfile as isBeeProfile, probeSentence as beeSentence } from '../bee/api.js';
 
@@ -714,6 +715,9 @@ export const PROBES = Object.freeze({
     redirect: 'manual',
     summarize: () => ({}),
   }),
+
+  /** `GET /api/v2/users/me` for each visitor place's token: whose is it (ADR 0065)? */
+  ...Object.fromEntries(VISITOR_PLACE_PROBES.map((probe) => [probe.name, createProbe(probe)])),
 });
 
 export const PROBE_NAMES = Object.freeze(Object.keys(PROBES));

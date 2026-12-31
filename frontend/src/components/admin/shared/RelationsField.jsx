@@ -40,7 +40,7 @@
  * It may sit inside a <form>: the picker's dialog keeps its own submit to
  * itself (PickRecordButton), and every button here is a plain button.
  */
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import PickRecordButton from '@/components/admin/shared/PickRecordButton';
@@ -149,8 +149,10 @@ export default function RelationsField({
 
   // After a removal the button that was pressed is gone, and the focus with
   // it. It moves to the Remove button now in that place (the next record),
-  // or to Add when the last record was the one removed.
-  useEffect(() => {
+  // or to Add when the last record was the one removed. A layout effect, so it
+  // runs in the step that redraws the list: a plain one left waiting from an
+  // earlier draw would use the place up too soon.
+  useLayoutEffect(() => {
     if (focusAt.current === null) return;
     const next =
       box.current?.querySelectorAll('[data-remove-relation]')[focusAt.current] ||

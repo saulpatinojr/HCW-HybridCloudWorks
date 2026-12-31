@@ -1,8 +1,9 @@
 /**
  * labs/visitor-start.js — the visitor lab sessions' start route: check the
  * visitor, take the start lock, a slot and a daily start, write the record,
- * then ask Coder for the user and workspace (visitor-session.js has the header
- * that explains the sessions and builds the handlers).
+ * then have the workspace and the visitor's key made (visitor-provision.js).
+ * visitor-session.js has the header that explains the sessions and builds the
+ * handlers.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -16,10 +17,8 @@ import {
 import { utcDay } from '../cloud-tools/history.js';
 import { readPublicJson } from '../http/public-body.js';
 import { takeDailyCap } from '../daily-cap.js';
-import { recordLabStart, safeLogCode } from './lab-starts.js';
 import {
   DOOR_CODES,
-  generateVisitorCredentials,
   holdsSlot,
   mayHoldLab,
   PROVISION_LEASE_MS,
@@ -27,14 +26,14 @@ import {
   SESSION_CONTAINER,
   SESSION_STATUS,
   VALID_LAB_WORKSPACES,
+  visitorWorkspaceName,
   VISITOR_CHECK_REASONS,
   VISITOR_CLIENT_DAILY_LIMIT,
-  VISITOR_DOC_TTL_SECONDS,
   VISITOR_JOB_TYPE,
   VISITOR_PENDING_DOC_TTL_SECONDS,
-  VISITOR_SESSION_DURATION_MS,
 } from './visitor-model.js';
-import { createVisitorCoderUser, createVisitorWorkspace } from './visitor-coder.js';
+import { visitorKeyName } from './visitor-key.js';
+import { plainRefusal, provisionLab } from './visitor-provision.js';
 import { reapExpiredVisitorSessions } from './visitor-reap.js';
 import { releaseSlot, releaseStartLock, slotHolders, takeSlot, takeStartLock } from './visitor-slots.js';
 import { countRefunds, DAILY_CAP_REFUND, recordRefund } from './visitor-refunds.js';
@@ -51,16 +50,12 @@ import {
   sessionAnswer,
 } from './visitor-routes.js';
 import { noRoomRefusal } from './visitor-host-room.js';
-import { noteUnfinishedStart } from './visitor-start-note.js';
 import { errorKind } from './visitor-session.js';
 
 const capacityFull = () => doorRefusal(DOOR_CODES.capacity_full, 503);
 
-/** A plain refusal: a 4xx answer other than 408 (a timeout, after which the thing may exist). */
 /** The most a start request may be: a lab's id and one human-verification token, with room to spare. */
 export const VISITOR_START_MAX_BODY_BYTES = 8 * 1024;
-
-const plainRefusal = (status) => Number.isInteger(status) && status >= 400 && status < 500 && status !== 408;
 
 export async function startSession(deps, request, context) {
   const door = doorCheck(process.env);
@@ -246,11 +241,10 @@ async function startHoldingLock(start) {
 
   // The record comes first, before Coder is asked for anything, so that
   // whatever Coder makes has a record the sweep can find (#1403, item 2).
-  const creds = generateVisitorCredentials();
-  const provisioning = provisioningRecord(start, { creds, slot, quota });
+  const provisioning = provisioningRecord(start, { slot, quota });
   const held = await recordStart(start, provisioning, letSlotGo);
   if (!held) return doorRefusal(DOOR_CODES.coder_unavailable, 503);
-  return provisionLab(start, { held, creds, slot, quota });
+  return provisionLab(start, held);
 }
 
 /**
@@ -312,7 +306,7 @@ async function takeDailyStart(start, letSlotGo) {
   }
 }
 
-function provisioningRecord(start, { creds, slot, quota }) {
+function provisioningRecord(start, { slot, quota }) {
   const { sessionId, clientHash, labId, nowIso, nowMs } = start;
   return {
     id: sessionId,
@@ -321,15 +315,15 @@ function provisioningRecord(start, { creds, slot, quota }) {
     endStatus: SESSION_STATUS.ended,
     clientHash,
     labId,
-    coderUsername: creds.username,
-    workspaceName: VALID_LAB_WORKSPACES[labId],
+    workspaceName: visitorWorkspaceName(labId, sessionId),
+    keyName: visitorKeyName(sessionId),
     slot,
     dailyCap: quota,
     dailyCapRefund: DAILY_CAP_REFUND.pending,
     createdAt: nowIso,
     cleanupAttempts: 0,
+    keyGone: false,
     workspaceGone: false,
-    userGone: false,
     retryAt: new Date(nowMs + PROVISION_LEASE_MS).toISOString(),
     ttl: VISITOR_PENDING_DOC_TTL_SECONDS,
   };
@@ -352,119 +346,5 @@ async function recordStart(start, provisioning, letSlotGo) {
     await recordRefund(store, provisioning, start.nowMs, (line) => context?.error?.(line));
     if (plainRefusal(Number(error?.code ?? error?.statusCode))) await letSlotGo();
     return null;
-  }
-}
-
-/** A start that failed after its record was written: noted for the sweep, and answered 502. */
-async function startFailed(start, held, step, error, { user, workspaceId, noWorkspace, noUser } = {}) {
-  const { context } = start;
-  // The step and the kind only: never Coder's text (#1403, item 9).
-  context?.error?.(`visitor-session: a start failed at ${step} (${errorKind(error)})`);
-  await noteUnfinishedStart(start.store, held, {
-    user,
-    workspaceId,
-    noWorkspace,
-    noUser,
-    nowMs: start.clock(),
-    context,
-    saveOver: start.saveOver,
-  });
-  return doorRefusal(DOOR_CODES.coder_unavailable, 502);
-}
-
-/** Provision the ephemeral Coder user and workspace, then save the session as active. */
-async function provisionLab(start, { held, creds, slot, quota }) {
-  const { store, fetchImpl, config, labId, sessionId } = start;
-  const workspaceName = VALID_LAB_WORKSPACES[labId];
-  let user;
-  try {
-    user = await createVisitorCoderUser(fetchImpl, config, creds);
-  } catch (error) {
-    // The workspace is asked for only once the user exists, so there is
-    // none. A plain refusal (a 4xx answer) made no user either, so the
-    // name is never looked up: it may be someone else's (finding F).
-    // No answer, a 5xx, or a 408 (Coder timed the request out, and may
-    // have made the user anyway; round 2) may have made one, so it is
-    // looked up.
-    return startFailed(start, held, 'the Coder user', error, {
-      noWorkspace: true,
-      noUser: plainRefusal(error?.statusCode),
-    });
-  }
-  let workspaceInfo;
-  try {
-    workspaceInfo = await createVisitorWorkspace(fetchImpl, config, {
-      userId: user.id,
-      username: user.username,
-      workspaceName,
-      labId,
-    });
-  } catch (error) {
-    return startFailed(start, held, 'the workspace', error, { user });
-  }
-
-  const expiresAtIso = new Date(start.nowMs + VISITOR_SESSION_DURATION_MS).toISOString();
-  const doc = activeRecord(start, { held, user, workspaceInfo, slot, quota, expiresAtIso });
-  try {
-    await start.saveOver(store, doc);
-  } catch (error) {
-    // Both Coder calls worked and the session could not be saved: the
-    // visitor is told nothing ran, and the note gives the sweep both ids
-    // (#1403, item 2). A 412 means the sweep has already taken the record
-    // (the lease ran out), and the note is refused the same way; either
-    // way the sweep has what it needs.
-    return startFailed(start, held, 'saving the session', error, { user, workspaceId: workspaceInfo.workspace?.id });
-  }
-  await countLabStart(start);
-  return jsonResponse({
-    ok: true,
-    sessionId,
-    labId,
-    accessUrl: workspaceInfo.accessUrl,
-    expiresAt: expiresAtIso,
-  }, 201);
-}
-
-function activeRecord(start, { held, user, workspaceInfo, slot, quota, expiresAtIso }) {
-  const { sessionId, clientHash, labId, nowIso } = start;
-  return {
-    id: sessionId,
-    type: VISITOR_JOB_TYPE,
-    status: SESSION_STATUS.active,
-    clientHash,
-    labId,
-    coderUserId: user.id,
-    coderUsername: user.username,
-    workspaceId: workspaceInfo.workspace.id,
-    workspaceName: VALID_LAB_WORKSPACES[labId],
-    accessUrl: workspaceInfo.accessUrl,
-    slot,
-    dailyCap: quota,
-    dailyCapRefund: DAILY_CAP_REFUND.spent,
-    createdAt: nowIso,
-    expiresAt: expiresAtIso,
-    ttl: VISITOR_DOC_TTL_SECONDS,
-    ...(held?._etag ? { _etag: held._etag } : {}),
-  };
-}
-
-/**
- * The start is real from here: count it, once, as plain per-lab-per-day
- * numbers (lab-starts.js). The day is read from a fresh clock reading,
- * not from `nowMs`: Turnstile and the Coder calls took time, and a
- * start that finished after UTC midnight belongs to the new day. The
- * session's own timestamps stay as they were. A counter fault is logged
- * by code only and never reaches the visitor, whose session already
- * exists.
- */
-async function countLabStart(start) {
-  const { context } = start;
-  try {
-    const counted = await recordLabStart(start.store, { labId: start.labId, nowMs: start.clock() });
-    if (!counted.counted) {
-      context?.error?.(`visitor-session: lab start not counted (${counted.reason})`);
-    }
-  } catch (err) {
-    context?.error?.(`visitor-session: lab start not counted (${safeLogCode(err)})`);
   }
 }

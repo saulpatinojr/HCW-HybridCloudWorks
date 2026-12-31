@@ -161,6 +161,7 @@ describe('which lists are a piece’s own', () => {
       'cms/content-update-validation.js',
       'cms/content-update.js',
       'cms/content-writable-fields.js',
+      'cms/piece-outputs/readers.js',
       'cms/relation-rules.js',
       'cms/relation-targets.js',
       'cms/relations-backlinks.js',

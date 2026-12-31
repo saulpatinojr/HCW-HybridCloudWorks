@@ -5,12 +5,6 @@
  * id has to be one. `coderId(label)` turns a readable label such as `u-sess-1`
  * into the same UUID every time, so a test can still say which id it means
  * and compare two of them by their labels.
- *
- * `coderUserAnswer(url, username)` is what a fake Coder answers a
- * `GET /api/v2/users/{id}` with: the user whose id is the last part of the
- * path, under the visitor name given. The broker reads a user back that way
- * before it deletes it, so a fake that accepts every delete needs this answer
- * too.
  */
 import { createHash } from 'node:crypto';
 
@@ -20,13 +14,5 @@ export function coderId(label) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
-/** Is this URL a read of one user by its id or name (`GET /api/v2/users/{user}`)? */
-export function isUserRead(url, init) {
-  return (init?.method ?? 'GET') === 'GET' && /\/api\/v2\/users\/[^/]+$/.test(new URL(String(url)).pathname);
-}
-
-/** The answer of a fake Coder to a read of one user: the id asked for, under the visitor name given. */
-export function coderUserAnswer(url, username = 'v-0123456789ab') {
-  const id = decodeURIComponent(new URL(String(url)).pathname.split('/').at(-1));
-  return { ok: true, status: 200, json: async () => ({ id, username }) };
-}
+/** The public id of a Coder key made from a label: ten letters and digits, the same for the same label. */
+export const coderKeyId = (label) => createHash('sha256').update(`coder-key:${label}`).digest('hex').slice(0, 10);

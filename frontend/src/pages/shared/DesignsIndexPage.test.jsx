@@ -81,7 +81,7 @@ describe('the Designs page', () => {
   });
 
   it('adds a published design under its provider once the list is read', async () => {
-    open(async ({ source }) => (source ? [] : [PUBLISHED]));
+    open(async () => [PUBLISHED]);
     const section = screen.getByRole('region', { name: 'AWS' });
     const card = await within(section).findByRole('heading', { name: PUBLISHED.title });
     expect(card.closest('a')).toHaveAttribute(
@@ -91,16 +91,22 @@ describe('the Designs page', () => {
     expect(screen.queryByTestId('designs-not-read')).toBeNull();
   });
 
-  it('reads the older collection when the current one has nothing for AWS or Azure, as their pages do', async () => {
-    open(async ({ source }) => (source === 'blogs' ? [PUBLISHED] : []));
-    expect(await screen.findByRole('heading', { name: PUBLISHED.title })).toBeInTheDocument();
-    expect(live.read.mock.calls.map(([options]) => options.source)).toEqual([undefined, 'blogs']);
+  it('reads the current store only, even when it holds no design', async () => {
+    let answered = false;
+    open(async ({ source }) => {
+      answered = true;
+      return source === 'blogs' ? [PUBLISHED] : [];
+    });
+    await waitFor(() => expect(answered).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(live.read.mock.calls.map(([options]) => options.source)).toEqual([undefined]);
+    expect(screen.queryByRole('heading', { name: PUBLISHED.title })).toBeNull();
   });
 
   it('shows a design that is both built in and published as one card', async () => {
     const [builtInAws] = BLUEPRINTS_BY_PROVIDER.aws;
     const copy = { cloudProvider: 'aws', slug: builtInAws.slug, title: 'Example published copy' };
-    open(async ({ source }) => (source ? [] : [copy]));
+    open(async () => [copy]);
     const section = screen.getByRole('region', { name: 'AWS' });
     expect(await within(section).findByRole('heading', { name: copy.title })).toBeInTheDocument();
     const address = `/aws/architecture-designs/${builtInAws.slug}`;
@@ -117,27 +123,9 @@ describe('the Designs page', () => {
   it('leaves out a published design that names no provider', async () => {
     const unfiled = { slug: 'example-unfiled', title: 'Example design that names no provider' };
     const azure = { ...PUBLISHED, cloudProvider: 'azure', slug: 'example-published-azure' };
-    open(async ({ source }) => (source ? [] : [unfiled, PUBLISHED, azure]));
+    open(async () => [unfiled, PUBLISHED, azure]);
     expect(await screen.findAllByRole('heading', { name: PUBLISHED.title })).toHaveLength(2);
     expect(screen.queryByRole('heading', { name: unfiled.title })).toBeNull();
-  });
-
-  it('does not read the older collection once AWS and Azure each have a current design', async () => {
-    const azure = { ...PUBLISHED, cloudProvider: 'azure', slug: 'example-published-azure' };
-    open(async ({ source }) => (source ? [] : [PUBLISHED, azure]));
-    expect(await screen.findAllByRole('heading', { name: PUBLISHED.title })).toHaveLength(2);
-    expect(live.read.mock.calls.map(([options]) => options.source)).toEqual([undefined]);
-  });
-
-  it('still reads the older collection after the current one could not be read, as the AWS and Azure pages do', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    open(async ({ source }) => {
-      if (source === 'blogs') return [PUBLISHED];
-      throw new Error('unreachable');
-    });
-    expect(await screen.findByRole('heading', { name: PUBLISHED.title })).toBeInTheDocument();
-    expect(screen.getByTestId('designs-not-read')).toBeInTheDocument();
-    vi.restoreAllMocks();
   });
 
   it('shows a Google Cloud design that has only `Slug`, under the kind and level its own page gives it', async () => {
@@ -147,7 +135,7 @@ describe('the Designs page', () => {
       Title: 'Example published Google Cloud design',
       Category: 'A kind the page does not have',
     };
-    open(async ({ source }) => (source ? [] : [gcp]));
+    open(async () => [gcp]);
     const section = screen.getByRole('region', { name: 'Google Cloud' });
     const card = await within(section).findByRole('heading', { name: gcp.Title });
     expect(card.closest('a')).toHaveAttribute(

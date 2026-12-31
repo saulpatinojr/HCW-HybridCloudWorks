@@ -23,7 +23,7 @@ export const DUE_STATUSES = Object.freeze([
 
 /**
  * The sweep. Ends every session past `expiresAt` (saved as `expired` once
- * Coder confirms its workspace and user are gone), and tries again every
+ * Coder confirms its key and workspace are gone), and tries again every
  * record whose time has come: a clean-up Coder has not yet confirmed, a claim
  * whose holder never finished, a start whose process never finished, and a
  * given-up record due another round (#1388, #1403).
@@ -36,7 +36,7 @@ export const DUE_STATUSES = Object.freeze([
  *
  * @param {object} store
  * @param {Function} fetchImpl
- * @param {{ base: string, token: string } | null} config - null: Coder cannot be called, so sessions that need it stay pending
+ * @param {{ base: string, places: object[] } | null} config - null: Coder cannot be called, so sessions that need it stay pending
  * It takes up no new session once SWEEP_DEADLINE_MS has passed since it
  * started (#1403): the claims it makes last CLEANUP_LEASE_MS from `nowIso`,
  * and a session taken up later than that could still be in its Coder calls

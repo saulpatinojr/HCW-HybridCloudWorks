@@ -62,6 +62,7 @@
 
 import { SECRET_CATALOG } from "../secret-catalog.js";
 import { AGENT_KEYS } from "../agent-content/agent-keys.js";
+import { EXPECTED_UNRESOLVED } from "../expected-unresolved.js";
 
 /**
  * Where a credential lives, in the order the tab lists them. `label` is what
@@ -137,6 +138,26 @@ export const LAB_CERTIFICATE_DAYS = 180;
 /** What the lab host mints: a 90-day status token, a year-long rotation credential (lab-host/README.md). */
 export const CODER_STATUS_TOKEN_DAYS = 90;
 export const CODER_ROTATION_CREDENTIAL_DAYS = 365;
+
+/**
+ * The visitor accounts' tokens (ADR 0065): the owner makes each with
+ * `--lifetime 1y` (docs/runbooks/labs-host.md, "Opening the visitor labs: the
+ * owner's steps"). Coder ends it on that day, and visitor labs stop with it, so
+ * this one is a deadline.
+ *
+ * The reminder starts with the token. While a token's setting is on the list of
+ * secrets still waiting for the owner (expected-unresolved.js), it does not
+ * exist, and a reminder to renew it would ask for something that cannot be
+ * done. Taking it off that list, in the pull request after it is pasted, is
+ * what starts the reminder.
+ */
+export const CODER_VISITOR_TOKEN_DAYS = 365;
+
+const visitorTokenLifetime = (setting) => (EXPECTED_UNRESOLVED.has(setting) ? null : CODER_VISITOR_TOKEN_DAYS);
+
+/** How the owner replaces one visitor account's token, the same for both. */
+const visitorTokenRotation = (account) =>
+  `Make a new token for ${account} in Coder (docs/runbooks/labs-host.md, "Opening the visitor labs: the owner's steps"), paste it on Integrations → Keys, wait until its light is green, press Test on the Hybrid Lab card, then delete the old token in Coder.`;
 
 /**
  * How long a `claude setup-token` token lasts: one year, the issuer's own
@@ -381,17 +402,22 @@ const KEY_VAULT_METADATA = Object.freeze({
     rotate:
       'The lab host renews it daily once its rotation credential is seeded; by hand, mint one as lab-host/README.md, "The status token for the site", says and paste it on Integrations → Keys.',
   },
-  // Hand-rotated, with no rule: the lifetime of the token depends on how the
-  // owner mints it in Coder, which is not decided yet (#1403, item 4), and the
-  // issue's list of rule-bearing hand credentials (#1026) is held to eight by
-  // register.test.js. It is not `automation`: the lab host renews only the
-  // status token, and no job here renews this one.
+  // The two visitor accounts' tokens (ADR 0065). By hand and not `automation`:
+  // the lab host renews only the status token, and only an Owner of Coder can
+  // make a token for another account.
   "CODER-BROKER-TOKEN": {
     issuer: "Coder on the lab host",
     consumer:
-      "Visitor lab sessions: creates and deletes visitors’ Coder users and workspaces, and the clean-up timer",
-    rotate:
-      "Mint a new token in Coder, paste it on Integrations → Keys, wait until its light is green (or restart the app), then delete the old token in Coder.",
+      "Visitor lab sessions, first place: makes and deletes the workspaces of the Coder account hcw-visitor-1 and the visitors’ keys to them, and the clean-up timer",
+    lifetimeDays: visitorTokenLifetime("CODER_BROKER_TOKEN"),
+    rotate: visitorTokenRotation("hcw-visitor-1"),
+  },
+  "CODER-BROKER-TOKEN-2": {
+    issuer: "Coder on the lab host",
+    consumer:
+      "Visitor lab sessions, second place: the same for the Coder account hcw-visitor-2",
+    lifetimeDays: visitorTokenLifetime("CODER_BROKER_TOKEN_2"),
+    rotate: visitorTokenRotation("hcw-visitor-2"),
   },
   "TURNSTILE-SECRET-KEY": {
     issuer: "Cloudflare Turnstile",

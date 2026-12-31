@@ -72,6 +72,14 @@
       "workspaceSource": "lab-image/smoke/providers-only",
       "status": "coming",
       "visitorWorkspaceName": "lab-dsba"
+    },
+    {
+      "id": "kubernetes-manifest-check-walkthrough",
+      "workspaceName": "lab-k8s-check",
+      "workspaceTitle": "Kubernetes manifest check walkthrough",
+      "workspaceSource": "lab-host/labs/kubernetes-manifest-check",
+      "status": "available",
+      "visitorWorkspaceName": "lab-k8s-check"
     }
   ]
 }

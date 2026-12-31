@@ -116,5 +116,7 @@ export async function fetchPublished() {
     sections: body.sections,
     interviews: Array.isArray(body.interviews) ? body.interviews : [],
     designs: Array.isArray(body.designs) ? body.designs : null,
+    // The pieces that changed address (ADR 0063); a revision without the list has none to send.
+    moved: Array.isArray(body.moved) ? body.moved : [],
   };
 }

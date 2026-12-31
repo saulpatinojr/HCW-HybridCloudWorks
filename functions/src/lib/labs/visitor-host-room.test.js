@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runCosmosQuery } from '../../../test/cosmos-predicate.js';
 import { memoryStore } from '../../../test/memory-store.js';
+import { fakeCoder } from '../../../test/visitor-coder-fake.js';
 import { createClientIdentity } from '../auth/client-identity.js';
 import { DEFAULT_CODER_MAX_WORKSPACES } from './coder-api.js';
 import { countBusyWorkspaces } from './visitor-host-room.js';
@@ -70,32 +71,33 @@ function brokerStore(sessions = []) {
 const json = (body) => ({ ok: true, status: 200, json: async () => body });
 const statusOf = (url) => new URL(url).searchParams.get('q');
 
+/** Is this the count of everyone's workspaces, and not the visitor account's own list? */
+const isHostCount = (url) => /\/api\/v2\/workspaces\?q=status/.test(String(url));
+
 /** The tokens the workspace counts were asked for with. */
 const countTokens = (fetchImpl) =>
   fetchImpl.mock.calls
-    .filter(([url]) => String(url).includes('/api/v2/workspaces?'))
-    .map(([, init]) => init?.headers?.['Coder-Session-Token']);
+    .filter(([url]) => isHostCount(url))
+    .map(([, init]) => init?.headers?.Authorization);
 
 /** A Coder that reports `counts` workspaces by status (none for a status not named) and makes whatever it is asked for. */
 function coder(counts) {
-  return vi.fn(async (url) => {
+  const making = fakeCoder();
+  return vi.fn(async (url, init) => {
     const address = String(url);
     if (address.startsWith('https://challenges.cloudflare.com/')) {
       return json({ success: true, hostname: 'hybridcloudworks.com', action: 'visitor-session' });
     }
-    if (address.includes('/api/v2/workspaces?')) {
+    if (isHostCount(address)) {
       const answer = counts[statusOf(address)] ?? 0;
       return typeof answer === 'number' ? json({ count: answer, workspaces: [] }) : answer;
     }
-    if (address.endsWith('/api/v2/templates')) return json([{ id: 'tmpl-1', name: 'hcw-lab' }]);
-    if (address.endsWith('/api/v2/organizations')) return json([{ id: 'org-1' }]);
-    if (address.endsWith('/api/v2/users')) return json({ id: 'u-1', username: 'v-abc123' });
-    return json({ id: 'ws-1' });
+    return making(url, init);
   });
 }
 
 const madeAnything = (fetchImpl) =>
-  fetchImpl.mock.calls.some(([, init]) => init?.method === 'POST' && init?.headers?.['Coder-Session-Token']);
+  fetchImpl.mock.calls.some(([, init]) => init?.method === 'POST' && init?.headers?.Authorization);
 
 async function start(fetchImpl, { enforceHostRoom = true, context, sessions = [] } = {}) {
   const handlers = createVisitorSessionHandlers({
@@ -117,6 +119,7 @@ beforeEach(() => {
     TURNSTILE_SECRET_KEY: 'turnstile-secret',
     CODER_URL: CODER,
     CODER_BROKER_TOKEN: BROKER_TOKEN,
+    CODER_BROKER_TOKEN_2: 'broker-token-2',
     CODER_STATUS_TOKEN: STATUS_TOKEN,
   };
 });
@@ -169,7 +172,7 @@ describe('a visitor start and the room on the lab host', () => {
   it('asks for the count with the status token, never the broker token', async () => {
     const fetchImpl = coder({ 'status:running': 1 });
     expect((await start(fetchImpl)).status).toBe(201);
-    expect(countTokens(fetchImpl)).toEqual(BUSY_WORKSPACE_STATUSES.map(() => STATUS_TOKEN));
+    expect(countTokens(fetchImpl)).toEqual(BUSY_WORKSPACE_STATUSES.map(() => `Bearer ${STATUS_TOKEN}`));
   });
 
   it('is refused, and makes nothing, when no status token is set', async () => {
@@ -246,7 +249,7 @@ describe('a visitor start and the room on the lab host', () => {
   it('asks Coder for no count when the check is not switched on', async () => {
     const fetchImpl = coder({ 'status:running': 9, 'status:starting': 9 });
     expect((await start(fetchImpl, { enforceHostRoom: false })).status).toBe(201);
-    expect(fetchImpl.mock.calls.some(([url]) => String(url).includes('/api/v2/workspaces?'))).toBe(false);
+    expect(fetchImpl.mock.calls.some(([url]) => isHostCount(url))).toBe(false);
   });
 
   it('is switched on for the live routes', () => {
@@ -257,11 +260,11 @@ describe('a visitor start and the room on the lab host', () => {
 });
 
 describe('the visitor limit and the host limit', () => {
-  it('never lets the visitor limit be more than the host holds', () => {
+  it('never lets the visitor limit be more than the host holds, or than there are visitor accounts', () => {
+    const tokens = { CODER_BROKER_TOKEN: BROKER_TOKEN, CODER_BROKER_TOKEN_2: 'broker-token-2' };
     expect(DEFAULT_VISITOR_MAX_CONCURRENT).toBeLessThanOrEqual(DEFAULT_CODER_MAX_WORKSPACES);
-    expect(readVisitorMaxConcurrent({ LABS_VISITOR_MAX_CONCURRENT: '9' })).toBe(DEFAULT_CODER_MAX_WORKSPACES);
-    expect(readVisitorMaxConcurrent({ LABS_VISITOR_MAX_CONCURRENT: '9', CODER_MAX_WORKSPACES: '12' })).toBe(9);
-    expect(readVisitorMaxConcurrent({ LABS_VISITOR_MAX_CONCURRENT: '4', CODER_MAX_WORKSPACES: '3' })).toBe(3);
-    expect(readVisitorMaxConcurrent({})).toBe(DEFAULT_VISITOR_MAX_CONCURRENT);
+    expect(readVisitorMaxConcurrent({ ...tokens, LABS_VISITOR_MAX_CONCURRENT: '9' })).toBe(2);
+    expect(readVisitorMaxConcurrent({ ...tokens, CODER_MAX_WORKSPACES: '1' })).toBe(1);
+    expect(readVisitorMaxConcurrent(tokens)).toBe(DEFAULT_VISITOR_MAX_CONCURRENT);
   });
 });

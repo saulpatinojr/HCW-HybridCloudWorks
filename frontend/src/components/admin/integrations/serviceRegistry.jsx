@@ -57,6 +57,7 @@ import { navItemById } from '@/config/adminNav';
 import { testAgentNotes } from './agentNotesTest';
 import { testBee } from './beeTest';
 import { testTailscale } from './tailscaleTest';
+import { describeVisitorPlaces } from './visitorPlacesTest';
 
 /**
  * The pages the Cloudflare and agent key cards name, from the nav registry.
@@ -382,7 +383,7 @@ async function testHybridLab() {
   // The token's own expiry (cms/labs/coder-token, editor); a failed read
   // leaves the sentence as it was rather than hiding a working Coder.
   const expiry = await getJSON('cms/labs/coder-token').catch(() => null);
-  return `${base}${describeTokenExpiry(expiry)}`;
+  return `${base}${describeTokenExpiry(expiry)}${await describeVisitorPlaces()}`;
 }
 
 /** Read the migration add-on's status through the site's own proxy; configured and reachable is a pass. */
@@ -1473,18 +1474,26 @@ export const SERVICES = Object.freeze([
     // Coder's two values together, with what the lab host last reported
     // about renewing the status token (2026-10-08). The Turnstile key moved
     // to the Cloudflare card in #1905, so that vendor's keys are in one place.
-    secrets: ['CODER-URL', 'CODER-STATUS-TOKEN'],
+    secrets: ['CODER-URL', 'CODER-STATUS-TOKEN', 'CODER-BROKER-TOKEN', 'CODER-BROKER-TOKEN-2'],
     keyGroups: [
       { title: 'Coder', secrets: ['CODER-URL', 'CODER-STATUS-TOKEN'], panel: 'coderAutomation' },
+      {
+        title: 'Visitor places (one Coder account and one token each)',
+        secrets: ['CODER-BROKER-TOKEN', 'CODER-BROKER-TOKEN-2'],
+      },
     ],
-    capabilities: ['List lab templates', 'Count running workspaces'],
+    capabilities: [
+      'List lab templates',
+      'Count running workspaces',
+      'Make and delete a visitor’s lab, once visitor sessions are switched on',
+    ],
     usedIn: ['Labs', 'Public labs page', 'Landing Zone Builder'],
     cost: 'No charge per use. The workspaces run on the lab host, which is rented from Hostinger.',
     costOnLedger: true,
     dataDirection:
-      'Inbound: workspace status comes from Coder, and the lab host hands over a renewed status token.',
+      'Both ways: workspace status comes from Coder, the lab host hands over a renewed status token, and the site asks Coder to make and delete visitors’ labs.',
     securityNote:
-      'The status token is read-only in Coder and never reaches a browser; a renewed one from the lab host is stored only after Coder shows it is a working, read-only key of the status user.',
+      'The status token is read-only in Coder and never reaches a browser; a renewed one from the lab host is stored only after Coder shows it is a working, read-only key of the status user. The two visitor tokens can make, change and delete the labs of their own account and nothing else in Coder: no learner’s lab, no template and no setting.',
   },
   {
     // #2140: the private network the lab host joins so the estate's machines

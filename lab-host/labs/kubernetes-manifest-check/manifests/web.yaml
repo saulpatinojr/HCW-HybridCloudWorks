@@ -1,0 +1,23 @@
+# Two Kubernetes objects: a ConfigMap (settings a program can read) and a
+# Service (one address for the program's running copies). Nothing here is
+# sent to a cluster; the lab only checks what is written.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-settings
+  namespace: web
+data:
+  greeting: "Hello from the lab"
+  max-items: "20"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: web
+spec:
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 8080

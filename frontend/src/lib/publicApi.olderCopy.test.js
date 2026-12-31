@@ -1,8 +1,7 @@
 /**
  * An article the owner took down can still have a copy in the older `blogs`
- * container, and the server answers with it. An article page asks for current
- * articles only, so that copy is not shown; the other detail pages still
- * accept it.
+ * container, and a server deployed before ADR 0064 answers with it. No page
+ * shows that copy, whichever server is live.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearPublicGetCache, fetchPublicContentItem } from './publicApi.js';
@@ -28,16 +27,13 @@ describe('fetchPublicContentItem', () => {
     vi.unstubAllGlobals();
   });
 
-  it('leaves out an older copy when only current pieces are wanted', async () => {
+  it('counts an older copy as not found', async () => {
     answer('blogs');
-    expect(await fetchPublicContentItem('example', { currentOnly: true })).toBeNull();
-    expect(await fetchPublicContentItem('example')).toEqual({ id: 'example' });
+    expect(await fetchPublicContentItem('example')).toBeNull();
   });
 
-  it('gives a current piece either way', async () => {
+  it('gives a current piece', async () => {
     answer('content');
-    expect(await fetchPublicContentItem('example', { currentOnly: true })).toEqual({
-      id: 'example',
-    });
+    expect(await fetchPublicContentItem('example')).toEqual({ id: 'example' });
   });
 });
