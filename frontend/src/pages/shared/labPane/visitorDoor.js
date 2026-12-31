@@ -34,15 +34,13 @@ function parsed(address) {
   }
 }
 
+/** Is this address one of the lab's workspaces, over https? */
+const isWorkspaceAddress = (address) =>
+  address?.protocol === 'https:' && address.hostname.endsWith(APPS_SUFFIX);
+
 /** Is this the lab host's page, on the address of this session's own workspace? */
-function isDoor(door, workspace) {
-  return (
-    door?.protocol === 'https:' &&
-    door.hostname.endsWith(APPS_SUFFIX) &&
-    door.pathname === DOOR_PATH &&
-    door.origin === workspace?.origin
-  );
-}
+const isDoor = (door, workspace) =>
+  isWorkspaceAddress(door) && door.pathname === DOOR_PATH && door.origin === workspace?.origin;
 
 /**
  * What the pane opens for a session: `{ src, origin }`. `origin` is where the
@@ -72,15 +70,14 @@ export function keyToGiveOnce(key, seconds, now = () => performance.now()) {
   };
 }
 
+/** Did this message come from the page in this frame, on this address? */
+const isFrom = (event, frame, origin) =>
+  Boolean(frame) && event.source === frame.contentWindow && event.origin === origin;
+
 /** Is this message the page in this frame saying it is ready? Nothing else in the message is read. */
 export function isReady(event, frame, origin) {
-  return (
-    Boolean(frame) &&
-    event.source === frame.contentWindow &&
-    event.origin === origin &&
-    event.data?.type === PAGE_MESSAGE &&
-    event.data.state === 'ready'
-  );
+  if (!isFrom(event, frame, origin)) return false;
+  return event.data?.type === PAGE_MESSAGE && event.data.state === 'ready';
 }
 
 /**
