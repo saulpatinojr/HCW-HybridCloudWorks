@@ -7,7 +7,7 @@
  * platform could act on: "reminders should leverage Telegram as well", kept
  * on a sheet of their own under Platform Settings. One `admin_config`
  * document holds them (`admin_config/reminders`, edited on Platform Settings
- * → Reminders through cms/platform-settings/reminders), and the daily
+ * → Alerts and reminders through cms/platform-settings/reminders), and the daily
  * `sendReminders` timer (timers/reminders.js) reads it and tells the owner on
  * Telegram ahead of each date, on the day, and weekly after it until the
  * reminder is marked done.

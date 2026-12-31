@@ -1,6 +1,6 @@
 /**
  * notify-test.js — "Test Telegram": one message through the shared notifier,
- * on demand, from Platform Settings → Reminders (owner brief 2026-10-06).
+ * on demand, from Platform Settings → Alerts and reminders (owner brief 2026-10-06).
  *
  * The day the brief was written, every owner notification had been failing
  * since morning because the owner's Telegram account had the bot blocked, and
@@ -51,7 +51,7 @@ export function createNotifyTestHandlers({ guard, notifier, now = () => new Date
       try {
         result = await notifier.notifyTelegram({
           title: 'Test from Platform Settings',
-          message: `Sent at ${at} by ${actorName(auth.user)} from Platform Settings → Reminders. If you are reading this, Telegram delivery works.`,
+          message: `Sent at ${at} by ${actorName(auth.user)} from Platform Settings → Alerts and reminders. If you are reading this, Telegram delivery works.`,
           severity: 'info',
           source: TEST_SOURCE,
         });
