@@ -225,11 +225,11 @@ short, by switch:
 
 | Switch | Pages | Koda may | Koda may not |
 |---|---|---|---|
-| Pipeline | New Content, Drafts, Review Queue, Editor, Live Pages | List and read content, versions and drafts; create and edit drafts and articles; save the editor; reorder images; move content between review states; generate article drafts, hero and preview images and captions; enqueue the producing jobs and read job state; read the queue, publish board, decision centre and dashboard; read settings, taxonomy and the image gallery; upload images | Publish, schedule, unpublish, set a slug, rehost images, delete anything |
-| Enhanced | Listen & Learn, Labs, Frameworks, Coder Corner, Blogs | Read, create and edit Listen & Learn books and chapters, estimate and regenerate, restore an archived book or chapter; read the lab estate, a lab job, the starts and the Coder automation; read, create and edit blog sources (Frameworks and Coder Corner are content, so the Pipeline rows cover them) | Archive or delete books, chapters or versions; publish or withdraw an episode; launch or cancel lab jobs; change lab agents; read the Coder token; delete a blog |
+| Pipeline | Review queue, Editor and Live pages; New content and Drafts, which the menu has under Creative; the pieces on Frameworks, Coder Corner and Blogs | List and read content, versions and drafts; create and edit drafts and articles; save the editor; reorder images; move content between review states; generate article drafts, hero and preview images and captions; enqueue the producing jobs and read job state; read the queue, publish board, decision centre and dashboard; read settings, taxonomy and the image gallery; upload images | Publish, schedule, unpublish, set a slug, rehost images, delete anything |
+| Enhanced | Listen & Learn and Labs; the sources on Blogs, which the menu has under Creative | Read, create and edit Listen & Learn books and chapters, estimate and regenerate, restore an archived book or chapter; read the lab estate, a lab job, the starts and the Coder automation; read, create and edit blog sources (the pieces on Frameworks, Coder Corner and Blogs are content, so the Pipeline switch covers them) | Archive or delete books, chapters or versions; publish or withdraw an episode; launch or cancel lab jobs; change lab agents; read the Coder token; delete a blog |
 | Second Brain | Second Brain | Read status, notes, history, graph and context; search and ask; create and edit notes and collections; draft from a note, acting as you | Reindex; the desktop sync routes |
-| Spotlight | Speaking, Certifications, Ambassador, Doc Vault | Read talks and upsert one; read, create and edit certifications; read, create and edit applications and evidence, import evidence, read sources, files, programs and readiness; in the Doc Vault read, create, upload, edit, untrash and restore a version | Delete a talk, a certification, an application, evidence or a document; create or edit a program |
-| Platform | Health, Integrations, Cost, Search Insights, Platform Settings, and the alerting around them | Read the health probe results and the ops snapshot (which carries the workflow alerts, the digest and the AI readiness, as the Telegram bot's `/status`, `/alerts`, `/digest` and `/ai` do); read the alerts sent to your phone (`cms/alerts/recent`) and the calendar alerts; acknowledge, resolve or reopen a workflow alert (the bot's `/ack` and `/resolve`); read job states and the review queue (the bot's `/queue`); read the integration status and the StreamYard status and run a connection test; read the Cost page; read Search Insights and queue a run (a fresh read of Google Search Console); read Platform Settings and their history | Change a probe result, an integration setting, the cost ledger or any Platform Setting; send an alert to your phone again; read secrets or credentials; delete anything |
+| Spotlight | Speaking, Certifications, Ambassador, Doc vault | Read talks and upsert one; read, create and edit certifications; read, create and edit applications and evidence, import evidence, read sources, files, programs and readiness; in the Doc Vault read, create, upload, edit, untrash and restore a version | Delete a talk, a certification, an application, evidence or a document; create or edit a program |
+| Platform | Platform settings, Health, Integrations, Cost, Search insights, and the alerting around them | Read the health probe results and the ops snapshot (which carries the workflow alerts, the digest and the AI readiness, as the Telegram bot's `/status`, `/alerts`, `/digest` and `/ai` do); read the alerts sent to your phone (`cms/alerts/recent`) and the calendar alerts; acknowledge, resolve or reopen a workflow alert (the bot's `/ack` and `/resolve`); read job states and the review queue (the bot's `/queue`); read the integration status and the StreamYard status and run a connection test; read the Cost page; read Search Insights and queue a run (a fresh read of Google Search Console); read Platform Settings and their history | Change a probe result, an integration setting, the cost ledger or any Platform Setting; send an alert to your phone again; read secrets or credentials; delete anything |
 
 The Platform row was widened on 2026-11-10 at the owner's request ("make
 sure Koda has access to this and any alerting, all platform items, the
@@ -539,6 +539,22 @@ later, never inside the key's own request. The router:
    ("Kubernetes", "K8s") count once
    (`functions/src/lib/brain-capture/tag-registry.js`). A saved link's address
    is read too, without its ending, so `claude.ai` is not read as "AI".
+   With **Read saved pages** switched on (it is off until you do that, in the
+   captures window), a saved link that is too weak on its own words gets a
+   second look: the router opens the page and searches its title and short
+   description too. It asks over `https` only, never a private address, waits at
+   most ten seconds, and uses no AI and no reading service. It reads the first
+   512 KB of the page and then hangs up, so a title further down than that is
+   missed. Nothing from the page is written into the note, except that its words
+   can lead to a tag or be offered as a new area. A page that cannot be read changes nothing: the link
+   is decided on its own words. The website you saved sees a request from this
+   site for the full address, so a one-time link (a sign-in or confirm link)
+   would be used up; do not send those. It also means that, with this switch
+   on, any key that may send captures can make this server fetch any public
+   `https` page. The request carries no sign-in and no cookie, the key never
+   sees what the page said, and the limit of captures per hour applies. A
+   capture decided this way has `capture-rules-1-page` as its rule
+   (`functions/src/lib/brain-capture/page-words.js`).
 3. **Applies your three outcomes:**
    - two or more different words for one tag: **admitted**, written live as a
      private Inbox note through the Second Brain's own code, so sync, search,
@@ -555,8 +571,9 @@ later, never inside the key's own request. The router:
    capture strong enough to be admitted by itself is ever added to a note. A
    later one from the same key and `sourceId` goes under a dated heading that
    says whose words it is; the same words from another source add one "Seen
-   again" line. A weak repeat is
-   held beside the note instead. A note you archived, or one too full to take
+   again" line. When those words alone are too weak to be admitted, as in "Saved
+   for later", the address must be the same too, so two different links never
+   share a note. A weak repeat is held beside the note instead. A note you archived, or one too full to take
    the capture whole, is not written to: the capture is held for you
    (`held-for-owner`). If two captures with the same words arrive together,
    the second waits until the first note exists. If the first one's job died,
@@ -591,11 +608,14 @@ Second Brain, and no agent key can call it, whatever its switches say.
 From top to bottom it shows:
 
 - **Router:** whether it is running or paused, with a **Pause** or **Resume**
-  button. Under it is one line on the last 30 days: how many captures were
-  decided and what share became notes (the *admission rate*), beside the same
+  button, and the **Read saved pages** switch described above (shown once the
+  server that has it is deployed). Between them is one line on the last 30
+  days: how many captures were decided and what share became notes (the *admission rate*), beside the same
   share for the 30 days before. When the two move apart, the router is letting
   in more or less than it used to. The days are counted from when a capture
-  came in, and one that nothing decided yet is left out of the share.
+  came in, and one that nothing decided yet is left out of the share. A capture
+  you made a note yourself counts as decided and not as admitted, because the
+  router had held it; the line says how many there were.
 - **Waiting:** captures nothing has decided, shown only when there are any.
   **Route again** gives the router one more job for that capture. Pressing it
   twice within two minutes makes one job. It is refused while the router is

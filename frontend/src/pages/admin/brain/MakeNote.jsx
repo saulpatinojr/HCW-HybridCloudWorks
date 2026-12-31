@@ -3,11 +3,13 @@
  * with the ones the router suggested ticked already. The list comes from the
  * server and holds only tags the vault has, so no new tag is made here. A
  * server that does not send it has no such action yet, and no button is drawn.
+ * `describedBy` is the id of the capture's words, so a screen reader says which
+ * capture each button is for.
  */
 import React, { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 
-export default function MakeNote({ item, noteTags, mostNoteTags, busy, onMakeNote }) {
+export default function MakeNote({ item, describedBy, noteTags, mostNoteTags, busy, onMakeNote }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(() => item.tags.filter((tag) => noteTags?.includes(tag)));
@@ -23,6 +25,7 @@ export default function MakeNote({ item, noteTags, mostNoteTags, busy, onMakeNot
         disabled={busy}
         aria-expanded={open}
         aria-controls={id}
+        aria-describedby={describedBy}
         onClick={() => setOpen(!open)}
       >
         Make this a note
@@ -43,7 +46,12 @@ export default function MakeNote({ item, noteTags, mostNoteTags, busy, onMakeNot
               </label>
             ))}
           </div>
-          <Button size="sm" disabled={busy} onClick={() => onMakeNote(item.receiptId, picked)}>
+          <Button
+            size="sm"
+            aria-describedby={describedBy}
+            disabled={busy}
+            onClick={() => onMakeNote(item.receiptId, picked)}
+          >
             Save the note
           </Button>
         </fieldset>

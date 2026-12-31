@@ -11,7 +11,10 @@
  *      its key sends it again or the owner routes it again (route-job.js). The
  *      owner's captures window sets the record (router-switch.js).
  *   2. **Classifies** (classify.js) and applies the owner's three outcomes:
- *      admit as a private note, hold as proposed, or drop.
+ *      admit as a private note, hold as proposed, or drop. When the owner has
+ *      switched it on (`readPages: true` on the same record, off until then),
+ *      a saved link too weak to be admitted on its own words is read again
+ *      with its page's title and description (page-words.js).
  *   3. **Checks for a repeat before writing.** Only a capture strong enough
  *      to be admitted on its own is ever added to a note. Then a capture
  *      from the same key and source id as an admitted one is added to that
@@ -39,6 +42,7 @@
 import { RECORDS } from '../brain/model.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { DECISION_REASONS } from './candidate.js';
+import { classifyCandidate } from './classify.js';
 import { decideCapture } from './decide.js';
 import { readCandidate } from './same-words.js';
 
@@ -87,17 +91,23 @@ export async function recordDecision({ store, ownerId, now }, doc, decision, by)
   }
 }
 
-async function isPaused({ store, ownerId }) {
-  const settings = await store.readDoc(RECORDS, ROUTER_SETTINGS_ID, ownerId);
-  return settings?.paused === true;
+const readSettings = ({ store, ownerId }) => store.readDoc(RECORDS, ROUTER_SETTINGS_ID, ownerId);
+
+const isPaused = async (deps) => (await readSettings(deps))?.paused === true;
+
+/** The words of a saved link's page, asked for only when the owner allows it and the capture is not strong already. */
+async function pageWordsFor({ readPage }, settings, doc) {
+  if (!readPage || settings?.readPages !== true || doc.kind !== 'saved-url' || !doc.url) return '';
+  return classifyCandidate(doc).outcome === 'admit' ? '' : readPage(doc.url);
 }
 
 async function routeOne(deps, candidateId) {
-  if (await isPaused(deps)) return { outcome: 'paused' };
+  const settings = await readSettings(deps);
+  if (settings?.paused === true) return { outcome: 'paused' };
   const doc = await readCandidate(deps, candidateId);
   if (!doc) return { outcome: 'missing' };
   if (doc.status !== 'received') return { outcome: 'already-decided' };
-  const decision = await decideCapture(deps, doc);
+  const decision = await decideCapture(deps, doc, await pageWordsFor(deps, settings, doc));
   const written = await recordDecision(deps, doc, decision, 'router');
   return { outcome: written ? OUTCOME_STATUS[decision.outcome] : 'already-decided' };
 }
@@ -115,11 +125,12 @@ async function rescueOne(deps, candidateId) {
  * @param {object} options.repo the Second Brain repository (brain/repository.js), for notes
  * @param {{ indexItem: Function }} options.sources the brain's search index (brain/sources.js)
  * @param {string} options.ownerId the brain's owner partition
+ * @param {((url: string) => Promise<string>)|null} [options.readPage] the words of a saved link's page (page-words.js); no page is read without it
  * @param {() => Date} [options.now]
  */
-export function createCaptureRouter({ store, repo, sources, ownerId, now = () => new Date() }) {
+export function createCaptureRouter({ store, repo, sources, ownerId, readPage = null, now = () => new Date() }) {
   if (!ownerId) throw new Error('createCaptureRouter: the brain owner is not configured');
-  const deps = { store, ownerId, notes: { repo, sources }, now };
+  const deps = { store, ownerId, notes: { repo, sources }, readPage, now };
   return Object.freeze({
     /** True when the owner has paused the router (the kill switch). */
     isPaused: () => isPaused(deps),

@@ -93,6 +93,13 @@ describe('buildInspectionUpdateData', () => {
         metadata: { ...baseArgs.metadata, tags: ['legacy-tag'] },
       }).keyTopics
     ).toEqual(['legacy-tag']);
+    // What the AI wrote is cleaned to what the owner's own save accepts (#2476).
+    expect(
+      buildInspectionUpdateData({
+        ...baseArgs,
+        metadata: { ...baseArgs.metadata, keyTopics: [' AWS  EKS ', 'aws eks', { tag: 'x' }, null] },
+      }).keyTopics
+    ).toEqual(['AWS EKS']);
   });
 
   it('adds architecture extras and switches the scrape method', () => {

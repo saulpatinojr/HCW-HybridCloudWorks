@@ -58,25 +58,13 @@ export function liveUrlKey(item) {
 }
 
 /**
- * What tells one row from another: its live URL (liveUrlKey), so a content
- * record and the legacy blog at the same address are one row. A row with no
- * web address is told apart by where it came from and its id instead, so two
- * such rows never count as the same one. The page's "archived here" list is
- * kept by this key too (useLivePageArchive.jsx).
+ * What tells one row from another: its live URL (liveUrlKey), so two records
+ * at the same address are one row. A row with no web address is told apart by
+ * its id instead, so two such rows never count as the same one. The page's
+ * "archived here" list is kept by this key too (useLivePageArchive.jsx).
  */
 export function liveRowKey(item) {
-  return liveUrlKey(item) || liveRecordKey(item);
-}
-
-/**
- * One record's own name on the page: where it came from and its id. The two
- * stores can each hold a record with the same id, and both can be on the
- * page at once (two rows with no web address are never merged), so the id
- * alone does not tell two rows apart. The page keys each drawn row by this,
- * and so does "this row is being archived".
- */
-export function liveRecordKey(item) {
-  return `${item.__source}:${item.id}`;
+  return liveUrlKey(item) || item.id;
 }
 
 /**
@@ -101,28 +89,15 @@ function matchesQuery(item, normalizedQuery) {
 }
 
 /**
- * The rows the page lists: content records plus, when asked, the legacy
- * blogs; only live records that hold something an address could come from
- * (isShowable); one row per URL, and one per record for those with no web
- * address; those matching the search; newest first.
+ * The rows the page lists: only live records that hold something an address
+ * could come from (isShowable); one row per URL, and one per record for those
+ * with no web address; those matching the search; newest first.
  */
-export function selectLiveItems({
-  contentItems,
-  blogItems,
-  includeLegacyPages,
-  locallyDeletedKeys,
-  query,
-}) {
+export function selectLiveItems({ contentItems, locallyDeletedKeys, query }) {
   const normalizedQuery = query.trim().toLowerCase();
-  const mergedItems = [
-    ...(contentItems || []).map((item) => ({ ...item, __source: 'content' })),
-    ...(includeLegacyPages
-      ? (blogItems || []).map((item) => ({ ...item, __source: 'blogs' }))
-      : []),
-  ];
 
   const seen = new Set();
-  const deduped = mergedItems.filter((item) => {
+  const deduped = (contentItems || []).filter((item) => {
     if (!isShowable(item, locallyDeletedKeys)) return false;
     const key = liveRowKey(item);
     if (seen.has(key)) return false;

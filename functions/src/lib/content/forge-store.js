@@ -9,6 +9,7 @@ import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { applyPublishTimeCoverTrigger } from '../cms/publish.js';
 import { errorFacts } from '../http/error-response.js';
 import { isArticleTopic } from '../cms/article-topics.js';
+import { cleanKeyTopics } from '../cms/key-topics.js';
 import { actorName } from './forge-artifacts.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { ADDRESS_SELECT } from '../cms/piece-address.js';
@@ -152,7 +153,7 @@ function forgeUpdate({ forged, draft, format, nextStatus, artifacts, imagePack, 
     Summary: forged.forgedSummary,
     blogDraft: forged.forgedContent,
     content: forged.forgedContent,
-    keyTopics: Array.isArray(draft.keyTopics) ? draft.keyTopics.slice(0, 12) : [],
+    keyTopics: cleanKeyTopics(draft.keyTopics, 12),
     // Series metadata (backlog #5): the published posts the appended
     // "Related reading" module links to; absent when nothing related.
     ...(Array.isArray(forged.relatedContentIds) && forged.relatedContentIds.length

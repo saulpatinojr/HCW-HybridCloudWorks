@@ -382,7 +382,6 @@
     "recalculateDashboardStats",
     "reconcileNewsletters",
     "recordAdminAudit",
-    "recordLegacyBlogsRead",
     "regenerateListenAndLearnChapter",
     "regenerateNewsletterIntro",
     "rejectNewsletter",

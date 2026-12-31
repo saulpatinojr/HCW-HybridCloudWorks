@@ -10,7 +10,7 @@ import { buildCandidateDocument, contentHash, receiptIdFor } from './candidate.j
 import { sourceNoteId } from './decide.js';
 import { makeNote, receiptNoteId } from './make-note.js';
 import { createCaptureRouter } from './router.js';
-import { hashIndexId } from './same-words.js';
+import { hashIndexId, wordsHash } from './same-words.js';
 
 // Placeholder ids only: this repository is public.
 const OWNER = '00000000-0000-0000-0000-000000000001';
@@ -162,14 +162,85 @@ describe('which note it becomes', () => {
     expect(notes.get(OWN).body).toContain('Seen again');
   });
 
-  it('makes two notes of two different links saved with the same words, and joins the same link', async () => {
+  it.each([
+    ['the second', '/b/2'],
+    ['the first', '/a/1'],
+  ])('makes two notes of two different links saved with the same words, and a repeat of %s joins its own', async (_which, third) => {
     const { notes, routed, make } = setup();
     const link = (path, sourceId) => routed('Saved for later reading.', { sourceId, url: `https://news.example${path}` });
-    const ids = [await link('/a/1', 'msg-0001'), await link('/b/2', 'msg-0002'), await link('/b/2', 'msg-0003')];
+    const ids = [await link('/a/1', 'msg-0001'), await link('/b/2', 'msg-0002'), await link(third, 'msg-0003')];
     const made = [];
     for (const id of ids) made.push(await make(id));
     expect(made.map(({ joined }) => joined)).toEqual([false, false, true]);
     expect([...notes.values()].map(({ urls }) => urls)).toEqual([['https://news.example/a/1'], ['https://news.example/b/2']]);
+    expect(made[2].doc.decision.noteId).toBe(made[third === '/a/1' ? 0 : 1].doc.decision.noteId);
+  });
+
+  describe('when the words were remembered by their text alone, before the link counted', () => {
+    const TEXT = 'Saved for later reading.';
+    const A = 'https://news.example/a/1';
+    /** One link that is a note, with its record moved to the older name. */
+    async function before(url = A) {
+      const all = setup();
+      await all.make(await all.routed(TEXT, { url })); // a strong link is a note already, and that is fine
+      const [now, then] = [wordsHash({ text: TEXT, url, contentHash: contentHash(TEXT) }), contentHash(TEXT)].map(hashIndexId);
+      const record = await all.read(now);
+      all.store.docs.delete(`${RECORDS}/${now}`);
+      await all.store.createDoc(RECORDS, { ...record, id: then, contentHash: contentHash(TEXT) });
+      return { ...all, older: () => all.read(then) };
+    }
+
+    it('joins the note of the same link, and leaves the older record as it was', async () => {
+      const { notes, routed, make, older } = await before();
+      const record = await older();
+      const { joined, doc } = await make(await routed(TEXT, { url: A, sourceId: 'msg-0002' }));
+      expect({ joined, noteId: doc.decision.noteId }).toEqual({ joined: true, noteId: OWN });
+      expect(notes.size).toBe(1);
+      expect(await older()).toEqual(record);
+    });
+
+    it('joins it from the router too, when the link alone is strong enough to be admitted', async () => {
+      const STRONG_LINK = 'https://news.example/terraform/github-actions';
+      const { notes, routed, read } = await before(STRONG_LINK);
+      const doc = await read(await routed(TEXT, { url: STRONG_LINK, sourceId: 'msg-0002' }));
+      expect(doc).toMatchObject({ status: 'admitted', decision: { noteId: OWN } });
+      expect(notes.size).toBe(1);
+    });
+
+    it('gives a different link its own note', async () => {
+      const { notes, routed, make } = await before();
+      const { joined } = await make(await routed(TEXT, { url: 'https://news.example/b/2', sourceId: 'msg-0002' }));
+      expect(joined).toBe(false);
+      expect(notes.size).toBe(2);
+    });
+
+    it('moves the words to a new note when the older one is archived, and the next repeat joins that', async () => {
+      const { notes, routed, make } = await before();
+      notes.set(OWN, { ...notes.get(OWN), archived: true });
+      const again = (sourceId) => routed(TEXT, { url: A, sourceId }).then((id) => make(id));
+      const second = await again('msg-0002');
+      const third = await again('msg-0003');
+      expect([second.joined, third.joined]).toEqual([false, true]);
+      expect(third.doc.decision.noteId).toBe(second.doc.decision.noteId);
+      expect(notes.size).toBe(2);
+    });
+  });
+
+  it.each([
+    ['is erased', (notes) => notes.delete(OWN)],
+    ['keeps changing', () => {}],
+  ])('asks for another try, and leaves the capture held, when the note it joins %s under the save', async (_what, meanwhile) => {
+    const { notes, repo, routed, read, make } = setup();
+    const [first, second] = [await routed(AREA), await routed(AREA, { sourceId: 'msg-0002' })];
+    await make(first);
+    const { body } = notes.get(OWN);
+    repo.commit.mockImplementation(async () => {
+      meanwhile(notes);
+      throw new BrainError(412, 'CONFLICT', 'This item changed.');
+    });
+    await expect(make(second)).rejects.toMatchObject({ status: 409, code: 'BUSY' });
+    expect((await read(second)).status).toBe('proposed');
+    if (notes.size) expect(notes.get(OWN).body).toBe(body);
   });
 
   it('makes a second capture with the same words wait while the first one\'s note is being saved', async () => {

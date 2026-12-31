@@ -208,6 +208,13 @@ export const SCHEDULED_TASKS = Object.freeze([
     'A pass or fail result on the run. When the plan holds anything else it opens an issue, or replaces the open one’s text, and closes it once a day’s plan is clean again. When the plan could not be made or read the run fails and no issue is touched.'
   ),
   workflow(
+    'terraform-state-backup.yml',
+    'Terraform state backup',
+    ['53 7 * * *'],
+    'Copies the Terraform state (Terraform’s record of everything it manages) of both HCP Terraform workspaces into a private container in Azure Storage, and checks each stored copy. It is a spare copy only; Terraform keeps using the one in HCP Terraform. Copies are deleted after 90 days.',
+    'A pass or fail result on the run. A failed one opens an issue, or replaces the open one’s text, and the next good run closes it.'
+  ),
+  workflow(
     'update-avm-versions.yml',
     'Update AVM Versions',
     ['30 6 * * 2'],

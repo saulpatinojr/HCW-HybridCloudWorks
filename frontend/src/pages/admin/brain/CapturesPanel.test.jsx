@@ -8,6 +8,7 @@ vi.mock('@/lib/brainApi', () => ({
   captureApi: {
     overview: vi.fn(),
     setPaused: vi.fn(),
+    setReadPages: vi.fn(),
     rescue: vi.fn(),
     makeNote: vi.fn(),
     routeAgain: vi.fn(),
@@ -223,6 +224,25 @@ describe('the captures window', () => {
     expect(captureApi.setPaused).toHaveBeenLastCalledWith(false);
   });
 
+  it('switches the reading of saved pages on, and shows no switch when the live server is older', async () => {
+    const { unmount } = render(<CapturesPanel onOpen={vi.fn()} />);
+    await screen.findByText('Admitted words.');
+    expect(screen.queryByRole('switch')).toBeNull();
+    unmount();
+
+    const router = { paused: false, readPages: false, changedAt: null };
+    captureApi.overview.mockResolvedValue({ ...some, router });
+    captureApi.setReadPages.mockResolvedValue({ router: { ...router, readPages: true } });
+    mount();
+    const control = await screen.findByRole('switch', { name: 'Read saved pages' });
+    expect(control).not.toBeChecked();
+    await waitFor(() => expect(control).toBeEnabled());
+    fireEvent.click(control);
+    await waitFor(() => expect(control).toBeChecked());
+    expect(captureApi.setReadPages.mock.calls).toEqual([[true]]);
+    expect(captureApi.setPaused).not.toHaveBeenCalled();
+  });
+
   it('rescues a dropped capture once, with every button off while the request is out', async () => {
     let answer;
     captureApi.rescue.mockImplementation(
@@ -246,6 +266,15 @@ describe('the captures window', () => {
     answer({ capture: {} });
     expect(await screen.findByText(/^Rescued\./)).toBeInTheDocument();
     expect(screen.getByText('Nothing was dropped.')).toBeInTheDocument();
+    expect(screen.getByText(/^Rescued\./)).toHaveFocus();
+  });
+
+  it('ties every button of a capture to its words', async () => {
+    mount();
+    await screen.findByText('Hm.');
+    expect(button('Rescue')).toHaveAccessibleDescription('Hm.');
+    expect(button('Route again')).toHaveAccessibleDescription('Waiting words.');
+    expect(button('Open the note')).toHaveAccessibleDescription('Admitted words.');
   });
 
   describe('make this a note', () => {
@@ -278,6 +307,8 @@ describe('the captures window', () => {
       await open();
       expect(screen.getAllByRole('button', { name: 'Make this a note' })).toHaveLength(1);
       expect(button('Make this a note')).toHaveAttribute('aria-expanded', 'true');
+      for (const name of ['Make this a note', 'Save the note'])
+        expect(button(name)).toHaveAccessibleDescription('Held words.');
       expect(box('topic/devops')).toBeChecked();
       expect(box('topic/ai')).not.toBeChecked();
       fireEvent.click(box('topic/ai'));
@@ -307,7 +338,7 @@ describe('the captures window', () => {
         lists: { ...held.lists, proposed: list() },
       });
       answer({ capture: {}, joined: false });
-      expect(await screen.findByText(/^It is a private note now\./)).toBeInTheDocument();
+      expect(await screen.findByText(/^It is a private note now\./)).toHaveFocus();
       expect(screen.getByText('Nothing is held for you.')).toBeInTheDocument();
     });
 

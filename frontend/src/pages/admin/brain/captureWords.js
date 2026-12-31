@@ -43,10 +43,12 @@ const earlierSentence = (windowDays, { admissionRate }) =>
 
 /** How much was decided lately and what became of it, beside the days before. */
 export function rateSentence({ windowDays, recent, before }) {
-  const { counts, decided, admissionRate } = recent;
+  // Held until the owner pressed the button; an older server does not count these.
+  const { counts, decided, admissionRate, madeByOwner = 0 } = recent;
   const earlier = earlierSentence(windowDays, before);
   if (!decided) return `Nothing was decided in the last ${windowDays} days. ${earlier}`;
-  return `Last ${windowDays} days: ${admissionRate}% became notes (${counts.admitted} of ${decided}), ${counts.proposed} held, ${counts.dropped} dropped. ${earlier}`;
+  const yours = madeByOwner ? `, ${madeByOwner} held until you made it a note` : '';
+  return `Last ${windowDays} days: ${admissionRate}% became notes (${counts.admitted - madeByOwner} of ${decided}), ${counts.proposed} held, ${counts.dropped} dropped${yours}. ${earlier}`;
 }
 
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;

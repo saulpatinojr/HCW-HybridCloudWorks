@@ -51,6 +51,14 @@ export class NoteClosedError extends Error {
   }
 }
 
+/** The note went away or kept changing under the save. Nothing was added; trying again later may work. */
+export class NoteBusyError extends Error {
+  constructor(message) {
+    super(message);
+    this.code = 'NOTE_BUSY';
+  }
+}
+
 /**
  * The time a capture's save is stamped with: when it was received, so a
  * retried job builds the same record and the repository answers it as a
@@ -179,7 +187,7 @@ const isVersionConflict = (error) => error instanceof BrainError && ['CONFLICT',
 export async function appendCapture(deps, note, candidate, { sameText, now = () => new Date() }) {
   let current = note;
   for (let attempt = 0; attempt < SAVE_ATTEMPTS; attempt += 1) {
-    if (!current) throw new Error('appendCapture: the note was erased');
+    if (!current) throw new NoteBusyError('appendCapture: the note was erased');
     if (hasReceipt(current, candidate)) return current;
     try {
       return await save(deps, appendedRecord(current, candidate, { sameText, at: stampOf(candidate, now) }), current.version, candidate.receiptId);
@@ -188,7 +196,7 @@ export async function appendCapture(deps, note, candidate, { sameText, now = () 
       current = await deps.repo.read(note.id);
     }
   }
-  throw new Error('appendCapture: the note kept changing');
+  throw new NoteBusyError('appendCapture: the note kept changing');
 }
 
 /** Write a capture's own new note, or answer it when it is there. Null when another capture has that id. */

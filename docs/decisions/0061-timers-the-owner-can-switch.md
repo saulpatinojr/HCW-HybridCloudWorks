@@ -1,6 +1,6 @@
 # ADR 0061: The owner switches some timers in Admin, and Terraform keeps the rest
 
-**Status:** Proposed (the owner asked on 2026-12-30 for the settings of Admin to be made in Admin, with a button; which timers that covers is decided here and is the owner's to approve)
+**Status:** Accepted (the owner approved on 2026-12-31)
 **Decision date:** 2026-12-30
 **Owners:** Workload owner and architecture owner
 

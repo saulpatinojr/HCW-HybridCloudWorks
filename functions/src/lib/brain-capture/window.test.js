@@ -39,6 +39,9 @@ function answers({ query, parameters, docs }) {
       .sort((a, b) => String(field(b, order)).localeCompare(String(field(a, order))))
       .slice(0, Number(top));
   }
+  const reason = /^SELECT VALUE COUNT\(1\) FROM c WHERE (.+) AND c\.decision\.reason = "([\w-]+)"$/.exec(query);
+  if (reason)
+    return [docs.filter((doc) => evaluatePredicate(reason[1], doc, parameters) && field(doc, 'decision.reason') === reason[2]).length];
   const counts = /^SELECT c\.status, COUNT\(1\) AS n FROM c WHERE (.+) GROUP BY c\.status$/.exec(query);
   if (!counts) throw new Error(`unreadable query ${query}`);
   const found = docs.filter((doc) => evaluatePredicate(counts[1], doc, parameters)).map((doc) => doc.status);
@@ -100,9 +103,9 @@ describe('the captures window: what it shows', () => {
     const { status, headers, body } = await call('overview');
     expect(status).toBe(200);
     expect(headers['Cache-Control']).toBe('private, no-store');
-    expect(body.router).toEqual({ paused: false, changedAt: null });
+    expect(body.router).toEqual({ paused: false, readPages: false, changedAt: null });
     expect(body.windowDays).toBe(WINDOW_DAYS);
-    expect(body.recent).toEqual({ counts: { received: 0, admitted: 0, proposed: 0, dropped: 0 }, decided: 0, admissionRate: null });
+    expect(body.recent).toEqual({ counts: { received: 0, admitted: 0, proposed: 0, dropped: 0 }, decided: 0, madeByOwner: 0, admissionRate: null });
     expect(body.lists.admitted).toEqual({ items: [], more: false });
   });
 
@@ -158,8 +161,19 @@ describe('the captures window: what it shows', () => {
     await capture(store, { status: 'admitted', receivedAt: daysAgo(WINDOW_DAYS + 1) });
     await capture(store, { status: 'admitted', receivedAt: daysAgo(WINDOW_DAYS * 2 + 1) });
     const { recent, before } = (await call('overview')).body;
-    expect(recent).toEqual({ counts: { received: 1, admitted: 1, proposed: 1, dropped: 1 }, decided: 3, admissionRate: 33 });
+    expect(recent).toEqual({ counts: { received: 1, admitted: 1, proposed: 1, dropped: 1 }, decided: 3, madeByOwner: 0, admissionRate: 33 });
     expect(before).toMatchObject({ decided: 1, admissionRate: 100 });
+  });
+
+  it('leaves a capture the owner made a note out of the router’s admission rate', async () => {
+    const { store, call } = setup();
+    await capture(store, { status: 'admitted', receivedAt: daysAgo(1), decision: { reason: 'fits-existing-tag' } });
+    for (const day of [2, 3, WINDOW_DAYS + 1])
+      await capture(store, { status: 'admitted', receivedAt: daysAgo(day), decision: { reason: 'made-by-owner' } });
+    await capture(store, { status: 'dropped', receivedAt: daysAgo(4) });
+    const { recent, before } = (await call('overview')).body;
+    expect(recent).toEqual({ counts: { received: 0, admitted: 3, proposed: 0, dropped: 1 }, decided: 4, madeByOwner: 2, admissionRate: 25 });
+    expect(before).toMatchObject({ decided: 1, madeByOwner: 1, admissionRate: 0 });
   });
 
   it('asks only the brain’s own container and the owner’s partition', async () => {
@@ -251,7 +265,7 @@ describe('what the news is about', () => {
 describe('pause and resume', () => {
   it('writes the record the router reads, once, with an audit row of the switch alone', async () => {
     const { store, call } = setup();
-    expect((await call('setRouter', { body: { paused: true } })).body).toEqual({ router: { paused: true, changedAt: NOW.toISOString() } });
+    expect((await call('setRouter', { body: { paused: true } })).body).toEqual({ router: { paused: true, readPages: false, changedAt: NOW.toISOString() } });
     expect(await store.readDoc(RECORDS, ROUTER_SETTINGS_ID, OWNER)).toMatchObject({ paused: true, ownerId: OWNER, type: 'capture-router' });
     expect((await call('overview')).body.router.paused).toBe(true);
     await call('setRouter', { body: { paused: true } });
@@ -279,9 +293,25 @@ describe('pause and resume', () => {
     expect(await call('setRouter', { body: { paused: true } })).toMatchObject({ status: 409, body: { code: 'BUSY' } });
   });
 
-  it('refuses anything but true or false', async () => {
+  it('lets the router read saved pages, off until switched on, and leaves the pause and its time alone', async () => {
+    let at = NOW;
+    const { store, call } = setup({ now: () => at });
+    await call('setRouter', { body: { paused: true } });
+    at = new Date(NOW.getTime() + DAY);
+    const on = { paused: true, readPages: true, changedAt: NOW.toISOString() };
+    expect((await call('setRouter', { body: { readPages: true } })).body).toEqual({ router: on });
+    expect((await call('overview')).body.router).toEqual(on);
+    await call('setRouter', { body: { readPages: false } });
+    expect((await call('overview')).body.router).toEqual({ ...on, readPages: false });
+    expect(store.audit.slice(1).map(({ action, before, after }) => [action, before, after])).toEqual([
+      ['brain_capture_pages_on', { readPages: false }, { readPages: true }],
+      ['brain_capture_pages_off', { readPages: true }, { readPages: false }],
+    ]);
+  });
+
+  it.each([{ paused: 'yes' }, { readPages: 1 }, {}, { paused: true, readPages: true }, { other: true }])('refuses %j', async (body) => {
     const { store, call } = setup();
-    expect((await call('setRouter', { body: { paused: 'yes' } })).status).toBe(400);
+    expect((await call('setRouter', { body })).status).toBe(400);
     expect(store.createDoc).not.toHaveBeenCalled();
   });
 });

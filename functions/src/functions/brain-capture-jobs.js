@@ -14,6 +14,7 @@ import { JobFailedError, registerJobType } from '../lib/jobs.js';
 import { createBrainRepository, cosmosBrainBatch } from '../lib/brain/repository.js';
 import { createSourceService } from '../lib/brain/sources.js';
 import { brainOwnerOf } from '../lib/brain-capture/handlers.js';
+import { createPageReader } from '../lib/brain-capture/page-words.js';
 import { createCaptureRouter } from '../lib/brain-capture/router.js';
 import { ROUTE_JOB_MAX_PAYLOAD_BYTES, ROUTE_JOB_TYPE, runRouteJob } from '../lib/brain-capture/route-job.js';
 
@@ -26,7 +27,8 @@ registerJobType(ROUTE_JOB_TYPE, {
     const ownerId = brainOwnerOf(process.env);
     if (!ownerId) throw new JobFailedError('The Second Brain is not switched on for this site, so no capture is routed.');
     const repo = createBrainRepository(store, ownerId, cosmosBrainBatch);
-    const router = createCaptureRouter({ store, repo, sources: createSourceService(repo), ownerId, now });
+    const readPage = createPageReader({ log: context });
+    const router = createCaptureRouter({ store, repo, sources: createSourceService(repo), ownerId, readPage, now });
     return runRouteJob(payload, { router, store, now, uuid: randomUUID, enqueue, signal, log: context });
   },
 });

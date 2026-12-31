@@ -99,6 +99,38 @@ describe('categories', () => {
     expect(categorizeItem({ title: 'Hello', categories: [{ _: 'security' }] })).toBe('Security');
     expect(categorizeItem({ title: 'Nothing special' })).toBe('Update');
   });
+
+  // #2476: "ai" was found inside "maintain" and "available", "eks" inside "weeks".
+  it('reads whole words, never letters inside another word', () => {
+    expect(categorizeItem({ title: 'How we maintain our mail service' })).toBe('Update');
+    expect(categorizeItem({ title: 'Now generally available' })).toBe('GA');
+    expect(categorizeItem({ title: 'GA: a faster portal' })).toBe('GA');
+    expect(categorizeItem({ title: 'Retiring in two weeks' })).toBe('Update');
+    expect(categorizeItem({ title: 'New post on claude.ai' })).toBe('Update');
+  });
+
+  it.each([
+    ['AI agents for operators', 'AI/ML'],
+    ['Three critical vulnerabilities', 'Security'],
+    ['Azure Database for PostgreSQL 18', 'Database'],
+    ['DynamoDB global tables', 'Database'],
+    ['Virtual networking changes', 'Networking'],
+    ['Faster deployments', 'DevOps'],
+    ['CI/CD for small teams', 'DevOps'],
+    ['Azure Functions on Linux', 'Serverless'],
+    ['Containerization in practice', 'Containers'],
+    ['Containerizing an old application', 'Containers'],
+    ['Dockerizing a small service', 'Containers'],
+    ['SQLite at the edge', 'Database'],
+    ['Moving off MSSQL', 'Database'],
+    ['DNSSEC for every zone', 'Networking'],
+    ['Budgeting for the cloud', 'Cost'],
+    ['Redeploy with one command', 'DevOps'],
+    ['Redeployments made simple', 'DevOps'],
+    ['Previewing the next release', 'Preview'],
+  ])('still finds the longer forms: %s', (title, category) => {
+    expect(categorizeItem({ title })).toBe(category);
+  });
 });
 
 describe('cache documents', () => {

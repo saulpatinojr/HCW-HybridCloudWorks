@@ -64,9 +64,14 @@ This record and step 1 move, change and delete no stored content.
 - A framework, design or code piece that exists only in `blogs` leaves its list. The public API answered none
   on 2026-12-30: all five are articles.
 - An old link by the copy's own name stops answering in the API. The pages for those names are already 404.
-- Two admin screens read the older store through the same public list, so after the server deploy they get the empty
-  list too: the "older pages" checkbox on [Live Pages](https://hybridcloudworks.com/admin/live-pages) adds nothing, and
-  the social composer offers no older article when `content` has none. Neither screen shows an error.
+- Two admin screens read the older store through the same public list, so step 1 gave them the empty list too. What
+  asked for it was removed on 2026-12-31, because it could no longer do anything: the "Include pages from the old blog"
+  box on [Live pages](https://hybridcloudworks.com/admin/live-pages), and the second read the
+  [Social hub](https://hybridcloudworks.com/admin/social-hub) made when `content` had no article. The counter that
+  recorded that second read (`POST cms/telemetry/legacy-blogs-read`) went with it. What it had already counted stays
+  in the database.
+- What still works with the older store stays: archiving or deleting a page carries its linked older copy, the image
+  gallery checks whether an older record uses a picture, and the clean-up timers and the backups read it as before.
 
 ## Alternatives considered
 

@@ -146,6 +146,14 @@ describe('createContentFromRecording', () => {
   }
   const ctx = { error: vi.fn(), warn: vi.fn(), log: vi.fn() };
 
+  it('answers with the topics it stored, cleaned (#2476)', async () => {
+    const keyTopics = [' Azure  Arc ', 'azure arc', 2026, null];
+    const { store, handler } = build({ drafter: { generateDraft: vi.fn(async () => ({ ...goodDraft, keyTopics })) } });
+    const res = parse(await handler(request({ recordingId: 'rec-1', transcript: TRANSCRIPT, contentType: 'blog_post' }), ctx));
+    expect(res.body.draft.keyTopics).toEqual(['Azure Arc', '2026']);
+    expect(store.data.content.get('content-uuid-1').keyTopics).toEqual(res.body.draft.keyTopics);
+  });
+
   it('drafts through the shared drafter, persists through createContentDocument, links the recording', async () => {
     const { store, drafter, handler } = build();
     const res = parse(

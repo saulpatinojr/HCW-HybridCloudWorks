@@ -47,7 +47,6 @@ vi.mock('react-router', async () => {
 // Compose reads the published pages itself now (#575). This contract is about
 // the ACCOUNTS call, so the content read is settled empty and out of the way.
 vi.mock('@/lib/publicApi', () => ({ fetchPublicContentList: () => Promise.resolve([]) }));
-vi.mock('@/lib/legacyBlogsTelemetry', () => ({ recordLegacyBlogsRead: vi.fn() }));
 
 const accounts = [
   { id: 'acc-1', name: 'HCW on LinkedIn', provider: 'linkedin' },

@@ -25,7 +25,7 @@
 import { digest, fail } from '../brain/model.js';
 import { MAX_NOTE_TAGS } from './classify.js';
 import { sourceNoteId } from './decide.js';
-import { NoteClosedError, appendCapture, createCaptureNote, hasReceipt } from './note-writer.js';
+import { NoteBusyError, NoteClosedError, appendCapture, createCaptureNote, hasReceipt } from './note-writer.js';
 import { recordDecision } from './router.js';
 import { RouteLaterError, claimWords, noteWithTheseWords, readCandidate, readNote, takeWords } from './same-words.js';
 import { isTopicTag } from './tag-registry.js';
@@ -108,10 +108,12 @@ function decisionFor(note, { version = null, why = {}, proposedTerms = [] }) {
   };
 }
 
-/** Two refusals in words for the page; anything else is passed on as it is. */
+/** The refusals in words for the page; anything else is passed on as it is. */
 function explained(error) {
   if (error instanceof RouteLaterError)
     fail(409, 'BUSY', 'These words are being made a note already. Refresh the list in a minute. If this one is still held after half an hour, press again.');
+  if (error instanceof NoteBusyError)
+    fail(409, 'BUSY', 'The note with these words was being changed at the same time, so nothing was added. Try again.');
   if (error instanceof NoteClosedError) fail(409, 'NOTE_CLOSED', 'Its note is archived or full, so nothing was added.');
   throw error;
 }

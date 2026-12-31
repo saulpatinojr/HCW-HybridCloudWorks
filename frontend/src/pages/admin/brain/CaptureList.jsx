@@ -1,5 +1,5 @@
 /** One short list of the captures window (#2476), and one capture in it. */
-import React from 'react';
+import React, { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { authorshipWords, kindWords, reasonWords, tagWords } from './captureWords';
@@ -29,23 +29,39 @@ function Decision({ item }) {
   );
 }
 
-/** The buttons a capture has: its note, or the one thing that can be done with it here. */
-function Actions({ item, busy, asked, onOpen, onRescue, onRouteAgain }) {
+/** The buttons a capture has: its note, or the one thing that can be done with it here. `describedBy` is the id of its words. */
+function Actions({ item, describedBy, busy, asked, onOpen, onRescue, onRouteAgain }) {
   const { receiptId, status, noteId, relatedNoteId } = item;
   return (
     <div className="flex flex-wrap gap-2">
       {noteId && (
-        <Button size="sm" variant="outline" onClick={() => onOpen(noteId)}>
+        <Button
+          size="sm"
+          variant="outline"
+          aria-describedby={describedBy}
+          onClick={() => onOpen(noteId)}
+        >
           Open the note
         </Button>
       )}
       {relatedNoteId && (
-        <Button size="sm" variant="outline" onClick={() => onOpen(relatedNoteId)}>
+        <Button
+          size="sm"
+          variant="outline"
+          aria-describedby={describedBy}
+          onClick={() => onOpen(relatedNoteId)}
+        >
           Open the related note
         </Button>
       )}
       {status === 'dropped' && (
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => onRescue(receiptId)}>
+        <Button
+          size="sm"
+          variant="outline"
+          aria-describedby={describedBy}
+          disabled={busy}
+          onClick={() => onRescue(receiptId)}
+        >
           Rescue
         </Button>
       )}
@@ -53,6 +69,7 @@ function Actions({ item, busy, asked, onOpen, onRescue, onRouteAgain }) {
         <Button
           size="sm"
           variant="outline"
+          aria-describedby={describedBy}
           disabled={busy || asked}
           onClick={() => onRouteAgain(receiptId)}
         >
@@ -64,6 +81,7 @@ function Actions({ item, busy, asked, onOpen, onRescue, onRouteAgain }) {
 }
 
 function Capture({ item, ...actions }) {
+  const words = useId();
   return (
     <li className="space-y-3 rounded-xl border bg-card p-4 md:p-6">
       <p className="text-sm text-muted-foreground">
@@ -74,7 +92,7 @@ function Capture({ item, ...actions }) {
           authorshipWords(item.authorship),
         ].join(' · ')}
       </p>
-      <p className="whitespace-pre-wrap break-words">
+      <p id={words} className="whitespace-pre-wrap break-words">
         {item.text}
         {item.cut && '…'}
       </p>
@@ -84,8 +102,8 @@ function Capture({ item, ...actions }) {
         </a>
       )}
       <Decision item={item} />
-      <Actions item={item} {...actions} />
-      {item.status === 'proposed' && <MakeNote item={item} {...actions} />}
+      <Actions item={item} describedBy={words} {...actions} />
+      {item.status === 'proposed' && <MakeNote item={item} describedBy={words} {...actions} />}
     </li>
   );
 }

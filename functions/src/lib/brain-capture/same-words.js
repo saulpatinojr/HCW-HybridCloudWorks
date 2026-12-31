@@ -3,7 +3,7 @@
  * words of a capture went to (#2476, Part A, slice one, step 2), so the same
  * words from any source join that note and never make a second one.
  *
- * There is one record for each set of words, named by their hash
+ * There is one record for each set of words, named by their hash (`wordsHash`)
  * (`capturehash_…`, type `capture-index`) in the owner's partition. A capture
  * claims it before it writes its note. The next capture with the same words
  * finds the record and joins the note it names. When that note is not there
@@ -11,9 +11,11 @@
  * only for CLAIM_HOLDS_MS. A first capture whose job died must not hold up
  * every later capture with its words, so after that the next one takes over.
  */
-import { RECORDS } from '../brain/model.js';
+import { RECORDS, digest } from '../brain/model.js';
 import { isAlreadyExists, isPreconditionFailed } from '../cosmos-precondition.js';
 import { CANDIDATE_ID_PREFIX, CANDIDATE_TYPE } from './candidate.js';
+import { classifyCandidate } from './classify.js';
+import { hasReceipt } from './note-writer.js';
 
 export const HASH_INDEX_PREFIX = 'capturehash_';
 export const HASH_INDEX_TYPE = 'capture-index';
@@ -31,6 +33,17 @@ export class RouteLaterError extends Error {
 
 export const hashIndexId = (hash) => `${HASH_INDEX_PREFIX}${String(hash).slice(0, 40)}`;
 
+/**
+ * What makes two captures the same: their text. When the text alone is too
+ * weak to be admitted, its address counts too. "Saved for later" with two
+ * different links is two things: what they are about comes from the address or
+ * from the page, never from those words. This never looks at whether a page
+ * was read, so a retry finds the same record.
+ */
+export function wordsHash({ text, url, contentHash }) {
+  return url && classifyCandidate({ text }).outcome !== 'admit' ? digest(`${contentHash}\n${url}`) : contentHash;
+}
+
 /** A stored capture, or null: never any other kind of document. */
 export async function readCandidate({ store, ownerId }, id) {
   if (typeof id !== 'string' || !id.startsWith(CANDIDATE_ID_PREFIX)) return null;
@@ -44,28 +57,59 @@ export async function readNote({ notes }, id) {
   return note?.type === 'note' ? note : null;
 }
 
+/**
+ * The record that holds these words, or null. Before the address counted
+ * (`wordsHash`), a saved link's record was named by its text alone. When the
+ * new name has no record, that older one is used, but only if its note has this
+ * very link: the same text was once shared by different links.
+ */
+async function recordOf(deps, doc) {
+  const read = (hash) => deps.store.readDoc(RECORDS, hashIndexId(hash), deps.ownerId);
+  const hash = wordsHash(doc);
+  const record = await read(hash);
+  if (record || hash === doc.contentHash) return record;
+  const older = await read(doc.contentHash);
+  const note = await readNote(deps, older?.noteId);
+  return note?.urls?.includes(doc.url) ? older : null;
+}
+
+/** What an older record knows, for the record written under the new name. */
+const carriedOver = ({ noteId, candidateId, createdAt, claimedAt }) => ({ noteId, candidateId, createdAt, claimedAt: claimedAt || createdAt });
+
 /** Claim the words for this capture's note; answers the record that holds them (this one, or one written first). */
-export async function claimWords({ store, ownerId, now }, doc, noteId) {
+export async function claimWords(deps, doc, noteId) {
+  const { store, ownerId, now } = deps;
   const at = now().toISOString();
+  const hash = wordsHash(doc);
+  const older = hash === doc.contentHash ? null : await recordOf(deps, doc);
   const record = {
-    id: hashIndexId(doc.contentHash),
+    id: hashIndexId(hash),
     ownerId,
     type: HASH_INDEX_TYPE,
-    contentHash: doc.contentHash,
+    contentHash: hash,
     noteId,
     candidateId: doc.id,
     createdAt: at,
     claimedAt: at,
+    ...(older && carriedOver(older)),
   };
   try {
     await store.createDoc(RECORDS, record);
-    return record;
+    if (!older) return record;
   } catch (error) {
     if (!isAlreadyExists(error)) throw error;
-    const found = await store.readDoc(RECORDS, record.id, ownerId);
-    if (!found) throw new RouteLaterError();
-    return found;
   }
+  // Read back with its version, so the caller can move the words to another note.
+  const found = await store.readDoc(RECORDS, record.id, ownerId);
+  if (!found) throw new RouteLaterError();
+  return found;
+}
+
+/** The note this capture was saved on by an earlier try, or null. Writes nothing. */
+export async function noteItIsOn(deps, doc) {
+  const record = await recordOf(deps, doc);
+  const note = await readNote(deps, record?.noteId);
+  return note && hasReceipt(note, doc) ? note : null;
 }
 
 /** Move the words to this capture's note, over the version read; a lost race means try again later. */

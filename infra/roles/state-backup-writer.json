@@ -1,0 +1,14 @@
+{
+  "Name": "HCW State Backup Writer",
+  "IsCustom": true,
+  "Description": "Add a new blob, and nothing else: no read, no list, no overwrite, no delete, no control plane. Assigned on one container, terraform-state in the lab backup account, to the identity terraform-state-backup.yml signs in as (infra/oidc.tf), so the daily job can add a copy of the Terraform state and cannot read, change or remove any copy, its own included. The built-in that can write a blob, Storage Blob Data Contributor, also reads and deletes. Microsoft lists blobs/add/action as enough to create a new block blob (learn.microsoft.com/rest/api/storageservices/put-blob, read 2026-12-31). Created once by the owner because the Terraform identity deliberately lacks Microsoft.Authorization/roleDefinitions/write; scripts/bootstrap-roles.sh and .ps1 fill in AssignableScopes.",
+  "Actions": [],
+  "NotActions": [],
+  "DataActions": [
+    "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/add/action"
+  ],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-lab-hybrid-prod-cus"
+  ]
+}
