@@ -51,7 +51,7 @@ export const NOT_AVAILABLE_YET =
 
 /** Each section as the owner reads it: its name on the home page and one item of it. */
 export const SECTION_WORDS = Object.freeze({
-  designs: Object.freeze({ title: 'Designs you can deploy', one: 'design' }),
+  designs: Object.freeze({ title: 'Reference designs', one: 'design' }),
   tools: Object.freeze({ title: 'Assessment tools', one: 'tool' }),
 });
 
