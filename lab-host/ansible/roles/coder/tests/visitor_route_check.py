@@ -13,7 +13,6 @@ changed. roles/caddy/tests/caddy-adapt.test.sh runs it with the pinned Caddy.
 
 import http.client
 import http.server
-import json
 import pathlib
 import re
 import socket
