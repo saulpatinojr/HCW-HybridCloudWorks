@@ -2114,7 +2114,7 @@ The flags were read from Coder's reference page for [`coder delete`](https://cod
 
 ### The one live test, before visitor sessions stay on
 
-**This test passed on 2026-12-31**, with the server running commit `dd468969`: the editor opened inside the page with no sign-in page, the chosen Ansible lab's file was there, `ansible-playbook` ran (core 2.22.1), and the workspace and its storage were gone afterwards. A request to the lab's address without the visitor's key was refused (`401`). The switch was then turned off again. The longer test with two visitors (part D, below) has not been done yet.
+**This test passed on 2026-12-31**, with the server running commit `dd468969`: the editor opened inside the page with no sign-in page, the chosen Ansible lab's file was there, `ansible-playbook` ran (core 2.22.1), and the workspace and its storage were gone afterwards. A request to the lab's address without the visitor's key was refused (`401`). The switch was then turned off again. The longer test with two visitors (part D, below) was not done: the owner decided to skip it on 2026-12-31, because this is a testing estate and not production. So these remain unproven on the live site: that one visitor cannot open the other's lab, that a visitor's key cannot be used elsewhere, and that no key reaches a log.
 
 One person tries a visitor session once, from start to finish, and then switches it off again. Repeat it after a change to how visitors get in. Allow about an hour, most of it waiting.
 
@@ -2202,8 +2202,8 @@ Leaving it on afterwards is a separate decision for the owner. One visitor can s
 This is everything only the owner can do before a visitor can have a lab
 ([ADR 0065](../decisions/0065-visitor-lab-sign-in.md)). A visitor's lab belongs to one of two Coder accounts
 made for that and nothing else, and the site works with a token of each. Part A makes the accounts and the
-tokens, part B stores them, part C prepares the lab host, and part D is the seven tests. **Visitor sessions stay
-off until all four are done.** Allow an hour for A to C, and an hour for D on a quiet day.
+tokens, part B stores them, part C prepares the lab host, and part D is the seven tests. Part D was
+skipped by the owner's decision on 2026-12-31 ("The one live test", above). Allow an hour for A to C, and an hour for D on a quiet day.
 
 Every command is PowerShell. None of them prints a token. A token goes from Coder into a PowerShell variable,
 then to the clipboard, and is pasted in one place only: the site's Keys tab. Never paste one into a chat, an

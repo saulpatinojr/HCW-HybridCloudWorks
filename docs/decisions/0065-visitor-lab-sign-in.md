@@ -2,8 +2,8 @@
 
 **Status:** Accepted (the owner approved option I on 2026-12-31). The code is merged, and the owner
 made the two Coder accounts and their tokens the same day. The first live test, with
-one visitor, passed on 2026-12-31. Visitor sessions stay switched off until the longer test in the runbook, with two
-visitors, has passed too
+one visitor, passed on 2026-12-31. The owner decided the same day to skip the longer test in the runbook, with
+two visitors, because this is a testing estate and not production
 **Decision date:** 2026-12-31 (proposed 2026-12-30)
 **Owners:** Workload owner and architecture owner
 
