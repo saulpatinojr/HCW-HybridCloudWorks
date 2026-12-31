@@ -37,6 +37,7 @@ import {
   BLUEPRINT_COUNT,
   LATEST_LIMIT,
 } from '@/components/home/homeContent';
+import { DEFAULT_HOME_ITEMS } from '@/components/home/homeFeatured';
 import HomePage, { HEALTH_TIMESTAMP_CLASS, STATUS_SOURCES, getHealthBadgeClass } from './HomePage';
 
 /** Two real rows, as `GET public/content` served them on 2026-09-29. */
@@ -206,14 +207,34 @@ describe('the designs', () => {
     expect(screen.queryByText(/by platform/)).toBeNull();
   });
 
-  it('opens with three designs drawn as plans', () => {
-    renderHome();
-    for (const title of [
-      'Enterprise Hub-and-Spoke Landing Zone',
-      'Secure 2-Tier Application on Azure',
-      'Zero Trust Identity Control Plane',
-    ]) {
-      expect(screen.getAllByRole('img', { name: `Plan of ${title}` }).length).toBeGreaterThan(0);
+  it('opens with the default list: the Azure design as a plan, then one each from two more providers', () => {
+    const { container } = renderHome();
+    expect(
+      screen.getAllByRole('img', { name: 'Plan of Enterprise Hub-and-Spoke Landing Zone' }).length
+    ).toBeGreaterThan(0);
+    const designs = container.querySelector('#designs');
+    const pages = within(designs)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+      .filter((href) => href.split('/').length === 4);
+    expect(pages).toEqual(DEFAULT_HOME_ITEMS.designs.map((design) => design.to));
+    // A design with no plan shows its own diagram, at the diagram's own size.
+    const pictures = [...designs.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+    expect(pictures).toEqual([
+      '/diagrams/aws/global-load-balancing.svg',
+      '/diagrams/gcp/bigquery-data-lake.svg',
+    ]);
+    // The designs are of three providers, so the link beside the heading
+    // opens the page that lists every design, not one provider's.
+    expect(within(designs).getByRole('link', { name: 'All designs' })).toHaveAttribute(
+      'href',
+      '/designs'
+    );
+    expect(within(designs).queryByRole('link', { name: 'Azure designs' })).toBeNull();
+    // Each picture stands in the plan's box, so a later swap keeps its size.
+    for (const img of designs.querySelectorAll('img')) {
+      expect(img.className).toContain('aspect-[18/13]');
+      expect(img.className).toContain('object-contain');
     }
   });
 });

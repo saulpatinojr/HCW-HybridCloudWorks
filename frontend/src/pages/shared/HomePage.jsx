@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { routes } from '@/lib/routeFactory';
+import { routes, staticRoutes } from '@/lib/routeFactory';
 import { getFunctionsBase } from '@/lib/functionsBase';
 import { fetchPublicContentPage } from '@/lib/publicApi';
 import { usePublicData } from '@/hooks/usePublicData';
@@ -19,29 +19,17 @@ import ProviderStrip from '@/components/home/ProviderStrip';
 import WorkbenchShowcase from '@/components/home/WorkbenchShowcase';
 import ToolsStrip from '@/components/home/ToolsStrip';
 import LatestArticles from '@/components/home/LatestArticles';
-import {
-  BLUEPRINTS_BY_PROVIDER,
-  BLUEPRINT_COUNT,
-  LATEST_LIMIT,
-  toLatestItems,
-} from '@/components/home/homeContent';
+import { BLUEPRINT_COUNT, LATEST_LIMIT, toLatestItems } from '@/components/home/homeContent';
+import useHomeFeatured from '@/hooks/useHomeFeatured';
 
 /*
- * The designs: every reference blueprint the architecture pages show, from
- * homeContent.js. They were ten hand-typed cards once, seven of which opened
- * "Architecture Not Found".
+ * The designs and the tools the page features are not named here. The owner
+ * chooses them on Admin → Platform settings → Content defaults, and with
+ * nothing chosen the page shows the default list; both are in
+ * components/home/homeFeatured.js. The three designs were slugs typed into
+ * this file once, and before that ten hand-typed cards, seven of which
+ * opened "Architecture Not Found".
  */
-
-/** The three that open the section, each with its plan drawn (PlanDrawing). */
-const SHOWN_AS_PLANS = [
-  'enterprise-hub-spoke-landing-zone',
-  'secure-2-tier-azure',
-  'zero-trust-identity-control-plane',
-];
-const PLANS = SHOWN_AS_PLANS.map((slug) => ({
-  ...BLUEPRINTS_BY_PROVIDER.azure.find((blueprint) => blueprint.slug === slug),
-  to: `${routes.architectureDesigns('azure')}/${slug}`,
-}));
 
 /*
  * "Quick Access Hubs": each provider's news page. A hub's note is how many
@@ -192,18 +180,56 @@ function ReleaseWire() {
 }
 
 /**
- * Three designs as plans. Every design is on its provider's Architecture page,
- * one press from the provider's hub.
+ * The box a card's picture stands in: the shape of a plan drawing, small on
+ * a phone and in the two small cards, wide in the large card from a tablet
+ * up (PlanDrawing: 360 by 260, and 640 by 360). A diagram is fitted into
+ * the same box, so when the owner's choice replaces the default after the
+ * page has loaded, a card's picture keeps its size whichever kind it is.
  */
-function Designs() {
-  const [first, ...others] = PLANS;
+const PICTURE_BOX = Object.freeze({
+  small: 'aspect-[18/13]',
+  large: 'aspect-[18/13] md:aspect-[16/9]',
+});
+
+/**
+ * A design's picture on its card: its plan where one is drawn (the Azure
+ * designs), otherwise its own diagram. The diagram is there to be
+ * recognized, not read, and the title is beside it, so it says nothing to a
+ * screen reader.
+ */
+function DesignPicture({ design, smallOnly = false }) {
+  const { picture } = design;
+  if (picture.plan) {
+    return <PlanDrawing slug={design.slug} title={design.title} smallOnly={smallOnly} />;
+  }
+  return (
+    <img
+      src={picture.src}
+      alt=""
+      width={picture.width}
+      height={picture.height}
+      loading="lazy"
+      decoding="async"
+      className={`block h-auto w-full rounded-lg border bg-white object-contain p-2 ${
+        smallOnly ? PICTURE_BOX.small : PICTURE_BOX.large
+      }`}
+    />
+  );
+}
+
+/**
+ * The featured designs, the first one large. Every design is on its
+ * provider's Architecture page, one press from the provider's hub.
+ */
+function Designs({ designs }) {
+  const [first, ...others] = designs;
   return (
     <div className="page-aside">
       <Link
         to={first.to}
-        className="group flex flex-col rounded-xl border bg-card p-3 pb-6 text-ink no-underline lg:row-span-2 [&>svg]:grow"
+        className="group flex flex-col rounded-xl border bg-card p-3 pb-6 text-ink no-underline lg:row-span-2 [&>img]:grow [&>svg]:grow"
       >
-        <PlanDrawing slug={first.slug} title={first.title} />
+        <DesignPicture design={first} />
         <span className="type-card-title mt-4 px-3 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
           {first.title}
         </span>
@@ -211,11 +237,11 @@ function Designs() {
       </Link>
       {others.map((design) => (
         <Link
-          key={design.slug}
+          key={design.key}
           to={design.to}
           className="group flex flex-col rounded-xl border bg-card p-3 pb-6 text-ink no-underline"
         >
-          <PlanDrawing slug={design.slug} title={design.title} smallOnly />
+          <DesignPicture design={design} smallOnly />
           <span className="type-card-title mt-4 px-3 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
             {design.title}
           </span>
@@ -228,6 +254,9 @@ function Designs() {
 export default function HomePage() {
   const [healthStatuses, setHealthStatuses] = useState(() => statusesAll('CHECKING'));
   const [lastVerified, setLastVerified] = useState('Syncing...');
+  // The designs and tools the owner chose, or the default list until that is read.
+  const featured = useHomeFeatured();
+  const [leadDesign] = featured.designs;
 
   // The latest published articles, and the article count in the hero, from
   // one request (homeContent.js says where every number here comes from).
@@ -342,15 +371,17 @@ export default function HomePage() {
         <ProviderStrip />
       </PageSection>
 
-      <PageSection
-        title="Designs you can deploy"
-        id="designs"
-        actions={<MoreLink to={routes.architectureDesigns('azure')}>Azure designs</MoreLink>}
-      >
-        <Designs />
-      </PageSection>
+      {leadDesign && (
+        <PageSection
+          title="Designs you can deploy"
+          id="designs"
+          actions={<MoreLink to={staticRoutes.designs}>All designs</MoreLink>}
+        >
+          <Designs designs={featured.designs} />
+        </PageSection>
+      )}
 
-      <ToolsStrip />
+      <ToolsStrip tools={featured.tools} />
 
       <WorkbenchShowcase />
 

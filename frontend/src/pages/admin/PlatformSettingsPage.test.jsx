@@ -134,13 +134,15 @@ describe('tabs', () => {
     }
   });
 
-  it('opens Content defaults from ?tab=content, loading only the covers', async () => {
+  it('opens Content defaults from ?tab=content, loading only the covers and the home page choices', async () => {
     renderAt('/admin/platform-settings?tab=content');
     await screen.findByText('Default covers');
     expect(
       screen.getByRole('tab', { name: 'Content defaults' }).getAttribute('aria-selected')
     ).toBe('true');
-    expect(routesAsked()).toEqual([settingRoute('default-heroes')]);
+    expect(routesAsked().sort()).toEqual(
+      [settingRoute('default-heroes'), settingRoute('home-featured')].sort()
+    );
     expect(postJSON).not.toHaveBeenCalled();
   });
 

@@ -9,10 +9,10 @@
  * render what they receive without re-checking visibility.
  *
  * The shared GET and its cache, the published content reads, the cloud tools
- * calls and the lab calls live
- * in sibling files (publicApiGet.js, publicApiContent.js, publicApiCloudTools.js,
- * publicApiLabs.js). They are re-exported here, so callers keep importing
- * from '@/lib/publicApi'.
+ * calls, the lab calls and the home page's call live in sibling files
+ * (publicApiGet.js, publicApiContent.js, publicApiCloudTools.js,
+ * publicApiLabs.js, publicApiHome.js). They are re-exported here, so callers
+ * keep importing from '@/lib/publicApi'.
  */
 import { requireFunctionsBase } from '@/lib/functionsBase';
 import { fetchPublicJSON, publicGet } from './publicApiGet';
@@ -42,6 +42,7 @@ export {
   startVisitorSession,
   stopVisitorSession,
 } from './publicApiLabs';
+export { fetchHomeFeatured } from './publicApiHome';
 
 /**
  * GET public/interviews — every published interview, newest first, each
