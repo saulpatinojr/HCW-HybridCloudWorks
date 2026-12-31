@@ -25,7 +25,8 @@ export const PUBLIC_CORPUS_LIMIT = 250;
  *   spelling aliases ('gcp' matches 'Google Cloud', etc.)
  * @param {number} [options.limit]
  * @param {number} [options.offset]
- * @param {string} [options.source] - 'blogs' for the legacy fallback container
+ * @param {string} [options.source] - 'blogs', the older store, which only the
+ *   admin pages ask for; a server since ADR 0064 answers it with an empty list
  * @returns {Promise<object[]>} published documents, each projected by the
  *   server to an allowlist of fields (PUBLIC_CONTENT_LIST_FIELDS in
  *   functions/src/lib/public-reads.js); a field not on it is never sent
@@ -65,19 +66,19 @@ export async function fetchPublicContentPage({ type, provider, limit, offset, so
 
 /**
  * GET public/content/{slugOrId} — the server folds the whole client-side
- * fallback chain (id → slug → Slug, content then legacy blogs) and 404s
+ * fallback chain (id → slug → Slug) and 404s
  * anything non-public. Returns null when not found. The item is projected to
  * an allowlist (PUBLIC_CONTENT_DETAIL_FIELDS in functions/src/lib/
  * public-reads.js), so a field a detail template starts reading must be added
  * there first.
  *
- * `currentOnly` leaves out an answer that came from the older `blogs`
- * container. An article page asks for that: the container still holds copies
- * of articles the owner has taken down.
+ * An answer from the older `blogs` store counts as not found: it still holds
+ * copies of articles the owner has taken down. A server since ADR 0064 never
+ * answers one; the check is for a server deployed before it.
  */
-export async function fetchPublicContentItem(slugOrId, { currentOnly = false } = {}) {
+export async function fetchPublicContentItem(slugOrId) {
   if (!slugOrId) return null;
   const body = await publicGet(`public/content/${encodeURIComponent(slugOrId)}`);
-  if (currentOnly && body?.source === 'blogs') return null;
+  if (body?.source === 'blogs') return null;
   return body?.item || null;
 }

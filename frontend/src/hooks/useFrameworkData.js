@@ -106,42 +106,23 @@ const sortFeaturedFirst = (frameworks = []) =>
 export function useFrameworkData(provider) {
   const providerKey = normalizeProvider(provider);
 
-  const {
-    data: contentDocs,
-    loading: contentLoading,
-    error: contentError,
-  } = usePublicData(
+  // Read from `content` only (ADR 0064): the older `blogs` store holds copies
+  // of pieces that were taken down.
+  const { data, loading, error } = usePublicData(
     () => fetchPublicContentList({ limit: PUBLIC_CORPUS_LIMIT }),
     'frameworks:content'
   );
-  const contentFrameworks = useMemo(
-    () => sortFeaturedFirst(mapFrameworkDocs(contentDocs || [], providerKey)),
-    [contentDocs, providerKey]
+  const frameworks = useMemo(
+    () => sortFeaturedFirst(mapFrameworkDocs(data || [], providerKey)),
+    [data, providerKey]
   );
-  const shouldLoadLegacy = !contentLoading && contentFrameworks.length === 0;
-  const {
-    data: legacyDocs,
-    loading: legacyLoading,
-    error: legacyError,
-  } = usePublicData(
-    () => fetchPublicContentList({ limit: PUBLIC_CORPUS_LIMIT, source: 'blogs' }),
-    shouldLoadLegacy ? 'frameworks:legacy' : ''
-  );
-
-  const frameworks = useMemo(() => {
-    if (contentFrameworks.length > 0) {
-      return contentFrameworks;
-    }
-
-    return sortFeaturedFirst(mapFrameworkDocs(legacyDocs || [], providerKey));
-  }, [contentFrameworks, legacyDocs, providerKey]);
 
   return {
     frameworks,
-    loading: contentLoading || (shouldLoadLegacy && legacyLoading),
+    loading,
     // Was hardcoded null, so a failed fetch was indistinguishable from an
     // empty result on the frameworks path (T-717).
-    error: contentError || legacyError || null,
+    error: error || null,
   };
 }
 

@@ -2,14 +2,14 @@
  * "Does an older record still use this file?"
  *
  * The gallery's usage check reads the `content` container. The older `blogs`
- * container still holds documents that public pages read as a fallback
- * (`public-read-content.js`, `public-read-rules.js` LIST_SOURCES), and the
+ * container still holds documents. No public route reads it since ADR 0064,
+ * but it is kept until the owner decides on deleting it, and the
  * image mirror writes their cover there (`triggers/image-mirror.js`). A file
  * one of them names must never be deleted. This module only answers the
  * question; nothing here, and nothing in the gallery, changes a `blogs`
  * document.
  *
- * A `blogs` document is served through the same field lists as a `content`
+ * A `blogs` document has the same fields as a `content`
  * one, so it can name an image in the same places: the five cover fields
  * (in every shape cover-field.js reads), an image slot, the secondary
  * images, and the plain address fields the public lists also carry

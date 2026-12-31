@@ -288,8 +288,7 @@ describe('sections the manifest route computed (issue #373)', () => {
 
   it('is preferred over the local count, which can only speak for frameworks', () => {
     // The local count sees the `content` corpus this script was handed and
-    // nothing else — not the legacy `blogs` container some listing hooks fall
-    // back to, not `podcasts`, not Listen & Learn. Its zero for those sections
+    // nothing else: not `podcasts`, not Listen & Learn. Its zero for those sections
     // would be a zero about the wrong set of documents.
     const sent = { ...fromRoute, gcp: counts({ audio: 3 }) };
     const manifest = buildManifest([doc('azure', 'framework')], sent);
@@ -298,8 +297,8 @@ describe('sections the manifest route computed (issue #373)', () => {
   });
 
   it('counts articles as the pages built here, not as the route sent them', () => {
-    // The route also counts old copies in the `blogs` container, which the
-    // site no longer lists. With every article taken down it still sent 21.
+    // A route deployed before ADR 0064 also counts old copies in the `blogs`
+    // container, which the site no longer lists. With every article taken down it still sent 21.
     const none = buildManifest([], fromRoute);
     expect(none.sections.azure.blog).toBe(0);
     expect(none.sections.aws.blog).toBe(0);

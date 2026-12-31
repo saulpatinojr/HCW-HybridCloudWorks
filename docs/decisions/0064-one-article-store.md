@@ -1,7 +1,7 @@
 # ADR 0064: Articles live in one store, `content`
 
-**Status:** Proposed (nothing is changed by this record; the owner decides)
-**Decision date:** 2026-12-30
+**Status:** Accepted (the owner approved option B on 2026-12-31; step 1 is done, steps 2 and 3 are not)
+**Decision date:** 2026-12-31
 **Owners:** Workload owner and architecture owner
 
 ## Context
@@ -24,8 +24,8 @@ What was checked on 2026-12-30, in the code and with read-only requests to the p
 So `content` is the site's store and `blogs` is a leftover. The audit's reading that visitors are served from
 `blogs` came from the day `content` was emptied.
 
-**One thing is open now.** The five copies are still answered in full by the public API to anyone who asks for
-them by name or lists `source=blogs`, although the owner took the articles down. No page of the site shows them.
+**What was open on 2026-12-30, and step 1 closes.** The five copies were still answered in full by the public API to anyone who asks for
+them by name or lists `source=blogs`, although the owner took the articles down. No page of the site showed them.
 
 ## Purpose and decision drivers
 
@@ -44,24 +44,29 @@ them by name or lists `source=blogs`, although the owner took the articles down.
 
 ## Decision
 
-**Recommended: option B,** in three steps, each its own change:
+**Option B,** in three steps, each its own change:
 
-1. Server: the public list refuses `source=blogs`, and the single-article route and the section counts stop
-   reading it. Website: the last readers drop their fallback. The website goes first or at the same time, because a list that
-   asks for `source=blogs` would otherwise get an error.
+1. **Done, 2026-12-31.** Server: the single-article route and the section counts read `content` only, and the public
+   list answers `source=blogs` with an ordinary empty list, without reading anything. It is empty and not an error
+   because the website and the server are deployed at different times, and an older website still asks. Website: the
+   code lists, the framework lists and the design pages drop their fallback, and a single piece answered from `blogs`
+   by a server not yet deployed counts as not found. It takes effect in the API with the server deploy that carries it.
 2. Leave the container as it is, unread, for one yearly archive ([ADR 0046](0046-content-archive.md)).
 3. Then the owner decides on deleting it. That needs its own approval, because it cannot be undone.
 
 If the five should stop being readable before that, a publisher can delete each through the existing route
 `DELETE /api/cms/blogs/{id}`. That is permanent, so it is the owner's choice.
 
-This record moves, changes and deletes no stored content.
+This record and step 1 move, change and delete no stored content.
 
 ## Consequences and accepted risks
 
-- A framework, design or code piece that exists only in `blogs` would leave its list. The public API answered none
+- A framework, design or code piece that exists only in `blogs` leaves its list. The public API answered none
   on 2026-12-30: all five are articles.
 - An old link by the copy's own name stops answering in the API. The pages for those names are already 404.
+- Two admin screens read the older store through the same public list, so after the server deploy they get the empty
+  list too: the "older pages" checkbox on [Live Pages](https://hybridcloudworks.com/admin/live-pages) adds nothing, and
+  the social composer offers no older article when `content` has none. Neither screen shows an error.
 
 ## Alternatives considered
 
@@ -69,7 +74,9 @@ Options A, C and D above.
 
 ## Validation and revisit triggers
 
-- After step 1, `GET public/content?source=blogs` and a read of any of the five answer no article.
+- After the server deploy, `GET public/content?source=blogs` and a read of any of the five answer no article.
+- `functions/src/lib/public-one-article-store.test.js` runs every public GET route against a store where `blogs`
+  holds a public piece, and fails when a file those routes load names `blogs` without being on its list of reasons.
 - Revisit if a record that exists only in `blogs` turns out to be wanted.
 
 ## Related decisions and references

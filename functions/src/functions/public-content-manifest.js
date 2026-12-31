@@ -4,7 +4,7 @@
  * the per-section counts it also returns, lib/public-section-counts.js.
  *
  * The store is the same `queryDocs` for every container: the counts read
- * `blogs`, `podcasts` and `listen_and_learn_episodes` beside `content`,
+ * `podcasts` and `listen_and_learn_episodes` beside `content`,
  * because that is where the section pages read from (issue #373).
  *
  * No guard, and no rate limit. Both are deliberate and explained at length in
