@@ -4,6 +4,7 @@ import { routes } from '@/lib/routeFactory';
 import LabTerminalTranscript from '@/components/labs/LabTerminalTranscript';
 import { LAB_ACCESS_RULE, labDurationLabel } from '@/data/labs/catalogue';
 import PageSection from '@/components/shared/PageSection';
+import LandingZoneStage from '@/components/home/LandingZoneStage';
 import MoreLink from '@/components/shared/MoreLink';
 import { Button } from '@/components/ui/button';
 // The Builder's own default figure, held to the Builder's sum by a test
@@ -17,7 +18,7 @@ function formatUsd(amount) {
 
 /**
  * The two workbenches (Audit P1-2): the browser labs, as the terminal they
- * are, and what the Landing Zone Builder at the top of the page gives you.
+ * are, and the Landing Zone Builder, with its default build drawn to try.
  */
 export default function WorkbenchShowcase() {
   // Worked out from the listed labs, so the card never states a time the
@@ -65,7 +66,7 @@ export default function WorkbenchShowcase() {
         </div>
 
         <div
-          className="home-builder mt-6 grid gap-6 rounded-xl bg-soft p-6 text-on-soft lg:grid-cols-[1fr_auto] lg:items-center lg:p-12"
+          className="home-builder mt-6 grid gap-6 rounded-xl bg-soft p-6 text-on-soft xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-center lg:p-12"
           data-testid="workbench-card-landing-zone"
         >
           <div>
@@ -78,13 +79,14 @@ export default function WorkbenchShowcase() {
             <p className="mt-3 font-semibold">
               Standing cost floor, default build: {formatUsd(DEFAULT_BUILD_FLOOR_USD)}/mo
             </p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <Button asChild>
+                <Link to="/tools/landing-zone">Launch Landing Zone Builder</Link>
+              </Button>
+              <MoreLink to={routes.architectureDesigns('azure')}>Browse Blueprints</MoreLink>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 lg:flex-col lg:items-start">
-            <Button asChild>
-              <Link to="/tools/landing-zone">Launch Landing Zone Builder</Link>
-            </Button>
-            <MoreLink to={routes.architectureDesigns('azure')}>Browse Blueprints</MoreLink>
-          </div>
+          <LandingZoneStage />
         </div>
       </PageSection>
     </div>

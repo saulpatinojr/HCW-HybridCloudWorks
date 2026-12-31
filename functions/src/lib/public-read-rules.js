@@ -57,7 +57,7 @@ export const PROVIDER_ALIASES = {
  * how the home page finds the item, and a group in the admin field.
  */
 export const HOME_FEATURED_SECTIONS = Object.freeze({
-  // "Designs you can deploy": three cards, the first one large.
+  // "Reference designs": three cards, the first one large.
   designs: Object.freeze({ max: 3, keys: Object.freeze(['provider', 'slug']) }),
   // "Assessment tools": one row of four.
   tools: Object.freeze({ max: 4, keys: Object.freeze(['id']) }),
