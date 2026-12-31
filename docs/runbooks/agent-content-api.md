@@ -539,6 +539,22 @@ later, never inside the key's own request. The router:
    ("Kubernetes", "K8s") count once
    (`functions/src/lib/brain-capture/tag-registry.js`). A saved link's address
    is read too, without its ending, so `claude.ai` is not read as "AI".
+   With **Read saved pages** switched on (it is off until you do that, in the
+   captures window), a saved link that is too weak on its own words gets a
+   second look: the router opens the page and searches its title and short
+   description too. It asks over `https` only, never a private address, waits at
+   most ten seconds, and uses no AI and no reading service. It reads the first
+   512 KB of the page and then hangs up, so a title further down than that is
+   missed. Nothing from the page is written into the note, except that its words
+   can lead to a tag or be offered as a new area. A page that cannot be read changes nothing: the link
+   is decided on its own words. The website you saved sees a request from this
+   site for the full address, so a one-time link (a sign-in or confirm link)
+   would be used up; do not send those. It also means that, with this switch
+   on, any key that may send captures can make this server fetch any public
+   `https` page. The request carries no sign-in and no cookie, the key never
+   sees what the page said, and the limit of captures per hour applies. A
+   capture decided this way has `capture-rules-1-page` as its rule
+   (`functions/src/lib/brain-capture/page-words.js`).
 3. **Applies your three outcomes:**
    - two or more different words for one tag: **admitted**, written live as a
      private Inbox note through the Second Brain's own code, so sync, search,
@@ -555,8 +571,9 @@ later, never inside the key's own request. The router:
    capture strong enough to be admitted by itself is ever added to a note. A
    later one from the same key and `sourceId` goes under a dated heading that
    says whose words it is; the same words from another source add one "Seen
-   again" line. A weak repeat is
-   held beside the note instead. A note you archived, or one too full to take
+   again" line. When those words alone are too weak to be admitted, as in "Saved
+   for later", the address must be the same too, so two different links never
+   share a note. A weak repeat is held beside the note instead. A note you archived, or one too full to take
    the capture whole, is not written to: the capture is held for you
    (`held-for-owner`). If two captures with the same words arrive together,
    the second waits until the first note exists. If the first one's job died,
@@ -591,8 +608,9 @@ Second Brain, and no agent key can call it, whatever its switches say. It is
 for looking, not for filing. From top to bottom it shows:
 
 - **Router:** whether it is running or paused, with a **Pause** or **Resume**
-  button. Under it is one line on the last 30 days: how many captures were
-  decided and what share became notes (the *admission rate*), beside the same
+  button, and the **Read saved pages** switch described above (shown once the
+  server that has it is deployed). Between them is one line on the last 30
+  days: how many captures were decided and what share became notes (the *admission rate*), beside the same
   share for the 30 days before. When the two move apart, the router is letting
   in more or less than it used to. The days are counted from when a capture
   came in, and one that nothing decided yet is left out of the share.

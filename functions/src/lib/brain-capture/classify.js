@@ -22,6 +22,9 @@ import { keywordHits } from './tag-registry.js';
 /** A version for every decision, so a note can say which rules placed it. */
 export const CLASSIFIER_VERSION = 'capture-rules-1';
 
+/** The version when the words of a saved link's page were read too (page-words.js). */
+export const PAGE_CLASSIFIER_VERSION = `${CLASSIFIER_VERSION}-page`;
+
 /** Different keywords for one tag before a capture is admitted under it. */
 export const ADMIT_MIN_HITS = 2;
 
@@ -63,8 +66,9 @@ function addressWords(url) {
   return `${host} ${readablePath(pathname)}`.replace(/[._/+-]+/g, ' ');
 }
 
-/** The text the classifier reads: the capture's words, and for a saved web address the words of its host and path. */
-export const classifiableText = ({ text, url }) => (url ? `${text || ''}\n${addressWords(url)}` : String(text || ''));
+/** The text the classifier reads: the capture's words, for a saved web address the words of its host and path, and the words of its page when it was read. */
+export const classifiableText = ({ text, url, pageWords }) =>
+  [text || '', url && addressWords(url), pageWords].filter(Boolean).join('\n');
 
 /** The most frequent long words, as the area a capture with no tag might be. */
 function proposedTerms(text) {
@@ -82,20 +86,21 @@ function proposedTerms(text) {
 /**
  * The router's reading of one capture.
  *
- * @param {{ text: string, url?: string|null }} candidate
+ * @param {{ text: string, url?: string|null, pageWords?: string }} candidate
  * @returns {{ outcome: 'admit'|'propose'|'drop', reason: string, tags: string[], proposedTerms: string[], why: Record<string, string[]>, version: string }}
  */
 export function classifyCandidate(candidate) {
   // A saved address's own words count too, so a link with a short note is not dropped.
+  const { text, pageWords = '' } = candidate;
   const readable = classifiableText(candidate);
   const words = wordsOf(readable);
   const why = keywordHits(readable);
-  const base = { tags: [], proposedTerms: [], why, version: CLASSIFIER_VERSION };
+  const base = { tags: [], proposedTerms: [], why, version: pageWords ? PAGE_CLASSIFIER_VERSION : CLASSIFIER_VERSION };
   if (words.length < MIN_USEFUL_WORDS) return { ...base, outcome: 'drop', reason: 'not-useful', why: {} };
   const ranked = Object.entries(why).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   const strong = ranked.filter(([, hits]) => hits.length >= ADMIT_MIN_HITS).map(([tag]) => tag);
   if (strong.length) return { ...base, outcome: 'admit', reason: 'fits-existing-tag', tags: strong.slice(0, MAX_NOTE_TAGS) };
   if (ranked.length)
     return { ...base, outcome: 'propose', reason: 'middle-confidence', tags: ranked.map(([tag]) => tag).slice(0, MAX_NOTE_TAGS) };
-  return { ...base, outcome: 'propose', reason: 'new-area', proposedTerms: proposedTerms(candidate.text) };
+  return { ...base, outcome: 'propose', reason: 'new-area', proposedTerms: proposedTerms(`${text || ''}\n${pageWords}`) };
 }
