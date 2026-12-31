@@ -817,6 +817,57 @@ Microsoft's pages, opened on 2026-11-24:
 own reading the same day:
 [Access tiers for blob data](https://learn.microsoft.com/azure/storage/blobs/access-tiers-overview).
 
+## Check the older article store
+
+The database still holds an older store of articles, a container (a named
+set of records) called `blogs`. No page reads it any more
+([ADR 0064](../decisions/0064-one-article-store.md)). This check says whether
+anything in it is worth keeping before the owner decides to delete it. **It
+only reads: nothing is changed or deleted, and there is no delete button.**
+It is not about the storage container that is also called `blogs`, which holds
+pictures the site uses.
+
+1. Open [Health, Overview](https://hybridcloudworks.com/admin/health?tab=overview)
+   and find the card **Old article store**, under **Archive**. Only a super
+   admin sees it.
+2. Press **Check the old store** and wait. It takes up to a minute. If the
+   card says **Not available yet**, the server has not been deployed since the
+   check was built.
+3. Read the first line of the result. **Complete** means every record was
+   read. **Not complete** says what was missed: do not delete anything on that
+   result, and run the check again.
+4. Open each group to see its records, each with its title, its date and the
+   reason it is there.
+5. Press **Copy the summary** to take the whole result with you as plain
+   text.
+
+Each record is in one group, the first that fits:
+
+| Group | What it means |
+| --- | --- |
+| Copy of a current article | All of its sentences were found in an article of the current store, or it is linked to one and is nearly empty itself. A few short values or links that were not found are named in the reason |
+| Copy of an archived article or a kept version | The same, for an archived article or an earlier version the site keeps |
+| Looks like a note | It has the marks of an Obsidian or Second Brain note (note properties at the top, `[[links]]`, a path to an `.md` file, or a note of yours with the same id or title). Check that you still have the note |
+| Like an article, but the text differs | An article has the same title, web name or link, but some of the old text is not in it. Not a copy: the reason says how much is missing and in which fields |
+| Only in the old store | It has real text, and no kept article has the same link, web name or title. An article that was renamed and is not linked can be here too |
+| Empty or nearly empty | Fewer than 25 words and fewer than 5 links and 5 pictures |
+| Could not be sorted | What it had to be compared with was not read. Treat it as worth keeping |
+
+What the check cannot tell you:
+
+- It does not look inside the yearly archive files or the nightly backups.
+- It compares words and links, not punctuation, symbols in code or the
+  addresses of pictures. A record that has a picture says so.
+- An article that is in the trash or was rejected does not count as a kept
+  copy, because the site deletes both after a while.
+- Notes are matched only against the Second Brain of the person who runs it.
+- **Last written to this database** is not the day someone edited a record:
+  moving the records from the previous database in August 2026 set it too.
+
+Even after a complete check, keep a full copy of the container before
+anything is deleted, because the check compares words and cannot judge what
+they are worth.
+
 ## A person's request to be erased
 
 The [data-subject requests runbook](data-subject-requests.md) now lists the
