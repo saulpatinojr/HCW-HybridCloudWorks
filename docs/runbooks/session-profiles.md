@@ -1,8 +1,6 @@
 # Session profiles: the official record of each talk
 
-> **Status:** the server half is live (deployed December 2026). The screens
-> described here go live with the website when their pull request merges. No
-> server deploy is needed for them.
+> **Status:** live since December 2026, the server half and the screens.
 
 **Scope:** how you add a session profile, store its PDF, record where a talk
 was submitted, make a new edition of a talk, and what to do when something is

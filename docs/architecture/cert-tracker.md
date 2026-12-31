@@ -16,10 +16,12 @@ built** too: the pass and fail routes (T4a), the Decision Center source (T4b)
 and the Pipeline's entry for the tracker (T4c). **The website half of T4c and
 T5 are built**: the two dialogs, the pieces box, the outline, the Second Brain
 capture, the browser test and the runbook, which says how to use the page:
-[Cert tracker](../runbooks/cert-tracker.md). **One part of T4b is not built:** the move of the exam-date and voucher
-stopgap's records with the stopgap's removal. It waits for the owner, because
-the stopgap keeps things the tracker has no field for (see "Since this note"
-in point 1 below).
+[Cert tracker](../runbooks/cert-tracker.md). **One part of T4b is half built:**
+moving what the Dates tab of Certifications keeps (the stopgap, a small place
+for exam dates and vouchers from before this tracker) into the tracker. Its
+exams can be moved. Its vouchers cannot yet, and the stopgap is still there.
+That waits for the owner to check the moved exams on the live site (see "Since
+this note" in point 1 below).
 
 **The order matters: Terraform apply first, then the server deploy.** The new
 server code adds `cert_tracker` to the nightly backup's list. If that code is

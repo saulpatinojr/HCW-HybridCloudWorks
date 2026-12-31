@@ -94,7 +94,8 @@ test('a certification goes from its first voucher, through a fail, to passed and
   await record(page).getByRole('button', { name: 'Mark as passed', exact: true }).click();
   const pass = page.getByRole('dialog');
   await pass.getByLabel('Renewal due', { exact: true }).fill('2027-06-29');
-  // The dialog fits the screen, on a phone too.
+  // The dialog fits the screen, on a phone too. It slides in, so it is measured once it has stopped.
+  await pass.evaluate((el) => Promise.all(el.getAnimations().map((move) => move.finished)));
   const box = await pass.boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width + 1);
@@ -124,6 +125,8 @@ test('a certification goes from its first voucher, through a fail, to passed and
     certificationId: certification.id,
     vouchers: [],
   });
+  // Nothing the public site reads was written: only the tracker, the hidden entry and the audit log.
+  expect(server.written()).toEqual(['admin_audit_logs', 'cert_tracker', 'certifications']);
 
   // And where the owner finds it.
   await openTab(page, 'Passed');
