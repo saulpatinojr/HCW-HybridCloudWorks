@@ -484,7 +484,7 @@ describe('every call to Coder', () => {
 
   it('has a timeout, and never follows a redirect, which would carry the token along (#1388, #1403)', async () => {
     const fetchImpl = await everyCall();
-    const inits = fetchImpl.mock.calls.filter(([url]) => String(url).startsWith(CODER_BASE)).map(([, init]) => init);
+    const inits = fetchImpl.mock.calls.filter(([url]) => new URL(String(url)).origin === CODER_BASE).map(([, init]) => init);
     expect(new Set(fetchImpl.steps())).toEqual(
       new Set(['me', 'list', 'templates', 'organizations', 'create', 'key', 'keyRead', 'keyDelete', 'workspaceRead', 'workspaceDelete', 'keyByName', 'workspaceByName'])
     );

@@ -39,6 +39,9 @@ const answer = (status, body) => ({
 
 const timedOut = () => Object.assign(new Error('timed out'), { name: 'TimeoutError' });
 
+/** Is this address on that Coder? */
+const isCoder = (url) => new URL(String(url)).origin === CODER_BASE;
+
 /** The step a call is, by its method and path; `other` for one the broker has no reason to make. */
 const STEPS = [
   ['me', 'GET', /^\/api\/v2\/users\/me$/],
@@ -170,12 +173,12 @@ export function fakeCoder({ script = {}, siteverify = HUMAN, onCall = null, now 
     /** Every Coder call so far, as "METHOD path". */
     calls: () =>
       fetchImpl.mock.calls
-        .filter(([url]) => String(url).startsWith(CODER_BASE))
+        .filter(([url]) => isCoder(url))
         .map(([url, init]) => `${init?.method ?? 'GET'} ${new URL(String(url)).pathname}`),
     /** The steps of those calls, in order. */
     steps: () =>
       fetchImpl.mock.calls
-        .filter(([url]) => String(url).startsWith(CODER_BASE))
+        .filter(([url]) => isCoder(url))
         .map(([url, init]) => stepOf(init?.method ?? 'GET', new URL(String(url)).pathname).step),
     /** The delete builds finish: every workspace being deleted is gone. With `true`, every workspace is, asked for or not. */
     finishDeletes: (all = false) => {

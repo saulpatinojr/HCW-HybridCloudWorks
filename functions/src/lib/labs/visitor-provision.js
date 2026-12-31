@@ -98,15 +98,17 @@ export async function provisionLab(start, held) {
     return startFailed(start, held, { step: 'saving the session', kind: errorKind(error), left: { workspaceId, keyId } });
   }
   await countLabStart(start);
-  return startedAnswer(active, key);
+  return startedAnswer(active, key, start.clock());
 }
 
 /**
  * The one answer that carries the visitor's key (ADR 0065). It is not in the
  * record, so neither the status route nor a second start can give it again.
  */
-function startedAnswer(active, key) {
-  return jsonResponse({ ...sessionBody(active), key }, 201);
+function startedAnswer(active, key, nowMs) {
+  // How long the browser may keep it: what is left of the session, by this server's clock and not the browser's.
+  const keySeconds = Math.max(1, Math.floor((Date.parse(active.expiresAt) - nowMs) / 1000));
+  return jsonResponse({ ...sessionBody(active), key, keySeconds }, 201);
 }
 
 /** The running session's record: what the start wrote first, without its lease and its clean-up fields, and what Coder gave. */

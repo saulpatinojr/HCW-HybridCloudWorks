@@ -68,7 +68,11 @@ async function endWorkspace(fetchImpl, place, session) {
   if (!place) return { gone: false, word: UNCONFIGURED };
   const read = await readVisitorWorkspace(fetchImpl, place, session);
   if (read.missing) return { gone: true, word: read.by, by: read.by };
-  if (!read.id) return { gone: false, word: read.kind };
+  return read.id ? askForDelete(fetchImpl, place, read) : { gone: false, word: read.kind };
+}
+
+/** Ask Coder to delete a workspace that is still there, unless it is already doing that. */
+async function askForDelete(fetchImpl, place, read) {
   if (read.deleting) return { gone: false, word: 'deleting', id: read.id };
   const { kind } = await deleteWorkspaceCall(fetchImpl, place, read.id);
   return { gone: false, word: kind === 'ok' ? 'delete asked for' : kind, id: read.id };

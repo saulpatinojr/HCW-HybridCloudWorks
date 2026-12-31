@@ -34,7 +34,7 @@ const coder = (options = {}) => fakeCoder({ now: clock, ...options });
 const setUp = (fetchImpl, store = visitorStore()) => ({ store, handlers: handlersFor({ store, fetchImpl, clock }) });
 const bodyOf = (fetchImpl, step) => {
   const at = fetchImpl.steps().indexOf(step);
-  return JSON.parse(fetchImpl.mock.calls.filter(([url]) => String(url).startsWith(CODER_BASE))[at][1].body);
+  return JSON.parse(fetchImpl.mock.calls.filter(([url]) => new URL(String(url)).origin === CODER_BASE)[at][1].body);
 };
 
 beforeEach(() => {
@@ -62,6 +62,8 @@ describe('the visitor’s key', () => {
     // Nanoseconds, counted from when it was asked for (five calls after the start), so it ends with the session.
     expect(asked.lifetime).toBe((HOUR - 5000) * 1e6);
     expect(body.expiresAt).toBe(iso(NOW + HOUR));
+    // The browser is told how long that is, so its own clock does not matter (seven calls went by).
+    expect(body.keySeconds).toBe(3600 - 7);
   });
 
   it('is given once, in the answer to the start, and that answer may not be kept by any cache', async () => {
@@ -79,6 +81,7 @@ describe('the visitor’s key', () => {
     // A second press, a refresh and another browser on the same network get the session, never the key.
     expect(again).toMatchObject({ status: 200, body: { sessionId } });
     expect(again.body).not.toHaveProperty('key');
+    expect(again.body).not.toHaveProperty('keySeconds');
     expect(read.body.session.id).toBe(sessionId);
     const [, secret] = key.split('-');
     for (const text of [JSON.stringify(again), JSON.stringify(read), JSON.stringify([...store.docs.values()])]) {
@@ -123,7 +126,7 @@ describe('the visitor’s key', () => {
     await start(handlers, ALICE);
     await start(handlers, BOB);
 
-    const tokens = fetchImpl.mock.calls.filter(([url]) => String(url).startsWith(CODER_BASE)).map(([, init]) => init.headers['Coder-Session-Token']);
+    const tokens = fetchImpl.mock.calls.filter(([url]) => new URL(String(url)).origin === CODER_BASE).map(([, init]) => init.headers['Coder-Session-Token']);
     const half = tokens.length / 2;
     expect(new Set(tokens.slice(0, half))).toEqual(new Set([PLACE_TOKENS[0]]));
     expect(new Set(tokens.slice(half))).toEqual(new Set([PLACE_TOKENS[1]]));
