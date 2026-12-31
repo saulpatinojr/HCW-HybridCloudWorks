@@ -57,10 +57,31 @@ export async function readNote({ notes }, id) {
   return note?.type === 'note' ? note : null;
 }
 
+/**
+ * The record that holds these words, or null. Before the address counted
+ * (`wordsHash`), a saved link's record was named by its text alone. When the
+ * new name has no record, that older one is used, but only if its note has this
+ * very link: the same text was once shared by different links.
+ */
+async function recordOf(deps, doc) {
+  const read = (hash) => deps.store.readDoc(RECORDS, hashIndexId(hash), deps.ownerId);
+  const hash = wordsHash(doc);
+  const record = await read(hash);
+  if (record || hash === doc.contentHash) return record;
+  const older = await read(doc.contentHash);
+  const note = await readNote(deps, older?.noteId);
+  return note?.urls?.includes(doc.url) ? older : null;
+}
+
+/** What an older record knows, for the record written under the new name. */
+const carriedOver = ({ noteId, candidateId, createdAt, claimedAt }) => ({ noteId, candidateId, createdAt, claimedAt: claimedAt || createdAt });
+
 /** Claim the words for this capture's note; answers the record that holds them (this one, or one written first). */
-export async function claimWords({ store, ownerId, now }, doc, noteId) {
+export async function claimWords(deps, doc, noteId) {
+  const { store, ownerId, now } = deps;
   const at = now().toISOString();
   const hash = wordsHash(doc);
+  const older = hash === doc.contentHash ? null : await recordOf(deps, doc);
   const record = {
     id: hashIndexId(hash),
     ownerId,
@@ -70,21 +91,23 @@ export async function claimWords({ store, ownerId, now }, doc, noteId) {
     candidateId: doc.id,
     createdAt: at,
     claimedAt: at,
+    ...(older && carriedOver(older)),
   };
   try {
     await store.createDoc(RECORDS, record);
-    return record;
+    if (!older) return record;
   } catch (error) {
     if (!isAlreadyExists(error)) throw error;
-    const found = await store.readDoc(RECORDS, record.id, ownerId);
-    if (!found) throw new RouteLaterError();
-    return found;
   }
+  // Read back with its version, so the caller can move the words to another note.
+  const found = await store.readDoc(RECORDS, record.id, ownerId);
+  if (!found) throw new RouteLaterError();
+  return found;
 }
 
 /** The note this capture was saved on by an earlier try, or null. Writes nothing. */
 export async function noteItIsOn(deps, doc) {
-  const record = await deps.store.readDoc(RECORDS, hashIndexId(wordsHash(doc)), deps.ownerId);
+  const record = await recordOf(deps, doc);
   const note = await readNote(deps, record?.noteId);
   return note && hasReceipt(note, doc) ? note : null;
 }
@@ -111,9 +134,10 @@ export async function rememberWords(deps, doc, noteId) {
 
 /** True while the note a claim names may still be on its way. */
 function mayStillCome(record, first, now) {
-  // A capture that was held or dropped writes no note, so there is nothing to wait for.
-  if (['proposed', 'dropped'].includes(first?.status)) return false;
+  if (first?.status === 'dropped') return false;
   const claimedAt = Date.parse(record.claimedAt || record.createdAt || '');
+  // A held capture writes no note, unless the owner is making it one: then it claimed the words after it was held.
+  if (first?.status === 'proposed' && !(claimedAt > Date.parse(first.decision?.decidedAt))) return false;
   return Number.isFinite(claimedAt) && now().getTime() - claimedAt < CLAIM_HOLDS_MS;
 }
 

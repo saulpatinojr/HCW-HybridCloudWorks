@@ -13,6 +13,8 @@ import { buildCandidateDocument, contentHash, receiptIdFor } from './candidate.j
 import { ROUTE_JOB_TYPE } from './route-job.js';
 import { createNewsCounter } from './news-signals.js';
 import { ROUTER_SETTINGS_ID } from './router.js';
+import { MAX_NOTE_TAGS } from './classify.js';
+import { TOPIC_TAGS } from './tag-registry.js';
 import { LIST_LENGTH, SHOWN_CHARACTERS, WINDOW_DAYS } from './window-read.js';
 import { ROUTE_AGAIN_HOLD_MS, createCaptureWindowHandlers } from './window.js';
 
@@ -37,6 +39,9 @@ function answers({ query, parameters, docs }) {
       .sort((a, b) => String(field(b, order)).localeCompare(String(field(a, order))))
       .slice(0, Number(top));
   }
+  const reason = /^SELECT VALUE COUNT\(1\) FROM c WHERE (.+) AND c\.decision\.reason = "([\w-]+)"$/.exec(query);
+  if (reason)
+    return [docs.filter((doc) => evaluatePredicate(reason[1], doc, parameters) && field(doc, 'decision.reason') === reason[2]).length];
   const counts = /^SELECT c\.status, COUNT\(1\) AS n FROM c WHERE (.+) GROUP BY c\.status$/.exec(query);
   if (!counts) throw new Error(`unreadable query ${query}`);
   const found = docs.filter((doc) => evaluatePredicate(counts[1], doc, parameters)).map((doc) => doc.status);
@@ -100,7 +105,7 @@ describe('the captures window: what it shows', () => {
     expect(headers['Cache-Control']).toBe('private, no-store');
     expect(body.router).toEqual({ paused: false, readPages: false, changedAt: null });
     expect(body.windowDays).toBe(WINDOW_DAYS);
-    expect(body.recent).toEqual({ counts: { received: 0, admitted: 0, proposed: 0, dropped: 0 }, decided: 0, admissionRate: null });
+    expect(body.recent).toEqual({ counts: { received: 0, admitted: 0, proposed: 0, dropped: 0 }, decided: 0, madeByOwner: 0, admissionRate: null });
     expect(body.lists.admitted).toEqual({ items: [], more: false });
   });
 
@@ -156,8 +161,19 @@ describe('the captures window: what it shows', () => {
     await capture(store, { status: 'admitted', receivedAt: daysAgo(WINDOW_DAYS + 1) });
     await capture(store, { status: 'admitted', receivedAt: daysAgo(WINDOW_DAYS * 2 + 1) });
     const { recent, before } = (await call('overview')).body;
-    expect(recent).toEqual({ counts: { received: 1, admitted: 1, proposed: 1, dropped: 1 }, decided: 3, admissionRate: 33 });
+    expect(recent).toEqual({ counts: { received: 1, admitted: 1, proposed: 1, dropped: 1 }, decided: 3, madeByOwner: 0, admissionRate: 33 });
     expect(before).toMatchObject({ decided: 1, admissionRate: 100 });
+  });
+
+  it('leaves a capture the owner made a note out of the router’s admission rate', async () => {
+    const { store, call } = setup();
+    await capture(store, { status: 'admitted', receivedAt: daysAgo(1), decision: { reason: 'fits-existing-tag' } });
+    for (const day of [2, 3, WINDOW_DAYS + 1])
+      await capture(store, { status: 'admitted', receivedAt: daysAgo(day), decision: { reason: 'made-by-owner' } });
+    await capture(store, { status: 'dropped', receivedAt: daysAgo(4) });
+    const { recent, before } = (await call('overview')).body;
+    expect(recent).toEqual({ counts: { received: 0, admitted: 3, proposed: 0, dropped: 1 }, decided: 4, madeByOwner: 2, admissionRate: 25 });
+    expect(before).toMatchObject({ decided: 1, madeByOwner: 1, admissionRate: 0 });
   });
 
   it('asks only the brain’s own container and the owner’s partition', async () => {
@@ -326,6 +342,76 @@ describe('rescue', () => {
   });
 });
 
+describe('make this a note', () => {
+  it('sends the tags the owner may pick, so the page can draw the button', async () => {
+    const { call } = setup();
+    expect((await call('overview')).body).toMatchObject({ noteTags: [...TOPIC_TAGS], mostNoteTags: MAX_NOTE_TAGS });
+  });
+
+  it('makes a held capture a note once, with one audit row that names only the receipt', async () => {
+    const { store, repo, send, call } = setup();
+    const receiptId = await capture(store, { status: 'proposed', text: 'Secret words.', decision: { reason: 'rescued' } });
+    repo.commit.mockImplementation(async (record) => ({ ...record, version: 1 }));
+    const answers = [];
+    for (let press = 0; press < 2; press += 1) answers.push(await call('makeNote', { receiptId, body: { tags: ['topic/ai'] } }));
+    const [first, second] = answers;
+    expect(first.body).toMatchObject({ joined: false, capture: { receiptId, status: 'admitted', reason: 'made-by-owner', tags: ['topic/ai'] } });
+    expect(first.body.capture.noteId).toBe(repo.commit.mock.calls[0][0].id);
+    expect(second.body.capture).toEqual(first.body.capture);
+    expect(repo.commit).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalled();
+    expect(store.audit).toHaveLength(1);
+    expect(store.audit[0]).toMatchObject({
+      action: 'brain_capture_made_note',
+      resource: `capture:${receiptId}`,
+      before: { status: 'proposed' },
+      after: { status: 'admitted' },
+    });
+    expect(JSON.stringify(store.audit)).not.toMatch(/Secret words|topic\/ai/);
+  });
+
+  it.each([
+    ['no list', {}],
+    ['a tag the vault does not have', { tags: ['topic/gardening'] }],
+    ['a tag that is not a topic tag', { tags: ['capture'] }],
+    ['too many', { tags: TOPIC_TAGS.slice(0, MAX_NOTE_TAGS + 1) }],
+  ])('refuses %s, and writes nothing', async (_, body) => {
+    const { store, repo, call } = setup();
+    const receiptId = await capture(store, { status: 'proposed' });
+    expect(await call('makeNote', { receiptId, body })).toMatchObject({ status: 400, body: { code: 'INVALID' } });
+    expect((await stored(store, receiptId)).status).toBe('proposed');
+    expect(repo.commit).not.toHaveBeenCalled();
+    expect(store.audit).toEqual([]);
+  });
+
+  it.each(['received', 'dropped'])('refuses a capture that is %s', async (status) => {
+    const { store, repo, call } = setup();
+    const receiptId = await capture(store, { status });
+    expect(await call('makeNote', { receiptId, body: { tags: [] } })).toMatchObject({ status: 409, body: { code: 'NOT_HELD' } });
+    expect(repo.commit).not.toHaveBeenCalled();
+    expect(store.audit).toEqual([]);
+  });
+
+  it('keeps counting the area of a capture that became a note with no tag', async () => {
+    const { store, repo, call } = setup();
+    repo.commit.mockImplementation(async (record) => ({ ...record, version: 1 }));
+    const ids = [];
+    for (const day of [1, 2, 3])
+      ids.push(
+        await capture(store, {
+          status: 'proposed',
+          text: `Gardening idea ${day}`,
+          capturedAt: daysAgo(day).toISOString(),
+          decision: { reason: 'new-area', proposedTerms: ['gardening'] },
+        }),
+      );
+    const before = (await call('overview')).body.signals.areas;
+    expect(before).toMatchObject([{ topic: 'gardening', rule: 'own-ideas' }]);
+    await call('makeNote', { receiptId: ids[0], body: { tags: [] } });
+    expect((await call('overview')).body.signals.areas).toEqual(before);
+  });
+});
+
 describe('route again', () => {
   it('makes one routing job and sends its message, however often it is pressed', async () => {
     let at = NOW.getTime();
@@ -376,7 +462,7 @@ describe('route again', () => {
 });
 
 describe('who may use it, and what it can reach', () => {
-  const ALL = ['overview', 'setRouter', 'rescue', 'routeAgain'];
+  const ALL = ['overview', 'setRouter', 'rescue', 'makeNote', 'routeAgain'];
 
   it('answers nobody but the Second Brain’s owner', async () => {
     const { store, routes, call } = setup({ user: { ...PERSON, oid: '00000000-0000-0000-0000-000000000009' } });
@@ -387,7 +473,7 @@ describe('who may use it, and what it can reach', () => {
     expect((await stored(store, receiptId)).status).toBe('dropped');
   });
 
-  it.each(['rescue', 'routeAgain'])('%s names only a capture: any other id is not found', async (action) => {
+  it.each(['rescue', 'makeNote', 'routeAgain'])('%s names only a capture: any other id is not found', async (action) => {
     const { store, call } = setup();
     await store.createDoc(RECORDS, { id: 'note-1', type: 'note', ownerId: OWNER, status: 'dropped' });
     for (const receiptId of ['note-1', 'candidate_note-1', undefined, `cap_${'0'.repeat(40)}`])

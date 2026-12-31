@@ -26,6 +26,7 @@ const routes = [
   ['cmsBrainCaptures', '', { GET: 'overview' }],
   ['cmsBrainCaptureRouter', '/router', { PUT: 'setRouter' }],
   ['cmsBrainCaptureRescue', '/{receiptId}/rescue', { POST: 'rescue' }],
+  ['cmsBrainCaptureNote', '/{receiptId}/note', { POST: 'makeNote' }],
   ['cmsBrainCaptureRoute', '/{receiptId}/route', { POST: 'routeAgain' }],
 ];
 for (const [name, path, methods] of routes) {

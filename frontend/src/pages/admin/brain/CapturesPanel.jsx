@@ -1,10 +1,11 @@
 /**
  * The captures window of the Second Brain (#2476): what agent keys sent, what
  * the router did with each one and why, how much of it became notes, the
- * router's two switches, and what the news is about. It is for looking, not for
- * filing: nothing to press here makes a note by itself.
+ * router's two switches, and what the news is about. The router decides by
+ * itself; the things to press are the two switches, rescue, route again, and
+ * "Make this a note" for a capture that is held.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -62,6 +63,16 @@ function useCaptures() {
       await load();
       setNotice('Rescued. It is held under Proposed areas now.');
     });
+  const makeNote = (receiptId, tags) =>
+    run(async () => {
+      const { joined } = await captureApi.makeNote(receiptId, tags);
+      await load();
+      setNotice(
+        joined
+          ? 'You had a note with these words, so it was added there. That note keeps its own tags.'
+          : 'It is a private note now. It is under Recently admitted, with a button that opens it.'
+      );
+    });
   const routeAgain = (receiptId) =>
     run(async () => {
       const { queued } = await captureApi.routeAgain(receiptId);
@@ -82,6 +93,7 @@ function useCaptures() {
     setPaused,
     setReadPages,
     rescue,
+    makeNote,
     routeAgain,
   };
 }
@@ -159,12 +171,24 @@ function Lists({ data, ...actions }) {
         {...actions}
       >
         Held, and not in your notes. The router was not sure of the tag, or no tag you have fits.
+        Make this a note keeps one, with the tags you pick.
       </CaptureList>
       <CaptureList title="Dropped" list={dropped} empty="Nothing was dropped." {...actions}>
         Too little to keep as a note. The text is still stored. Rescue holds it under Proposed
         areas.
       </CaptureList>
     </>
+  );
+}
+
+/** What a press did. It takes the focus, because the button that was pressed is gone or switched off by then. */
+function Notice({ children }) {
+  const line = useRef(null);
+  useEffect(() => line.current.focus(), []);
+  return (
+    <p ref={line} role="status" tabIndex={-1} className="rounded-xl bg-low p-4 md:p-6">
+      {children}
+    </p>
   );
 }
 
@@ -183,11 +207,7 @@ export default function CapturesPanel({ onOpen }) {
       </div>
       {error && <ErrorNote>{error}</ErrorNote>}
       {!data && !error && <p role="status">Reading what your agents sent…</p>}
-      {notice && (
-        <p role="status" className="rounded-xl bg-low p-4 md:p-6">
-          {notice}
-        </p>
-      )}
+      {notice && <Notice>{notice}</Notice>}
       {data && (
         <>
           <RouterCard
@@ -201,7 +221,10 @@ export default function CapturesPanel({ onOpen }) {
             busy={busy}
             asked={asked}
             onOpen={onOpen}
+            noteTags={data.noteTags}
+            mostNoteTags={data.mostNoteTags}
             onRescue={page.rescue}
+            onMakeNote={page.makeNote}
             onRouteAgain={page.routeAgain}
           />
           <NewsSignals signals={data.signals} />

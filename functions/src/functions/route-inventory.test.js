@@ -650,6 +650,7 @@ describe("the captures window routes (#2476)", () => {
     "cms/brain/captures": ["GET"],
     "cms/brain/captures/router": ["PUT"],
     "cms/brain/captures/{receiptId}/rescue": ["POST"],
+    "cms/brain/captures/{receiptId}/note": ["POST"],
     "cms/brain/captures/{receiptId}/route": ["POST"],
   };
 

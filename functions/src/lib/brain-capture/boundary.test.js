@@ -228,6 +228,7 @@ describe('an agent key and the owner\'s captures window', () => {
     ['overview', 'GET', 'cms/brain/captures'],
     ['setRouter', 'PUT', 'cms/brain/captures/router'],
     ['rescue', 'POST', `cms/brain/captures/cap_${'0'.repeat(40)}/rescue`],
+    ['makeNote', 'POST', `cms/brain/captures/cap_${'0'.repeat(40)}/note`],
     ['routeAgain', 'POST', `cms/brain/captures/cap_${'0'.repeat(40)}/route`],
   ];
 

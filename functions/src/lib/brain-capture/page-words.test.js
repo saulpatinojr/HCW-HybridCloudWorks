@@ -70,6 +70,17 @@ describe('createPageReader', () => {
     expect(await createPageReader({ fetchPage: site(after(PAGE_READ_BYTES)) })(URL_READ)).toBe('');
   });
 
+  it('does not follow a public page that sends it on to a private address', async () => {
+    const log = { warn: vi.fn() };
+    const fetch = vi.fn(async () => page('', { status: 302, location: 'https://inside.example/' }));
+    const resolve = async (host) => ({ address: host === 'inside.example' ? '10.0.0.5' : '93.184.216.34' });
+    const fetchPage = (url, options) => guardedFetchStream(url, { ...options, fetch, resolve, dispatcherFor: () => null });
+    expect(await createPageReader({ fetchPage, log })(URL_READ)).toBe('');
+    // The public page was asked; the private address never was.
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([URL_READ]);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+  });
+
   it('never asks a private address, through the real guard', async () => {
     const log = { warn: vi.fn() };
     const read = createPageReader({ log });

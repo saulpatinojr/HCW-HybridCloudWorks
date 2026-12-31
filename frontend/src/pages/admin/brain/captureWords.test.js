@@ -73,6 +73,11 @@ describe('the words of the captures window', () => {
     expect(rateSentence({ windowDays: 30, recent, before: { admissionRate: 55 } })).toBe(
       'Last 30 days: 30% became notes (3 of 10), 5 held, 2 dropped. In the 30 days before, 55% became notes.'
     );
+    // The router held these; the owner made them notes, so they are not in its share.
+    const pressed = { ...recent, madeByOwner: 1, admissionRate: 20 };
+    expect(rateSentence({ windowDays: 30, recent: pressed, before: none })).toContain(
+      '20% became notes (2 of 10), 5 held, 2 dropped, 1 held until you made it a note.'
+    );
     expect(rateSentence({ windowDays: 30, recent: none, before: none })).toBe(
       'Nothing was decided in the last 30 days. Nothing was decided in the 30 days before.'
     );
