@@ -240,6 +240,7 @@ const REVIEWED_READS = [
   // The list of generated notes (#2476) reads the owner's private vault, which is never in this repository.
   ...[
     ['scripts/brain/inventory-vault.mjs', 'statSync(file, { throwIfNoEntry: false })'],
+    ['scripts/brain/inventory-vault.mjs', "statSync(join(at, '.git'), { throwIfNoEntry: false })"],
     ['scripts/brain/inventory-vault.test.mjs', undefined],
     ['scripts/ideas/promote-paths.mjs', 'realpathSync'],
   ].map(([file, expression]) => ({

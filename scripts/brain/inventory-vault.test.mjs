@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { encodeReference, frontMatterOf } from '../../obsidian-plugin/src/vault-convention.js';
-import { runInventory, summaryOf } from './inventory-vault.mjs';
+import { reasonOf, runInventory, summaryOf } from './inventory-vault.mjs';
 import { STUB_WORDS } from './vault-inventory.mjs';
 
 const NOW = new Date('2026-12-31T12:00:00.000Z');
@@ -97,6 +97,60 @@ describe('what stays private', () => {
     for (const file of result.files) expect(readFileSync(file, 'utf8')).not.toMatch(/letter|secret|company|idea/i);
   });
 
+  it.each([
+    ['one tag as text', '---\ntags: outreach\n---\n'],
+    ['tags as text with commas', '---\ntags: a, outreach\n---\n'],
+    ['tags in brackets under a capital letter', '---\nTags: [private]\n---\n'],
+    ['a list of tags', '---\ntags:\n  - a\n  - "#private"\n---\n'],
+    ['the property tag', '---\ntag: private\n---\n'],
+    ['a nested tag', '---\ntags:\n  - work/outreach\n---\n'],
+    ['private: true', '---\nprivate: true\n---\n'],
+    ['private with no value', '---\nprivate:\n---\n'],
+    ['a category', '---\ncategory: Outreach\n---\n'],
+    ['a value on the next line', '---\ntype: >\n  outreach\n---\n'],
+    ['Windows line ends and a byte order mark', '\uFEFF---\r\ntype: Private\r\n---\r\n'],
+    ['properties that are never closed', '---\ntitle: Zebrafinch\n'],
+    ['a tag in the text', 'Some words #private here.\n'],
+    ['a nested tag in the text', '#work/outreach\n'],
+  ])('leaves out a note with %s', (_what, head) => {
+    reference('Reference/Site content/Guide.md', { title: 'Example guide' });
+    put('HCW/Notes/Zebrafinch.md', `${head}${LONG}`);
+    const { manifest, files } = run();
+    expect(manifest).toMatchObject({ leftOutAsPrivate: 1, leftOutUnread: 0 });
+    for (const file of files) expect(readFileSync(file, 'utf8')).not.toMatch(/zebrafinch/i);
+  });
+
+  it.each(['Outreach', 'Private', 'private-letters', '2026 Outreach'])('leaves out a note in a folder named %s', (folder) => {
+    reference('Reference/Site content/Guide.md', { title: 'Example guide' });
+    note(`HCW/Notes/${folder}/Zebrafinch.md`, { title: 'Zebrafinch' });
+    expect(run().manifest).toMatchObject({ leftOutAsPrivate: 1, entries: [{ title: 'Example guide' }] });
+  });
+
+  it('still lists a note that is only about something with the word in its name', () => {
+    put('HCW/Notes/A.md', `---\ntitle: Azure Private Link\nprivate: false\ntags: [topic/networking]\n---\nA private endpoint, #PrivateLink, page.md#private.\n${LONG}`);
+    expect(run().manifest).toMatchObject({ leftOutAsPrivate: 0, entries: [{ title: 'Azure Private Link' }] });
+  });
+
+  it('names no private draft as the place a copy goes to', () => {
+    note('HCW/Notes/Piece.md', { title: 'Example piece' });
+    put('Drafts/Example piece.md', `---\ntitle: Example piece\nprivate: true\n---\n${LONG}`);
+    expect(suggestions(run())).toEqual({ 'HCW/Notes/Piece.md': ['rewrite', 'full', null] });
+  });
+
+  it('counts a file too large to check, and does not name it', () => {
+    reference('Reference/Site content/Guide.md', { title: 'Example guide' });
+    put('HCW/Notes/Zebrafinch.md', 'x'.repeat(1024 * 1024 + 1));
+    const result = run();
+    expect(result.manifest).toMatchObject({ leftOutAsPrivate: 0, leftOutUnread: 1 });
+    for (const text of [summaryOf(result), ...result.files.map((file) => readFileSync(file, 'utf8'))]) expect(text).not.toMatch(/zebrafinch/i);
+  });
+
+  it('says why it stopped without the text of a system error or of the command line', () => {
+    expect(reasonOf(Object.assign(new Error("EPERM: open 'C:\\Zebrafinch.md'"), { code: 'EPERM' }))).toBe('something could not be read or written (EPERM)');
+    expect(reasonOf(Object.assign(new Error("Unexpected argument 'Zebrafinch'"), { code: 'ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL' }))).not.toMatch(/zebrafinch/i);
+    expect(reasonOf(new Error('Zebrafinch'))).not.toMatch(/zebrafinch/i);
+  });
+
   it('shows counts in the terminal, never a title or a path of a note', () => {
     reference('Reference/Site content/Guide.md', { title: 'Zebrafinch guide' });
     const shown = summaryOf(run());
@@ -126,11 +180,18 @@ describe('what it writes', () => {
     expect(readFileSync(files[0], 'utf8')).toBe('kept');
   });
 
-  it('refuses a folder inside the repository or the vault', () => {
+  it('refuses a folder inside any git repository or the vault', () => {
     reference('Reference/Site content/Guide.md', { title: 'Example guide' });
     const repo = join(base, 'repo');
     mkdirSync(repo);
     expect(() => runInventory({ vault, out: join(repo, 'docs'), repoRoot: repo })).toThrow('public');
+    // Any other repository too, and a worktree, whose .git is a file.
+    for (const [name, make] of [['other', (git) => mkdirSync(git)], ['worktree', (git) => writeFileSync(git, 'gitdir: x')]]) {
+      mkdirSync(join(base, name));
+      make(join(base, name, '.git'));
+      expect(() => runInventory({ vault, out: join(base, name, 'a/b') })).toThrow('git repository');
+      expect(readdirSync(join(base, name))).toEqual(['.git']);
+    }
     expect(() => runInventory({ vault, out: join(vault, 'lists') })).toThrow('inside the vault');
     expect(readdirSync(repo)).toEqual([]);
   });

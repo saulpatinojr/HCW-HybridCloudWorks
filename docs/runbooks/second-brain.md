@@ -359,16 +359,20 @@ approve the list.
 | Reference only | Stored data, a recording, already published, brought in from a news feed and not worked on, or a title that reads like dated news |
 | Retire | 60 words or fewer of its own. The file stays where it is |
 | Voice sample | Your own social posts |
-| Not read | Could not be opened, or over 1 MB |
 
 They are suggestions from simple rules, so expect some to be wrong. A short
 news piece you drafted yourself, for example, is listed under Rewrite.
 
 **What stays private.** The script opens `HCW/Site`, `HCW/Notes`, `Reference`
 and `Drafts` (only to find copies of a draft) and no other folder. A note marked
-as outreach or private is counted and never named. The terminal shows counts
-only. The two files hold your notes' titles, so the script refuses to write them
-inside this repository, which is public, or inside the vault.
+as outreach or private is counted and never named. The mark can be a folder with
+that word in its name, a property (a tag, a type, a category or `private: true`)
+or a tag in the text, such as `#private`. When it is not clear, the note is left
+out: one whose properties block is never closed, for example. A file that cannot
+be opened, or is over 1 MB, cannot be checked, so it is counted and not named
+either. The terminal shows counts only. The two files hold your notes' titles, so
+the script refuses to write them inside any git repository, which can be public,
+or inside the vault.
 
 **The manifest.** The second file, `manifest-<day>.json`, has one entry for each
 note. The later steps record there what became of it: approved, rewritten and

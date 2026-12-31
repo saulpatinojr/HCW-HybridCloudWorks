@@ -10,6 +10,7 @@
  */
 import { parseNote } from '../ideas/idea-front-matter.mjs';
 import { opensWithRawData } from '../../obsidian-plugin/src/vault-convention.js';
+import { isPrivateFolder, isPrivateText } from './private-notes.mjs';
 
 export const INVENTORY_VERSION = 1;
 
@@ -23,11 +24,9 @@ export const CATEGORIES = Object.freeze({
   'reference-only': 'Reference only: keep it to read, do not rewrite it',
   retire: 'Retire: a stub. The file stays where it is',
   'voice-sample': 'Voice sample: your own social posts',
-  unread: 'Not read: look at it by hand',
 });
 
 export const REASONS = Object.freeze({
-  'not-readable': 'The file could not be read, or is over 1 MB.',
   'your-post': 'A social post, which you wrote yourself.',
   stub: `It has ${STUB_WORDS} words or fewer of its own.`,
   data: 'It holds stored data, not text.',
@@ -50,19 +49,19 @@ const IMPORTED = ['new', 'ingested', 'inspected'];
 const valueOf = (fields, key) => fields?.get(key)?.value || '';
 const wordsIn = (text) => text.match(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu)?.length || 0;
 
-/** Outreach material. The owner's rule is that it stays outside every automated tool, so it is counted and never named. */
-const isPrivate = (fields) =>
-  [valueOf(fields, 'type'), ...(fields?.get('tags')?.items || [])].some((value) => /^#?(?:outreach|private)\b/i.test(value));
-
 /**
- * What the inventory keeps of one note. Its text is read here and goes no further.
+ * What the inventory keeps of one note. Its text is read here and goes no
+ * further. A note that is private, or that could not be read and so could not
+ * be checked, is only `{ leftOut }`: nothing here holds its title or its path.
  *
  * @param {string} path the path inside the vault, with forward slashes
  * @param {string|null} text the file, or null when it could not be read
  */
 export function describeNote(path, text) {
+  if (isPrivateFolder(path)) return { leftOut: 'private' };
+  if (text === null) return { leftOut: 'unread' };
+  if (isPrivateText(text)) return { leftOut: 'private' };
   const name = path.split('/').at(-1).replace(/\.md$/i, '');
-  if (text === null) return { path, title: name, id: null, words: 0, label: '', status: '', raw: false, readable: false, private: false };
   const { fields, body } = parseNote(text);
   const own = body.split('\n').filter((line) => !ADDED_LINE.test(line)).join('\n');
   return {
@@ -73,8 +72,6 @@ export function describeNote(path, text) {
     label: valueOf(fields, 'hcw_source_label'),
     status: valueOf(fields, 'hcw_status'),
     raw: body.includes(RAW_TEXT) || opensWithRawData(body),
-    readable: true,
-    private: isPrivate(fields),
   };
 }
 
@@ -99,7 +96,6 @@ function keepers(notes, keyOf) {
 
 /** In order; the first that fits decides. `[category, reason, fits(note, copyOf)]`. */
 const RULES = [
-  ['unread', 'not-readable', (note) => !note.readable],
   ['voice-sample', 'your-post', (note) => note.label === 'Social posts'],
   ['reference-only', 'data', (note) => note.raw],
   ['retire', 'stub', (note) => note.words <= STUB_WORDS],
@@ -120,9 +116,10 @@ const RULES = [
  * @param {ReturnType<typeof describeNote>[]} drafts the drafts, read only to find copies of them
  */
 export function buildManifest(pool, drafts, { madeAt }) {
-  const notes = pool.filter((note) => !note.private);
+  const notes = pool.filter((note) => !note.leftOut);
+  const leftOut = (why) => pool.filter((note) => note.leftOut === why).length;
   // A stub is no home for a longer copy, so only full notes can be kept.
-  const full = [...notes, ...drafts.filter((note) => !note.private)].filter((note) => note.words > STUB_WORDS);
+  const full = [...notes, ...drafts].filter((note) => !note.leftOut && note.words > STUB_WORDS);
   const byItem = keepers(full, (note) => note.id);
   const byTitle = keepers(full, (note) => titleKey(note.title));
   const entries = notes.map((note) => {
@@ -146,7 +143,8 @@ export function buildManifest(pool, drafts, { madeAt }) {
   return {
     version: INVENTORY_VERSION,
     madeAt,
-    leftOutAsPrivate: pool.length - notes.length,
+    leftOutAsPrivate: leftOut('private'),
+    leftOutUnread: leftOut('unread'),
     entries: entries.sort((a, b) => (a.path < b.path ? -1 : 1)),
   };
 }
@@ -162,12 +160,17 @@ export function countsOf({ entries }) {
 
 const oneLine = (text) => text.replace(/\s+/g, ' ').replace(/[[\]|]/g, ' ').trim();
 
+/** How many notes were left out, and why, in one sentence each. */
+export const leftOutWords = ({ leftOutAsPrivate, leftOutUnread }) =>
+  `${leftOutAsPrivate} outreach or private notes were left out and are not named. ` +
+  `${leftOutUnread} more could not be read, or are over 1 MB, so they could not be checked and are not named either.`;
+
 /** The list the owner reads and approves, as Markdown. */
 export function reportOf(manifest) {
   const lines = [
     '# Generated notes: suggested categories',
     '',
-    `Made ${manifest.madeAt}. ${manifest.entries.length} notes. ${manifest.leftOutAsPrivate} outreach or private notes were left out and are not named.`,
+    `Made ${manifest.madeAt}. ${manifest.entries.length} notes. ${leftOutWords(manifest)}`,
     '',
     'These are suggestions from simple rules. Nothing was changed, and nothing is rewritten until you approve this list.',
   ];
