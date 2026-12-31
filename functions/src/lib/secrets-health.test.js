@@ -159,11 +159,11 @@ describe('unresolvedSecretCount', () => {
 
 describe('splitUnresolved (#1512)', () => {
   it('puts names on the expected list, with their reason, apart from the rest, keeping order', () => {
-    const got = splitUnresolved(['AZURE_SPEECH_KEY', 'PUBLER_API_KEY', 'CODER_BROKER_TOKEN']);
+    const got = splitUnresolved(['AZURE_SPEECH_KEY', 'PUBLER_API_KEY', 'SPEAKING_INTAKE_SECRET']);
     expect(got.unexpected).toEqual(['PUBLER_API_KEY']);
     expect(got.expected).toEqual([
       { name: 'AZURE_SPEECH_KEY', reason: EXPECTED_UNRESOLVED.get('AZURE_SPEECH_KEY') },
-      { name: 'CODER_BROKER_TOKEN', reason: EXPECTED_UNRESOLVED.get('CODER_BROKER_TOKEN') },
+      { name: 'SPEAKING_INTAKE_SECRET', reason: EXPECTED_UNRESOLVED.get('SPEAKING_INTAKE_SECRET') },
     ]);
   });
 

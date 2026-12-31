@@ -153,6 +153,28 @@ export const NOT_APPLICABLE_POLICIES = Object.freeze([
   // Vault unable to unseal; Entra ID and one key-scoped grant gate every
   // call (infra/lab-hybrid.tf; ADR 0032 amendment of 2026-09-29).
   { definition: '55615ac9-af46-4a59-874e-391cc3dfb490' },
+  // "Storage accounts should use private link": the lab's backup account is
+  // written only by the lab host, outside Azure, which a private endpoint
+  // cannot serve (infra/lab-hybrid-backups.tf; ADR 0032 amendment of
+  // 2026-10-14).
+  { definition: '6edd7eda-6dd8-40f7-810d-67160c639cd9' },
+  // "Storage accounts should restrict network access using virtual network
+  // rules": the same account and the same caller, which is in no virtual
+  // network. Entra-only sign-in and one container-scoped grant gate every call
+  // (infra/lab-hybrid-backups.tf).
+  { definition: '2a1a9cdf-e04d-429a-8416-3bfb72a1b26f' },
+  // "Authentication to Linux machines should require SSH keys" is a
+  // machine-configuration audit, which is off here as the baseline's is above.
+  // The host does require keys: the hardening role turns passwords off and
+  // stops if sshd does not say so (roles/hardening/tasks/sshd.yml).
+  { definition: '630c64f9-8b6b-4c64-b511-6544ceff6fd6' },
+  // "Machines should be configured to periodically check for missing system
+  // updates" asks for Azure Update Manager's periodic assessment, which is
+  // charged for each Arc server and has not been bought. The host checks for
+  // updates every day itself: Ubuntu's own are installed by
+  // unattended-upgrades, and the packages held back on purpose (Docker and the
+  // agents) are reported (roles/hardening/defaults/main.yml).
+  { definition: 'bd876905-5b84-4f73-ab2d-2e7a7c4568d9' },
 ]);
 
 const NOT_APPLICABLE_DEFINITIONS = new Set(

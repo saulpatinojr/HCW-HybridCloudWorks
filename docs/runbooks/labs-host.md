@@ -2203,7 +2203,9 @@ off until all four are done.** Allow an hour for A to C, and an hour for D on a 
 
 Every command is PowerShell. None of them prints a token. A token goes from Coder into a PowerShell variable,
 then to the clipboard, and is pasted in one place only: the site's Keys tab. Never paste one into a chat, an
-issue or a file. The lines were read against Coder's source at v2.40.4 on 2026-12-31 and have not been run.
+issue or a file. On 2026-12-31 part A was done on Coder v2.40.4: Coder accepted both accounts and
+both tokens as written here, and each token answered as its own account. Both were then stored (steps 9 to 12). The
+tokens end on 2027-12-31.
 
 **Before you start**
 
@@ -2226,7 +2228,7 @@ issue or a file. The lines were read against Coder's source at v2.40.4 on 2026-1
 
    You should see `A new user has been created!`, then a table with `Username` `hcw-visitor-1` and no role under
    `Roles` (or `Member`). If you see any other role, stop. If Coder refuses the address, or the sign-in type,
-   stop too: that is the part of the record that was only read and not tried.
+   stop too.
 4. Make the second account the same way.
 
    ```powershell

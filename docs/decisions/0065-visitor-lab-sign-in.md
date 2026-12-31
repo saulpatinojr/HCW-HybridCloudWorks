@@ -1,7 +1,8 @@
 # ADR 0065: How a visitor's browser gets into its own lab workspace
 
-**Status:** Accepted (the owner approved option I on 2026-12-31). The code is being built in parts, and none of it can
-act yet: visitor sessions are switched off, and the two Coder accounts and their tokens do not exist
+**Status:** Accepted (the owner approved option I on 2026-12-31). The code is merged, and the owner
+made the two Coder accounts and their tokens the same day. Visitor sessions are still switched off until the tests in
+the runbook have passed
 **Decision date:** 2026-12-31 (proposed 2026-12-30)
 **Owners:** Workload owner and architecture owner
 

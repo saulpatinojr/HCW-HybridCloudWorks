@@ -46,13 +46,11 @@ export const EXPECTED_UNRESOLVED = new Map([
   // The two Podbean secrets and the StreamYard key were on this list while
   // they waited on the owner; by 2026-11-01 all three resolved (the monitor
   // reported them as resolving-but-still-listed), so they came off.
-  // The visitor session broker's Coder token (#1403) waits on the owner too:
-  // the reference lands with its Terraform run, and until the owner has minted
-  // the token in Coder and pasted it as CODER-BROKER-TOKEN on Integrations ->
-  // Keys, visitor lab sessions answer 'not configured' and the
-  // sweepVisitorSessions timer logs one Warning and calls nothing. Take it off
-  // when the owner seeds it, and from then on an unresolved one is a real
-  // finding.
+  // CODER_BROKER_TOKEN (#1403) and CODER_BROKER_TOKEN_2 (ADR 0065), the two
+  // visitor places' tokens, were here from their Terraform runs until the owner
+  // made them in Coder and seeded both on Integrations -> Keys on 2026-12-31.
+  // They must resolve from now on, so an unresolved one is a real finding.
+  // Taking them off also starts their yearly reminder (credentials/register.js).
   // CLOUDFLARE_ANALYTICS_TOKEN (#1302), CLOUDFLARE_ADMIN_TOKEN (#1905),
   // AIKIDO_CLIENT_ID and AIKIDO_CLIENT_SECRET (#2119) were here from their
   // Terraform runs until the owner seeded them on Integrations -> Keys; the
@@ -72,16 +70,6 @@ export const EXPECTED_UNRESOLVED = new Map([
   [
     "SPEAKING_INTAKE_SECRET",
     "Speaking email intake shared secret, unseeded until the owner generates one, seeds SPEAKING-INTAKE-SECRET on Integrations -> Keys and sets it in the inbound mail service",
-  ],
-  [
-    "CODER_BROKER_TOKEN",
-    "Coder broker token for visitor lab sessions, unseeded until the owner mints it in Coder and seeds CODER-BROKER-TOKEN on Integrations -> Keys",
-  ],
-  // The second visitor place's token (ADR 0065) waits on the owner the same
-  // way. Take both off together when they are seeded.
-  [
-    "CODER_BROKER_TOKEN_2",
-    "Coder token of the second visitor place, unseeded until the owner mints it in Coder and seeds CODER-BROKER-TOKEN-2 on Integrations -> Keys",
   ],
   // AGENT_NOTES_SITE_KEY (ADR 0057) and BEE_API_TOKEN (ADR 0058) were here
   // from their Terraform run until the owner seeded them on Integrations ->

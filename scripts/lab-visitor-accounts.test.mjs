@@ -31,8 +31,9 @@ describe('the visitor accounts', () => {
     expect([...model.matchAll(/account: '([^']+)', tokenSetting/g)].map(([, name]) => name)).toEqual(ACCOUNTS);
   });
 
-  it('are named by no host yet: the lab host has no visitor account until the owner has made them', () => {
+  it('are named to the lab host since the owner made them, and by default to no host', () => {
     expect(read('lab-host/ansible/roles/coder/defaults/main.yml')).toMatch(/^coder_visitor_accounts: \[\]$/m);
-    expect(read('lab-host/ansible/group_vars/all.yml')).not.toMatch(/^coder_visitor_accounts:/m);
+    const host = /^coder_visitor_accounts:\n((?: {2}- .+\n)+)/m.exec(read('lab-host/ansible/group_vars/all.yml'));
+    expect([...host[1].matchAll(/- (\S+)/g)].map(([, name]) => name)).toEqual(ACCOUNTS);
   });
 });

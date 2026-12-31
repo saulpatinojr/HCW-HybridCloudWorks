@@ -292,6 +292,14 @@ coder_oauth2_github_allowed_teams:
   - HybridCloudWorks/lab-learners
 coder_oauth2_github_allow_signups: false
 coder_domain: "coder.{{ lab_host_domain }}"
+# The two accounts that own visitors' labs (ADR 0065). The owner made them, and
+# a token of each, on 2026-12-31. Naming them here adds the visitor rules to the
+# Caddy route; it does not open visitor sessions, which have a switch of their
+# own (labs_visitor_sessions_enabled in infra/, off by default). Empty this list
+# to take the rules away again.
+coder_visitor_accounts:
+  - hcw-visitor-1
+  - hcw-visitor-2
 # Concurrent workspaces the host is sized for. Coder Community enforces no
 # count; the role asserts 5 x 2 GiB (the template's limit) + 2.5 GiB for
 # Coder, PostgreSQL and the OS fits the host's memory (12.5 of KVM 4's 16 GB),
