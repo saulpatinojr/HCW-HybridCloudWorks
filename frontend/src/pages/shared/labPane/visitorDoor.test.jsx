@@ -3,7 +3,7 @@
  * pane opens, who is given the key, how often, and that nothing keeps it. The
  * other half, the lab host's page, is lab-host/coder/visitor/visitor.js.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { render } from '@testing-library/react';
 import React, { useRef } from 'react';
@@ -146,11 +146,15 @@ describe('the code', () => {
   });
 
   it('says the same words as the lab host’s page', () => {
-    // The page arrives with the lab host's part of ADR 0065; until then there is nothing to compare.
-    const page = path.join(import.meta.dirname, '../../../../../lab-host/coder/visitor/visitor.js');
-    const source = existsSync(page)
-      ? readFileSync(page, 'utf8')
-      : `'${PAGE_MESSAGE}' '${KEY_MESSAGE}'`;
+    // The page arrives with the lab host's part of ADR 0065. Until the host's route serves it there is
+    // nothing to compare; from then on a page that is missing or moved fails here.
+    const labHost = path.join(import.meta.dirname, '../../../../../lab-host');
+    const route = readFileSync(
+      path.join(labHost, 'ansible/roles/coder/templates/10-coder.caddy.j2'),
+      'utf8'
+    );
+    if (!route.includes('coder_visitor_page_dir')) return;
+    const source = readFileSync(path.join(labHost, 'coder/visitor/visitor.js'), 'utf8');
     for (const word of [PAGE_MESSAGE, KEY_MESSAGE]) expect(source).toContain(`'${word}'`);
   });
 });
