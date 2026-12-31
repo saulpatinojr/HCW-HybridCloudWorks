@@ -23,7 +23,7 @@ export const GROUPS = Object.freeze([
 
 /** Fewer words than this is "empty or nearly empty". */
 export const NEAR_EMPTY_WORDS = 25;
-/** Fewer web addresses than this do not count as something to keep. */
+/** Fewer web addresses, or fewer pictures, than this do not count as something to keep. */
 export const FEW_ADDRESSES = 5;
 
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -108,7 +108,7 @@ function copyGroup(results) {
     if (found) {
       return {
         group: WHERE[place].group,
-        reason: `All of its text is in ${WHERE[place].words} (${LIKENESS[found.by]}).${notFoundSentence(found.result)}`,
+        reason: `Every sentence of it is in ${WHERE[place].words} (${LIKENESS[found.by]}).${notFoundSentence(found.result)}`,
       };
     }
   }
@@ -117,7 +117,7 @@ function copyGroup(results) {
 
 const isKept = (like) => like.place === 'current' || like.place === 'archived';
 
-const isNearEmpty = (record) => record.words + record.shortWords < NEAR_EMPTY_WORDS && record.addresses < FEW_ADDRESSES;
+const isNearEmpty = (record) => record.words + record.shortWords < NEAR_EMPTY_WORDS && record.addresses < FEW_ADDRESSES && record.pictures < FEW_ADDRESSES;
 
 /** Linked by id to an article that is kept, and with next to nothing of its own to lose. */
 function linkedWithNoText(record, likes) {
@@ -135,7 +135,7 @@ function noteGroup(record, note) {
   if (note?.by === 'id') marks.push('its id is the id of a Second Brain note');
   if (note?.by === 'title') marks.push('a Second Brain note has the same title');
   if (!marks.length) return null;
-  const same = note?.result && isCopy(note.result) ? ' All of its text is in that note.' : '';
+  const same = note?.result && isCopy(note.result) ? ' Every sentence of it is in that note.' : '';
   return { group: 'note', reason: `Looks like a note: ${marks.join('; ')}.${same}` };
 }
 
@@ -149,11 +149,16 @@ function differentGroup(results) {
   };
 }
 
-/** How much a record holds, for example "12 words of text and 2 web addresses". */
+/** How much a record holds, for example "12 words of text, 2 web addresses, 1 picture". */
 function sizeWords(record) {
   const words = record.words + record.shortWords;
-  const text = words ? `${plural(words, 'word')} of text` : 'no text';
-  return record.addresses ? `${text} and ${plural(record.addresses, 'web address', 'web addresses')}` : text;
+  return [
+    words ? `${plural(words, 'word')} of text` : 'no text',
+    record.addresses && plural(record.addresses, 'web address', 'web addresses'),
+    record.pictures && plural(record.pictures, 'picture'),
+  ]
+    .filter(Boolean)
+    .join(', ');
 }
 
 /** Said when an article like it exists but may be deleted by the site's own clean-up. */

@@ -850,7 +850,7 @@ Each record is in one group, the first that fits:
 | Looks like a note | It has the marks of an Obsidian or Second Brain note (note properties at the top, `[[links]]`, a path to an `.md` file, or a note of yours with the same id or title). Check that you still have the note |
 | Like an article, but the text differs | An article has the same title, web name or link, but some of the old text is not in it. Not a copy: the reason says how much is missing and in which fields |
 | Only in the old store | It has real text, and no kept article has the same link, web name or title. An article that was renamed and is not linked can be here too |
-| Empty or nearly empty | Fewer than 25 words and fewer than 5 web addresses |
+| Empty or nearly empty | Fewer than 25 words and fewer than 5 links and 5 pictures |
 | Could not be sorted | What it had to be compared with was not read. Treat it as worth keeping |
 
 What the check cannot tell you:

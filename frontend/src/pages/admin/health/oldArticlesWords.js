@@ -10,12 +10,12 @@
 export const GROUP_WORDS = Object.freeze({
   'copy-current': {
     label: 'Copy of a current article',
-    meaning: 'All of the text is also in an article of the current store.',
+    meaning: 'Every sentence is also in an article of the current store.',
     kept: true,
   },
   'copy-kept': {
     label: 'Copy of an archived article or a kept version',
-    meaning: 'All of the text is also in an archived article, or in a version the site keeps.',
+    meaning: 'Every sentence is also in an archived article, or in a version the site keeps.',
     kept: true,
   },
   note: {
@@ -34,7 +34,7 @@ export const GROUP_WORDS = Object.freeze({
   },
   empty: {
     label: 'Empty or nearly empty',
-    meaning: 'Fewer than 25 words and fewer than 5 web addresses.',
+    meaning: 'Fewer than 25 words and fewer than 5 links and 5 pictures.',
   },
   'not-sorted': {
     label: 'Could not be sorted',

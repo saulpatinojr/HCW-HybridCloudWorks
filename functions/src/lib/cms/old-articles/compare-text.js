@@ -25,10 +25,13 @@ const HTML_TAGS =
 const ATTRIBUTES = String.raw`(?:\s{1,20}[\w:-]{1,60}=(?:"[^"<>]{0,2000}"|'[^'<>]{0,2000}'|[^\s"'<>=]{1,2000})){0,30}`;
 
 /** The address of a link: no spaces, and with a `/`, `#`, `.` or `:` in it, so `list[a](b)` is not one. */
-const LINK_ADDRESS = String.raw`<?(?=[^()\s]{0,1000}[/#.:])[^()\s]{1,1000}(?:\([^()\s]{0,200}\)[^()\s]{0,200})?(?:[ \t]{1,5}"[^"\n]{0,200}")?`;
+const LINK_ADDRESS = String.raw`<?(?=[^()\s]{0,1000}[/#.:])[^()\s]{1,1000}(?:\([^()\s]{0,200}\)[^()\s]{0,200})?`;
 
 /** A script written without spaces between words: each character is then compared like a word. */
 const UNSPACED = String.raw`[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]`;
+
+/** A plain web address. It ends where a script without spaces begins, so a sentence after it is still read. */
+const WEB_ADDRESS = String.raw`https?:\/\/(?:(?!${UNSPACED})[^\s<>"')\]])+`;
 
 /**
  * One token at a time. Only the last kind is a word; the others are read so
@@ -40,7 +43,7 @@ const TOKEN = new RegExp(
   [
     String.raw`<\/?(?:${HTML_TAGS})${ATTRIBUTES}\s{0,20}\/?>`,
     String.raw`\]\(${LINK_ADDRESS}\)`,
-    String.raw`https?:\/\/[^\s<>"')\]]+`,
+    WEB_ADDRESS,
     String.raw`&(?:#\d{1,7}|#x[\da-f]{1,6}|[a-z]{2,10});`,
     String.raw`^[ \t]*\d{1,4}[.)][ \t]`,
     String.raw`(${UNSPACED}|(?:(?!${UNSPACED})[\p{L}\p{N}])+)`,
@@ -48,28 +51,42 @@ const TOKEN = new RegExp(
   'gimu'
 );
 
-const MARKDOWN_PICTURE = new RegExp(String.raw`!\[([^[\]\n]{0,1000})\]\(${LINK_ADDRESS}\)`, 'g');
-const HTML_PICTURE = /<img\b[^<>]{0,4000}>/gi;
-const ALT = /\balt=(?:"([^"]*)"|'([^']*)')/i;
+/** The title in `[text](address "title")`: words, so it is taken out of the brackets. */
+const LINK_TITLE = new RegExp(String.raw`(\]\(${LINK_ADDRESS})[ \t]{1,5}"([^"\n]{0,500})"\)`, 'giu');
+const MARKDOWN_PICTURE = new RegExp(String.raw`!\[([^[\]\n]{0,1000})\]\((${LINK_ADDRESS})\)`, 'giu');
+const HTML_PICTURE = new RegExp(String.raw`<img${ATTRIBUTES}\s{0,20}\/?>`, 'giu');
+const ALT = /\balt=(?:"([^"]*)"|'([^']*)'|([^\s"'<>=]+))/i;
+const SRC = /\bsrc=(?:"([^"]*)"|'([^']*)'|([^\s"'<>=]+))/i;
+
+const attributeOf = (tag, pattern) => pattern.exec(tag)?.slice(1).find((value) => value !== undefined) ?? '';
 
 /** The text with each picture replaced by its description. */
 const picturesAsWords = (text) =>
   text
+    .replace(LINK_TITLE, '$1) $2 ')
     .replace(MARKDOWN_PICTURE, ' $1 ')
-    .replace(HTML_PICTURE, (tag) => {
-      const alt = ALT.exec(tag);
-      return ` ${alt?.[1] ?? alt?.[2] ?? ''} `;
-    });
-
-export const holdsPicture = (text) => text.search(MARKDOWN_PICTURE) >= 0 || text.search(HTML_PICTURE) >= 0;
+    .replace(HTML_PICTURE, (tag) => ` ${attributeOf(tag, ALT)} `);
 
 const PICTURE_FILE = /\.(?:png|jpe?g|gif|webp|svg|avif)$/i;
+const isPictureFile = (address) => PICTURE_FILE.test(address.split(/[?#]/, 1)[0]);
 
-/** The web addresses a text links to, each once: not those of pictures. */
-export function addressesOf(text) {
-  return [...picturesAsWords(text).matchAll(/https?:\/\/[^\s<>"')\]]+/gi)]
-    .map(([address]) => address.toLowerCase().replaceAll('&amp;', '&').replace(/[.,;:!?*_`/]{1,20}$/, ''))
-    .filter((address) => !PICTURE_FILE.test(address.split(/[?#]/, 1)[0]));
+/** Every plain web address in a text, without the punctuation that follows it. */
+const webAddressesIn = (text) =>
+  [...text.matchAll(new RegExp(WEB_ADDRESS, 'giu'))].map(([address]) =>
+    address.toLowerCase().replaceAll('&amp;', '&').replace(/[.,;:!?*_`/]{1,20}$/, '')
+  );
+
+/** The web addresses a text links to: not those of pictures. */
+export const addressesOf = (text) => webAddressesIn(picturesAsWords(text)).filter((address) => !isPictureFile(address));
+
+/** The addresses of the pictures in a text, however each is written. */
+export function picturesOf(text) {
+  const plain = text.replace(LINK_TITLE, '$1)');
+  return [
+    ...[...plain.matchAll(MARKDOWN_PICTURE)].map((match) => match[2]),
+    ...[...plain.matchAll(HTML_PICTURE)].map(([tag]) => attributeOf(tag, SRC) || tag),
+    ...webAddressesIn(text).filter(isPictureFile),
+  ].map((address) => address.toLowerCase());
 }
 
 const UNSPACED_CHARACTER = new RegExp(UNSPACED, 'gu');

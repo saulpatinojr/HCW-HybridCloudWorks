@@ -11,7 +11,7 @@ import { trustedDate } from '../../brain/reference-shape.js';
 import { BEE_NOTE } from '../../brain/model.js';
 import { COVER_FIELDS, coverUrlsOf } from '../../gallery/cover-field.js';
 import { isPublicDocument } from '../../public-read-rules.js';
-import { addressesOf, holdsPicture, isSentence, nameKey, wordsOf } from './compare-text.js';
+import { addressesOf, isSentence, nameKey, picturesOf, wordsOf } from './compare-text.js';
 
 /** The fields that are known to hold an article's text. */
 export const BODY_FIELDS = Object.freeze([
@@ -71,8 +71,9 @@ const DATE_OR_ID = /^(?:\d{4}-\d\d-\d\d[T\d:.Z+ -]{0,30}|[\da-f]{8}-[\da-f-]{27}
  * The text of each field. `lists` holds its sentences as lists of words.
  * `pieces` holds what is too short to be a sentence, each as one phrase: an
  * article may be kept line by line, or as many short values. `addresses`
- * holds the web addresses it links to. Nothing is dropped in silence: only
- * dates, ids and the short values of `LABEL_FIELDS` are left out.
+ * holds the web addresses it links to. Left out are dates, ids, the
+ * short values of `LABEL_FIELDS`, and the attributes of HTML tags other than
+ * a picture's description.
  */
 export function textFieldsOf(doc) {
   return ownFields(doc)
@@ -114,10 +115,15 @@ function datesOf(doc) {
 
 const isPictureField = (name) => COVER_FIELDS.includes(name) || PICTURE_FIELDS.includes(name);
 
-const ownsPicture = (doc) =>
-  COVER_FIELDS.some((name) => coverUrlsOf(doc[name]).length > 0) ||
-  PICTURE_FIELDS.some((name) => textsIn(doc[name]).some((text) => text.trim())) ||
-  ownFields(doc).some((name) => textsIn(doc[name]).some(holdsPicture));
+/** The addresses of all its pictures, each once: its picture fields, and those in its text. */
+function picturesIn(doc) {
+  const inFields = [
+    ...COVER_FIELDS.flatMap((name) => coverUrlsOf(doc[name])),
+    ...PICTURE_FIELDS.flatMap((name) => textsIn(doc[name]).filter((text) => !isSentence(text) && text.trim())),
+  ].map((address) => String(address).trim().toLowerCase());
+  const inText = ownFields(doc).flatMap((name) => textsIn(doc[name]).flatMap(picturesOf));
+  return new Set([...inFields, ...inText]);
+}
 
 // ------------------------------------------------------------------ notes
 
@@ -175,6 +181,7 @@ export function oldRecordFacts(doc) {
   const title = firstText(doc.Title, doc.title);
   const fields = textFieldsOf(doc);
   const isPublic = isPublicDocument(doc);
+  const pictures = picturesIn(doc).size;
   return {
     id: doc.id,
     title: title.replace(/\s+/g, ' ').slice(0, 200),
@@ -190,6 +197,7 @@ export function oldRecordFacts(doc) {
     dates,
     isPublic,
     wasPublished: isPublic || Boolean(dates.published),
-    picture: ownsPicture(doc),
+    picture: pictures > 0,
+    pictures,
   };
 }

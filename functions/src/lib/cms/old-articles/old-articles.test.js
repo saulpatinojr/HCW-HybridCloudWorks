@@ -199,7 +199,7 @@ describe('what is not a copy', () => {
   });
 
   it('text that only looks like a tag or a link is read, not passed over', async () => {
-    const swallowed = [`when i <b then ${prose('x', 30)} if x > 3`, `item [1](${prose('y', 30)}) end`];
+    const swallowed = [`when i <b then ${prose('x', 30)} if x > 3`, `item [1](${prose('y', 30)}) end`, `never write <img then ${prose('z', 30)} if x > 3`, `![](https://example.com/a.png "${prose('w', 30)}")`];
     for (const text of swallowed) {
       const { answer } = await run({
         blogs: [{ id: 'o', title: 'Example', content: `${prose('a')}\n${text}` }],
@@ -243,7 +243,27 @@ describe('what is not a copy', () => {
       expect(groupOf(answer, title), title).toBe('only-here');
     }
     expect(rowOf(answer, 'Pictures only').picture).toBe(true);
-    expect(rowOf(answer, 'Links only').reason).toContain('no text and 20 web addresses');
+    expect(rowOf(answer, 'Links only').reason).toContain('no text, 20 web addresses');
+  });
+
+  it('a record of pictures is not called empty, however the pictures are written', async () => {
+    const pictures = (make) => Array.from({ length: 20 }, (_, at) => make(`https://example.com/${at}.png`));
+    const { answer } = await run({
+      blogs: [
+        { id: 'o1', title: 'Plain', content: pictures((address) => address).join('\n') },
+        { id: 'o2', title: 'In a field', diagrams: pictures((url) => ({ url })) },
+        { id: 'o3', title: 'Markdown', content: pictures((address) => `![](${address})`).join('\n') },
+        { id: 'o4', title: 'HTML', sourceContentId: 'n', content: pictures((address) => `<img src="${address}">`).join('\n') },
+        { id: 'o5', title: 'One cover', heroImageUrl: 'https://example.com/a.png' },
+      ],
+      content: [{ id: 'n', title: 'Example', content: prose('a') }],
+    });
+    for (const title of ['Plain', 'In a field', 'Markdown']) {
+      expect(groupOf(answer, title), title).toBe('only-here');
+      expect(rowOf(answer, title), title).toMatchObject({ picture: true, reason: expect.stringContaining('no text, 20 pictures') });
+    }
+    expect(groupOf(answer, 'HTML')).toBe('different-text');
+    expect(groupOf(answer, 'One cover')).toBe('empty');
   });
 
   it('an article in the trash does not count, because the trash is emptied', async () => {
@@ -294,7 +314,7 @@ describe('notes', () => {
     });
     expect(groupOf(answer, 'My idea')).toBe('note');
     expect(rowOf(answer, 'My idea').reason).toBe(
-      'Looks like a note: a Second Brain note has the same title. All of its text is in that note.'
+      'Looks like a note: a Second Brain note has the same title. Every sentence of it is in that note.'
     );
     expect(groupOf(answer, 'Their idea')).toBe('only-here');
     expect(answer.compared.notes).toBe(1);
