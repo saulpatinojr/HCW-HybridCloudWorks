@@ -28,6 +28,9 @@ HCW (keeps everything) -> your Outlook, a calendar named HCW -> your work calend
 - When a date moves or is deleted, its block does too. The site checks every
   15 minutes, so a change it missed is caught by the next check.
 - It covers yesterday to 400 days ahead.
+- What is over stays on your Outlook calendar as it was. HCW changes or removes
+  a block up to the end of the next day (counted in UTC, the world's reference
+  clock), and never touches it after that.
 
 ## Before you start
 

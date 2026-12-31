@@ -3,10 +3,13 @@
  * in the words the owner approved; only events carrying this site's mark are
  * ever changed or removed; nothing is removed on a guess; the tokens are in
  * no answer, log or audit row and go to Microsoft alone; the invitation is
- * off until it is switched on; and a sign-in that ended is said once.
+ * off until it is switched on; what is over stays, and is there once, in
+ * whatever time zone it was held; and a sign-in that ended is said once.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryStore } from '../../../test/memory-store.js';
+import { collectSpeakingEvents } from '../calendar/collectors.js';
+import { collectCertPlans } from '../cert-plans/collector.js';
 import { blockOf, blocksOf } from './blocks.js';
 import { createOutlookCalendarHandlers } from './handlers.js';
 import { MARK } from './microsoft.js';
@@ -144,7 +147,12 @@ function microsoft() {
     const events = state.calendars.get(calendarId);
     if (!events) return json(404);
     if (method === 'GET' && !url.pathname.includes('/events')) return json(200, { id: calendarId });
-    if (method === 'GET') return json(200, { value: [...events].map(([id, event]) => ({ id, ...event })) });
+    if (method === 'GET') {
+      // As Outlook does: the events that start at or after the time asked for, by its own UTC clock.
+      const since = /ge '([^']+)'/.exec(url.searchParams.get('$filter'))?.[1] ?? '';
+      const listed = [...events].filter(([, { start }]) => !start || start.dateTime >= since);
+      return json(200, { value: listed.map(([id, event]) => ({ id, ...event })) });
+    }
     if (method === 'POST') events.set(`ev-${(state.made += 1)}`, body);
     if (method === 'PATCH') events.set(eventId, { ...events.get(eventId), ...body });
     if (method === 'DELETE' && eventId) events.delete(eventId);
@@ -322,6 +330,73 @@ describe('a check', () => {
     expect(await syncOutlook(deps())).toEqual({ ran: false });
     expect(outlook.fetch).not.toHaveBeenCalled();
     expect(store.createDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe('what is over', () => {
+  const HOUR_MS = 60 * 60_000;
+  const row = (over) => ({ id: 't1', eventName: 'Example Summit', status: 'accepted', timeZone: 'America/Chicago', ...over });
+  /** The Speaking page's own source, over made-up talks. */
+  const speaking = (rows) => ({ ...collectors, speaking: ({ from, to }) => collectSpeakingEvents({ store: { queryDocs: async () => rows }, from, to }) });
+  const changes = (method) => outlook.calls.filter(({ method: used, address }) => used === method && address.includes('/events')).length;
+
+  /** A check every three hours, from the day before `day` until four days after `until`. */
+  async function checksAround(day, until, sources) {
+    items = [];
+    clock = new Date(Date.parse(`${day}T00:00:00Z`) - 24 * HOUR_MS);
+    await connected();
+    await save({ invite: { enabled: true, address: WORK } });
+    const end = Date.parse(`${until}T00:00:00Z`) + 96 * HOUR_MS;
+    for (; clock.getTime() < end; clock = new Date(clock.getTime() + 3 * HOUR_MS)) {
+      expect(await syncOutlook({ ...deps(), collectors: sources })).toMatchObject({ ran: true, error: null });
+    }
+  }
+
+  it.each([
+    ['an evening in winter', { date: '2027-02-10', startTime: '19:00', endTime: '20:00' }],
+    ['an evening in summer', { date: '2027-07-14', startTime: '19:30', endTime: '21:00' }],
+    ['the evening before the clocks go forward', { date: '2027-03-13', startTime: '18:30', endTime: '20:00' }],
+    ['the evening the clocks went forward', { date: '2027-03-14', startTime: '19:00', endTime: '20:00' }],
+    ['the evening before the clocks go back', { date: '2027-11-06', startTime: '19:00', endTime: '20:00' }],
+    ['the evening the clocks went back', { date: '2027-11-07', startTime: '18:00', endTime: '19:00' }],
+    ['New Year’s Eve', { date: '2027-12-31', startTime: '21:00', endTime: '22:00' }],
+    ['an afternoon', { date: '2027-02-10', startTime: '14:00', endTime: '15:00' }],
+    ['an evening in Honolulu', { date: '2027-02-10', startTime: '20:00', endTime: '21:00', timeZone: 'Pacific/Honolulu' }],
+    ['a morning in Sydney', { date: '2027-02-10', startTime: '09:00', endTime: '10:00', timeZone: 'Australia/Sydney' }],
+    ['a whole day', { date: '2027-02-10' }],
+    ['a conference of two days', { date: '2027-02-10', endDate: '2027-02-11' }],
+    ['a conference of four days', { date: '2027-02-10', endDate: '2027-02-13' }],
+  ])('is sent once and never taken out: %s', async (_when, over) => {
+    await checksAround(over.date, over.endDate ?? over.date, speaking([row(over)]));
+    // Taking an event out is what makes Outlook tell the work address that it is cancelled.
+    expect(changes('DELETE')).toBe(0);
+    expect(changes('POST')).toBe(1);
+    expect(outlook.subjects()).toEqual(['Speaking: Example Summit']);
+  });
+
+  it('stays for an exam in the evening too', async () => {
+    const plan = { id: 'cert_exam_00000000-0000-4000-8000-000000000001', docType: 'cert_exam', name: 'Example exam', status: 'booked', date: '2027-02-10', startTime: '19:00', endTime: '21:00', timeZone: 'America/Chicago' };
+    const plans = { queryDocs: async (_container, _sql, params = []) => (params.some(({ value }) => value === 'cert_exam') ? [plan] : []) };
+    await checksAround(plan.date, plan.date, { ...collectors, exam: ({ from, to }) => collectCertPlans({ store: plans, from, to }) });
+    expect([changes('POST'), changes('DELETE'), outlook.subjects()]).toEqual([1, 0, ['Exam: Example exam']]);
+  });
+
+  it('still goes when it was called off, up to the day after', async () => {
+    const talks = [row({ date: '2027-02-10', startTime: '19:00', endTime: '20:00' }), row({ id: 't2', eventName: 'Second Summit', date: '2027-02-08', endDate: '2027-02-12' })];
+    items = [];
+    await connected();
+    await syncOutlook({ ...deps(), collectors: speaking(talks) });
+    expect(outlook.subjects()).toEqual(['Speaking: Example Summit', 'Speaking: Second Summit']);
+    clock = new Date('2027-02-11T20:00:00.000Z');
+    await syncOutlook({ ...deps(), collectors: speaking([{ ...talks[0], status: 'declined' }, talks[1]]) });
+    expect(outlook.subjects()).toEqual(['Speaking: Second Summit']);
+  });
+
+  it('is left alone when an older block of a conference that is still on has Outlook read from before it', async () => {
+    const talks = [row({ date: '2027-02-09', startTime: '19:00', endTime: '20:00' }), row({ id: 't2', eventName: 'Second Summit', date: '2027-02-08', endDate: '2027-02-14' })];
+    await checksAround('2027-02-08', '2027-02-14', speaking(talks));
+    expect([changes('POST'), changes('DELETE')]).toEqual([2, 0]);
+    expect(outlook.subjects()).toEqual(['Speaking: Example Summit', 'Speaking: Second Summit']);
   });
 });
 
