@@ -17,47 +17,17 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchPublicContentList } from '@/lib/publicApi';
-import { recordLegacyBlogsRead } from '@/lib/legacyBlogsTelemetry';
 import { selectLivePages } from './socialView';
 
 const EMPTY = Object.freeze([]);
 
-/**
- * Both containers, tagged with which they came from, as `{ items }` or
- * `{ error }` — never throws.
- *
- * The legacy `blogs` container is read only when `content` came back empty, and
- * that read is telemetered because it is the one that has to stop. Reading it
- * unconditionally would report the fallback as used on every page load, which
- * is the opposite of what the telemetry is for.
- */
+/** The live pages as `{ items }` or `{ error }`; never throws. */
 async function fetchLivePages() {
-  let outcome;
   try {
-    const contentMerged = (await fetchPublicContentList({ limit: 250 })).map((item) => ({
-      __source: 'content',
-      ...item,
-    }));
-    const shouldLoadLegacy = contentMerged.length === 0;
-    const legacyItems = shouldLoadLegacy
-      ? await fetchPublicContentList({ limit: 250, source: 'blogs' }).catch(() => [])
-      : [];
-    if (shouldLoadLegacy) {
-      recordLegacyBlogsRead({
-        source: 'SocialHubPage',
-        details: { collectionPath: 'blogs', limit: 250 },
-      });
-    }
-    outcome = {
-      items: selectLivePages([
-        ...contentMerged,
-        ...legacyItems.map((item) => ({ __source: 'blogs', ...item })),
-      ]),
-    };
+    return { items: selectLivePages(await fetchPublicContentList({ limit: 250 })) };
   } catch (error) {
-    outcome = { error: error?.message || 'Could not read published content.' };
+    return { error: error?.message || 'Could not read published content.' };
   }
-  return outcome;
 }
 
 /** Read as generation `mine`. A superseded read paints nothing. */

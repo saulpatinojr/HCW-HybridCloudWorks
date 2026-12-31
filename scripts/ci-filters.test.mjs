@@ -237,6 +237,20 @@ const REVIEWED_READS = [
       'Reads every workflow in .github/workflows (it lists the folder) to check no step reads an exit code where bash -e ' +
       'stops the step first. The scripts filter matches the workflows folder, so a change to any of them runs it.',
   },
+  // The list of generated notes (#2476) reads the owner's private vault, which is never in this repository.
+  ...[
+    ['scripts/brain/inventory-vault.mjs', 'statSync(file, { throwIfNoEntry: false })'],
+    ['scripts/brain/inventory-vault.mjs', "statSync(join(at, '.git'), { throwIfNoEntry: false })"],
+    ['scripts/brain/inventory-vault.test.mjs', undefined],
+    ['scripts/ideas/promote-paths.mjs', 'realpathSync'],
+  ].map(([file, expression]) => ({
+    file,
+    ...(expression && { expression }),
+    reason:
+      'The script reads the vault and looks for its own earlier list, at paths given on the command line; it works out ' +
+      'the real form of a path only to refuse one inside this repository. Its tests read files they have just written ' +
+      'in a temporary folder, so no repository file is read and the filter has nothing to match.',
+  })),
   {
     file: 'scripts/ideas/idea-notes.test.mjs',
     expression: 'readdirSync(folder)',

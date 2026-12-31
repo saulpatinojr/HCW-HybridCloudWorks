@@ -8,6 +8,7 @@ vi.mock('@/lib/brainApi', () => ({
   captureApi: {
     overview: vi.fn(),
     setPaused: vi.fn(),
+    setReadPages: vi.fn(),
     rescue: vi.fn(),
     routeAgain: vi.fn(),
   },
@@ -220,6 +221,25 @@ describe('the captures window', () => {
     fireEvent.click(button('Resume'));
     expect(await screen.findByText(/^Running\./)).toBeInTheDocument();
     expect(captureApi.setPaused).toHaveBeenLastCalledWith(false);
+  });
+
+  it('switches the reading of saved pages on, and shows no switch when the live server is older', async () => {
+    const { unmount } = render(<CapturesPanel onOpen={vi.fn()} />);
+    await screen.findByText('Admitted words.');
+    expect(screen.queryByRole('switch')).toBeNull();
+    unmount();
+
+    const router = { paused: false, readPages: false, changedAt: null };
+    captureApi.overview.mockResolvedValue({ ...some, router });
+    captureApi.setReadPages.mockResolvedValue({ router: { ...router, readPages: true } });
+    mount();
+    const control = await screen.findByRole('switch', { name: 'Read saved pages' });
+    expect(control).not.toBeChecked();
+    await waitFor(() => expect(control).toBeEnabled());
+    fireEvent.click(control);
+    await waitFor(() => expect(control).toBeChecked());
+    expect(captureApi.setReadPages.mock.calls).toEqual([[true]]);
+    expect(captureApi.setPaused).not.toHaveBeenCalled();
   });
 
   it('rescues a dropped capture once, with every button off while the request is out', async () => {

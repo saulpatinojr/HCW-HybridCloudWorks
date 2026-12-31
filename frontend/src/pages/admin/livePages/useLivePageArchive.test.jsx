@@ -20,19 +20,12 @@ vi.mock('@/lib/api', () => ({ postJSON: (...args) => postJSON(...args) }));
 const toast = vi.fn();
 vi.mock('@/components/ui/use-toast', () => ({ toast: (...args) => toast(...args) }));
 
-const {
-  useLivePageArchive,
-  archiveTargetId,
-  archiveBlockedReason,
-  ARCHIVABLE_STATUSES,
-  NO_CONTENT_RECORD_REASON,
-  UNDO_WINDOW_MS,
-} = await import('./useLivePageArchive.jsx');
+const { useLivePageArchive, archiveBlockedReason, ARCHIVABLE_STATUSES, UNDO_WINDOW_MS } =
+  await import('./useLivePageArchive.jsx');
 const { ARCHIVED_STATUS } = await import('@/pages/admin/editor-list/editorItems');
 
 const PAGE = {
   id: 'c1',
-  __source: 'content',
   Title: 'Ten things about Azure',
   type: 'blog',
   Live: true,
@@ -49,15 +42,6 @@ beforeEach(() => {
   handle = { id: 't1', dismiss: vi.fn(), update: vi.fn() };
   toast.mockReturnValue(handle);
   vi.spyOn(console, 'error').mockImplementation(() => {});
-});
-
-describe('archiveTargetId', () => {
-  it('is the row itself for a content record, the content behind a legacy blog, or nothing', () => {
-    expect(archiveTargetId(PAGE)).toBe('c1');
-    expect(archiveTargetId({ id: 'b1', __source: 'blogs', sourceContentId: 'c9' })).toBe('c9');
-    expect(archiveTargetId({ id: 'b1', __source: 'blogs', publishedContentId: 'c8' })).toBe('c8');
-    expect(archiveTargetId({ id: 'b1', __source: 'blogs' })).toBe('');
-  });
 });
 
 describe('ARCHIVABLE_STATUSES', () => {
@@ -114,11 +98,6 @@ describe('archiveBlockedReason', () => {
       /this one is Ingested\./
     );
   });
-
-  it('judges a legacy blog row by the content behind it, which the API decides', () => {
-    expect(archiveBlockedReason({ id: 'b1', __source: 'blogs', sourceContentId: 'c9' })).toBe('');
-    expect(archiveBlockedReason({ id: 'b1', __source: 'blogs' })).toBe(NO_CONTENT_RECORD_REASON);
-  });
 });
 
 describe('useLivePageArchive', () => {
@@ -153,7 +132,7 @@ describe('useLivePageArchive', () => {
     expect(shown.action.props.children).toBe('Undo');
   });
 
-  it('archives a row with no web address by its record, and hides and returns it by source and id (#1976)', async () => {
+  it('archives a row with no web address by its record, and hides and returns it by its id (#1976)', async () => {
     // Live, with words where the address should be: there is no URL to remember it by.
     const odd = { ...PAGE, id: 'c7', publishedUrl: undefined, publicUrl: 'see the notes' };
     postJSON.mockResolvedValue({ success: true });
@@ -165,10 +144,10 @@ describe('useLivePageArchive', () => {
       'transitionContentStatus',
       expect.objectContaining({ contentId: 'c7', newStatus: ARCHIVED_STATUS, markLive: false })
     );
-    expect(result.current.locallyArchivedKeys).toEqual({ 'content:c7': true });
+    expect(result.current.locallyArchivedKeys).toEqual({ c7: true });
 
     await act(() => toast.mock.calls[0][0].action.props.onClick());
-    expect(result.current.locallyArchivedKeys).toEqual({ 'content:c7': false });
+    expect(result.current.locallyArchivedKeys).toEqual({ c7: false });
   });
 
   it('Undo is the transition back to published, live, and the row returns', async () => {
@@ -321,15 +300,6 @@ describe('useLivePageArchive', () => {
       second.props.onClick();
     });
     expect(postJSON.mock.calls.map(([, body]) => body.contentId)).toEqual(['c1', 'c2']);
-  });
-
-  it('does nothing for a legacy page with no content record behind it', async () => {
-    const { result } = renderHook(() => useLivePageArchive());
-    const legacy = { id: 'b1', __source: 'blogs', Live: true };
-    expect(result.current.archiveBlockedReason(legacy)).toBe(NO_CONTENT_RECORD_REASON);
-    await act(() => result.current.archiveLivePage(legacy));
-    expect(postJSON).not.toHaveBeenCalled();
-    expect(toast).not.toHaveBeenCalled();
   });
 
   it('does not send a live editing page the API would answer 400 for', async () => {

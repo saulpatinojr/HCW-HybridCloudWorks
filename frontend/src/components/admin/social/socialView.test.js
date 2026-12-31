@@ -20,15 +20,15 @@ import {
   selectLivePages,
 } from './socialView';
 
-const live = (over = {}) => ({ __source: 'content', Live: true, id: 'a', ...over });
+const live = (over = {}) => ({ Live: true, id: 'a', ...over });
 
 describe('selectLivePages', () => {
   it('keeps only live records', () => {
     const rows = selectLivePages([
       live({ id: 'a' }),
-      { __source: 'content', id: 'b', Live: false },
-      { __source: 'content', id: 'c', contentStatus: 'published_blog' },
-      { __source: 'content', id: 'd', contentStatus: 'draft' },
+      { id: 'b', Live: false },
+      { id: 'c', contentStatus: 'published_blog' },
+      { id: 'd', contentStatus: 'draft' },
     ]);
     expect(rows.map((r) => r.id)).toEqual(['a', 'c']);
   });
@@ -37,19 +37,18 @@ describe('selectLivePages', () => {
     expect(selectLivePages([live({ id: 'a', softDeletedAt: '2026-09-01' })])).toEqual([]);
   });
 
-  it('de-duplicates by public URL across the two containers', () => {
-    // The same page read from `content` and from legacy `blogs` is one page.
-    // Scheduling it twice is the bug this prevents.
+  it('de-duplicates by public URL', () => {
+    // Two records at one address are one page. Scheduling it twice is the bug this prevents.
     const rows = selectLivePages([
       live({ id: 'a', slugPageUrl: 'https://hybridcloudworks.com/x', publishedAt: 2 }),
-      { __source: 'blogs', Live: true, id: 'b', slugPageUrl: 'https://hybridcloudworks.com/x' },
+      live({ id: 'b', slugPageUrl: 'https://hybridcloudworks.com/x', publishedAt: 1 }),
     ]);
     expect(rows).toHaveLength(1);
     expect(rows[0].id).toBe('a');
   });
 
-  it('keeps two URL-less records apart by source and id', () => {
-    const rows = selectLivePages([live({ id: 'a' }), { __source: 'blogs', Live: true, id: 'a' }]);
+  it('keeps two URL-less records apart by id', () => {
+    const rows = selectLivePages([live({ id: 'a' }), live({ id: 'b' })]);
     expect(rows).toHaveLength(2);
   });
 

@@ -11,7 +11,7 @@
 import { BrainError, digest } from '../brain/model.js';
 import { classifyCandidate } from './classify.js';
 import { NoteClosedError, admitCapture, appendCapture, hasReceipt } from './note-writer.js';
-import { claimWords, noteWithTheseWords, readNote, rememberWords, takeWords } from './same-words.js';
+import { claimWords, noteItIsOn, noteWithTheseWords, readNote, rememberWords, takeWords } from './same-words.js';
 
 /** The note a key's source id goes to: the same source always lands on the same note, so a race cannot make twins. */
 export const sourceNoteId = (agentId, sourceId) => `capture-${digest(`${agentId}\n${sourceId}`).slice(0, 40)}`;
@@ -31,10 +31,12 @@ const hold = (reading, relatedNoteId) => ({
 
 /** A capture already on its note (a job that stopped after the save and before the decision): record what that save was. */
 function replayed(note, doc, reading) {
-  const { receipts = [], tags } = note.properties?.capture || {};
+  const { receipts = [], tags, why, rules } = note.properties?.capture || {};
   const first = receipts[0] === doc.receiptId;
   return {
     ...reading,
+    // This reading may differ from the saved one: a page read then may not answer now.
+    ...(first && { why: why || reading.why, version: rules || reading.version }),
     outcome: 'admit',
     reason: first ? 'fits-existing-tag' : 'duplicate-appended',
     tags: first && Array.isArray(tags) ? tags : reading.tags,
@@ -96,12 +98,19 @@ async function decideStrong(deps, doc, reading, ownNoteId) {
   return admitted(() => admitCapture(notes, ownNoteId, doc, reading, { now }), { ...reading, noteId: ownNoteId }, null);
 }
 
-/** The decision for one capture, writing a note when it is admitted. */
-export async function decideCapture(deps, doc) {
-  const reading = classifyCandidate(doc);
+/**
+ * The decision for one capture, writing a note when it is admitted.
+ * `pageWords` are the words of a saved link's page, when it was read. They are
+ * only searched for tags; the note holds the capture's own text.
+ */
+export async function decideCapture(deps, doc, pageWords = '') {
+  const reading = classifyCandidate({ ...doc, pageWords });
   const ownNoteId = sourceNoteId(doc.agent, doc.sourceId);
   const sourceNote = await readNote(deps, ownNoteId);
   if (sourceNote) return decideBesideSource(deps, doc, reading, sourceNote);
-  if (reading.outcome === 'drop') return reading;
-  return reading.outcome === 'propose' ? decideHeld(deps, doc, reading) : decideStrong(deps, doc, reading, ownNoteId);
+  if (reading.outcome === 'admit') return decideStrong(deps, doc, reading, ownNoteId);
+  // An earlier try may have read the page and put this capture on a note, though the page does not answer now.
+  const note = await noteItIsOn(deps, doc);
+  if (note) return replayed(note, doc, reading);
+  return reading.outcome === 'drop' ? reading : decideHeld(deps, doc, reading);
 }

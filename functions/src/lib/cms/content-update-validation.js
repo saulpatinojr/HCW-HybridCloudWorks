@@ -35,6 +35,7 @@ import {
 import { PROVIDER_ALIASES } from "../public-reads.js";
 import { normalizePublishTarget } from "./publish-targets.js";
 import { ARTICLE_TOPICS, isArticleTopic } from "./article-topics.js";
+import { MAX_KEY_TOPICS, MAX_KEY_TOPIC_LENGTH } from "./key-topics.js";
 import { ADDRESS_FIELDS } from "./piece-address.js";
 import { checkRelations } from "./relation-rules.js";
 
@@ -356,8 +357,8 @@ function normalizeTagsField(normalized, _field, value) {
 function normalizeKeyTopicsField(normalized, _field, value) {
   const topics =
     assertStringArray(value, "keyTopics", {
-      maxItems: 40,
-      maxItemLength: 120,
+      maxItems: MAX_KEY_TOPICS,
+      maxItemLength: MAX_KEY_TOPIC_LENGTH,
     }) || [];
   normalized.keyTopics = topics
     .map((t) => String(t || "").trim())

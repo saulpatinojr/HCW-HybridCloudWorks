@@ -1,6 +1,6 @@
 # ADR 0063: Former addresses redirect to the new page
 
-**Status:** Proposed (built in the pull request that adds this record; accepted when the owner merges or says so)
+**Status:** Accepted (the owner approved on 2026-12-31)
 **Decision date:** 2026-12-30
 **Owners:** Workload owner and architecture owner
 

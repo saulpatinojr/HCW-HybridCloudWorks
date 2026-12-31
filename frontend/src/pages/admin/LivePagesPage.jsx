@@ -3,15 +3,13 @@ import { toneClasses } from '@/lib/status';
 import { Search } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { usePublicData } from '@/hooks/usePublicData';
-import { fetchPublicContentList } from '@/lib/publicApi';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
-import InfoCard from '@/components/admin/shared/InfoCard';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import { fetchPublicPieces } from '@/lib/publicPieces';
-import { liveRecordKey, selectLiveItems } from './livePages/liveItems';
+import { selectLiveItems } from './livePages/liveItems';
 import LegacyStatusCleanup from './livePages/LegacyStatusCleanup';
 import LivePageRow from './livePages/LivePageRow';
 import { useLivePageArchive } from './livePages/useLivePageArchive';
@@ -20,7 +18,6 @@ const LIVE_PAGES_HELP = [
   'What is here: every page a visitor can open on the site, with the URL the site serves it at.',
   'Nothing is drafted or approved here; this is the end of the pipeline. Open Editor to change a page, Open Live Page to see it as a visitor does.',
   'Archive takes the page off the site at once and lists it on the Editor page’s Archive board; the toast offers Undo for ten seconds. After that, Restore to live and Delete permanently are on the Archive board. Archive, Undo and Restore need the publisher role. Archive works on a published or rejected page; a live page in another status, such as Editing, is moved on from the Editor first.',
-  'Older, read-only legacy pages can be added with the checkbox.',
 ];
 
 /**
@@ -38,38 +35,26 @@ const LIVE_PAGES_HELP = [
  */
 export default function LivePagesPage() {
   const { authReady } = useAuthReady();
-  const [includeLegacyPages, setIncludeLegacyPages] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState('');
 
   const {
     data: contentItems,
-    loading: contentLoading,
+    loading,
     error: contentError,
   } = usePublicData(() => fetchPublicPieces(), authReady ? `live-pages:content:${attempt}` : '');
 
-  // Legacy blogs via the public list — this page only renders live records,
-  // which is exactly the server-side public filter.
-  const { data: blogItems, loading: blogsLoading } = usePublicData(
-    () => fetchPublicContentList({ limit: 250, source: 'blogs' }),
-    authReady && includeLegacyPages ? 'live-pages:legacy' : ''
-  );
-
   const { archivingId, archiveError, locallyArchivedKeys, archiveLivePage, archiveBlockedReason } =
     useLivePageArchive();
-
-  const loading = contentLoading || (includeLegacyPages && blogsLoading);
 
   const liveItems = useMemo(
     () =>
       selectLiveItems({
         contentItems,
-        blogItems,
-        includeLegacyPages,
         locallyDeletedKeys: locallyArchivedKeys,
         query,
       }),
-    [blogItems, contentItems, includeLegacyPages, locallyArchivedKeys, query]
+    [contentItems, locallyArchivedKeys, query]
   );
 
   const renderStatusMessage = () => {
@@ -96,24 +81,6 @@ export default function LivePagesPage() {
             placeholder="Search by title, provider, type, or live URL"
             className="pl-12"
           />
-        </div>
-        {/* What the box does is behind the question mark beside it (#1951).
-            The question mark is outside the label: inside it, a screen
-            reader would read the button's name as part of the box's name. */}
-        <div className="mt-3 flex items-center gap-2">
-          <label className="flex items-center gap-2 text-muted-foreground text-base">
-            <input
-              type="checkbox"
-              checked={includeLegacyPages}
-              onChange={(event) => setIncludeLegacyPages(event.target.checked)}
-              className="h-4 w-4 rounded-md border-input"
-            />
-            Include pages from the old blog
-          </label>
-          <InfoCard label="About the old blog">
-            These are older pages from the site&apos;s first blog. Tick the box to list them. You
-            can&apos;t change them here.
-          </InfoCard>
         </div>
         <LegacyStatusCleanup />
         <p className="mb-0 mt-3 text-sm text-muted-foreground">{renderStatusMessage()}</p>
@@ -153,9 +120,9 @@ export default function LivePagesPage() {
       <CardContent className="space-y-2">
         {liveItems.map((item) => (
           <LivePageRow
-            key={liveRecordKey(item)}
+            key={item.id}
             item={item}
-            archiving={archivingId === liveRecordKey(item)}
+            archiving={archivingId === item.id}
             archiveBlockedReason={archiveBlockedReason(item)}
             onArchive={archiveLivePage}
           />

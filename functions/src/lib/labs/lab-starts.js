@@ -32,8 +32,7 @@
  *
  * WHAT IS STORED, AND ONLY THIS. Two shapes in the `system` container (a small
  * configuration container with no expiry, included in the weekly export,
- * export-classification.js), the same place the legacy-blogs read counter
- * keeps its tally (legacy-blogs-telemetry.js):
+ * export-classification.js):
  *
  *   one document per UTC day   { id: 'lab-starts:YYYY-MM-DD', kind: 'lab-starts-day',
  *                                day, total, byLab: { <lab id>: <count> } }

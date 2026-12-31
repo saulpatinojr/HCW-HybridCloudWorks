@@ -13,10 +13,10 @@
  * No confirm dialog: the undo is the safety, and a dialog in front of a
  * reversible action trains the hand to click through it. An archived row's
  * key is remembered so it leaves the list without a refetch, and comes back
- * the same way when Undo succeeds. The key is the row's live URL, or where it
- * came from and its id for a row with no web address (liveItems.js
- * liveRowKey), so such a row leaves the list too. Archive itself never needs
- * the address: the transition is sent for the record's id (archiveTargetId).
+ * the same way when Undo succeeds. The key is the row's live URL, or its id
+ * for a row with no web address (liveItems.js liveRowKey), so such a row
+ * leaves the list too. Archive itself never needs the address: the transition
+ * is sent for the record's id.
  *
  * Undo is sent once per target. While its request is in flight the toast's
  * action is disabled and further clicks return early: a second
@@ -45,7 +45,7 @@ import { toast } from '@/components/ui/use-toast';
 import { useContentTransitions } from '@/pages/admin/queue/useContentTransitions';
 import { ARCHIVED_STATUS } from '@/pages/admin/editor-list/editorItems';
 import { contentStatusInfo } from '@/lib/status';
-import { getTitle, liveRecordKey, liveRowKey } from './liveItems';
+import { getTitle, liveRowKey } from './liveItems';
 
 /** How long the Undo stays offered. use-toast.js caps a duration at 30 s. */
 export const UNDO_WINDOW_MS = 10_000;
@@ -67,18 +67,8 @@ export const ARCHIVABLE_STATUSES = Object.freeze([
   'rejected',
 ]);
 
-export const NO_CONTENT_RECORD_REASON =
-  'A legacy page with no content record cannot be archived here';
-
-/**
- * Why a row cannot be archived, or '' when it can. A legacy blog row is
- * judged by its target, not its own status: the content record behind it is
- * what the transition moves, and its status is not on the row, so the API
- * decides for it as before.
- */
+/** Why a row cannot be archived, or '' when it can. */
 export function archiveBlockedReason(item) {
-  if (!archiveTargetId(item)) return NO_CONTENT_RECORD_REASON;
-  if (item.__source !== 'content') return '';
   if (ARCHIVABLE_STATUSES.includes(item.contentStatus)) return '';
   const raw = String(item.contentStatus || '');
   const { id, label } = contentStatusInfo(raw);
@@ -88,17 +78,6 @@ export function archiveBlockedReason(item) {
     return `This page’s status is written “${raw}”, which Archive does not accept. Open Editor to move it on first.`;
   }
   return `Only a published or rejected page can be archived; this one is ${label}. Open Editor to move it on first.`;
-}
-
-/**
- * The content record an archive acts on: the row itself for a content
- * record (that is the document `live=true` listed), the content a legacy
- * blog points at — or nothing, for a legacy page with no content behind it,
- * which the row then cannot archive.
- */
-export function archiveTargetId(item) {
-  if (item?.__source === 'content') return item.id || '';
-  return item?.sourceContentId || item?.publishedContentId || '';
 }
 
 /** The toast's Undo: offered, or disabled while its request is in flight. */
@@ -137,13 +116,14 @@ export function useLivePageArchive() {
   }, []);
 
   const undo = useCallback(
-    async (item, targetId, handle, onUndo) => {
+    async (item, handle, onUndo) => {
+      const targetId = item.id;
       if (undoing.current.has(targetId)) return;
       undoing.current.add(targetId);
       handle.update({ action: undoAction({ pending: true, onClick: onUndo }) });
       let result;
       try {
-        result = await transitions.transition({ ...item, id: targetId }, 'published', {
+        result = await transitions.transition(item, 'published', {
           markLive: true,
           reviewNotes: 'Undo: restored to live from Live pages',
           label: 'Undo',
@@ -166,10 +146,10 @@ export function useLivePageArchive() {
 
   /** Marks the row archived and shows the "Archived" toast with its Undo. */
   const offerUndo = useCallback(
-    (item, targetId) => {
+    (item) => {
       remember(liveRowKey(item), true);
       /** This archive's Undo, which passes itself along so a refused Undo can be offered again. */
-      const onUndo = () => undo(item, targetId, handle, onUndo);
+      const onUndo = () => undo(item, handle, onUndo);
       const handle = toast({
         title: 'Archived',
         description: `${getTitle(item)} is off the site and on the Archive board.`,
@@ -182,14 +162,13 @@ export function useLivePageArchive() {
 
   const archiveLivePage = useCallback(
     async (item) => {
-      const targetId = archiveTargetId(item);
+      const targetId = item.id;
       if (archiveBlockedReason(item) || archiving.current.has(targetId)) return null;
       archiving.current.add(targetId);
-      // By source and id: two rows can share an id (liveItems.js liveRecordKey).
-      setArchivingId(liveRecordKey(item));
+      setArchivingId(targetId);
       let result;
       try {
-        result = await transitions.transition({ ...item, id: targetId }, ARCHIVED_STATUS, {
+        result = await transitions.transition(item, ARCHIVED_STATUS, {
           markLive: false,
           reviewNotes: 'Archived from Live pages',
           label: 'Archive',
@@ -200,7 +179,7 @@ export function useLivePageArchive() {
         setArchivingId('');
       }
       // A refused archive resolves null, which is what the caller is given.
-      if (result) offerUndo(item, targetId);
+      if (result) offerUndo(item);
       return result;
     },
     [offerUndo, transitions]

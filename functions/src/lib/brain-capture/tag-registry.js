@@ -22,6 +22,7 @@
  * "container") is left out, because a wrong tag on a private note is worse
  * than no tag. Nothing here does I/O.
  */
+import { wholeWord } from '../whole-words.js';
 
 export const TOPIC_TAGS = Object.freeze([
   'topic/azure',
@@ -58,20 +59,12 @@ export const TAG_KEYWORDS = Object.freeze({
   'topic/mission-control': ['mission control'],
 });
 
-const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** One expression per keyword: whole words only, any run of spaces, hyphens or slashes between the words of a phrase. */
+/** One expression per keyword: whole words only (whole-words.js). */
 const PATTERNS = Object.freeze(
   Object.fromEntries(
     Object.entries(TAG_KEYWORDS).map(([tag, words]) => [
       tag,
-      words.map((entry) => {
-        const forms = entry.split('|').map((form) => form.split(' ').map(escape).join('[\\s/-]+'));
-        return {
-          word: entry.split('|')[0],
-          pattern: new RegExp(`(?<![\\p{L}\\p{N}]|[\\p{L}\\p{N}]\\.)(?:${forms.join('|')})s?(?![\\p{L}\\p{N}])`, 'iu'),
-        };
-      }),
+      words.map((entry) => ({ word: entry.split('|')[0], pattern: wholeWord(entry) })),
     ]),
   ),
 );

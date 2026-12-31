@@ -2511,10 +2511,8 @@ about two hours, are separate and do hold a hashed client key and a session id;
 the counter never copies them. Cosmos also adds its own last-modified stamp to
 every document it stores; that is the database's, not a field the counter writes.)
 `functions/src/lib/labs/lab-starts.test.js` fails if a stored document gains any
-other key. The code is `functions/src/lib/labs/lab-starts.js`. It follows the
-pattern of the legacy-blogs read counter
-(`functions/src/lib/legacy-blogs-telemetry.js`): a plain tally in the `system`
-container, kept as numbers only.
+other key. The code is `functions/src/lib/labs/lab-starts.js`. It is
+a plain tally in the `system` container, kept as numbers only.
 
 **Counting since.** There is no history to count from: a visitor session's record
 is deleted about two hours after it was last updated (`VISITOR_DOC_TTL_SECONDS`),
@@ -5328,6 +5326,16 @@ usual "move the Kubernetes line by hand" note
 ([#2196](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2196)).
 That is the signal to move kubectl and the schemas together, then renew the
 waivers so kubectl's entries drop out.
+
+**kubectl can also wait on Kubernetes.** A finding in a Go module that
+kubectl is built with (`golang.org/x/net`, for example) is fixed only by a
+newer kubectl. When the pinned kubectl is already the newest one, printed at
+<https://dl.k8s.io/release/stable.txt>, add
+`--kubectl-newest <that version> --kubectl-cves <the finding ids>` to the
+`scan-waivers.mjs` line above. It refuses any version but the pinned one. A
+test fails when kubectl moves while such a waiver is still in the file: scan
+again then, and drop the waiver if the new kubectl fixed it. The first was
+CVE-2026-97044 in kubectl 1.38.0, on 2026-12-31.
 
 **git and curl are built here, so their findings do not wait on Debian.**
 Until 2026-12-19 the `full` image installed Debian 13's `git` and `curl`
