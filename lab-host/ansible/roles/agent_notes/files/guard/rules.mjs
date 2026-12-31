@@ -46,9 +46,7 @@ export const accessFor = (agent, path) => {
   // Whoever isn't one of the two that write has nowhere to write.
   if (!AGENTS.includes(agent)) return null
   if (path === `${agent}/Now.md` || path.startsWith(`${agent}/Notes/`)) return "edit"
-  if (path.startsWith(`${agent}/Log/`)) return "create"
-  if (path.startsWith("Decisions/") || path.startsWith("Projects/")) return "create"
-  return null
+  return [`${agent}/Log/`, "Decisions/", "Projects/"].some((folder) => path.startsWith(folder)) ? "create" : null
 }
 
 const readOnly = ({ agent, path }) => agent === SITE

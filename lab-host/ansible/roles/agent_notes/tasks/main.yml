@@ -158,6 +158,29 @@
   ansible.builtin.include_tasks: egress.yml
   when: agent_notes_enabled | bool
 
+# The server learns Gemini's key first and the guard after it. A guard that
+# doesn't know of Gemini takes every sign-in for Claude, so it is stopped until
+# it starts again below with GEMINI on. If the run fails in between, the notes
+# stay closed to everyone.
+- name: Read how the guard runs now
+  community.docker.docker_container_info:
+    name: hcw-agent-notes-guard
+  register: agent_notes_guard_now
+  no_log: true
+  when: agent_notes_enabled | bool and vault_agent_notes_gemini_secret | default('', true) | length > 0
+
+- name: Stop a guard that doesn't know of Gemini before the server lets Gemini in
+  community.docker.docker_container:
+    name: hcw-agent-notes-guard
+    state: stopped
+    comparisons:
+      '*': ignore
+  no_log: true
+  when:
+    - agent_notes_enabled | bool and vault_agent_notes_gemini_secret | default('', true) | length > 0
+    - agent_notes_guard_now.exists | default(false)
+    - "'GEMINI=on' not in agent_notes_guard_now.container.Config.Env"
+
 # Vault Cortex: Obsidian Sync and the tools, in one container. Its volumes
 # hold the notes, the search index and the Obsidian sign-in, so a new
 # container keeps all three. It starts as root inside the container and drops
@@ -342,6 +365,10 @@
     status_code: [200, 503]
     return_content: true
   register: agent_notes_sign_ins
+  until: agent_notes_sign_ins.status == 200
+  retries: 6
+  delay: 5
+  failed_when: agent_notes_sign_ins.status not in [200, 503]
   when:
     - agent_notes_enabled | bool and not ansible_check_mode
     - vault_agent_notes_gemini_secret | default('', true) | length > 0
@@ -351,7 +378,7 @@
     that: agent_notes_sign_ins.status == 200
     fail_msg: >-
       The guard could not read which agent each sign-in belongs to, so Claude and Gemini can only read for
-      now. Koda works as before. The way back is in roles/agent_notes/README.md, "Gemini's key".
+      now, and not even that while one of them is paused. Koda works as before. The way back is in roles/agent_notes/README.md, "Gemini's key".
     quiet: true
   when: agent_notes_sign_ins.status is defined
 
@@ -396,6 +423,8 @@
       Gemini may read. Sign-ins: {{ agent_notes_sign_ins.json['Claude'] }} of Claude,
       {{ agent_notes_sign_ins.json['Gemini'] }} of Gemini,
       {{ agent_notes_sign_ins.json['Unnamed sign-in'] }} with no name, which can only read.
+      {% elif vault_agent_notes_gemini_secret | default('', true) | length > 0 %}
+      Gemini has a key and may read. The sign-ins were not counted in this run.
       {% else %}
       Gemini has no key, so it has no way in.
       {% endif %}

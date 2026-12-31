@@ -974,7 +974,8 @@ file, could see when a message waits for Koda, and nothing in it. Whatever Gemin
 reads goes to Google and is kept under the settings of the owner's Google account.
 Limiting Gemini to some folders isn't part of this, because search covers every
 note. If an update of the notes server changes its page of signed-in apps, Claude
-and Gemini can only read until the guard is mended; the playbook checks this at
+and Gemini can only read until the guard is mended, and Claude can't even read
+while Gemini is paused; the playbook checks this at
 the end of its run and says so. No client data, password or key
 belongs in the notes, and the guard refuses the common key formats.
 

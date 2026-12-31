@@ -111,6 +111,16 @@ describe('Gemini’s place in the agents’ notes', () => {
     for (const other of ['server_token', 'claude_secret', 'koda_key', 'site_key', 'koda_bell_key']) expect(own).toContain(`vault_agent_notes_${other}`);
   });
 
+  it('never meets a guard that would take it for Claude: that one is stopped before the server learns its key', () => {
+    const at = (start) => tasks.findIndex((task) => task.name?.startsWith(start));
+    const stop = tasks[at('Stop a guard that doesn\'t know of Gemini')];
+    expect(stop['community.docker.docker_container'].state).toBe('stopped');
+    expect(stop.when.at(-1)).toBe("'GEMINI=on' not in agent_notes_guard_now.container.Config.Env");
+    expect(tasks.indexOf(stop)).toBeLessThan(at('Run the notes server'));
+    // What Docker says of a container holds its keys.
+    for (const task of [stop, tasks[at('Read how the guard runs now')]]) expect(task.no_log).toBe(true);
+  });
+
   it('is counted on the loopback only', () => {
     expect(route).not.toContain('guard-sign-ins');
   });

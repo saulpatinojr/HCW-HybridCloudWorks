@@ -85,7 +85,7 @@ test.describe('the Keys tab', () => {
         // The sign-in's own way back to the page must be over first, or it undoes the next step.
         await expect(page.getByRole('heading', { level: 1, name: 'Integrations' })).toBeVisible();
         await page.goto('/admin/integrations?tab=keys');
-        await expect(page.getByText('Showing 8 of 8 keys')).toBeVisible();
+        await expect(page.getByText('Showing 9 of 9 keys')).toBeVisible();
         expect(await pastTheScreen(page)).toEqual([]);
 
         for (const menu of ['Type', 'Vendor', 'Service', 'Status']) {
@@ -97,7 +97,7 @@ test.describe('the Keys tab', () => {
         }
 
         await page.getByRole('button', { name: 'Pending 1' }).click();
-        await expect(page.getByText('Showing 1 of 8 keys')).toBeVisible();
+        await expect(page.getByText('Showing 1 of 9 keys')).toBeVisible();
         await page.getByRole('button', { name: 'Activate OpenAI now' }).click();
         await expect(page.getByText('OpenAI accepted the key. In use now.').first()).toBeVisible();
         await expect(page.getByRole('button', { name: 'Active 3' })).toBeVisible();

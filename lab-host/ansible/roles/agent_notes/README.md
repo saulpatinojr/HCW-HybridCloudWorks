@@ -124,8 +124,10 @@ approves the app once, on a page of the notes server), and what the app shows
 afterwards holds only a number. The notes server knows whose key approved that
 number and lists it on the owner's page of signed-in apps,
 `https://agent-notes.lab.hybridcloudworks.com/oauth/sign-ins`. The guard reads that
-page with the master key it already holds, once for each new sign-in. **A sign-in
-with no agent's name can only read.** It is never taken for Claude.
+page with the master key it already holds each time an app shows a new token, which
+is about every six hours. **A sign-in with no agent's name can only read**, and not
+even that while Claude or Gemini is paused, because it could be either. It is never
+taken for Claude.
 
 To let Gemini in:
 
@@ -142,7 +144,8 @@ To let Gemini in:
    ssh hcw-lab "sudo -n /opt/hcw-src/lab-host/bootstrap.sh --tags agent_notes"
    ```
 
-   Near its end it says `Gemini may read` and counts the sign-ins. **Claude must
+   The first time, every agent is cut off for a minute or so while the server and the
+   guard restart. Near its end it says `Gemini may read` and counts the sign-ins. **Claude must
    have at least 1.** If Claude has 0 and one has no name, Claude's app was once
    approved with the master key: it can only read until it is signed out on the
    page above and connected again with Claude's key.
@@ -154,15 +157,18 @@ To let Gemini in:
 4. Ask Gemini to read `Home.md`, and then to add a note. The first works. The second
    is refused, and the refusal shows on the Agent Vault page under **Activity**.
 
-To take Gemini out again, pause it on the Agent Vault page, or tick it on the page
-of signed-in apps and press **Sign out selected**. To close its way in for good,
+To stop Gemini for a while, pause it on the Agent Vault page. To take it out, tick it
+on the page of signed-in apps and press **Sign out selected**. To close its way in for good,
 also set a new key with the line in step 1, run step 2 and keep that key nowhere.
 
 **If the run stops at "Stop if the guard can't tell the sign-ins apart"**, the notes
 server's page has another form than the guard knows, probably after an update.
-Claude and Gemini can only read until that is mended; Koda works as before. To let
+Claude and Gemini can only read until that is mended, and Claude can't even read
+while Gemini is paused, so end that pause first. Koda works as before. To let
 Claude write again at once, run the last commit that worked ("Re-running" in
-`lab-host/README.md` says how to name one).
+`lab-host/README.md` says how to name one). Before going back to a commit from before
+Gemini, end its pause too: an older guard can't read a switches file with Gemini in
+it, and would let both other agents only read.
 
 ## The doorbell
 
