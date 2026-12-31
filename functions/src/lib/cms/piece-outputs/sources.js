@@ -4,7 +4,7 @@
  * Each one is a record elsewhere in the admin that stores the piece's id (or,
  * for a newsletter, its web address). readers.js says how each is read. The
  * browser keeps a copy of this list with the words and links it shows
- * (frontend/src/lib/pieceOutputs.js), and its test fails when the two differ,
+ * (frontend/src/components/admin/shared/piece-outputs/outputPlaces.js), and its test fails when the two differ,
  * so add a place here first.
  *
  *   social      a social post written for the piece
