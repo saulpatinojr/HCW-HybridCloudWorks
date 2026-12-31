@@ -223,6 +223,26 @@ describe('HomeFeaturedCard', () => {
       expect(focused()).not.toBeDisabled();
     });
 
+    it('keeps the place when a button is pressed the moment the list appears', async () => {
+      three();
+      const moved = `Move ${words(DESIGN_C)} up`;
+      // Pressed as soon as the list is in the page, before React has run the
+      // work it leaves for after a draw. That work must not use the place up.
+      const pressed = new Promise((resolve) => {
+        const watcher = new MutationObserver(() => {
+          const designs = screen.queryByTestId('home-featured-designs');
+          if (!designs) return;
+          watcher.disconnect();
+          press(designs, moved);
+          resolve();
+        });
+        watcher.observe(document.body, { childList: true, subtree: true });
+      });
+      render(<HomeFeaturedCard />);
+      await pressed;
+      await waitFor(() => expect(focused()).toHaveAccessibleName(moved));
+    });
+
     it('works the place out from the list as it will be', () => {
       expect(focusAfter('remove', 0, 0)).toBeNull();
       expect(focusAfter('remove', 2, 2)).toEqual({ row: 1, action: 'remove' });
