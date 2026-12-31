@@ -405,6 +405,29 @@ describe('capture router: the page of a saved link', () => {
   });
 
   it.each([
+    ['on its own note', 'msg-0001', 'capture-rules-1-page'],
+    ['on a note that had the same words', 'msg-0009', 'capture-rules-1'],
+  ])('keeps a capture %s when the decision was not saved and the page is gone on the next try', async (_what, sourceId, version) => {
+    const readPage = vi.fn(async () => PAGE);
+    const { store, repo, router } = setup({ readPage });
+    await allow(store);
+    const first = await capture(store, LINK);
+    await router.route(first);
+    const own = sourceId === 'msg-0001';
+    const id = own ? first : await capture(store, { ...LINK, sourceId });
+    if (own) await store.upsertDoc(RECORDS, { ...(await read(store, id)), status: 'received', decision: null });
+    else {
+      store.fail(RECORDS, id, 'replaceDocIfMatch', new Error('store down'));
+      await expect(router.route(id)).rejects.toThrow('store down');
+    }
+    const saves = repo.commit.mock.calls.length;
+    readPage.mockResolvedValue('');
+    expect(await router.route(id)).toEqual({ outcome: 'admitted' });
+    expect((await read(store, id)).decision).toMatchObject({ noteId: sourceNoteId('koda', 'msg-0001'), version });
+    expect(repo.commit).toHaveBeenCalledTimes(saves);
+  });
+
+  it.each([
     ['a link strong enough on its own words', { ...LINK, text: STRONG }],
     ['a capture that is not a saved link', { ...LINK, kind: 'idea' }],
   ])('asks for no page for %s', async (_what, fields) => {

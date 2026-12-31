@@ -31,10 +31,12 @@ const hold = (reading, relatedNoteId) => ({
 
 /** A capture already on its note (a job that stopped after the save and before the decision): record what that save was. */
 function replayed(note, doc, reading) {
-  const { receipts = [], tags } = note.properties?.capture || {};
+  const { receipts = [], tags, why, rules } = note.properties?.capture || {};
   const first = receipts[0] === doc.receiptId;
   return {
     ...reading,
+    // This reading may differ from the saved one: a page read then may not answer now.
+    ...(first && { why: why || reading.why, version: rules || reading.version }),
     outcome: 'admit',
     reason: first ? 'fits-existing-tag' : 'duplicate-appended',
     tags: first && Array.isArray(tags) ? tags : reading.tags,
@@ -76,6 +78,9 @@ async function decideBesideSource(deps, doc, reading, note) {
 /** Held with no note: points at the first capture with the same words, when there is one. */
 async function decideHeld(deps, doc, reading) {
   const record = await claimWords(deps, doc, null);
+  // A first run that read the page may have put this capture on a note already.
+  const note = record.noteId ? await readNote(deps, record.noteId) : null;
+  if (note && hasReceipt(note, doc)) return replayed(note, doc, reading);
   return record.candidateId === doc.id ? reading : { ...reading, recurrenceOf: record.candidateId };
 }
 

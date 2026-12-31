@@ -97,8 +97,9 @@ function ReadPagesSwitch({ on, busy, onChange }) {
         </label>
         <p id="captures-read-pages-hint" className="mb-0 text-muted-foreground">
           When a link you saved does not fit a tag by its own words, the router opens the page and
-          looks for tag words in its title and description. This site then contacts that website. No
-          AI is used, and nothing from the page is written in your notes.
+          looks for tag words in its title and description. This site then asks that website for the
+          full address you saved, so do not save one-time links, such as a sign-in link. No AI is
+          used, and nothing from the page is written in your notes.
         </p>
       </div>
       <Switch

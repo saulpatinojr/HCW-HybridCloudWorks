@@ -21,6 +21,9 @@ import { guardedFetch, responseMediaType } from '../http/guarded-fetch.js';
 export const PAGE_TIMEOUT_MS = 10_000;
 export const PAGE_MAX_BYTES = 2 * 1024 * 1024;
 
+/** Characters of the page given to the HTML reader. Titles and descriptions are at the top, and a page built to be slow to read stays cheap. */
+export const PAGE_READ_CHARS = 100_000;
+
 const HTML_TYPES = ['text/html', 'application/xhtml+xml'];
 
 /**
@@ -37,7 +40,7 @@ export function createPageReader({ fetchPage = guardedFetch, log = {} } = {}) {
         headers: { 'User-Agent': 'HybridCloudWorks-Bot/1.0', Accept: 'text/html' },
       });
       if (!response.ok || !HTML_TYPES.includes(responseMediaType(response))) return '';
-      const html = text();
+      const html = text().slice(0, PAGE_READ_CHARS);
       return `${extractPageTitle(html)}\n${extractPageDescription(html)}`.trim();
     } catch (error) {
       log.warn?.(`brain-capture: a saved page could not be read (${errorCode(error)}); the capture is decided on its own words.`);

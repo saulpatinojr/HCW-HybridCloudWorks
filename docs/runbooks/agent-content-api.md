@@ -547,7 +547,8 @@ later, never inside the key's own request. The router:
    page is written into the note, except that its words can lead to a tag or be
    offered as a new area. A page that cannot be read changes nothing: the link
    is decided on its own words. The website you saved sees a request from this
-   site. A capture decided this way has `capture-rules-1-page` as its rule
+   site for the full address, so a one-time link (a sign-in or confirm link)
+   would be used up; do not send those. A capture decided this way has `capture-rules-1-page` as its rule
    (`functions/src/lib/brain-capture/page-words.js`).
 3. **Applies your three outcomes:**
    - two or more different words for one tag: **admitted**, written live as a

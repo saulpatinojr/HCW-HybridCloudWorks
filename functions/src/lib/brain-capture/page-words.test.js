@@ -1,6 +1,6 @@
 /** The reader of a saved link's page (#2476), with no network. Made-up pages only. */
 import { describe, expect, it, vi } from 'vitest';
-import { PAGE_MAX_BYTES, PAGE_TIMEOUT_MS, createPageReader } from './page-words.js';
+import { PAGE_MAX_BYTES, PAGE_READ_CHARS, PAGE_TIMEOUT_MS, createPageReader } from './page-words.js';
 
 const URL_READ = 'https://news.example/post/42';
 const answer = (html, { ok = true, type = 'text/html; charset=utf-8' } = {}) => ({
@@ -37,6 +37,15 @@ describe('createPageReader', () => {
     expect(log.warn.mock.calls).toHaveLength(1);
     expect(log.warn.mock.calls[0][0]).toContain('FETCH_TIMEOUT');
     expect(log.warn.mock.calls[0][0]).not.toContain('news.example');
+  });
+
+  it('reads only the start of a page, so one built to be slow stays cheap', async () => {
+    const start = Date.now();
+    const fetchPage = async () => answer(`<title>Example title</title>${'<div>'.repeat(400_000)}`);
+    expect(await createPageReader({ fetchPage })(URL_READ)).toBe('Example title');
+    expect(Date.now() - start).toBeLessThan(5_000);
+    const late = async () => answer(`${' '.repeat(PAGE_READ_CHARS)}<title>Too late</title>`);
+    expect(await createPageReader({ fetchPage: late })(URL_READ)).toBe('');
   });
 
   it('never asks a private address, through the real guard', async () => {
