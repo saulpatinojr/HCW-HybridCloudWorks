@@ -446,7 +446,7 @@ timer('syncSearchConsole', 'SYNC_SEARCH_CONSOLE', '0 10 0,12 * * *', async (cont
 
 // ── AI ───────────────────────────────────────────────────────────────────────
 
-// The owner's reminders sheet (Platform Settings → Reminders), said on
+// The owner's reminders sheet (Platform Settings → Alerts and reminders), said on
 // Telegram ahead of each date, on the day, and weekly while overdue until
 // marked done (owner request 2026-10-06). 13:00 UTC is 08:00 Central. Each
 // run first syncs the credential register's rows (#1026), so a rotation
