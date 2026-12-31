@@ -18,6 +18,7 @@ import { useEditor } from '../context/EditorContext';
 import { publishDateHint } from '../hooks/editorDocModel';
 import { ImageOrderManager } from '@/components/admin/ImageOrderManager';
 import { ImageGalleryPicker } from '@/components/admin/ImageGalleryPicker';
+import PieceOutputsPanel from '@/components/admin/shared/piece-outputs/PieceOutputsPanel';
 import { resolveMediaUrl } from '../../../lib/functionsBase';
 import VersionHistoryDialog from './VersionHistoryDialog';
 
@@ -292,6 +293,8 @@ export function MetadataTab() {
           Reordering and removals are stored with the next draft save or publish action.
         </p>
       </CollapsibleSection>
+
+      <PieceOutputsPanel contentId={blog?.id} revision={blog?.updatedAt} />
 
       <VersionHistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
 

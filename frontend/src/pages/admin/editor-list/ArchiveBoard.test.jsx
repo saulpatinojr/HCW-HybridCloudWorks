@@ -14,7 +14,12 @@ import ArchiveBoard from './ArchiveBoard';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 
 const postJSON = vi.fn();
-vi.mock('@/lib/api', () => ({ postJSON: (...args) => postJSON(...args) }));
+// What still points at a page about to be deleted (shared/piece-outputs).
+const getJSON = vi.fn();
+vi.mock('@/lib/api', () => ({
+  postJSON: (...args) => postJSON(...args),
+  getJSON: (...args) => getJSON(...args),
+}));
 
 /** An archived row, numbered, in the shape the Editor's list route returns it. */
 const archived = (n) => ({
@@ -179,6 +184,28 @@ describe('ArchiveBoard', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Archived 2')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Archive (1)' })).toBeInTheDocument();
+  });
+
+  it('Delete permanently lists what still points at the page, and Cancel deletes nothing', async () => {
+    getJSON.mockResolvedValue({
+      sources: [
+        {
+          id: 'social',
+          read: true,
+          rows: [{ id: 'p', title: 'Example post', status: 'scheduled' }],
+        },
+      ],
+    });
+    renderOpen();
+    expect(getJSON).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(rowOf('Archived 2')).getByRole('button', { name: 'Delete permanently' })
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Example post')).toBeInTheDocument();
+    expect(getJSON).toHaveBeenCalledWith('cms/content/a2/outputs');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(postJSON).not.toHaveBeenCalled();
   });
 
   it('Delete permanently asks first, then removes the record through deleteContentItem', async () => {

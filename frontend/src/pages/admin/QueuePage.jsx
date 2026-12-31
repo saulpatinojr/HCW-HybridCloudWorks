@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { toneClasses } from '@/lib/status';
-import ConfirmModal from '@/components/admin/ConfirmModal';
+import DeletePieceModal from '@/components/admin/shared/piece-outputs/DeletePieceModal';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { Button } from '@/components/ui/button';
@@ -328,7 +328,8 @@ export default function QueuePage() {
         />
       </div>
 
-      <ConfirmModal
+      <DeletePieceModal
+        contentId={confirmTarget?.type === 'deleteRejected' ? confirmTarget.id : undefined}
         open={Boolean(confirmTarget)}
         title={confirmModalCopy.title}
         description={confirmModalCopy.description}
