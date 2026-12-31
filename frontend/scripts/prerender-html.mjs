@@ -14,6 +14,14 @@
  */
 const MIN_TEXT_CHARS = 420;
 
+/**
+ * The mark of a page that is short because it lists little, not because it
+ * failed to draw: the Articles page with one article and a one-line summary
+ * is about 410 characters. The page puts it there only when it has drawn at
+ * least one article (ArticlesIndexPage.jsx), so a shell never carries it.
+ */
+const SHORT_LIST = 'data-page="article-list"';
+
 /** Tags React hoists to the document head, emitted ahead of the body markup. */
 const HEAD_TAG = /^\s*<(link|meta|title|style|script|base)\b[^>]*?(?:\/>|>[\s\S]*?<\/\1>)/i;
 
@@ -355,7 +363,7 @@ export function judgeRender(route, rendered) {
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  if (text.length < MIN_TEXT_CHARS) {
+  if (text.length < MIN_TEXT_CHARS && !rendered.html.includes(SHORT_LIST)) {
     return { failure: `${route}: only ${text.length} characters of text — a shell, not a page` };
   }
   return { ok: true };
