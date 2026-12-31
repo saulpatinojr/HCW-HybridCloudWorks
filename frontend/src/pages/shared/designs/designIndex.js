@@ -8,8 +8,7 @@
  * designs are read with the same function its own page uses, so a design
  * has the same kind, level and link on both pages:
  *
- *   - AWS and Azure: `providerBlueprints`, and the older collection when
- *     the current one has nothing for that provider;
+ *   - AWS and Azure: `providerBlueprints`;
  *   - Google Cloud and FinOps: `galleryBlueprints`, with the page's own
  *     kinds (./architecture/galleryPages);
  *   - VMware: `vmwareDesignItems`.
@@ -34,9 +33,6 @@ import {
 } from '@/pages/shared/architecture/blueprintModel';
 import { GALLERY_PAGES } from '@/pages/shared/architecture/galleryPages';
 
-/** The providers whose page reads the older collection when the current one has nothing for it. */
-export const OLDER_COLLECTION_PROVIDERS = Object.freeze(['aws', 'azure']);
-
 /** Whether a published document names a provider, in the fields the provider pages read. */
 function namesProvider(doc = {}) {
   return Boolean(doc.cloudProvider || doc['Cloud Provider']);
@@ -45,55 +41,33 @@ function namesProvider(doc = {}) {
 /** The documents that name a provider: the only ones this page lists. */
 const named = (docs) => (docs || []).filter(namesProvider);
 
-/**
- * A reader for a provider whose page falls back to the older collection.
- * Which collection is read is decided the page's way, on everything the
- * page would show; the designs that name no provider are left out after.
- */
-const withOlder =
-  (provider) =>
-  ({ current, older }) => {
-    const collection = providerBlueprints(current, provider).length > 0 ? current : older;
-    return providerBlueprints(named(collection), provider);
-  };
+/** A reader for a provider whose page is its own (AWS and Azure). */
+const ownPage = (provider) => (docs) => providerBlueprints(named(docs), provider);
 
 /** A reader for a provider whose page is the shared gallery. */
-const gallery =
-  (provider) =>
-  ({ current }) =>
-    galleryBlueprints(named(current), provider, GALLERY_PAGES[provider]);
+const gallery = (provider) => (docs) =>
+  galleryBlueprints(named(docs), provider, GALLERY_PAGES[provider]);
 
 /**
  * How each provider's own designs page reads its published designs. A
  * provider with no designs page has no entry and no published design here.
  */
 const PUBLISHED_READERS = Object.freeze({
-  aws: withOlder('aws'),
-  azure: withOlder('azure'),
+  aws: ownPage('aws'),
+  azure: ownPage('azure'),
   gcp: gallery('gcp'),
   finops: gallery('finops'),
   // The VMware page calls a design's level its complexity.
-  vmware: ({ current }) =>
-    vmwareDesignItems(current).map((item) => ({ ...item, level: item.complexity })),
+  vmware: (docs) => vmwareDesignItems(docs).map((item) => ({ ...item, level: item.complexity })),
 });
-
-/**
- * Whether the older collection has to be read: when the current one has
- * nothing for a provider whose page would then read the older one.
- */
-export function needsOlderCollection(current) {
-  return OLDER_COLLECTION_PROVIDERS.some(
-    (provider) => providerBlueprints(current, provider).length === 0
-  );
-}
 
 /**
  * One provider's published designs, as its own page shows them, without the
  * ones that name no provider (see the top of this file).
  */
-export function publishedDesigns(provider, { current = [], older = [] } = {}) {
+export function publishedDesigns(provider, docs = []) {
   const read = PUBLISHED_READERS[provider];
-  return read ? read({ current, older }) : [];
+  return read ? read(docs) : [];
 }
 
 /** The designs kept in the repository for one provider. */
@@ -123,7 +97,7 @@ export function oncePerAddress(designs) {
  * provider as its own page orders them: published first, then built in,
  * each address once.
  */
-export function allDesigns(docs = {}, byProvider = BLUEPRINTS_BY_PROVIDER) {
+export function allDesigns(docs = [], byProvider = BLUEPRINTS_BY_PROVIDER) {
   return PROVIDER_IDS.flatMap((provider) =>
     oncePerAddress([
       ...publishedDesigns(provider, docs),

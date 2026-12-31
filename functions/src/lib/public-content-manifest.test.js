@@ -322,10 +322,8 @@ describe('the section counts it carries (issue #373)', () => {
     // do not.
     expect(res.jsonBody.count).toBe(1);
     expect(res.jsonBody.sections.azure.blog).toBe(1);
-    // The legacy `blogs` container is reached by the listing hooks on exactly
-    // the providers with nothing in `content` — the ones about to be declared
-    // empty — so it has to be in the count.
-    expect(res.jsonBody.sections.aws.blog).toBe(1);
+    // A copy in the older `blogs` container is on no page (ADR 0064).
+    expect(res.jsonBody.sections.aws.blog).toBe(0);
     expect(res.jsonBody.sections.gcp.audio).toBe(2);
     expect(res.jsonBody.sections.ansible['coder-corner']).toBe(0);
   });

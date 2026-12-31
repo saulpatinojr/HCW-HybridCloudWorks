@@ -217,11 +217,7 @@ describe('countContentDocs', () => {
     expect(sections.aws['coder-corner']).toBe(0);
   });
 
-  it('adds the legacy container into the same map, which is the whole point', () => {
-    // The hooks fall back to `blogs` on exactly the providers this mechanism
-    // is about to call empty, so a provider with nothing in `content` and
-    // something in `blogs` must not read as zero. Called twice, once per
-    // container, because that is how countSections uses it.
+  it('adds into the map it is given', () => {
     const sections = emptySections();
     countContentDocs(sections, [published({ type: 'architecture', cloudProvider: 'Aws' })]);
     expect(sections.aws.blog).toBe(0);
@@ -369,12 +365,12 @@ describe('countSections', () => {
     queryDocs: vi.fn(async (container) => byContainer[container] ?? []),
   });
 
-  it('reads all four containers a section page can read', async () => {
+  it('reads the three containers a section page can read, and not the older blogs', async () => {
     const store = storeOf({});
     await countSections({ store });
     const containers = store.queryDocs.mock.calls.map(([container]) => container);
     expect(containers.sort()).toEqual(
-      ['blogs', 'content', LISTEN_AND_LEARN_EPISODE_CONTAINER, 'podcasts'].sort()
+      ['content', LISTEN_AND_LEARN_EPISODE_CONTAINER, 'podcasts'].sort()
     );
     expect(store.queryDocs).toHaveBeenCalledWith(
       LISTEN_AND_LEARN_EPISODE_CONTAINER,
@@ -383,7 +379,7 @@ describe('countSections', () => {
     );
   });
 
-  it('adds both content containers and both audio containers together', async () => {
+  it('adds both audio containers together, and leaves out a copy in the older blogs', async () => {
     const store = storeOf({
       content: [published({ type: 'blog', cloudProvider: 'Azure' })],
       blogs: [published({ type: 'blog', cloudProvider: 'Aws' })],
@@ -394,7 +390,7 @@ describe('countSections', () => {
     });
     const sections = await countSections({ store });
     expect(sections.azure.blog).toBe(1);
-    expect(sections.aws.blog).toBe(1);
+    expect(sections.aws.blog).toBe(0);
     expect(sections.gcp.audio).toBe(2);
     expect(sections.ansible.blog).toBe(0);
     expect(sections[UNATTRIBUTED].blog).toBe(0);

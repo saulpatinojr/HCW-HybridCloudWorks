@@ -28,7 +28,7 @@ const TAB_COLUMNS = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' };
 
 /**
  * Detail page template for framework entries.
- * Resolution (slug lookup, content then legacy blogs, published-only) is
+ * Resolution (slug lookup, published-only) is
  * folded into GET public/content/{slugOrId}; the type check stays client-side
  * so a blog sharing the slug can't render as a framework.
  * Tabs: Overview | Pillars | Implementation (CLI + IaC) | Resources (docs).

@@ -10,23 +10,16 @@
  * frameworks read the `content` container and nothing else. Every other
  * section page reads something the builder cannot see —
  *
- *   - `blog`, `coder-corner` and `code` fall back to the legacy `blogs`
- *     container when `content` has nothing for that provider
- *     (useBlogData.js, useCoderCornerData.js, useFrameworkData.js). Measured
- *     2026-09-07: `blogs` holds five published documents and every one of
- *     them is a slug-duplicate of a `content` document, so the fallback
- *     currently puts nothing on any page — but it is reached on precisely the
- *     providers this whole mechanism declares empty, so a count that read
- *     `content` alone would be a count of a different set of documents than
- *     the page reads. Retiring the fallback is a separate decision about
- *     data; counting both containers is correct either way, and costs one
- *     bounded query.
+ *   - `blog`, `coder-corner` and `code` select on types and provider
+ *     spellings the builder does not see. They read `content` and nothing
+ *     else: the older `blogs` container, which holds copies of articles that
+ *     were taken down, was counted here until ADR 0064.
  *   - `audio` and `audio-architecture` read `podcasts` and
  *     `listen_and_learn_episodes` (useAudioEpisodes.js), neither of which is
  *     content at all.
  *
  * So the counting moves to the app, which already holds Cosmos access to all
- * four containers, and the builder fetches the answer with the corpus.
+ * three containers, and the builder fetches the answer with the corpus.
  *
  * ## The counts mean what the page shows
  *
@@ -34,11 +27,7 @@
  * predicate (`isPublicDocument`, not this route's own `PUBLISHED_PREDICATE`,
  * which is the same clauses narrowed by the archived and rejected statuses,
  * because a pre-rendered article must not outlive its page), the same type
- * test, the same provider matching. The one liberty taken is that a section's
- * two containers are SUMMED where the hook prefers `content` and falls back to
- * `blogs`. The sum differs from what the page displays whenever both hold
- * items — but it is zero exactly when the page is empty, and zero is the only
- * value anything acts on.
+ * test, the same provider matching.
  *
  * ## Nothing here is allowed to guess
  *
@@ -168,7 +157,7 @@ export const SECTIONS = Object.freeze({
   interviews: { providerInferred: false },
 });
 
-/** Sections whose items come from `content` and `blogs`, keyed by type test. */
+/** Sections whose items come from `content`, keyed by type test. */
 const CONTENT_SECTION_TYPES = Object.freeze({
   // Everything the blog listing does NOT exclude — including a document with
   // no type at all, which useBlogData renders (EXCLUDED_TYPES is a denylist).
@@ -176,12 +165,6 @@ const CONTENT_SECTION_TYPES = Object.freeze({
   frameworks: (type) => type === 'framework',
   'coder-corner': (type) => type === 'coder_corner',
   code: (type) => type === 'coder_corner',
-  // The AWS and Azure architecture pages read `content` and fall back to
-  // `blogs`, exactly like the sections above; FinOps, GCP and VMware read
-  // `content` alone. Summing both containers is therefore a superset for those
-  // three, and a superset can only keep a route in the sitemap that a narrower
-  // count would have dropped — the safe direction. Measured 2026-09-07: `blogs`
-  // holds no architecture document at all, so today the two agree exactly.
   'architecture-designs': (type) => type === 'architecture',
   interviews: (type) => type === 'interview',
 });
@@ -380,29 +363,27 @@ export const LISTEN_AND_LEARN_COUNT_QUERY =
   'WHERE c.status = @status';
 
 /**
- * The four reads, as one map of counts — or null when any of them filled its
+ * The three reads, as one map of counts — or null when any of them filled its
  * window and the answer would be a guess.
  *
  * @param {{ store: { queryDocs: Function } }} deps
  * @returns {Promise<object|null>}
  */
 export async function countSections({ store }) {
-  const [content, blogs, podcasts, episodes] = await Promise.all([
+  const [content, podcasts, episodes] = await Promise.all([
     store.queryDocs('content', CONTENT_COUNT_QUERY, []),
-    store.queryDocs('blogs', CONTENT_COUNT_QUERY, []),
     store.queryDocs('podcasts', PODCAST_COUNT_QUERY, []),
     store.queryDocs(LISTEN_AND_LEARN_EPISODE_CONTAINER, LISTEN_AND_LEARN_COUNT_QUERY, [
       { name: '@status', value: LISTEN_AND_LEARN_PUBLISHED_STATUS },
     ]),
   ]);
 
-  const rows = [content, blogs, podcasts, episodes].map((r) => (Array.isArray(r) ? r : []));
+  const rows = [content, podcasts, episodes].map((r) => (Array.isArray(r) ? r : []));
   if (rows.some((r) => r.length >= SECTION_COUNT_WINDOW)) return null;
 
   const sections = emptySections();
   countContentDocs(sections, rows[0]);
-  countContentDocs(sections, rows[1]);
-  countPodcastDocs(sections, rows[2]);
-  countListenAndLearnDocs(sections, rows[3]);
+  countPodcastDocs(sections, rows[1]);
+  countListenAndLearnDocs(sections, rows[2]);
   return sections;
 }

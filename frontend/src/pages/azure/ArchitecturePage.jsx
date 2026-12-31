@@ -12,18 +12,10 @@ const META = {
 
 export default function ArchitecturePage() {
   // Published-only is enforced server-side by the public API.
-  const { data: contentDocs, loading: contentLoading } = usePublicData(
+  const { data: docs } = usePublicData(
     () => fetchPublicContentList({ type: 'architecture', limit: 250 }),
     'architecture:content'
   );
-  const current = providerBlueprints(contentDocs, 'azure');
-
-  // The older collection is read only when the current one has nothing for this page.
-  const { data: legacyDocs } = usePublicData(
-    () => fetchPublicContentList({ type: 'architecture', limit: 250, source: 'blogs' }),
-    !contentLoading && current.length === 0 ? 'architecture:legacy' : ''
-  );
-  const published = current.length > 0 ? current : providerBlueprints(legacyDocs, 'azure');
 
   return (
     <DesignGallery
@@ -31,7 +23,7 @@ export default function ArchitecturePage() {
       title="Azure architecture designs"
       lead="Designs for Azure you can read and build from, each with its diagram and the way it works, step by step."
       meta={META}
-      designs={[...published, ...staticBlueprints]}
+      designs={[...providerBlueprints(docs, 'azure'), ...staticBlueprints]}
     />
   );
 }
