@@ -289,6 +289,22 @@ describe('Controls', () => {
     await waitFor(() => expect(api.readVault).toHaveBeenCalledTimes(2));
   });
 
+  it('gives Gemini a pause and no switch for writing, and leaves it out of Now', async () => {
+    const reader = { agent: 'Gemini', paused: false, writes: false, readsOnly: true };
+    const control = { ...CONTROL, agents: [...CONTROL.agents, reader] };
+    api.readVault.mockResolvedValue({ ...VAULT, control });
+    api.setVaultSwitches.mockResolvedValue(control);
+    open('controls');
+    fireEvent.click(await screen.findByRole('switch', { name: 'Google Gemini: Use the vault' }));
+    await waitFor(() =>
+      expect(api.setVaultSwitches).toHaveBeenCalledWith({ agent: 'Gemini', paused: true })
+    );
+    expect(screen.getByText('Reading only')).toBeInTheDocument();
+    expect(screen.getAllByRole('switch')).toHaveLength(5);
+    fireEvent.click(screen.getByRole('tab', { name: 'Now' }));
+    expect(screen.queryByText('Google Gemini')).not.toBeInTheDocument();
+  });
+
   it('says when the lab host’s own setting keeps both from writing', async () => {
     api.readVault.mockResolvedValue({ ...VAULT, control: { ...CONTROL, writesOn: false } });
     open('controls');

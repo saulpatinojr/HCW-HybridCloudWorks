@@ -2,7 +2,7 @@
  * Agent vault: Admin Page (/admin/agent-vault, ADR 0057)
  *
  * The notes the owner's two agents, Muse Koda and Claude Duet, share on the
- * lab host. The owner reads them, writes in From Owner, and can pause an
+ * lab host, and which Gemini may read once it has a key there. The owner reads them, writes in From Owner, and can pause an
  * agent or stop its writing.
  *
  * Tabs (components/admin/agent-vault/tabs.js), selected by `?tab=`:
@@ -10,7 +10,7 @@
  *   Now        what each agent says it is working on
  *   Activity   the notes, newest first, and what was changed or refused
  *   Direction  the owner's own notes
- *   Controls   the two switches each agent has
+ *   Controls   the two switches each agent has, and Gemini's one
  *
  * Every call is the owner's alone (super_admin) on the server too, and no
  * agent key reaches it. Nothing of a note is kept on the site.
@@ -41,7 +41,7 @@ import { NOT_CONFIGURED, NOT_DEPLOYED, readVault, setVaultSwitches } from '@/lib
 const HELP = [
   'Now shows what each agent says it is working on.',
   'Activity lists the notes, newest first, and what the lab host accepted or refused.',
-  'Direction is where you write to both agents. Only you can change those notes.',
+  'Direction is where you write to your agents. Only you can change those notes.',
   'Controls pauses an agent or stops its writing. It takes effect at once.',
   'The notes are read from the lab host each time. The site keeps no copy.',
 ];
@@ -156,7 +156,7 @@ function useVault() {
     answered.current = { count: answered.current.count + 1, control };
     setKept(({ from, vault }) => ({ from, vault: { ...vault, control } }));
   };
-  // One change at a time: each answer holds both agents' switches.
+  // One change at a time: each answer holds every agent's switches.
   return { read, vault: kept.vault, switches: { busy: busyIds.size > 0, change } };
 }
 

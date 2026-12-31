@@ -9,8 +9,12 @@ const WHILE_PAUSED = new Set(["initialize", "notifications/initialized", "notifi
 
 const answerTo = (message, answer) => new Answer(200, { jsonrpc: "2.0", id: message.id ?? null, ...answer })
 
-/** Who a key belongs to. Any other bearer can only be Claude's sign-in, which the vault server checks. */
-const callerOf = ({ keys, log }, bearer) => {
+/** Koda and the site show a key of their own. Everyone else shows a sign-in, which the vault server checks. */
+const hasOwnKey = (agent) => agent === "Koda" || agent === SITE
+
+/** Who a key or a sign-in belongs to. */
+const callerOf = async (guard, bearer, req) => {
+  const { keys, log, signIns } = guard
   if (same(bearer, keys.ownerToken)) {
     log.add({ agent: "unknown", outcome: "owner token refused" })
     throw new Answer(401, { error: "The owner token is not for agents." })
@@ -18,13 +22,19 @@ const callerOf = ({ keys, log }, bearer) => {
   // Koda's script holds this one. It must not get as far as the vault server.
   if (keys.mailKey && same(bearer, keys.mailKey)) throw new Answer(401, { error: "This key only asks for mail." })
   if (same(bearer, keys.kodaKey)) return "Koda"
-  return keys.siteKey && same(bearer, keys.siteKey) ? SITE : "Claude"
+  if (keys.siteKey && same(bearer, keys.siteKey)) return SITE
+  // While Gemini has no key, Claude's is the only one that lets an app in.
+  if (!signIns) return "Claude"
+  const known = signIns.known(bearer)
+  if (known) return known
+  await mustBeSignedIn(guard, req)
+  return signIns.find(bearer)
 }
 
-// Asked before anyone is logged as Claude or told anything, so a stranger
-// can neither fill the log nor learn the switches.
-const mustBeSignedIn = async ({ vault }, agent, req) => {
-  const refused = agent === "Claude" ? await vault.refusedSignIn(req) : null
+// Asked before anyone with a sign-in is given a name, logged or told anything,
+// so a stranger can neither fill the log nor learn the switches.
+const mustBeSignedIn = async ({ vault }, req) => {
+  const refused = await vault.refusedSignIn(req)
   if (refused) throw new Answer(refused.status, { error: "sign in first" }, refused.signInAt && { "www-authenticate": refused.signInAt })
 }
 
@@ -48,7 +58,8 @@ const checkMessage = async (guard, agent, req) => {
   // One message per request, so every call is checked and logged by itself.
   if (!isObject(message)) throw new Answer(400, { error: "batches are not accepted" })
   const isCall = message.method === "tools/call"
-  if (switches.of(agent).paused || (isCall && !READ_TOOLS.has(message.params?.name))) await mustBeSignedIn(guard, agent, req)
+  const isCheckedHere = switches.of(agent).paused || (isCall && !READ_TOOLS.has(message.params?.name))
+  if (isCheckedHere && !hasOwnKey(agent)) await mustBeSignedIn(guard, req)
 
   // Read last, after every wait, so a request that was held open can't
   // carry the switches from before a pause.
@@ -66,8 +77,8 @@ export const mcp = async (guard, req, res, bearer) => {
   const headers = passedOn(req)
   // No token: let the vault server answer, since its 401 tells Claude where to sign in.
   if (!bearer) return vault.forward(req, res, { ...headers, "content-length": 0 })
-  const agent = callerOf(guard, bearer)
-  if (agent !== "Claude") headers.authorization = `Bearer ${keys.ownerToken}`
+  const agent = await callerOf(guard, bearer, req)
+  if (hasOwnKey(agent)) headers.authorization = `Bearer ${keys.ownerToken}`
 
   if (req.method === "POST") {
     // Forward what was checked, never the original bytes.
@@ -79,7 +90,7 @@ export const mcp = async (guard, req, res, bearer) => {
   }
   // Ending a session is fine while paused; listening to one is not.
   if (req.method === "GET" && switches.of(agent).paused) {
-    await mustBeSignedIn(guard, agent, req)
+    if (!hasOwnKey(agent)) await mustBeSignedIn(guard, req)
     throw new Answer(405, { error: PAUSED })
   }
   vault.forward(req, res, headers)

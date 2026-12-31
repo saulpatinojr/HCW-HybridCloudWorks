@@ -1181,6 +1181,21 @@ const OTHER_ENTRIES = [
     rotate:
       'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_koda_bell_key" and re-run bootstrap.sh. Then put the same value in the file that Koda’s script reads.',
   },
+  // Optional. Approves Gemini's connector, which can read the notes and write
+  // none; while it is unset Gemini has no way in. No reminder, for the reasons
+  // above.
+  {
+    id: "lab-agent-notes-gemini-secret",
+    name: "vault_agent_notes_gemini_secret",
+    store: "lab-vault",
+    consumer:
+      "The agents’ notes on the lab host: approves Gemini’s connector, once. Gemini can only read",
+    issuer: "The owner (made in the password manager)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Make 48 new letters and digits in the password manager, then (PowerShell, value on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_gemini_secret" and then re-run bootstrap.sh. It also signs Gemini out, so connect it again with the new key.',
+  },
   // Optional. The site's own copy is kv-agent-notes-site-key, which carries the
   // reminder for both; while this one is unset the site has no way in.
   {

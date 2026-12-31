@@ -10,6 +10,7 @@ export const OWNER_FOLDER = 'From Owner/';
 const AGENT_NAMES = Object.freeze({
   Koda: 'Muse Koda',
   Claude: 'Claude Duet',
+  Gemini: 'Google Gemini',
   Site: 'You, from this page',
 });
 

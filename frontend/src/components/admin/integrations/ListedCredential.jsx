@@ -430,7 +430,7 @@ export function TailscaleAuthKeyNote() {
 }
 
 /**
- * The Agent Vault's three lab-host keys, on its card. The line that replaces
+ * The Agent Vault's four lab-host keys, on its card. The line that replaces
  * each is on its Keys tab row, so it is written once.
  */
 export function AgentVaultKeysNote() {
@@ -451,7 +451,7 @@ export function AgentVaultKeysNote() {
           </>
         ),
         Cost: 'Nothing: you make these yourself.',
-        Test: 'Not one by one, because the site does not hold them. The lab host will not start the vault unless all of them are set, so a passed Test on this card shows they are there. It does not show that each agent has the matching value.',
+        Test: 'Not one by one, because the site does not hold them. The lab host will not start the vault without Koda’s, Claude’s and its own, so a passed Test on this card shows those three are there. It does not show that each agent has the matching value. Gemini’s is optional and is not covered by the Test.',
         Replace: (
           <>
             Open the key’s row on the <Internal to={tabHref('keys')}>Keys tab</Internal> and copy

@@ -319,10 +319,10 @@ describe('the filters', () => {
     await heading('OpenAI');
   });
 
-  it('count every key at first, the three lab-host keys included', () => {
+  it('count every key at first, the four lab-host keys included', () => {
     expect(screen.getByText('Showing 8 of 8 keys')).toBeTruthy();
     expect(light('Active 1')).toHaveAttribute('aria-pressed', 'false');
-    expect(light('Kept elsewhere 3')).toBeTruthy();
+    expect(light('Kept elsewhere 4')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Clear all filters/ })).toBeNull();
   });
 
@@ -354,6 +354,7 @@ describe('the filters', () => {
       'Agent Vault Meta Koda Key',
       'Agent Vault Claude Duet Key',
       'Agent Vault Token',
+      'Agent Vault Gemini Key',
     ]);
   });
 

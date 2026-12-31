@@ -1,5 +1,5 @@
 // What makes a note a message, who it asks, and which conversation it is in.
-import { AGENTS } from "./switches.mjs"
+import { AGENTS } from "./agents.mjs"
 
 const HEADING = /^#{1,6}\s/
 const FENCE = /^\s*```/

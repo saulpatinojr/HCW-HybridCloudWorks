@@ -11,8 +11,21 @@ export const OWNER_FOLDER = 'From Owner/';
 /** The agents, by the name their folder has. The page shows their full names. */
 export const AGENTS = Object.freeze(['Koda', 'Claude']);
 
-/** The two switches each agent has. */
-export const SWITCHES = Object.freeze(['paused', 'writes']);
+/** The agents that only read. They have no folder, no Now note and no switch for writing. */
+const READERS = Object.freeze(['Gemini']);
+
+/** The switches of each agent, by its name. */
+const SWITCHES_OF = new Map([
+  ...AGENTS.map((agent) => [agent, ['paused', 'writes']]),
+  ...READERS.map((agent) => [agent, ['paused']]),
+]);
+
+/** Whether a request names one agent and only its switches, as true or false. */
+export function isSwitchChange(agent, wanted) {
+  const own = SWITCHES_OF.get(agent) ?? [];
+  const names = Object.keys(wanted);
+  return names.length > 0 && names.every((name) => own.includes(name) && typeof wanted[name] === 'boolean');
+}
 
 /** The longest note this page saves, in characters. */
 export const MAX_NOTE_CHARS = 100_000;
@@ -68,6 +81,13 @@ export function presentControl(state) {
     paused: state.agents[agent]?.paused === true,
     writes: state.agents[agent]?.writes === true,
   }));
+  // The guard names a reader only once the owner has given it a key.
+  const readers = READERS.filter((agent) => state.agents[agent]).map((agent) => ({
+    agent,
+    paused: state.agents[agent].paused === true,
+    writes: false,
+    readsOnly: true,
+  }));
   const recent = (Array.isArray(state.recent) ? state.recent : []).map((entry) => ({
     at: textOf(entry?.at),
     agent: textOf(entry?.agent),
@@ -79,5 +99,5 @@ export function presentControl(state) {
     paused: flagOf(entry?.paused),
     writes: flagOf(entry?.writes),
   }));
-  return { writesOn: state.writes, switchesKnown: state.switchesKnown !== false, agents, startedAt: textOf(state.startedAt), recent };
+  return { writesOn: state.writes, switchesKnown: state.switchesKnown !== false, agents: [...agents, ...readers], startedAt: textOf(state.startedAt), recent };
 }

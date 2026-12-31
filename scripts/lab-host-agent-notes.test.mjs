@@ -87,6 +87,35 @@ describe('what the agents’ notes may run and reach', () => {
   });
 });
 
+describe('Gemini’s place in the agents’ notes', () => {
+  const env = (name) => containers.find((c) => c.name === name).env;
+  const isSet = "vault_agent_notes_gemini_secret | default('', true) | length > 0";
+
+  it('exists only when its key is set, and leaves Claude’s entry as it was', () => {
+    expect(env('hcw-agent-notes-server').MEMBER_SECRETS).toBe(
+      `claude:{{ vault_agent_notes_claude_secret }}{{ ',gemini:' ~ vault_agent_notes_gemini_secret if ${isSet} else '' }}`
+    );
+    expect(parse(read('vars/main.yml')).agent_notes_vault_keys).not.toContain('vault_agent_notes_gemini_secret');
+  });
+
+  it('gives the guard a yes or no, never the key', () => {
+    const own = env('hcw-agent-notes-guard');
+    expect(own.GEMINI).toBe(`{{ 'on' if ${isSet} else 'off' }}`);
+    expect(JSON.stringify({ ...own, GEMINI: '' })).not.toContain('gemini');
+  });
+
+  it('needs a key that no other agent has', () => {
+    const check = tasks.find((task) => task.name?.startsWith('Refuse a key for Gemini'));
+    const [shape, own] = check['ansible.builtin.assert'].that;
+    expect(shape).toContain("'^[A-Za-z0-9]{40,}$'");
+    for (const other of ['server_token', 'claude_secret', 'koda_key', 'site_key', 'koda_bell_key']) expect(own).toContain(`vault_agent_notes_${other}`);
+  });
+
+  it('is counted on the loopback only', () => {
+    expect(route).not.toContain('guard-sign-ins');
+  });
+});
+
 describe('the agents’ notes doorbell', () => {
   const guard = containers.find((c) => c.name === 'hcw-agent-notes-guard');
   const defaults = parse(read('defaults/main.yml'));

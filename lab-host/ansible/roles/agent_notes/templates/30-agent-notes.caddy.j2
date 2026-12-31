@@ -1,11 +1,11 @@
 # {{ ansible_managed }}
 # Imported inside the wildcard site block of /etc/caddy/Caddyfile, so TLS and
-# the certificate are the site's. The owner's two agents reach their shared
+# the certificate are the site's. The owner's agents reach their shared
 # Obsidian notes here (roles/agent_notes/README.md).
 @agent_notes host {{ agent_notes_host }}
 
 # The three pages the owner opens in a browser tab: the Obsidian sign-in
-# (/setup) and the approval of Claude's connector (/authorize, /oauth). A
+# (/setup) and the approval of Claude's or Gemini's connector (/authorize, /oauth). A
 # sign-in started by another site can't run in a pane, so lab_panes_only is
 # told to let these paths through at the top level. Every other direct visit
 # to this name still goes to the labs page.

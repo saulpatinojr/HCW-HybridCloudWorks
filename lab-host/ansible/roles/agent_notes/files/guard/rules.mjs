@@ -1,6 +1,8 @@
 // Which notes each caller may write, and what a write may hold. guard.mjs asks
 // checkCall before it passes a tool call on.
 
+import { AGENTS, READERS, UNNAMED } from "./agents.mjs"
+
 export const SITE = "Site"
 export const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v)
 
@@ -41,6 +43,8 @@ export const cleanPath = (p) => {
 export const accessFor = (agent, path) => {
   // The site writes as the owner, and only where the owner's direction goes.
   if (agent === SITE) return path.startsWith("From Owner/") ? "edit" : null
+  // Whoever isn't one of the two that write has nowhere to write.
+  if (!AGENTS.includes(agent)) return null
   if (path === `${agent}/Now.md` || path.startsWith(`${agent}/Notes/`)) return "edit"
   if (path.startsWith(`${agent}/Log/`)) return "create"
   if (path.startsWith("Decisions/") || path.startsWith("Projects/")) return "create"
@@ -55,6 +59,8 @@ const readOnly = ({ agent, path }) => agent === SITE
 // Asked in this order, and the first reason ends it, so each may count on the
 // ones above it.
 const REFUSALS = [
+  (c) => READERS.includes(c.agent) && `${c.agent} may read every note here, but not add, change or delete one. Don't look for another way. If something should be noted, tell the owner.`,
+  (c) => c.agent === UNNAMED && "The vault can't tell which agent this sign-in belongs to, so it may only read. Try once more in a minute. If that doesn't help, tell the owner that this app has to be signed out and approved again with the agent's own key.",
   (c) => !c.writesOn && "This vault is read-only for now. The owner turns writing on.",
   (c) => !c.isCreate && !EDIT_TOOLS.has(c.name) && `${c.name} is turned off in this vault.`,
   (c) => !c.args && "Arguments are missing.",

@@ -1,5 +1,5 @@
 /**
- * agentVaultReferences.js — the Agent Vault's three lab-host keys, LISTED on
+ * agentVaultReferences.js — the Agent Vault's four lab-host keys, LISTED on
  * the Keys tab and not held by it.
  *
  * They live in the lab host's own vault, because only the lab host reads
@@ -52,6 +52,16 @@ export const AGENT_VAULT_REFERENCES = Object.freeze([
     type: 'Token',
     help: 'The notes server’s master key. You enter it on the server’s Obsidian sign-in page.',
     afterReplacing:
-      'Run bootstrap.sh on the lab host again. Replacing this one also signs Claude out.',
+      'Run bootstrap.sh on the lab host again. Replacing this one also signs Claude and Gemini out.',
+  }),
+  reference({
+    secret: 'vault_agent_notes_gemini_secret',
+    registerId: 'lab-agent-notes-gemini-secret',
+    label: 'Agent Vault Gemini Key',
+    type: 'Secret',
+    help: 'Approves Gemini’s connection to the shared notes, which it can only read. Optional: without it Gemini has no way in.',
+    afterReplacing:
+      'Run bootstrap.sh on the lab host again, then connect Gemini again with the new key.',
+    isOptional: true,
   }),
 ]);

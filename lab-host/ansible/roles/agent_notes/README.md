@@ -4,7 +4,8 @@ One Obsidian vault (a folder of notes) that the owner's two agents, Muse Koda
 and Claude Duet, share. Their folders and keys use the short names Koda and
 Claude. Each can see what the other is doing, and there is a history
 of both. Owner decision 2026-12-28; ADR 0032, amendment of that date. It is not
-part of the labs, and learners never reach it.
+part of the labs, and learners never reach it. A third agent, Google's Gemini,
+can be let in to read ("Gemini's key", below).
 
 "Vault" means three things on this host. HashiCorp Vault is the `vault` role.
 The Ansible vault is the encrypted file that holds this host's keys. The
@@ -16,7 +17,8 @@ Obsidian vault is these notes, which is why this role is called
 ```text
 Koda (its own key) ─────┐
                         ├─ Caddy ─ guard ─ notes server ─ Obsidian Sync ─ the owner's devices
-Claude (signs in once) ─┘                       │
+Claude (signs in once) ─┤                       │
+Gemini (the same, reads)┘                       │
                                                 └─ saved versions, on the host only
 ```
 
@@ -32,6 +34,7 @@ Claude (signs in once) ─┘                       │
    under its own name, may add (never change) logs, decisions and project
    pages, and can't delete anything. A tool that the guard doesn't list is
    refused. `scripts/lab-host-agent-notes-guard.test.mjs` runs its rules,
+   `scripts/lab-host-agent-notes-gemini.test.mjs` how it tells the sign-ins apart,
    and `scripts/lab-host-agent-notes-doorbell.test.mjs` its doorbell.
 3. **The route**, `/etc/caddy/conf.d/30-agent-notes.caddy`, serves
    `agent-notes.lab.hybridcloudworks.com`. `/mcp`, `/control` and `/mail` go to the guard, the
@@ -96,7 +99,7 @@ With it set, the site can:
 - read `/control`: whether writing is on, each agent's switches and the last
   50 writes and refusals since the guard started;
 - set two switches for each agent: `paused` (it can neither read nor write)
-  and `writes`.
+  and `writes`. Gemini has only the first.
 
 **The switches can only take away.** `agent_notes_writes_enabled` stays the
 master setting, and nothing on the site changes it. A choice is kept in the
@@ -104,6 +107,62 @@ volume `hcw-agent-notes-switches`. If that file can't be read, both agents may
 only read until the owner sets the switches again. If a pause can't be saved,
 it still holds until the guard restarts, and `/control` says so. To clear them on the host:
 `sudo hcw-agent-notes reset-switches`.
+
+## Gemini's key
+
+An optional key, `vault_agent_notes_gemini_secret`, lets Google's Gemini read the
+notes. **While it is not set, Gemini has no way in** and nothing else changes.
+
+With it set, Gemini can read every note. It can't add, change or delete one
+anywhere, whatever the switches say, and no message rings for it. It has a pause
+of its own on the [Agent Vault page](https://hybridcloudworks.com/admin/agent-vault).
+What it reads goes to Google, so nothing belongs in the notes that Google may not
+see.
+
+**How the guard tells Gemini from Claude.** Both sign in with OAuth (the owner
+approves the app once, on a page of the notes server), and what the app shows
+afterwards holds only a number. The notes server knows whose key approved that
+number and lists it on the owner's page of signed-in apps,
+`https://agent-notes.lab.hybridcloudworks.com/oauth/sign-ins`. The guard reads that
+page with the master key it already holds, once for each new sign-in. **A sign-in
+with no agent's name can only read.** It is never taken for Claude.
+
+To let Gemini in:
+
+1. Make 48 letters and digits in the password manager, different from every other
+   key, and copy them. Then run this (PowerShell):
+
+   ```powershell
+   (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_agent_notes_gemini_secret"
+   ```
+
+2. Run this (PowerShell):
+
+   ```powershell
+   ssh hcw-lab "sudo -n /opt/hcw-src/lab-host/bootstrap.sh --tags agent_notes"
+   ```
+
+   Near its end it says `Gemini may read` and counts the sign-ins. **Claude must
+   have at least 1.** If Claude has 0 and one has no name, Claude's app was once
+   approved with the master key: it can only read until it is signed out on the
+   page above and connected again with Claude's key.
+3. In Gemini, add a custom app with the address
+   `https://agent-notes.lab.hybridcloudworks.com/mcp`. Leave the client ID and the
+   client secret empty. On the approval page that opens, paste **Gemini's key**. An
+   app gets the rights of the key that approves it, so never paste another
+   agent's key or the master key there.
+4. Ask Gemini to read `Home.md`, and then to add a note. The first works. The second
+   is refused, and the refusal shows on the Agent Vault page under **Activity**.
+
+To take Gemini out again, pause it on the Agent Vault page, or tick it on the page
+of signed-in apps and press **Sign out selected**. To close its way in for good,
+also set a new key with the line in step 1, run step 2 and keep that key nowhere.
+
+**If the run stops at "Stop if the guard can't tell the sign-ins apart"**, the notes
+server's page has another form than the guard knows, probably after an update.
+Claude and Gemini can only read until that is mended; Koda works as before. To let
+Claude write again at once, run the last commit that worked ("Re-running" in
+`lab-host/README.md` says how to name one).
 
 ## The doorbell
 
@@ -286,7 +345,7 @@ Bash, on the host:
 | See one note's versions | `sudo hcw-agent-notes history "Koda/Now.md"` |
 | Bring back the version before this one | `sudo hcw-agent-notes restore "Koda/Now.md" previous` |
 | Clear the switches set from the site | `sudo hcw-agent-notes reset-switches` |
-| Cut both agents off at once | `sudo docker stop hcw-agent-notes-guard` |
+| Cut every agent off at once | `sudo docker stop hcw-agent-notes-guard` |
 
 The last one holds until the next `bootstrap.sh` run. To keep them off, set
 `agent_notes_enabled: false` in `group_vars/all.yml`, merge and run
@@ -296,8 +355,9 @@ The last one holds until the next `bootstrap.sh` run. To keep them off, set
   `group_vars/all.yml`, by pull request, then the same run.
 - **Replace a key:** set the new value with the line above, then run
   `sudo HCW_REPO_REF=HEAD /opt/hcw-src/lab-host/bootstrap.sh --tags agent_notes`.
-  A new server token also signs Claude out.
-- **Update the server:** read the release's changes first, then move
+  A new server token also signs Claude and Gemini out.
+- **Update the server:** read the release's changes first, and whether its page of
+  signed-in apps still has the form that `files/guard/sign-ins.mjs` reads. Then move
   `agent_notes_server_image_tag` and its digest together, to a line of that
   release's `digests.txt`. Nothing moves them
   by itself, and `latest` is never used.

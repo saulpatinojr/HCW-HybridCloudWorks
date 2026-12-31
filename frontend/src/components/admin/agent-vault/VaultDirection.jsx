@@ -41,7 +41,7 @@ function NoteForm({ note, paths, onDone, onCancel, onUnsure }) {
     const saved = await run(
       'note',
       () => saveVaultNote({ path, body, version: note?.version ?? null }),
-      'Both agents can read it now.',
+      'Your agents can read it now.',
       onUnsure
     );
     if (saved) onDone();
@@ -70,7 +70,7 @@ function NoteForm({ note, paths, onDone, onCancel, onUnsure }) {
         <AdminField
           id="vault-note-body"
           label="What you want them to know"
-          hint="Both agents read this. Never put a password or a key in a note."
+          hint="Your agents read this. Never put a password or a key in a note."
         >
           <Textarea
             id="vault-note-body"
@@ -163,8 +163,8 @@ export default function VaultDirection({ vault, onSaved }) {
     <section className="space-y-4" aria-labelledby="vault-direction">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <SectionHeading id="vault-direction" as="h2" title="Your notes">
-          These are in the From Owner folder. Both agents can read them, and neither can change
-          them. An agent reads a note as information; it never counts as your approval.
+          These are in the From Owner folder. Your agents can read them, and none can change them.
+          An agent reads a note as information; it never counts as your approval.
         </SectionHeading>
         <Button ref={newNote} size="sm" onClick={() => setEditing('new')}>
           <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
@@ -180,7 +180,7 @@ export default function VaultDirection({ vault, onSaved }) {
       ) : (
         <EmptyState
           title="You have no notes here yet"
-          description="Add one to tell both agents what matters now."
+          description="Add one to tell your agents what matters now."
         />
       )}
     </section>

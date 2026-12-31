@@ -89,6 +89,21 @@
     - agent_notes_enabled | bool and agent_notes_doorbell_enabled | bool
     - vault_agent_notes_koda_bell_key | default('', true) | length > 0
 
+# Gemini's key is optional: with none, only Claude's key lets an app sign in.
+- name: Refuse a key for Gemini that is short, shared or holds anything but letters and digits
+  ansible.builtin.assert:
+    that:
+      - vault_agent_notes_gemini_secret is match('^[A-Za-z0-9]{40,}$')
+      - >-
+        vault_agent_notes_gemini_secret not in
+        [vault_agent_notes_server_token, vault_agent_notes_claude_secret, vault_agent_notes_koda_key,
+        vault_agent_notes_site_key | default('', true), vault_agent_notes_koda_bell_key | default('', true)]
+    fail_msg: >-
+      vault_agent_notes_gemini_secret must be at least 40 letters and digits, nothing else, and different
+      from the other keys. Make a new one and set it again (roles/agent_notes/README.md, "Gemini's key").
+    quiet: true
+  when: agent_notes_enabled | bool and vault_agent_notes_gemini_secret | default('', true) | length > 0
+
 - name: Create the folders for the guard's program and the saved versions
   ansible.builtin.file:
     path: "{{ item }}"
@@ -179,7 +194,10 @@
       SYNC_CONFIGS: none
       SYNC_FILE_TYPES: image,pdf
       MCP_AUTH_TOKEN: "{{ vault_agent_notes_server_token }}"
-      MEMBER_SECRETS: "claude:{{ vault_agent_notes_claude_secret }}"
+      # The names are how the guard tells the sign-ins apart (files/guard/sign-ins.mjs).
+      MEMBER_SECRETS: >-
+        claude:{{ vault_agent_notes_claude_secret }}{{
+        ',gemini:' ~ vault_agent_notes_gemini_secret if vault_agent_notes_gemini_secret | default('', true) | length > 0 else '' }}
       PUBLIC_URL: "https://{{ agent_notes_host }}"
       TRUST_PROXY_HOPS: "1"
       MEMORY_ENABLED: "false"
@@ -237,6 +255,8 @@
       UPSTREAM: http://hcw-agent-notes-server:8000
       SWITCHES_FILE: /home/node/switches.json
       WRITES: "{{ 'on' if agent_notes_writes_enabled | bool else 'off' }}"
+      # Whether Gemini has a key, never the key: only the server needs that.
+      GEMINI: "{{ 'on' if vault_agent_notes_gemini_secret | default('', true) | length > 0 else 'off' }}"
       DOORBELL: "{{ 'on' if agent_notes_doorbell_enabled | bool else 'off' }}"
       DOORBELL_QUIET_SECONDS: "{{ agent_notes_doorbell_quiet_seconds | string }}"
       DOORBELL_HOLD_SECONDS: "{{ agent_notes_doorbell_hold_seconds | string }}"
@@ -312,7 +332,30 @@
     - "{{ agent_notes_guard_port }}/guard-health"
   when: agent_notes_enabled | bool and not ansible_check_mode
 
-# Off means both agents are cut off. The volumes and the saved versions stay,
+# Whether the guard can still tell Claude's sign-in from Gemini's, asked of the
+# real server, so that a change in its page shows here and not in a refused note.
+- name: Count the sign-ins that the guard can put a name to
+  # checkov:skip=CKV2_ANSIBLE_1:the guard's port is on 127.0.0.1 (vars/main.yml); nothing leaves the host. docs/security/scanner-triage.md#checkov
+  ansible.builtin.uri:
+    url: "http://{{ agent_notes_publish_address }}:{{ agent_notes_guard_port }}/guard-sign-ins"
+    follow_redirects: none
+    status_code: [200, 503]
+    return_content: true
+  register: agent_notes_sign_ins
+  when:
+    - agent_notes_enabled | bool and not ansible_check_mode
+    - vault_agent_notes_gemini_secret | default('', true) | length > 0
+
+- name: Stop if the guard can't tell the sign-ins apart
+  ansible.builtin.assert:
+    that: agent_notes_sign_ins.status == 200
+    fail_msg: >-
+      The guard could not read which agent each sign-in belongs to, so Claude and Gemini can only read for
+      now. Koda works as before. The way back is in roles/agent_notes/README.md, "Gemini's key".
+    quiet: true
+  when: agent_notes_sign_ins.status is defined
+
+# Off means every agent is cut off. The volumes and the saved versions stay,
 # so turning it on again loses nothing; README.md says how to delete them.
 - name: Remove the Caddy route while the agents' notes are off
   ansible.builtin.file:
@@ -349,6 +392,13 @@
       and vault_agent_notes_claude_bell_key | default('', true) | length > 0 else 'off' }}.
       Koda's bell is {{ 'on' if agent_notes_doorbell_enabled | bool
       and vault_agent_notes_koda_bell_key | default('', true) | length > 0 else 'off' }}.
+      {% if agent_notes_sign_ins.json is defined %}
+      Gemini may read. Sign-ins: {{ agent_notes_sign_ins.json['Claude'] }} of Claude,
+      {{ agent_notes_sign_ins.json['Gemini'] }} of Gemini,
+      {{ agent_notes_sign_ins.json['Unnamed sign-in'] }} with no name, which can only read.
+      {% else %}
+      Gemini has no key, so it has no way in.
+      {% endif %}
       State: sudo hcw-agent-notes status.
       {% else %}
       The agents' notes are off (agent_notes_enabled is false in group_vars/all.yml).
