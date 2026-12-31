@@ -41,6 +41,7 @@ import { AuthoredError, authoredDetails, failureFields } from '../http/error-res
 import { inferProviderFromUrl } from './draft-from-url.js';
 import { AFTER_MODEL_MARGIN_MS, startBudgetClock } from '../ai/time-budget.js';
 import { isArticleTopic } from '../cms/article-topics.js';
+import { cleanKeyTopics } from '../cms/key-topics.js';
 import {
   OriginRefError,
   OriginRefForbiddenError,
@@ -384,7 +385,7 @@ export function draftTitleOf(parsed, input, recordingTitle) {
 
 /** The content document a recording draft is created as. */
 function recordingDraftData({ parsed, draftTitle, postContent, cloudProvider, input, stamp, type }) {
-  const keyTopics = () => (Array.isArray(parsed.keyTopics) ? parsed.keyTopics.slice(0, 12).map(String) : []);
+  const keyTopics = () => cleanKeyTopics(parsed.keyTopics, 12);
   return {
     type: type.publishType,
     Title: draftTitle,

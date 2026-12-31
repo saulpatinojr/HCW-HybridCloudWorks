@@ -20,6 +20,7 @@
  * otherwise the page's own date.
  */
 import { generateSlug } from '../rss/feeds.js';
+import { cleanKeyTopics } from '../cms/key-topics.js';
 import { pickNextFormat } from './voice.js';
 import { analyzeArticle, generateAltTexts } from './inspect-ai.js';
 import { extractPublishedDate, referenceScrapedImages } from './scrape.js';
@@ -57,7 +58,7 @@ function metadataFields(newData, metadata) {
     title: metadata.title,
     summary: metadata.summary,
     cloudProvider: newData.cloudProvider || metadata.cloudProvider,
-    keyTopics: metadata.keyTopics || metadata.tags || [],
+    keyTopics: cleanKeyTopics(metadata.keyTopics || metadata.tags),
     targetAudience: metadata.targetAudience || 'Cloud Architect',
     visualTheme: metadata.visualTheme,
   };
