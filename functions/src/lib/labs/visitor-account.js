@@ -8,7 +8,7 @@
  * its place's account and the account holds one workspace at a time, so both
  * are asked of Coder at every start and never assumed.
  */
-import { coderJson } from './visitor-coder.js';
+import { coderJson, coderRead } from './visitor-coder.js';
 import { isCoderId } from './visitor-model.js';
 
 /** Site-wide roles a visitor account may carry: none but the plain one every user has. */
@@ -37,6 +37,19 @@ export async function readVisitorAccount(fetchImpl, config) {
   const problem = accountProblem(user, config.account);
   if (problem) throw new Error(`The visitor account cannot be used: ${problem}`);
   return user;
+}
+
+/**
+ * For a clean-up: is the token the place's own account? Null when it is, else
+ * a few safe words for the log. Coder answers 404 for a thing the token may not
+ * see as well as for one that is not there, so "it is not there" from another
+ * account's token (two values pasted in each other's rows, say) means nothing.
+ */
+export async function wrongAccount(fetchImpl, config) {
+  const read = await coderRead(fetchImpl, config, '/api/v2/users/me', 'account');
+  if (read.missing) return `account HTTP ${read.status}`;
+  if (!read.found) return read.kind;
+  return read.found.username === config.account ? null : 'account mismatch';
 }
 
 /**

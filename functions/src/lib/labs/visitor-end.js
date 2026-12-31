@@ -147,8 +147,8 @@ function reportEnd(log, { key, workspace }, end) {
   const where = `key ${key.word}, workspace ${workspace.word}${end.owed && !end.refunded ? ', daily start not yet given back' : ''}`;
   if (end.finished) {
     // A 404 is also how Coder answers a token that may not see the thing, so
-    // a clean-up confirmed that way is said in the log (#1403, item 4).
-    if ([key.by, workspace.by].includes('gone')) {
+    // a key confirmed that way is said in the log (#1403, item 4).
+    if (key.by === 'gone') {
       log?.(`visitor-session: a session's Coder clean-up was taken as done on a 404 (${where})`);
     }
     return { outcome: 'done' };

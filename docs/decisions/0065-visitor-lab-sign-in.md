@@ -113,7 +113,10 @@ places (two by default). Each place gets an ordinary Coder account of its own, k
    cookie the browser sent, removes its own, and passes the key to Coder itself.
 
 Caddy keeps no access log on the lab host today. If one were turned on, it hides `Authorization`, `Cookie` and
-`Set-Cookie` [by default](https://caddyserver.com/docs/caddyfile/directives/log).
+`Set-Cookie` [by default](https://caddyserver.com/docs/caddyfile/directives/log). Without an access log it still writes
+a request's headers in some warnings, for example when an answer stops half-way. So Caddy passes the key to Coder in
+Coder's own session cookie, which is one of the three it hides, and never in the `Coder-Session-Token` header, which it
+would write out in full.
 
 **When the session ends.** The key is deleted first, then the workspace. New requests are refused at once. An editor
 connection that is already open can last until the workspace stops.
@@ -181,6 +184,13 @@ The rules above did not settle these. Each keeps to them, or is stricter.
 - **A place is free again only when the workspace is really gone.** Coder answers "accepted" to a delete and does it
   later. The site used to learn that it had finished from Coder letting go of the visitor's user. Now it reads the
   workspace back. So a place stays taken for about two minutes after a session ends.
+- **"Not there" is believed only when it can be true.** Coder answers "not found" both for a thing that is gone and for
+  one the token may not see. For a workspace the site knows by its id, only Coder's "deleted" answer counts. For the
+  rest, the site first checks that the token is that place's account. So two tokens stored in each other's rows cannot
+  make the site forget a workspace that is still running.
+- **Every session has an address of its own.** A workspace is called by its lab and eight characters of the session's
+  id. A browser keeps things for an address, such as scripts and saved pages. With fixed names, the second of two
+  visitors who share a browser would have met what the first one's lab left there.
 - **The key's limits are read back before it is used.** Coder ignores a field it does not know. If an upgrade renamed
   one of the three limits, Coder would give an unlimited key and no error, so the site checks what it got.
 

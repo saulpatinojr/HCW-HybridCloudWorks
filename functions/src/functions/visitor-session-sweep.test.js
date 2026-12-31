@@ -188,7 +188,8 @@ describe('sweepVisitorSessions registration', () => {
     ]);
     backing.store.createDoc.mockClear();
     // Coder has no such key or workspace: nothing was made, so the record is over at once.
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404 })));
+    const mine = { ok: true, status: 200, json: async () => ({ username: 'hcw-visitor-1' }) };
+    vi.stubGlobal('fetch', vi.fn(async (url) => (String(url).endsWith('/users/me') ? mine : { ok: false, status: 404 })));
     process.env.CODER_URL = CODER_URL;
     process.env.CODER_BROKER_TOKEN = 'broker-token';
     process.env.FEATURE_FLAG_SWEEP_VISITOR_SESSIONS = 'true';
