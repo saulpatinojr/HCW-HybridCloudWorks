@@ -1935,6 +1935,8 @@ locally.*
 
 Visitors outside the `HybridCloudWorks` GitHub organization can start ephemeral 60-minute Coder lab sessions directly from the site without creating a Coder account.
 
+**Do not switch these on yet.** They are off, and a start cannot work with the code as it is. Coder refuses the account the site asks for, because password sign-in is off on the host. Even with an account, the visitor's browser is given no way to sign in. The fix needs the owner's decision first: [ADR 0065](../decisions/0065-visitor-lab-sign-in.md) (Proposed) explains both faults, compares nine ways and lists what is needed. Both were read in Coder's source at the pinned version, not seen live.
+
 ### Why Brokered
 Coder Community edition lacks per-user quotas, forced dormancy, and auto-stop enforcement. Opening GitHub sign-in to everyone would permit a visitor to consume the host's 5 workspace slots. To preserve team learner availability while offering interactive labs to visitors, the Function App brokers ephemeral Coder users and workspaces on demand.
 
