@@ -232,7 +232,9 @@ and
      **No changes.** (there is no expected-plan report for the lab).
 8. **Tell the session.** It opens the cutover pull request, which points
    `backend.tf` at the state account for good, moves the workflows that
-   read HCP Terraform to GitHub's runs, and updates the documentation and
+   read HCP Terraform to GitHub's runs, stops the daily backup copy
+   (`terraform-state-backup.yml` would go on copying the old, frozen state),
+   and updates the documentation and
    the credential register. Leave the HCP Terraform workspaces locked until
    it has merged; after that they can be deleted, which is your decision.
 
@@ -256,8 +258,15 @@ you read.
 
 ## If HCP Terraform never comes back
 
-The state cannot be rebuilt from anything in this repository. The way back is
-to start an empty state in the new account and bring every resource in with
+**Look for a backup copy first.** Once it is switched on, a daily job keeps 90
+days of copies of both states in Azure
+([Terraform state backup](terraform-state-backup.md)). With a copy, the new
+home starts from it and nothing below is needed; the step that puts it there
+is not written yet, because `terraform-state-copy.yml` reads from HCP
+Terraform.
+
+Without a copy, the state cannot be rebuilt from anything in this repository.
+The way back is to start an empty state in the new account and bring every resource in with
 Terraform `import` blocks, then make the Muse reader's client secret again
 (its only copy was in the state). That is a large, careful piece of work; it
 is planned on

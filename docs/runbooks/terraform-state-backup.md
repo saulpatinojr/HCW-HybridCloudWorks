@@ -10,7 +10,7 @@ workspaces: `hcw-azure` for the site
 and `hcw-lab` for the lab server
 ([`infra-lab/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/infra-lab)).
 **It stays there.** This page is about a spare copy, made once a day in Azure
-Storage, for the day HCP Terraform cannot be reached or a workspace is lost.
+Storage, for the day a workspace is lost, or HCP Terraform is lost for good.
 Terraform never runs against the copy.
 
 **The state holds secret values in plain text.** Treat a copy like a list of
@@ -150,7 +150,17 @@ The run's summary names the workspace and the reason.
 
 ## Restore
 
-**First, use HCP Terraform's own history if you can reach it.** It keeps
+**If HCP Terraform is only down for a while, do nothing.** The site does not
+need it to run; only changes to the estate wait.
+
+**If HCP Terraform is gone for good,** the newest copy is what makes a way out
+possible. Do steps 1 to 3 below to check that you can read it, then step 5,
+and tell the session. Moving Terraform to another home is described in
+[Terraform from GitHub](terraform-github-cutover.md), but the step that would
+start it from a copy in Azure is **not written yet**, so do not improvise it.
+
+**If a workspace's state is damaged or missing, use HCP Terraform's own
+history first.** It keeps
 earlier versions of the state, and a rollback there is safer than anything
 below ([HashiCorp: workspace state](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/state)):
 open

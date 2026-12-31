@@ -74,7 +74,7 @@ jobs:
             {
               echo "## Terraform state backup"
               echo ""
-              echo "**Not checked, and no copy was made: the TFC_TOKEN secret is empty.**"
+              echo "**Not checked: the TFC_TOKEN secret is empty.** No copy was made."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "::error title=TFC_TOKEN is not set::The secret TFC_TOKEN is empty, so no state was read and no backup was made. Set it as a repository secret at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions), or as a secret of the \`terraform-state-backup\` environment at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/environments. This job reads either. What it holds is in docs/standards/required-inputs.md, section 4.3."
             exit 1
@@ -99,7 +99,10 @@ jobs:
 
       # The script's own lines go to the log and the summary. They hold no
       # part of the state. `pipefail` keeps the script's exit as the step's.
+      # The step has a limit of its own, below the job's, so that a slow day
+      # ends as a failed step, which opens the issue.
       - name: Copy and verify
+        timeout-minutes: 10
         env:
           TFC_TOKEN: ${{ secrets.TFC_TOKEN }}
         run: |
