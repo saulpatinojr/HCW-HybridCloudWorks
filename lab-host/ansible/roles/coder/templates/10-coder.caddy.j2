@@ -136,10 +136,13 @@ handle @coder_visitor_names {
     }
 
     # A key in an address is never used: not Coder's session token, not its
-    # hand-over of an encrypted one, not its signed app token. A query that Go
-    # cannot read whole (a stray % or a semicolon) is refused too, because this
-    # matcher finds nothing in one, while Coder reads the parts it can.
-    @coder_visitor_key_in_address expression `query({'coder_session_token': '*'}) || query({'access_token': '*'}) || query({'coder_application_connect_api_key': '*'}) || query({'coder_signed_app_token_23db1dde': '*'}) || {http.request.uri.query}.matches(';|%(?:[^0-9A-Fa-f]|[0-9A-Fa-f][^0-9A-Fa-f]|[0-9A-Fa-f]?$)')`
+    # hand-over of an encrypted one, not its signed app token. The last two
+    # carry a suffix that can change with a Coder release
+    # (coderd/workspaceapps/proxy.go and codersdk/client.go, v2.40.4), so any
+    # suffix is refused as well as today's. A query that Go cannot read whole
+    # (a stray % or a semicolon) is refused too, because `query` finds nothing
+    # in one, while Coder reads the parts it can.
+    @coder_visitor_key_in_address expression `query({'coder_session_token': '*'}) || query({'access_token': '*'}) || query({'coder_application_connect_api_key_35e783': '*'}) || query({'coder_signed_app_token_23db1dde': '*'}) || {http.request.uri.query}.matches('(?:^|&)coder_(?:session_token|application_connect_api_key|signed_app_token)|;|%(?:[^0-9A-Fa-f]|[0-9A-Fa-f][^0-9A-Fa-f]|[0-9A-Fa-f]?$)')`
     handle @coder_visitor_key_in_address {
       respond "{{ coder_unavailable_response }}" 403
     }
@@ -148,14 +151,19 @@ handle @coder_visitor_names {
     # cookies are taken off first, whoever set them, so Coder judges the key
     # again on every request and refuses it from the moment it is deleted. This
     # cookie and Authorization are taken off too, so the workspace never sees
-    # either; Coder takes its own header off before it asks the workspace.
+    # either. The key goes on in Coder's session cookie, which Coder reads first
+    # and takes off before it asks the workspace (coderd/httpapi/cookie.go), and
+    # not in its Coder-Session-Token header: Caddy writes a request's headers in
+    # some warnings (an answer that stops half-way), and of the two it hides
+    # only Cookie.
     @coder_visitor_let_in header_regexp visitor_cookie Cookie `(?:^|;[ \t]*)__Host-hcw-visitor=([A-Za-z0-9]{10}-[A-Za-z0-9]{22})[ \t]*(?:;|$)`
     handle @coder_visitor_let_in {
       header >Content-Security-Policy "frame-ancestors 'self'; ?" ""
+      request_header Cookie "(?:^|;)[ \t]*(?:__Host-|__Secure-)?(?:coder_|hcw-visitor)[^=;]*(?:=[^;]*)?" ""
+      request_header -Authorization
+      request_header -Coder-Session-Token
       reverse_proxy 127.0.0.1:{{ coder_http_port }} {
-        header_up Coder-Session-Token {re.visitor_cookie.1}
-        header_up -Authorization
-        header_up Cookie "(?:^|;)[ \t]*(?:__Host-|__Secure-)?(?:coder_|hcw-visitor)[^=;]*(?:=[^;]*)?" ""
+        header_up +Cookie "coder_session_token={re.visitor_cookie.1}"
         # A key that has ended is answered with a redirect to Coder's sign-in,
         # which no visitor can use.
         @coder_visitor_signed_out {

@@ -34,14 +34,14 @@ seen = []
 
 
 class Coder(http.server.BaseHTTPRequestHandler):
-    """Answers every request and remembers it. /ended answers as Coder does for a key that has ended."""
+    """Answers every request and remembers it. /ended answers as Coder does for a key that has ended, and /cut stops half-way."""
 
     def answer(self):
         seen.append({"method": self.command, "path": self.path, "headers": self.headers})
         self.send_response(303 if self.path == "/ended" else 200)
         if self.path == "/ended":
             self.send_header("Location", f"https://{DOMAIN}/api/v2/applications/auth-redirect?redirect_uri=x")
-        self.send_header("Content-Length", "5")
+        self.send_header("Content-Length", "50000" if self.path == "/cut" else "5")
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(b"coder")
@@ -67,7 +67,7 @@ def caddyfile(route, coder_port, listen_port, page_dir):
     if ports != 2 or roots != 1:
         raise SystemExit(f"{ports} proxies and {roots} page roots in {route}: it is not the route with visitor accounts")
     unknown = '  handle {\n    respond "unknown name" 404\n  }\n'
-    return f"{{\n  admin off\n  auto_https off\n}}\nhttp://:{listen_port} {{\n{text}\n{unknown}}}\n"
+    return f"{{\n  debug\n  admin off\n  auto_https off\n}}\nhttp://:{listen_port} {{\n{text}\n{unknown}}}\n"
 
 
 def ask(port, host, path="/", method="GET", **headers):
@@ -131,15 +131,16 @@ def check_what_coder_gets(port):
     planted = f"a=1; coder_session_token=other;coder_signed_app_token=t; {COOKIE}; coder_subdomain_app_session_token_ab=x; b=2; __Host-coder_session_token=y"
     _, _, reached = ask(port, EDITOR, "/x?folder=/tmp", Cookie=planted, Authorization="Bearer z", **{"Coder-Session-Token": "another"})
     headers = reached["headers"]
-    cookies = [part.strip() for part in headers["Cookie"].split(";") if part.strip()]
-    check("Coder is given the key from the cookie, over any other", headers.get_all("Coder-Session-Token") == [KEY], headers)
-    check("every Coder cookie and this one are taken off, and the editor's own stay", cookies == ["a=1", "b=2"], cookies)
+    cookies = [part.strip() for line in headers.get_all("Cookie") for part in line.split(";") if part.strip()]
+    check("Coder is given the key as its own cookie, over any other", [c for c in cookies if "coder_" in c] == [f"coder_session_token={KEY}"], cookies)
+    check("this cookie is taken off, and the editor's own stay", [c for c in cookies if "coder_" not in c] == ["a=1", "b=2"], cookies)
+    check("no other way to name a key is passed on", "Coder-Session-Token" not in headers, headers)
     check("Authorization never reaches the workspace", "Authorization" not in headers, headers)
     check("the path and query are passed on as they are", reached["path"] == "/x?folder=/tmp", reached["path"])
     for bad in ["short", f"{KEY}x", KEY.replace("a", "!", 1)]:
         answer, _, reached = ask(port, EDITOR, Cookie=f"__Host-hcw-visitor={bad}")
         check(f"a cookie that is not a key is no way in: {bad}", answer.status == 401 and not reached, answer.status)
-    for name in ["coder_session_token", "access_token", "coder_application_connect_api_key", "coder_signed_app_token_23db1dde", "%63oder_session_token"]:
+    for name in ["coder_session_token", "access_token", "coder_application_connect_api_key_35e783", "coder_signed_app_token_23db1dde", "%63oder_session_token", "coder_application_connect_api_key_ffffff", "coder_signed_app_token"]:
         answer, _, reached = ask(port, EDITOR, f"/?a=1&{name}={KEY}", Cookie=COOKIE)
         check(f"a key in the address is refused: {name}", answer.status == 403 and not reached, answer.status)
     for query in [f"coder_session_token={KEY}&x=%zz", f"coder_session_token={KEY}&x=%4", f"a;b&coder_session_token={KEY}", "x=%"]:
@@ -149,6 +150,25 @@ def check_what_coder_gets(port):
     check("an ordinary query is not", bool(reached), reached)
     answer, body, _ = ask(port, EDITOR, "/ended", Cookie=COOKIE)
     check("a key that has ended gets a sentence, not Coder's sign-in", answer.status == 401 and body == SENTENCE and "Location" not in answer.headers, answer.status)
+
+
+def check_log(port, log):
+    """No line Caddy writes about a request holds the key. Debug lines are on, and an answer that stops half-way makes it warn."""
+    try:
+        ask(port, EDITOR, "/cut", Cookie=COOKIE, **{"Coder-Session-Token": KEY})
+    except http.client.IncompleteRead:
+        pass
+    ask(port, EDITOR, "/_hcw/visitor/key", "POST", Authorization=f"Bearer {KEY}", Hcw_Visitor_Seconds="60")
+    text = ""
+    for _ in range(50):
+        text = log.read_text(encoding="utf-8", errors="replace")
+        if "aborting with incomplete response" in text:
+            break
+        time.sleep(0.1)
+    check("Caddy logs an answer that stops half-way", "aborting with incomplete response" in text)
+    secret = KEY.split("-", 1)[1]
+    lines = [line[:300] for line in text.splitlines() if secret in line]
+    check("and no line of its log holds the key", not lines, lines[:2])
 
 
 def check_origins(port):
@@ -199,7 +219,7 @@ def check_page(port, page_dir):
     check("nothing else is", answer.status == 404 and not reached, answer.status)
 
 
-def wait_for(port, process):
+def wait_for(port, process, log):
     """Until Caddy listens, or it has stopped."""
     for _ in range(100):
         if process.poll() is not None:
@@ -208,7 +228,7 @@ def wait_for(port, process):
             if probe.connect_ex(("127.0.0.1", port)) == 0:
                 return
         time.sleep(0.1)
-    raise SystemExit("Caddy did not start: " + process.stderr.read().decode("utf-8", "replace")[-2000:])
+    raise SystemExit("Caddy did not start: " + log.read_text(encoding="utf-8", errors="replace")[-2000:])
 
 
 def main(caddy, route, page_dir):
@@ -219,9 +239,12 @@ def main(caddy, route, page_dir):
     with tempfile.TemporaryDirectory() as work:
         config = pathlib.Path(work) / "Caddyfile"
         config.write_text(caddyfile(route, coder.server_port, port, page_dir), encoding="utf-8")
-        with subprocess.Popen([caddy, "run", "--config", str(config), "--adapter", "caddyfile"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE) as process:
+        log = pathlib.Path(work) / "caddy.log"
+        command = [caddy, "run", "--config", str(config), "--adapter", "caddyfile"]
+        with log.open("wb") as lines, subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=lines) as process:
             try:
-                wait_for(port, process)
+                wait_for(port, process, log)
+                check_log(port, log)
                 check_names(port)
                 check_what_coder_gets(port)
                 check_origins(port)
