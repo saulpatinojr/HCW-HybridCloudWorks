@@ -132,6 +132,24 @@ describe('moving one', () => {
     expect(JSON.stringify([listed, item, store.audits])).not.toContain('AB12CD34EF56');
   });
 
+  it('keeps notes and a place with an ordinary link', async () => {
+    const notes = 'Bring two IDs. Rules: https://example.com/rules?lang=en';
+    const place = 'https://example.com/meet?room=2#door';
+    start([plan({ notes, place })]);
+    expect(await waiting()).toMatchObject([{ leftOut: [], place }]);
+    expect((await move()).item).toMatchObject({ notes, exam: { place } });
+  });
+
+  it('gives an exam whose name is shaped like a code a plain name, and says so', async () => {
+    start([plan({ name: 'AB12CD34EF56', notes: '' })]);
+    const listed = await waiting();
+    expect(listed).toMatchObject([{ name: 'Exam from the Dates tab', leftOut: ['name'] }]);
+    const { status, item } = await move();
+    expect(status).toBe(200);
+    expect(item).toMatchObject({ name: 'Exam from the Dates tab', notes: 'Left out from the Dates tab, because it looked like a voucher code: name.' });
+    expect(JSON.stringify([listed, item, store.audits])).not.toContain('AB12CD34EF56');
+  });
+
   it('makes a new record when none is picked: earning it, or renewing the one it names', async () => {
     const { item } = await move();
     expect(item).toMatchObject({ kind: 'earn', name: 'Example Cloud Associate', status: 'scheduled', notes: 'Bring two forms of ID.', exam: { startTime: '09:00', planId: planId(1) } });
@@ -202,6 +220,7 @@ describe('a voucher', () => {
     ]);
     expect(item.notes).toBe('Read chapter 4.\n\nFrom the Dates tab, Conference voucher:\nWhat it pays for: The full price\nOne exam only.');
     expect(item).not.toHaveProperty('voucherPlanIds');
+    expect(item).not.toHaveProperty('carriedVoucherIds');
     expect(store.plans).toEqual([voucher()]);
     expect(await listed()).toEqual([]);
     // A second press, into the record or a new one, changes nothing.
@@ -256,6 +275,35 @@ describe('a voucher', () => {
     expect((await intoV(item, 2)).item.vouchers).toHaveLength(2);
   });
 
+  it.each([
+    ['a used one and a live one', true, ['used', 'live']],
+    ['two live ones', false, ['live', 'live']],
+  ])('is never lost to its twin: %s with one name and last day', async (_what, used, statuses) => {
+    start([voucher({ used }), voucher({ id: voucherId(2) })]);
+    const { item } = await intoV(await create());
+    const both = (await intoV(item, 2)).item;
+    expect(both.vouchers.map(({ status }) => status)).toEqual(statuses);
+    expect(await listed()).toEqual([]);
+  });
+
+  it('joins the one typed by hand once only, and never a live one to a used one', async () => {
+    start([voucher(), voucher({ id: voucherId(2) })]);
+    const typed = (status) => ({ label: 'Conference voucher', obtainedVia: 'voucher', source: { kind: 'other' }, expires: '2027-02-28', status });
+    const first = (await intoV(await create({ vouchers: [typed('live')] }))).item;
+    expect(first.vouchers).toHaveLength(1);
+    expect((await intoV(first, 2)).item.vouchers).toHaveLength(2);
+    start([voucher()]);
+    const beside = (await intoV(await create({ vouchers: [typed('used')] }))).item;
+    expect(beside.vouchers.map(({ status }) => status)).toEqual(['used', 'live']);
+  });
+
+  it('keeps ordinary links in what it pays for and its notes', async () => {
+    const link = 'See https://example.com/rules?lang=en';
+    start([voucher({ covers: link, notes: link })]);
+    expect((await listed())[0].leftOut).toEqual([]);
+    expect((await moveV()).item.notes).toContain(`What it pays for: ${link}\n${link}`);
+  });
+
   it('is suggested for the record that took over the exam it pays for', async () => {
     start([plan({ voucherId: voucherId(1) }), voucher()]);
     await create({ name: 'Another' });
@@ -294,7 +342,7 @@ describe('a voucher', () => {
   it('audits field names only', async () => {
     start([voucher()]);
     await intoV(await create());
-    expect([...store.audits.at(-1).details.fields].sort()).toEqual(['notes', 'voucherPlanIds', 'vouchers']);
+    expect([...store.audits.at(-1).details.fields].sort()).toEqual(['carriedVoucherIds', 'notes', 'voucherPlanIds', 'vouchers']);
     expect(JSON.stringify(store.audits)).not.toMatch(/Conference|Vouchers folder/);
   });
 });

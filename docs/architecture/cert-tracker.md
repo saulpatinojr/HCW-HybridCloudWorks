@@ -119,7 +119,10 @@ know. Each changes the design, so they come first.
    over, and changes nothing on the Dates tab.
    *Vouchers, 2026-12-31.* They follow the same way (`carry-over-vouchers.js`),
    used and run-out ones too. The record keeps the ids it took over
-   (`voucherPlanIds`), so a voucher is moved once. Text shaped like a voucher
+   (`voucherPlanIds`), so a second press is refused, and which of its vouchers
+   each became (`carriedVoucherIds`), so two old ones with the same name and
+   last day both come over. Two tabs moving one voucher into two different
+   records at the same moment can both succeed; it then shows on both. Text shaped like a voucher
    code is never copied: the page and the record's notes name the box it was
    in. The Dates tab is **Renewals** again. For the owner it also shows, read
    only, what is not in the tracker yet; an exam that is already over has
@@ -227,6 +230,7 @@ refused.
 | `dates` | object of typed calendar days (`YYYY-MM-DD`), each optional | The deadlines that belong to the certification rather than to one voucher: `courseAccessExpiry` and `examDate`. Also `retakeFrom` on a failed attempt (see `attempts`). See "Typed deadlines" below for the full list and where each kind is kept. |
 | `exam` | object | When and where the exam is: `startTime` and `endTime` (`HH:MM`, 24-hour), `timeZone` (a name such as `America/Chicago`), `place` (text, 200 max), `onOutlook` (also send it to the owner's Outlook; off unless ticked) and the server-kept `planId`, the exam of the old list this record took over, with `earlierPlanIds`, the ones before a retake. Hours need an exam day. Kept as booked, never as an instant, so they stay right when the clocks change. A save that leaves `exam` out keeps it. |
 | `voucherPlanIds` | list of text | Kept by the server and never answered: the vouchers of the old list this record took over. An id stays when the voucher is taken off the record, so it is not offered again. |
+| `carriedVoucherIds` | list of text | Kept by the server and never answered: the vouchers of this record that a move brought or joined. A later move never joins one of these again. |
 | `attempts` | list, at most 10 | One entry per exam sat: `{ id, examDate, result: 'passed' \| 'failed', retakeFrom (a day, failed only), voucherId (optional) }`. Added by the server when the owner records a result, never edited afterwards, so a failed attempt is never overwritten by the retake. |
 | `status` | one of the statuses below, required | Where the current attempt is in the lifecycle. |
 | `study` | object | `targetDate` (a day), `lastStudiedAt` (a day, set by the server when a spark is added, or by the owner), `domains` (topic tags, at most 20, each 60 max), `resources` (at most 50 links, each `{ label, url }`), `sparks` (short dated entries, see "Study sparks" below). No long text. |

@@ -76,8 +76,12 @@ When the last one has moved, the box is gone.
 - **A used voucher, or one that ran out,** comes over too, with that status.
 - **A voucher with no last day** gets a day to check its portal, two weeks on.
 - **What a voucher pays for and its notes** go into the record's notes.
-- **A voucher you had typed here as well,** with the same name and last day, is
-  joined to the old one and not added a second time.
+- **A voucher you had typed here as well,** with the same name, last day and
+  status, is joined to the old one and not added a second time. When that is
+  not certain it is added, so you may see it twice: take one off.
+- **Two old vouchers with the same name and last day** both come over.
+- **Move from one browser tab at a time.** Two tabs that move the same one into
+  two different records at the same moment can both succeed. Take one off then.
 - **An exam already over** (passed, not passed or canceled) is not moved. It
   stays on Renewals, to read.
 - **The old copy is not deleted.** It stays stored and in the backup. If you

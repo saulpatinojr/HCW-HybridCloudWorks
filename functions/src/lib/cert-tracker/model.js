@@ -31,10 +31,10 @@ export const recordId = (uuid) => `${ID_PREFIX}${uuid}`;
 
 /**
  * Every stored field a change can be named by, in the order the change log
- * names them. `voucherPlanIds` (which old vouchers were moved here,
- * carry-over-vouchers.js) is not answered to the Page and no save may send it.
+ * names them. `voucherPlanIds` and `carriedVoucherIds` (which old vouchers were
+ * moved here, and what each became, carry-over-vouchers.js) are not answered to the Page and no save may send it.
  */
-export const LOGGED_FIELDS = Object.freeze([...EDITABLE_FIELDS, ...SERVER_KEPT_FIELDS, 'voucherPlanIds']);
+export const LOGGED_FIELDS = Object.freeze([...EDITABLE_FIELDS, ...SERVER_KEPT_FIELDS, 'voucherPlanIds', 'carriedVoucherIds']);
 
 const actorOf = (user) => user?.oid || user?.sub || null;
 

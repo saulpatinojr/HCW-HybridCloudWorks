@@ -21,14 +21,16 @@
  * - The voucher an exam was booked with is moved on its own, and the exam's
  *   record is then suggested for it.
  * - It is moved once. A new record's id is worked out from the exam's, and an
- *   exam already moved is refused, so a second press makes nothing twice.
+ *   exam already moved is refused, so a second press makes nothing twice. Two
+ *   tabs that move one at the same moment into two DIFFERENT records can both
+ *   succeed; it is then on both, and the owner takes one off.
  */
 import { storedExam as storedPlan } from '../cert-plans/fields.js';
 import { isPlanId, listPlans, readPlan } from '../cert-plans/store.js';
 import { AuthoredError } from '../http/error-response.js';
 import { DEFAULT_TIME_ZONE } from '../wall-time.js';
 import { NO_EXAM, examOf, storedExam } from './exam-details.js';
-import { looksLikeVoucherCode, plainText } from './checks.js';
+import { plainText, textCarriesCode } from './checks.js';
 import { TrackerValidationError, checkStatus, validateFields } from './fields.js';
 import { LIMITS } from './lists.js';
 import { newRecord, nextRecord, recordId } from './model.js';
@@ -64,11 +66,13 @@ function likely(records, plan) {
   return best.length === 1 ? best[0].id : null;
 }
 
-/** The exam without a place or notes that look like a voucher code. `leftOut` names what was emptied; the notes say so. */
+const NO_NAME = 'Exam from the Dates tab';
+
+/** The exam without text the tracker would refuse as a voucher code. `leftOut` names what was emptied; the notes say so. */
 function safeExam(plan) {
-  const held = ['place', 'notes'].filter((box) => looksLikeVoucherCode(plan[box]));
+  const held = ['name', 'place', 'notes'].filter((box) => textCarriesCode(plan[box]));
   if (held.length === 0) return { ...plan, leftOut: held };
-  const emptied = Object.fromEntries(held.map((box) => [box, '']));
+  const emptied = Object.fromEntries(held.map((box) => [box, box === 'name' ? NO_NAME : '']));
   const said = `Left out from the Dates tab, because it looked like a voucher code: ${held.join(', ')}.`;
   return { ...plan, ...emptied, notes: [emptied.notes ?? plan.notes, said].filter(Boolean).join('\n\n'), leftOut: held };
 }
