@@ -302,7 +302,7 @@ export default function OverviewTab({ summary, pending, onRefresh }) {
                 (read <DateText value={summary.readAt} withTime />)
               </>
             ) : null}
-            . Press Refresh to read the sources again; if that fails, the Alerts tab says which
+            . Press Refresh to read the sources again; if that fails, the Cost alerts tab says which
             source refused.
           </span>
         </p>

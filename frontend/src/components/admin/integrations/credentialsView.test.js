@@ -152,7 +152,7 @@ describe('reminders', () => {
       'The reminders sheet was already in step.'
     );
     expect(describeSync({ synced: false, reason: 'invalid' })).toMatch(
-      /Platform settings → Reminders/
+      /Platform settings → Alerts and reminders/
     );
     expect(describeSync({ synced: false, reason: 'error' })).toBe(
       'The reminders sheet was not updated. Update reminders tries again.'

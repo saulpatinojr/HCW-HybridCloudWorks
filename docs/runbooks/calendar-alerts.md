@@ -23,7 +23,7 @@ optional time, an optional link, and a short note. You see it in two places on
 the Calendar page, and, when it is due soon, in a pop-up when you sign in.
 
 Calendar Alerts are **not** the same as the reminders sheet. The sheet
-([Platform Settings → Reminders](https://hybridcloudworks.com/admin/platform-settings?tab=reminders))
+([Platform settings → Alerts and reminders](https://hybridcloudworks.com/admin/platform-settings?tab=reminders))
 is read by a daily timer that sends you a Telegram message; an alert is only
 ever shown inside the admin portal, and it can be snoozed. They are kept apart
 on purpose, so changing one cannot change what the other says.

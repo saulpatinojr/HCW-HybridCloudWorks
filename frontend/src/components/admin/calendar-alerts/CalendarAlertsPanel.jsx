@@ -22,6 +22,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { BellRing, CheckCircle2, Download, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import AlertSettingsLink from '@/components/admin/shared/AlertSettingsLink';
 import InfoCard from '@/components/admin/shared/InfoCard';
 import { useToast } from '@/components/ui/use-toast';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -332,6 +333,7 @@ export default function CalendarAlertsPanel({ state }) {
             into an online calendar, the alerts in it are then held by that calendar and no longer
             private to this portal.
           </p>
+          <AlertSettingsLink />
 
           {showsForm(editing, editingAlert) && (
             <AlertForm

@@ -25,7 +25,7 @@ describe('the Cost tabs', () => {
       ['azure', 'Cloud spend'],
       ['ai', 'AI'],
       ['services', 'Services'],
-      ['alerts', 'Alerts'],
+      ['alerts', 'Cost alerts'],
     ]);
     expect(tabs.DEFAULT_TAB).toBe('overview');
     expect(tabs.COST_PATH).toBe('/admin/cost');

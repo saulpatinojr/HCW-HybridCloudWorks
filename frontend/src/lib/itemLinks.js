@@ -45,7 +45,7 @@ export function contentItemHref(item) {
  *   issue        Newsletter hub → Newsletter, Drafts and Published
  *   alert        Health Hub → Alerts
  *   check        Health Hub → Checks, with that check marked
- *   reminder     Platform settings → Reminders
+ *   reminder     Platform settings → Alerts and reminders
  *   chapter      Listen & Learn → Review, with the book's `platform` and `exam`
  *   application  Ambassador Hub → Applications
  *   program      Ambassador Hub → Programs, with the program's details open (#1886)
