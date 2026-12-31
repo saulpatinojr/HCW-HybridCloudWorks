@@ -1,7 +1,8 @@
 /**
  * Alerts: the signals grouped by severity with a word and an icon, each a
- * link to its tab; the rules in words; and the settings form that PUTs the
- * whole object and shows the server's sentence on a refusal.
+ * link to its tab; the rules in words, with a link to the settings; and the
+ * settings form (drawn on Platform settings) that PUTs the whole object and
+ * shows the server's sentence on a refusal.
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -9,7 +10,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router';
 
 import { expectEveryHintNamed } from '@/components/admin/shared/describedByChecks';
-import AlertsTab, { REMINDERS_HREF, RULES, SettingsForm, settingsOf } from './AlertsTab';
+import AlertsTab, { RULES, SettingsForm, settingsOf } from './AlertsTab';
 import { COST_SETTINGS_ROUTE } from '@/lib/cost';
 import { SETTINGS, SUMMARY } from './fixture';
 
@@ -35,14 +36,12 @@ beforeEach(() => {
   }));
 });
 
-const renderTab = (summary = SUMMARY, onRefresh = vi.fn()) => {
+const renderTab = (summary = SUMMARY) =>
   render(
     <MemoryRouter>
-      <AlertsTab summary={summary} onRefresh={onRefresh} />
+      <AlertsTab summary={summary} />
     </MemoryRouter>
   );
-  return { onRefresh };
-};
 
 describe('settingsOf', () => {
   it('turns the inputs into the object the server takes, an empty budget being null', () => {
@@ -96,24 +95,23 @@ describe('AlertsTab', () => {
     expect(screen.queryByRole('region', { name: 'Critical' })).toBeNull();
   });
 
-  it('lists every rule in words and points Telegram at the reminders sheet', () => {
+  it('lists every rule in words and links the settings, with no form of its own', () => {
     renderTab();
     for (const rule of RULES) expect(screen.getByText(rule)).toBeInTheDocument();
-    for (const [name, says] of [
-      ['Rules', /The server applies these on every read/],
-      ['alert settings', /The numbers the rules read/],
-    ]) {
-      fireEvent.click(screen.getByRole('button', { name: `About ${name}` }));
-      expect(screen.getByRole('group', { name: `About ${name}` })).toHaveTextContent(says);
-    }
-    expect(screen.getByRole('link', { name: 'Platform settings, Reminders' })).toHaveAttribute(
-      'href',
-      REMINDERS_HREF
+    fireEvent.click(screen.getByRole('button', { name: 'About Rules' }));
+    expect(screen.getByRole('group', { name: 'About Rules' })).toHaveTextContent(
+      /The server applies these on every read/
     );
+    expect(
+      screen.getByRole('link', { name: 'Platform settings → Alerts and reminders' })
+    ).toHaveAttribute('href', '/admin/platform-settings?tab=reminders');
+    expect(screen.queryByRole('form')).toBeNull();
   });
+});
 
-  it('binds the form to the settings and PUTs the whole object, then asks the page to re-read', async () => {
-    const { onRefresh } = renderTab();
+describe('SettingsForm', () => {
+  it('binds the form to the settings and PUTs the whole object, then says it was saved', async () => {
+    render(<SettingsForm settings={SETTINGS} />);
     const form = screen.getByRole('form', { name: 'Alert settings' });
     expect(within(form).getByLabelText('Monthly AI budget (USD)').value).toBe('20');
     expect(within(form).getByLabelText(/days before/).value).toBe('7');
@@ -138,7 +136,6 @@ describe('AlertsTab', () => {
       refreshHours: 6,
     });
     expect(await screen.findByRole('status')).toHaveTextContent('Saved');
-    expect(onRefresh).toHaveBeenCalledWith(false);
   });
 
   it('shows the server’s sentence when the save is refused, and keeps the draft', async () => {

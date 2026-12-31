@@ -112,8 +112,19 @@ describe('the settings in the search', () => {
   });
 
   it('leaves out a row that is only its Tab’s own name, which the Tab already answers', () => {
-    expect(SETTING_ENTRIES.map((entry) => entry.label)).not.toContain('Reminders');
-    expect(found('reminders')).toEqual(['tab: Reminders @ Platform settings → Reminders']);
+    for (const entry of SETTING_ENTRIES) expect(entry.label).not.toBe(entry.tabLabel);
+  });
+
+  it('finds the alert settings by what they are called, before and since they shared a Tab', () => {
+    const tab = 'tab: Alerts and reminders @ Platform settings → Alerts and reminders';
+    expect(found('reminders')).toEqual([
+      tab,
+      'setting: Reminders @ Platform settings → Alerts and reminders',
+    ]);
+    expect(found('alert settings')).toEqual([
+      tab,
+      'setting: Cost alert settings @ Platform settings → Alerts and reminders',
+    ]);
   });
 });
 
@@ -147,10 +158,14 @@ describe('searching Tabs and settings by name', () => {
   it('tells Tabs of one name apart by their Page, and narrows to one with the Page’s name', () => {
     expect(found('alerts')).toEqual([
       'tab: Alerts @ Calendar → Alerts',
-      'tab: Alerts @ Cost → Alerts',
+      'tab: Cost alerts @ Cost → Cost alerts',
+      'tab: Alerts and reminders @ Platform settings → Alerts and reminders',
       'tab: Alerts @ Health → Alerts',
     ]);
-    expect(found('cost alerts')).toEqual(['tab: Alerts @ Cost → Alerts']);
+    expect(found('cost alerts')).toEqual([
+      'tab: Cost alerts @ Cost → Cost alerts',
+      'setting: Cost alert settings @ Platform settings → Alerts and reminders',
+    ]);
     expect(found('ALERTS  health')).toEqual(['tab: Alerts @ Health → Alerts']);
   });
 

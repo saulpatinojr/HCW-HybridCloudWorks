@@ -202,6 +202,21 @@ all, and the rules that count successes (reachability, the two export rules,
 the lab heartbeat) fire on silence rather than being silenced by it: a capped
 workspace makes them page, not sleep.
 
+### Where every alert setting is
+
+[Platform settings → Alerts and reminders](https://hybridcloudworks.com/admin/platform-settings?tab=reminders)
+is the one place to look. On it you can:
+
+- change the cost alerts: the AI budget, how many days before a renewal to say
+  so, and whether Telegram hears about them;
+- add, change or finish a dated reminder;
+- press **Test Telegram**, or connect a phone to the bot again;
+- open the few alert settings that are kept on another page (the bot's key and
+  chat, credential dates, each program's lead days, and calendar alerts).
+
+Alerts that are not listed there have no setting in the portal: a failed job or
+a new security finding, for example, is always sent.
+
 ### Missed a Telegram alert? Read it, or send it again
 
 Since 2026-11-10 the app keeps a copy of every alert Telegram accepted: the
@@ -223,7 +238,7 @@ before the change was deployed cannot be read again.
    a second press inside the minute says so and sends nothing.
 
    If the page says "Telegram refused the message", open
-   [Platform Settings, Reminders](https://hybridcloudworks.com/admin/platform-settings?tab=reminders)
+   [Platform settings → Alerts and reminders](https://hybridcloudworks.com/admin/platform-settings?tab=reminders)
    and press **Test Telegram**. It shows Telegram's own reason; a blocked bot
    is the usual one. A refused resend also sets off the
    `alert-telegram-delivery` alert below (SMS and mail), the same as any

@@ -85,7 +85,7 @@ describe('CostPage', () => {
     for (const [name, id] of [
       ['Cloud spend', 'azure'],
       ['AI', 'ai'],
-      ['Alerts', 'alerts'],
+      ['Cost alerts', 'alerts'],
     ]) {
       fireEvent.click(screen.getByRole('tab', { name }));
       expect(screen.getByTestId('location').textContent).toBe(`/admin/cost?tab=${id}`);
