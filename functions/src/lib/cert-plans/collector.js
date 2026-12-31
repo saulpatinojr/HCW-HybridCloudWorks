@@ -6,8 +6,11 @@
  * OWNER ONLY: lib/calendar.js runs it only for a person with the owner's
  * role (OWNER_ONLY_SOURCES).
  * A used voucher and a cancelled exam are left out: neither needs anything.
+ * So is an exam the Cert tracker took over: that source shows it, with the
+ * hours the tracker has (lib/cert-tracker/carry-over.js).
  */
 import { inWindow, item, toInstant } from '../calendar/items.js';
+import { takenOverExams } from '../cert-tracker/store.js';
 import { timedSpan } from '../wall-time.js';
 import { storedExam, storedVoucher } from './fields.js';
 import { listPlansInWindow } from './store.js';
@@ -68,7 +71,8 @@ export async function collectCertPlans({ store, from, to }) {
     listPlansInWindow(store, 'exams', { from, to }),
     listPlansInWindow(store, 'vouchers', { from, to }),
   ]);
-  return [...exams.map(examItem), ...vouchers.map(voucherItem)]
+  const taken = exams.length ? await takenOverExams(store) : new Map();
+  return [...exams.filter(({ id }) => !taken.has(id)).map(examItem), ...vouchers.map(voucherItem)]
     .filter((entry) => entry && inWindow(entry.when, from, to))
     .map((entry) => entry.item);
 }

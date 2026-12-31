@@ -101,6 +101,7 @@ export const LIMITS = Object.freeze({
   name: 200,
   vendor: 100,
   examCode: 40,
+  place: 200,
   notes: 4000,
   vouchers: 20,
   attempts: 10,

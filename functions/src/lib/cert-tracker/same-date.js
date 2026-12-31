@@ -5,7 +5,8 @@
  * The Dates tab keeps exam dates and vouchers of its own
  * (lib/cert-plans, a stopgap from before the tracker), so the owner can hold
  * one exam in both places. The Calendar then shows it once, from the Dates
- * tab, because that one can carry the hours and the place.
+ * tab, until the owner moves it here (carry-over.js); an exam that was moved
+ * is told by its id, not by this file.
  *
  * Two dates are the same one when the day is the same AND they are about the
  * same certification: both linked to the same record on Certifications, or
@@ -25,7 +26,8 @@ function wordsOf(text) {
   return words ? ` ${words} ` : '';
 }
 
-function sameCertification(plan, record) {
+/** True when a Dates-tab exam or voucher and a tracker record are about one certification. */
+export function sameCertification(plan, record) {
   if (plan.certificationId && plan.certificationId === record.certificationId) return true;
   const name = wordsOf(plan.name);
   return [record.name, record.examCode].map(wordsOf).some((part) => part !== '' && name.includes(part));

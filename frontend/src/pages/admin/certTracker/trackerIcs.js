@@ -6,13 +6,15 @@
  * calendar name and event id domain.
  *
  * Each event carries the certification's name, the deadline's label and a
- * link back to the record. Never the source pointer, a hint, the notes or a
+ * link back to the record; an exam with its hours is at those hours, and says
+ * where it is. Never the source pointer, a hint, the notes or a
  * spark. Portal checks are left out: they are reminders to go and look, not
  * deadlines. A renewal's due day is read live by the server, so it is in the
  * file only when it is that record's nearest deadline. Days already past
  * are kept, so the file is the whole list of the open records' dates.
  */
 import { buildIcs, downloadIcs } from '@/lib/calendarAlertsIcs';
+import { examIcsPart } from './examDetails';
 import { DEADLINE_KINDS, OPEN_STATUSES, isDayText } from './trackerModel';
 
 export const TRACKER_ICS_FILENAME = 'hcw-cert-tracker-deadlines.ics';
@@ -59,6 +61,7 @@ export function trackerDeadlineRows(items, origin) {
         dueDate,
         title: `${LABEL[kind]}: ${record.name}`,
         link: recordLink(origin, record.id),
+        ...(kind === 'examDate' ? examIcsPart(record) : {}),
       }))
     )
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));

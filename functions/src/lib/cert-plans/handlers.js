@@ -18,6 +18,7 @@ import { randomUUID } from 'node:crypto';
 
 import { recordMutationAudit } from '../audit.js';
 import { readJsonBodyWithin } from '../http/bounded-body.js';
+import { takenOverExams } from '../cert-tracker/store.js';
 import { authoredMessage, errorResponse, isAuthoredError } from '../http/error-response.js';
 import { CERT_PLANS_ROLE, PlanValidationError, parseExam, parseVoucher, storedExam, storedVoucher } from './fields.js';
 import { DOC_TYPES, PlanNotFoundError, createPlan, deletePlan, listPlans, readPlan, replacePlan } from './store.js';
@@ -93,10 +94,14 @@ const audit = (ctx, action, { user, context, type, id, fields }) =>
   });
 
 async function list(ctx) {
-  const [exams, vouchers] = await Promise.all(Object.keys(KINDS).map((type) => listPlans(ctx.store, type)));
+  const [exams, vouchers, taken] = await Promise.all([
+    ...Object.keys(KINDS).map((type) => listPlans(ctx.store, type)),
+    takenOverExams(ctx.store),
+  ]);
   return reply(200, {
     ok: true,
-    exams: exams.map((doc) => present('exams', doc)),
+    // `trackerId`: the Cert tracker's record that took the exam over, whose hours the Calendar shows.
+    exams: exams.map((doc) => ({ ...present('exams', doc), trackerId: taken.get(doc.id) ?? null })),
     vouchers: vouchers.map((doc) => present('vouchers', doc)),
   });
 }

@@ -12,6 +12,7 @@ import RecordPipeline from '@/components/admin/shared/pipeline/RecordPipeline';
 import { Button } from '@/components/ui/button';
 import CopyButton from './CopyButton';
 import StudySparks from './StudySparks';
+import { examHours } from './examDetails';
 import { CertificationLink } from './TrackerLists';
 import { CERT_TRACKER_PAGE, canRecordResult, draftFor } from './resultModel';
 import {
@@ -228,6 +229,9 @@ export default function RecordView({
         <Line label="Vendor" text={item.vendor} copy />
         <Line label="Exam code" text={item.examCode} copy />
         <Line label="Exam day" text={item.dates?.examDate} />
+        <Line label="Exam time" text={examHours(item.exam)} />
+        <Line label="Where" text={item.exam?.place} copy />
+        {item.exam?.onOutlook && <Line label="Outlook" text="Sent to your Outlook calendar" />}
         <Line label="Course access ends" text={item.dates?.courseAccessExpiry} />
         <Line label="Ambassador program" text={item.ambassadorProgramId} />
         {item.notionUrl && (

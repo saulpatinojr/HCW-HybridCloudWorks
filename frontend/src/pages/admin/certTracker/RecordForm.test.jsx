@@ -7,12 +7,19 @@
 import React, { useState } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EXAM_SERVER_WAITS } from './ExamFields';
 import RecordForm from './RecordForm';
 import { emptyForm, formFromItem } from './trackerForm';
 
 const TODAY = '2026-03-01';
 
-function Harness({ initial, storedStatus = null, mode = 'new', onSubmit = vi.fn() }) {
+function Harness({
+  initial,
+  storedStatus = null,
+  mode = 'new',
+  onSubmit = vi.fn(),
+  keepsExam = true,
+}) {
   const [form, setForm] = useState(initial);
   return (
     <>
@@ -25,6 +32,7 @@ function Harness({ initial, storedStatus = null, mode = 'new', onSubmit = vi.fn(
         busy={false}
         storedStatus={storedStatus}
         today={TODAY}
+        keepsExam={keepsExam}
       />
       <output data-testid="form">{JSON.stringify(form)}</output>
     </>
@@ -41,6 +49,29 @@ describe('RecordForm', () => {
   });
   afterEach(() => {
     delete navigator.clipboard;
+  });
+
+  it('takes the exam’s hours, time zone and place, and Outlook only when ticked', () => {
+    render(<Harness initial={emptyForm()} />);
+    const exam = within(screen.getByRole('group', { name: /hours and place/ }));
+    expect(exam.getByLabelText('Time zone')).toHaveValue('America/Chicago');
+    fireEvent.change(exam.getByLabelText('Starts'), { target: { value: '09:00' } });
+    fireEvent.change(exam.getByLabelText('Time zone'), { target: { value: 'America/New_York' } });
+    fireEvent.change(exam.getByLabelText('Where'), { target: { value: 'Example Test Center' } });
+    expect(exam.getByRole('checkbox', { name: /Outlook/ })).not.toBeChecked();
+    expect(current().exam).toEqual({
+      startTime: '09:00',
+      endTime: '',
+      timeZone: 'America/New_York',
+      place: 'Example Test Center',
+      onOutlook: false,
+    });
+  });
+
+  it('says what waits while the server is older than the exam’s hours', () => {
+    render(<Harness initial={emptyForm()} keepsExam={false} />);
+    expect(screen.getByText(EXAM_SERVER_WAITS)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Starts')).toBeNull();
   });
 
   it("copies the exam code's value", async () => {

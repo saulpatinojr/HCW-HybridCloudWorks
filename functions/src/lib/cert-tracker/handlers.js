@@ -5,6 +5,8 @@
  *   GET    cms/cert-tracker                                     one page of rows, nearest deadline first
  *   POST   cms/cert-tracker                                     a new record { fields }
  *   GET    cms/cert-tracker/deadlines                           the Dashboard box's answer
+ *   GET    cms/cert-tracker/exams-to-move                       the booked exams still on the Dates tab only (carry-over.js)
+ *   POST   cms/cert-tracker/exams-to-move                       **Move it here** { planId, recordId?, etag? }
  *   GET    cms/cert-tracker/{id}                                one record, with the live Certifications block
  *   PUT    cms/cert-tracker/{id}                                a save { fields, etag }
  *   DELETE cms/cert-tracker/{id}                                remove { etag }
@@ -26,6 +28,7 @@
  */
 import { randomUUID } from 'node:crypto';
 
+import { examsToMove, moveExam } from './carry-over.js';
 import { compareRows, deadlinesAnswer, nearestDeadline, portalChecksDue } from './deadlines.js';
 import { TrackerValidationError, VOUCHER_ID, addDays, isDay, validateFields, validateSpark, validateSparkNote } from './fields.js';
 import { KINDS, LIMITS, OPEN_STATUSES, PORTAL_CHECK_STEP_DAYS, STATUSES } from './lists.js';
@@ -108,7 +111,8 @@ async function list(ctx, request) {
       return { ...row, hasPortalCheck: open && row.vouchers.some((v) => v.status === 'live' && v.portalCheckDate) };
     })
     .sort(compareRows);
-  return reply(200, { ok: true, today: day, items, total: items.length, continuationToken: page.continuationToken });
+  // `examDetails` tells the page this server keeps an exam's hours and place: the page goes live first.
+  return reply(200, { ok: true, today: day, items, total: items.length, continuationToken: page.continuationToken, examDetails: true });
 }
 
 async function deadlines(ctx) {
@@ -252,6 +256,8 @@ export function createCertTrackerHandlers({ guard, store, now = () => new Date()
     list: guarded(ctx, 'list the tracker records', (r) => list(ctx, r)),
     deadlines: guarded(ctx, 'read the tracker deadlines', () => deadlines(ctx)),
     get: guarded(ctx, 'read the tracker record', (r) => get(ctx, r)),
+    examsToMove: guarded(ctx, 'read the exams on the Dates tab', () => examsToMove(ctx)),
+    moveExam: guarded(ctx, 'move the exam', (r, c, u) => moveExam(ctx, r, c, u)),
     create: guarded(ctx, 'save the tracker record', (r, c, u) => create(ctx, r, c, u)),
     update: guarded(ctx, 'save the tracker record', (r, c, u) => update(ctx, r, c, u)),
     remove: guarded(ctx, 'delete the tracker record', (r, c, u) => remove(ctx, r, c, u)),

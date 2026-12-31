@@ -12,9 +12,14 @@ import { createCertTrackerHandlers } from '../../../functions/src/lib/cert-track
 
 const failure = (code) => Object.assign(new Error(`code ${code}`), { code });
 
-/** A store with two containers, version stamps, and the few queries the tracker sends. */
+/** A store with three containers, version stamps, and the few queries the tracker sends. */
 function memoryStore() {
-  const containers = { cert_tracker: new Map(), certifications: new Map() };
+  // `admin_config` holds the exams of the Dates tab, which Move it here reads.
+  const containers = {
+    cert_tracker: new Map(),
+    certifications: new Map(),
+    admin_config: new Map(),
+  };
   let stamps = 0;
   const keep = (name, doc) => {
     containers[name]?.set(doc.id, structuredClone({ ...doc, _etag: `"${(stamps += 1)}"` }));
@@ -27,6 +32,7 @@ function memoryStore() {
       .filter((doc) => !value('@id') || doc.id === value('@id'))
       .filter((doc) => !value('@ids') || value('@ids').includes(doc.id))
       .filter((doc) => !value('@code') || lower(doc.code) === value('@code'))
+      .filter((doc) => !value('@type') || doc.docType === value('@type'))
       .filter((doc) => !value('@open') || value('@open').includes(doc.status))
       .map((doc) => structuredClone(doc));
   };
@@ -64,6 +70,8 @@ const ROUTES = [
   ['GET', /^$/, 'list'],
   ['POST', /^$/, 'create'],
   ['GET', /^deadlines$/, 'deadlines'],
+  ['GET', /^exams-to-move$/, 'examsToMove'],
+  ['POST', /^exams-to-move$/, 'moveExam'],
   ['GET', /^(?<id>[^/]+)$/, 'get'],
   ['PUT', /^(?<id>[^/]+)$/, 'update'],
   ['DELETE', /^(?<id>[^/]+)$/, 'remove'],
@@ -110,6 +118,9 @@ export function certTrackerServer({ now }) {
   return {
     records: () => [...store.containers.cert_tracker.values()],
     certifications: () => [...store.containers.certifications.values()],
+    datesTabExams: () => [...store.containers.admin_config.values()],
+    /** Put a booked exam on the Dates tab, as that page would have saved it. */
+    addDatesTabExam: (doc) => store.createDoc('admin_config', { docType: 'cert_exam', ...doc }),
     answer: (request) => answer(handlers, request),
     /** Answer the page's tracker calls. Call it after the identity fixture is in place: the last route wins. */
     async install(page) {

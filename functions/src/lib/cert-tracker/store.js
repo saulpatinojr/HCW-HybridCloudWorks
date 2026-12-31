@@ -135,12 +135,41 @@ export async function listRecordPage(store, { status, kind, limit, continuationT
 }
 
 /** The fields a deadline is worked out from, and the name and exam code it is told by. */
-const OPEN_QUERY = `SELECT TOP ${OPEN_READ_MAX} c.id, c.kind, c.name, c.examCode, c.status, c.vouchers, c.dates, c.certificationId FROM c WHERE ARRAY_CONTAINS(@open, c.status) ORDER BY c._ts DESC`;
+const OPEN_QUERY = `SELECT TOP ${OPEN_READ_MAX} c.id, c.kind, c.name, c.examCode, c.status, c.vouchers, c.dates, c.exam, c.certificationId, c._etag FROM c WHERE ARRAY_CONTAINS(@open, c.status) ORDER BY c._ts DESC`;
 
 /** The open records, deadline fields only, at most OPEN_READ_MAX, the last changed first. */
 export async function listOpenRecords(store) {
   const rows = await store.queryDocs(CONTAINER, OPEN_QUERY, [{ name: '@open', value: [...OPEN_STATUSES] }]);
   return (Array.isArray(rows) ? rows : []).filter((row) => isRecordId(row?.id));
+}
+
+const PASSED_QUERY = `SELECT TOP ${OPEN_READ_MAX} c.id, c.kind, c.name, c.examCode, c.status, c.dates, c.exam, c.certificationId FROM c WHERE c.status = 'passed' AND c.dates.examDate >= @fromDay AND c.dates.examDate < @toDay`;
+
+/** The passed records whose exam was in the window: the Calendar keeps showing an exam that was sat. */
+export async function listPassedExams(store, params) {
+  const rows = await store.queryDocs(CONTAINER, PASSED_QUERY, params);
+  return (Array.isArray(rows) ? rows : []).filter((row) => isRecordId(row?.id) && row.status === 'passed');
+}
+
+const TAKEN_QUERY = `SELECT TOP ${OPEN_READ_MAX} c.id, c.exam FROM c WHERE IS_STRING(c.exam.planId)`;
+
+/**
+ * The exams on the Dates tab that a record took over, as Dates-tab id to
+ * record id, whatever the record's status. Empty while the container does not exist.
+ */
+export async function takenOverExams(store) {
+  let rows;
+  try {
+    rows = await store.queryDocs(CONTAINER, TAKEN_QUERY, []);
+  } catch (error) {
+    if (isMissing(error)) return new Map();
+    throw error;
+  }
+  return new Map(
+    (Array.isArray(rows) ? rows : [])
+      .filter((row) => isRecordId(row?.id) && typeof row.exam?.planId === 'string')
+      .map((row) => [row.exam.planId, row.id])
+  );
 }
 
 /** Create a new record; an id already in use is a conflict (it never is: the id is a fresh UUID). */

@@ -1328,6 +1328,7 @@ describe("the Cert Tracker routes", () => {
   const VERBS = {
     "cms/cert-tracker": ["GET", "POST"],
     "cms/cert-tracker/deadlines": ["GET"],
+    "cms/cert-tracker/exams-to-move": ["GET", "POST"],
     "cms/cert-tracker/{id}": ["GET", "PUT", "DELETE"],
     "cms/cert-tracker/{id}/sparks": ["POST"],
     "cms/cert-tracker/{id}/sparks/{sparkId}": ["PUT", "DELETE"],

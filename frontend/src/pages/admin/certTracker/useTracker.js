@@ -41,21 +41,25 @@ export async function readAllRecords(read = getJSON) {
   const items = [];
   let token = null;
   let today = null;
+  let keepsExam = false;
   for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
     const query = new URLSearchParams({ limit: '200' });
     if (token) query.set('continuationToken', token);
     const answer = await read(`${TRACKER_ROUTE}?${query.toString()}`);
     items.push(...(Array.isArray(answer?.items) ? answer.items : []));
     today = answer?.today ?? today;
+    keepsExam = answer?.examDetails === true;
     token = answer?.continuationToken || null;
-    if (!token) return { items, today, complete: true };
+    if (!token) return { items, today, keepsExam, complete: true };
   }
-  return { items, today, complete: false };
+  return { items, today, keepsExam, complete: false };
 }
 
 function useTrackerList(authReady, setError, setServerMissing) {
   const [items, setItems] = useState([]);
   const [today, setToday] = useState(null);
+  // False while the server is older than an exam's hours and place.
+  const [keepsExam, setKeepsExam] = useState(false);
   const [complete, setComplete] = useState(true);
   const [loading, setLoading] = useState(true);
   const [notProvisioned, setNotProvisioned] = useState(false);
@@ -81,6 +85,7 @@ function useTrackerList(authReady, setError, setServerMissing) {
     } else {
       setItems(answer.items);
       setToday(answer.today);
+      setKeepsExam(answer.keepsExam);
       setComplete(answer.complete);
       setNotProvisioned(false);
       setServerMissing(false);
@@ -102,7 +107,7 @@ function useTrackerList(authReady, setError, setServerMissing) {
     return loadList();
   }, [loadList]);
 
-  return { items, today, complete, loading, notProvisioned, reload };
+  return { items, today, keepsExam, complete, loading, notProvisioned, reload };
 }
 
 function useTrackerRecord(setError, setServerMissing) {

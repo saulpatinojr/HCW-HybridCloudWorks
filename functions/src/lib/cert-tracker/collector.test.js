@@ -1,11 +1,12 @@
 /**
  * The Cert tracker as a Calendar source (#2436, T4b): the owner's alone, one
- * item for each date, never twice what the Dates tab already shows, and never
- * sent to another calendar. Placeholder data only.
+ * item for each date, never twice what the Dates tab already shows, and sent
+ * to another calendar only when the owner ticked it on the exam. Placeholder data only.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { COLLECTORS, OWNER_ONLY_SOURCES, collectCalendar, collectorsFor } from '../calendar.js';
 import { SOURCES as OUTLOOK_SOURCES, blockOf } from '../outlook-calendar/blocks.js';
+import { collectCertPlans } from '../cert-plans/collector.js';
 import { collectTrackerDates } from './collector.js';
 import { trackerHref } from './links.js';
 
@@ -25,9 +26,13 @@ const exam = (over) => ({ id: `cert_exam_${UUID}01`, docType: 'cert_exam', name:
 const plannedVoucher = (over) => ({ id: `cert_voucher_${UUID}02`, docType: 'cert_voucher', name: 'Conference voucher', expiresOn: '2027-02-28', used: false, ...over });
 
 /** The tracker's records and the Dates tab's documents, as the two queries answer them. */
-const storeWith = (records, plans = []) => ({
+const storeWith = (records, plans = [], movedInto = []) => ({
   queryDocs: vi.fn(async (container, _query, params) => {
-    if (container === 'cert_tracker') return structuredClone(records);
+    if (container === 'cert_tracker') {
+      if (params.length === 0) return structuredClone(movedInto);
+      const open = params.find(({ name }) => name === '@open')?.value;
+      return structuredClone(records.filter(({ status }) => (open ? open.includes(status) : status === 'passed')));
+    }
     const type = params.find(({ name }) => name === '@type').value;
     return structuredClone(plans.filter(({ docType }) => docType === type));
   }),
@@ -62,13 +67,45 @@ describe('collectTrackerDates', () => {
     const vouchers = [voucher({ status: 'used', expires: '2027-02-28' }), voucher({ id: 'v_2', expires: '2027-04-01' })];
     const store = storeWith([record({ kind: 'renewal', certificationId: 'cert-example', vouchers })]);
     expect(await collectTrackerDates({ store, ...WINDOW })).toEqual([]);
-    expect(store.queryDocs.mock.calls.map(([container]) => container)).toEqual(['cert_tracker']);
+    expect(new Set(store.queryDocs.mock.calls.map(([container]) => container))).toEqual(new Set(['cert_tracker']));
   });
 
   it('is empty while its container does not exist, and says so when the read fails', async () => {
     const failing = (code) => ({ queryDocs: vi.fn(async () => Promise.reject(Object.assign(new Error('store'), { code }))) });
     expect(await collectTrackerDates({ store: failing(404), ...WINDOW })).toEqual([]);
     await expect(collectTrackerDates({ store: failing(503), ...WINDOW })).rejects.toMatchObject({ code: 503 });
+  });
+});
+
+describe('an exam with its hours and place', () => {
+  const booked = (over = {}) => record({ dates: { examDate: '2027-02-11' }, exam: { startTime: '09:00', endTime: '11:00', timeZone: 'America/Los_Angeles', place: 'Example Test Center', ...over } });
+
+  it('is at its own hours in its own zone, and says where', async () => {
+    const [item] = await collect([booked()]);
+    expect(item).toMatchObject({
+      kind: 'exam',
+      start: '2027-02-11T17:00:00.000Z',
+      end: '2027-02-11T19:00:00.000Z',
+      allDay: false,
+      meta: { location: 'Example Test Center', timeZone: 'America/Los_Angeles', inHcwOnly: true },
+    });
+  });
+
+  it('stays once it is passed, without the record’s other dates', async () => {
+    const passed = { ...booked(), status: 'passed', vouchers: [voucher({ expires: '2027-02-28' })] };
+    expect((await collect([passed])).map(({ kind, status }) => [kind, status])).toEqual([['exam', 'passed']]);
+  });
+
+  it('is shown from here once it was moved, under the id Outlook already has', async () => {
+    const moved = booked({ planId: exam().id, onOutlook: true });
+    const [item, ...rest] = await collect([moved], [exam({ startTime: '08:00' })]);
+    expect(rest).toEqual([]);
+    expect(item).toMatchObject({ id: `exam:${exam().id}`, start: '2027-02-11T17:00:00.000Z' });
+    expect(blockOf(item)).toMatchObject({ id: item.id, subject: 'Exam: Example Cloud Associate', showAs: 'busy' });
+    // The Dates tab's own source then leaves its copy out, whatever day it says.
+    const datesTab = (records) => collectCertPlans({ store: { queryDocs: storeWith([], [exam()], records).queryDocs }, ...WINDOW });
+    expect(await datesTab([moved])).toEqual([]);
+    expect(await datesTab([])).toHaveLength(1);
   });
 });
 
@@ -106,11 +143,13 @@ describe('who sees them, and where they go', () => {
     expect(collectorsFor({ role: 'super_admin', user: { agent: 'koda' } })).not.toHaveProperty('cert-tracker');
   });
 
-  it('stays on this Calendar: never sent to Outlook, whichever source it came through', async () => {
-    expect(OUTLOOK_SOURCES).not.toContain('cert-tracker');
-    const [item] = await collect([record({ dates: { examDate: '2027-02-11' } })]);
-    expect(blockOf(item)).toBeNull();
-    expect(blockOf({ ...item, meta: {} })).not.toBeNull();
+  it('stays on this Calendar unless the owner ticked Outlook, and then only the exam goes', async () => {
+    expect(OUTLOOK_SOURCES).toContain('cert-tracker');
+    const dates = { examDate: '2027-02-11' };
+    const vouchers = [voucher({ expires: '2027-02-28' })];
+    const sent = async (exam) => (await collect([record({ dates, vouchers, exam })])).map(blockOf).filter(Boolean);
+    expect(await sent(undefined)).toEqual([]);
+    expect(await sent({ onOutlook: true })).toMatchObject([{ subject: 'Exam: Example Cloud Associate' }]);
   });
 
   it('answers when only exams, or only vouchers, are asked for', async () => {

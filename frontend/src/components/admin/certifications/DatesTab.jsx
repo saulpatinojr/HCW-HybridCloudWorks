@@ -27,7 +27,8 @@ import {
 } from '@/components/admin/cert-plans/planModel';
 import { satisfiesRole } from '@/config/adminNav';
 import { useAdminRole } from '@/hooks/useAdminRole';
-import { LINK_PARAMS } from '@/lib/itemLinks';
+import AdminLink from '@/components/admin/shared/AdminLink';
+import { LINK_PARAMS, trackerHref } from '@/lib/itemLinks';
 import { hoursWords } from '@/lib/wallTime';
 import { cn } from '@/lib/utils';
 import { todayIso } from '@/lib/certStatus';
@@ -146,6 +147,10 @@ function DateCard({ title, big, facts, children }) {
   );
 }
 
+/** Said on an exam the Cert tracker took over: this copy no longer reaches the Calendar. */
+const MOVED =
+  'The Cert tracker keeps this exam now, and your Calendar follows it there. This is the old copy.';
+
 const EXAM_ENDED = { passed: 'Passed', missed: 'Not passed' };
 
 function ExamCard({ row, vouchers, canPlan, onOpen }) {
@@ -175,8 +180,14 @@ function ExamCard({ row, vouchers, canPlan, onOpen }) {
         ['Time', hoursWords(exam) || 'Not set, so the whole day is held'],
         ['Where', exam.place],
         ['Paid with', paid?.name],
+        ['Moved', exam.trackerId && MOVED],
       ]}
     >
+      {exam.trackerId && (
+        <Button asChild size="sm">
+          <AdminLink to={trackerHref(exam.trackerId)}>Open it on the Cert tracker</AdminLink>
+        </Button>
+      )}
       <Button variant="outline" size="sm" onClick={() => onOpen('exams', exam, row)}>
         Change
       </Button>

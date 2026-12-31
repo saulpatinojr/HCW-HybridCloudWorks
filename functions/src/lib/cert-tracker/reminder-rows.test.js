@@ -58,6 +58,24 @@ describe('a row', () => {
     expect(store.state.doc.reminders[0]).toEqual(OWN_ROW);
   });
 
+  it('says an exam’s hours in its title and its place in its notes, and is said again when the hour changes', async () => {
+    const exam = { startTime: '09:00', timeZone: 'America/New_York', place: 'Example Test Center' };
+    const store = storeWith({ records: [record({ dates: { examDate: '2027-02-11' }, exam })] });
+    await syncOn(store, '2027-02-05');
+    expect(store.rows()).toMatchObject([{ title: 'Exam, Feb 11, 9:00 AM EST (8:00 AM CST): Example Cloud Associate', dueDate: '2027-02-11' }]);
+    expect(store.rows()[0].notes).toMatch(/^Where: Example Test Center\n/);
+    store.state.doc.reminders.find(isTrackerRow).notified = { ahead: '2027-02-05T13:00:00.000Z' };
+    store.state.records = [record({ dates: { examDate: '2027-02-11' }, exam: { ...exam, place: 'Online' } })];
+    await syncOn(store, '2027-02-06');
+    expect(store.rows()[0].notified).toHaveProperty('ahead');
+    store.state.records = [record({ dates: { examDate: '2027-02-11' }, exam: { ...exam, startTime: '08:00' } })];
+    await syncOn(store, '2027-02-07');
+    expect(store.rows()[0]).toMatchObject({ dueDate: '2027-02-10', notified: {} });
+    // Gone on the exam's own day: it was said the day before, and it is never called overdue.
+    await syncOn(store, '2027-02-11');
+    expect(store.rows()).toEqual([]);
+  });
+
   it('fits the sheet whatever the name is, and the soonest are kept when there are too many', () => {
     const items = Array.from({ length: MAX_TRACKER_ROWS + 5 }, (_, i) => ({
       key: `k${i}`, recordId: ID, name: 'N'.repeat(200), label: 'Voucher expires', due: '2027-02-28', leadDays: 30,

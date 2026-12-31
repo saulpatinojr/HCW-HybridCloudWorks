@@ -11,7 +11,7 @@
  * Not sent at all: ideas, anything declined, a trip's flights and dinners,
  * an event's own reminders, the owner's alerts, everything the site
  * publishes by itself, and an item its source marks `inHcwOnly` (the Cert
- * tracker's dates, which the owner has not asked to send out).
+ * tracker's dates, except an exam whose Outlook box the owner ticked).
  */
 
 /** What the owner can switch on and off, in the order the page lists it. All on to begin with. */
@@ -19,7 +19,7 @@ export const GROUPS = Object.freeze(['talks', 'holds', 'exams', 'endings', 'reti
 export const SEND_ALL = Object.freeze(Object.fromEntries(GROUPS.map((group) => [group, true])));
 
 /** The Calendar sources a block can come from (calendar/collectors.js COLLECTORS). */
-export const SOURCES = Object.freeze(['speaking', 'opportunity', 'certification', 'cert-retirement', 'exam', 'attend']);
+export const SOURCES = Object.freeze(['speaking', 'opportunity', 'certification', 'cert-retirement', 'exam', 'cert-tracker', 'attend']);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TITLE_MAX = 200;

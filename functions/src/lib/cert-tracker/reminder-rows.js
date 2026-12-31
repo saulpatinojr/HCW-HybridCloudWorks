@@ -10,8 +10,9 @@
  * stay the same, so nothing is said twice. A row goes when its reason does:
  * the voucher is used, the record closes, or the date passes.
  *
- * A row's title is the deadline's label and the certification's name, and its
- * link opens the record. Where a voucher or its code is kept is never on it.
+ * A row's title is the deadline's label and the certification's name, with an
+ * exam's day and hours between them, so a changed hour is said again. Its
+ * notes say where the exam is, and its link opens the record. Where a voucher or its code is kept is never on it.
  * No agent key sees the rows, and neither does a person below the owner's
  * role (`ownerOnly` in reminders/settings.js PROVIDED_ROWS).
  */
@@ -40,14 +41,20 @@ export const isTrackerRow = (row) => typeof row?.id === 'string' && row.id.start
 export const trackerRowId = (key) =>
   `${TRACKER_ROW_PREFIX}${createHash('sha256').update(key).digest('hex').slice(0, 16)}`;
 
+/** "Exam, Feb 11, 9:00 AM CST: name", or the label and the name for a date with no hours. */
+const titleOf = ({ label, when, name }) => `${when ? `${label}, ${when}` : label}: ${name}`;
+
+/** Where the exam is, then how the row is kept. */
+const notesOf = ({ place }) => (place ? `Where: ${place}\n${KEPT}` : KEPT);
+
 /** The rows the tracker wants on the sheet, from the attention items. */
 export function wantedTrackerRows(items) {
   return items.slice(0, MAX_TRACKER_ROWS).map((item) => ({
     id: trackerRowId(item.key),
-    title: clip(`${item.label}: ${item.name}`, MAX_TITLE_LENGTH),
+    title: clip(titleOf(item), MAX_TITLE_LENGTH),
     dueDate: item.due,
     leadDays: item.leadDays,
-    notes: KEPT,
+    notes: notesOf(item),
     url: `${PRODUCTION_ORIGINS[0]}${trackerHref(item.recordId)}`,
     done: false,
     notified: {},

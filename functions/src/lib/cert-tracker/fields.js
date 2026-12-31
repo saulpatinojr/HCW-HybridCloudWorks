@@ -22,7 +22,7 @@
  * sends for it is replaced by the stored value.
  *
  * A SAVE REPLACES THE WHOLE RECORD'S EDITABLE FIELDS. One left out is cleared,
- * except `kind` and `status`, which stay as stored, and `vouchers`, which a
+ * except `kind`, `status` and `exam`, which stay as stored, and `vouchers`, which a
  * save must send: leaving the list out is refused, and `[]` removes them all.
  *
  * A refusal names the field and the rule, never the value sent.
@@ -49,6 +49,7 @@ import {
   refOf,
   same,
 } from './checks.js';
+import { examOf } from './exam-details.js';
 import { checkStatus } from './lifecycle.js';
 import { vouchersOf } from './vouchers.js';
 
@@ -157,6 +158,7 @@ export const EDITABLE_FIELDS = Object.freeze([
   'notionUrl',
   'vouchers',
   'dates',
+  'exam',
   'status',
   'study',
   'contentHooks',
@@ -231,6 +233,7 @@ export function validateFields(input, { current = null, uuid }) {
     notionUrl: notionUrl(input.notionUrl),
     vouchers: vouchersOf(input.vouchers, { stored: current?.vouchers ?? [], attempts, uuid }),
     dates,
+    exam: examOf(input.exam, { current, examDate: dates.examDate }),
     status,
     study: studyOf(input.study, { storedSparks: current?.study?.sparks ?? [] }),
     contentHooks: contentHooksOf(input.contentHooks),

@@ -134,6 +134,42 @@ test('a certification goes from its first voucher, through a fail, to passed and
   await expect(page.getByRole('list', { name: 'Queue' })).toContainText('Renewing it');
 });
 
+test('an exam booked on the Dates tab moves here with its hours and place, and stays there too', async ({
+  page,
+  identity,
+}) => {
+  const booked = {
+    id: 'cert_exam_00000000-0000-4000-8000-000000000001',
+    name: NAME,
+    date: '2027-01-20',
+    startTime: '09:00',
+    endTime: '11:00',
+    timeZone: 'America/New_York',
+    place: 'Example Test Center',
+    status: 'booked',
+  };
+  await server.addDatesTabExam(booked);
+  await identity.signIn('/admin/cert-tracker');
+  await makeRecord(page);
+  // The box is read when the page opens, so the record just made is offered after a reload.
+  await page.reload();
+  const box = page.getByRole('region', { name: 'Exams still on the Dates tab' });
+  await expect(box).toContainText('9:00 AM to 11:00 AM Eastern · Example Test Center');
+  await box.getByRole('button', { name: /^Move it here/ }).click();
+  await expect(box).toHaveCount(0);
+  await expect(record(page)).toContainText('Exam time: 9:00 AM to 11:00 AM Eastern');
+  await expect(record(page)).toContainText('Where: Example Test Center');
+
+  const [kept, ...others] = server.records();
+  expect(others).toEqual([]);
+  expect(kept).toMatchObject({
+    status: 'scheduled',
+    dates: { examDate: '2027-01-20' },
+    exam: { startTime: '09:00', timeZone: 'America/New_York', planId: booked.id },
+  });
+  expect(server.datesTabExams()).toMatchObject([booked]);
+});
+
 test('a spark is written up in the Second Brain, and the record links to the note', async ({
   page,
   identity,

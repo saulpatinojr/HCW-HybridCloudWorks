@@ -6,6 +6,7 @@
 import React, { useId, useState } from 'react';
 import AdminLink from '@/components/admin/shared/AdminLink';
 import { certificationHref, trackerHref } from '@/lib/itemLinks';
+import { examHours } from './examDetails';
 import {
   KIND_LABELS,
   OBTAINED_LABELS,
@@ -44,7 +45,8 @@ export function DeadlineChip({ deadline }) {
       className={`mt-1 inline-block rounded-md border px-2 py-0.5 text-xs ${TONE_CLASSES[tone]}`}
     >
       {words ? <strong className="mr-1">{words}:</strong> : null}
-      {deadline.label} {deadline.date} ({daysWords(deadline.daysLeft)})
+      {deadline.label} {deadline.date}
+      {examHours(deadline) ? `, ${examHours(deadline)}` : ''} ({daysWords(deadline.daysLeft)})
     </span>
   );
 }

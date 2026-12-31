@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import AdminField from '@/components/admin/shared/AdminField';
 import CopyButton from './CopyButton';
+import ExamFields from './ExamFields';
 import { emptyVoucher, statusChoices } from './trackerForm';
 import {
   CONTENT_HOOKS,
@@ -287,6 +288,7 @@ function ContentTicks({ form, set }) {
  * @param {(form: object) => void} props.onChange
  * @param {string|null} props.storedStatus the record's status as stored, null for a new record
  * @param {string} props.today YYYY-MM-DD, for a new voucher's portal check day
+ * @param {boolean} props.keepsExam whether the server keeps an exam's hours and place yet
  */
 export default function RecordForm({
   mode,
@@ -297,6 +299,7 @@ export default function RecordForm({
   busy,
   storedStatus,
   today,
+  keepsExam,
 }) {
   const set = (patch) => onChange({ ...form, ...patch });
   const setDates = (patch) => set({ dates: { ...form.dates, ...patch } });
@@ -405,6 +408,7 @@ export default function RecordForm({
             onChange={(courseAccessExpiry) => setDates({ courseAccessExpiry })}
           />
         </div>
+        <ExamFields exam={form.exam} onChange={(exam) => set({ exam })} keepsExam={keepsExam} />
       </section>
 
       <Vouchers form={form} set={set} today={today} />

@@ -163,6 +163,12 @@ describe('lock 1: nothing outside the Cert Tracker names its container or its co
     // it goes once its records have moved, which waits for the owner.
     'functions/src/lib/cert-plans/fields.js',
     'functions/src/lib/cert-plans/store.js',
+    // Which exams were moved into the tracker, so its own list and the
+    // Calendar show each once. Owner only, both; an id is all they read.
+    'functions/src/lib/cert-plans/collector.js',
+    'functions/src/lib/cert-plans/handlers.js',
+    // The names of the Calendar's sources the owner's own Outlook is sent.
+    'functions/src/lib/outlook-calendar/blocks.js',
     'frontend/src/components/admin/cert-plans/PlanDialog.jsx',
     // T3: the owner-only admin Page. Its own folder (pages/admin/certTracker/)
     // is skipped below; these join it to the admin: the lazily loaded route,

@@ -37,7 +37,7 @@ that leads to its own page.
 | Event you applied to, or whose call you want to answer | [Events to apply to](https://hybridcloudworks.com/admin/speaking?tab=apply), by its status there. Once it is a talk on Speaking with the same name and day, only the talk shows |
 | Meeting somebody booked with you | Your Microsoft 365 calendar, where Bookings puts it. Read each time and never saved here: [Bookings](work-bookings.md) |
 | Exam, and a voucher's last day | [Certifications, Dates](https://hybridcloudworks.com/admin/certifications?tab=dates) |
-| Exam, the day to book by, a voucher's last day, the end of a course's access, a portal to check | [Cert tracker](https://hybridcloudworks.com/admin/cert-tracker). A date that is on the Dates tab too shows once, from there |
+| Exam, the day to book by, a voucher's last day, the end of a course's access, a portal to check | [Cert tracker](https://hybridcloudworks.com/admin/cert-tracker). A date that is on the Dates tab too shows once: from there, or from the tracker once you moved the exam |
 | A certification of yours running out | [Certifications](https://hybridcloudworks.com/admin/certifications) |
 | A certification its provider is retiring, a week before the last day | Read from the provider's own page: [Retiring certifications](retiring-certifications.md) |
 | Event you attend, its trip and its reminders | [Events](https://hybridcloudworks.com/admin/events) |
@@ -58,10 +58,12 @@ A date you put on the [Cert tracker](https://hybridcloudworks.com/admin/cert-tra
 ([how to use it](cert-tracker.md))
 shows on the Calendar by itself, and Telegram reminds you of it
 ([when, and what it says](../architecture/cert-tracker.md#deadlines-on-the-dashboard-the-calendar-and-telegram)).
-Two differences from the Dates tab: the tracker keeps no hours, so its exam is
-on the whole day, and its dates are not sent to
-[your other calendars](outlook-calendar.md). A date on the Dates tab goes to
-your other calendars and is not said on Telegram.
+It keeps an exam's hours, time zone and place, as the Dates tab does. Two
+differences remain: a date on the Dates tab goes to
+[your other calendars](outlook-calendar.md) and is not said on Telegram; the
+tracker's dates are said on Telegram, and only an exam whose Outlook box you
+ticked goes to your other calendars. An exam booked on the Dates tab can be
+[moved to the tracker](cert-tracker.md#move-an-exam-from-the-dates-tab).
 
 ## Who can see what
 

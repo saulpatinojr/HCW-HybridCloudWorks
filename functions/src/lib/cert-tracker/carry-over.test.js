@@ -1,0 +1,136 @@
+/**
+ * **Move it here** (#2436): an exam goes from the Dates tab into the tracker
+ * with everything it has, once, and the Dates tab's copy is not touched.
+ * Placeholder data only.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createCertTrackerHandlers } from './handlers.js';
+import { memoryStore } from './memory-store.test-helper.js';
+
+const NOW = new Date('2027-01-10T15:00:00Z');
+const planId = (n) => `cert_exam_00000000-0000-4000-8000-00000000000${n}`;
+const plan = (over = {}) => ({
+  id: planId(1),
+  docType: 'cert_exam',
+  certificationId: '',
+  name: 'Example Cloud Associate',
+  date: '2027-02-11',
+  startTime: '09:00',
+  endTime: '11:00',
+  timeZone: 'America/New_York',
+  place: 'Example Test Center',
+  voucherId: '',
+  status: 'booked',
+  notes: 'Bring two forms of ID.',
+  _etag: '"plan"',
+  ...over,
+});
+const context = () => ({ log: vi.fn(), error: vi.fn(), warn: vi.fn() });
+const request = (body) => ({
+  params: {},
+  query: new URLSearchParams(),
+  headers: new Headers({ 'content-type': 'application/json' }),
+  text: async () => JSON.stringify(body ?? {}),
+  json: async () => body,
+});
+const parse = (res) => ({ status: res.status, ...JSON.parse(res.body) });
+
+let store;
+let h;
+let n;
+function start(plans) {
+  n = 0;
+  store = memoryStore({ plans });
+  h = createCertTrackerHandlers({
+    guard: { requireRole: vi.fn(async () => ({ user: { oid: 'owner' } })) },
+    store,
+    now: () => NOW,
+    uuid: () => `00000000-0000-4000-8000-${String((n += 1)).padStart(12, '0')}`,
+  });
+}
+beforeEach(() => start([plan()]));
+
+const create = async (fields = {}) => parse(await h.create(request({ fields: { name: 'Example Cloud Associate', ...fields } }), context())).item;
+const waiting = async () => parse(await h.examsToMove(request(), context())).items;
+const move = async (body) => parse(await h.moveExam(request({ planId: planId(1), ...body }), context()));
+const into = ({ id, etag }) => move({ recordId: id, etag });
+
+describe('the exams still to move', () => {
+  it('are the booked ones, soonest first, with where each could go', async () => {
+    start([plan({ id: planId(2), name: 'Later', date: '2027-03-01' }), plan(), plan({ id: planId(3), status: 'passed' }), plan({ id: planId(4), status: 'cancelled' })]);
+    const same = await create();
+    await create({ name: 'Another', dates: { examDate: '2027-06-01' } });
+    const items = await waiting();
+    expect(items.map(({ name }) => name)).toEqual(['Example Cloud Associate', 'Later']);
+    expect(items[0]).toMatchObject({ startTime: '09:00', timeZone: 'America/New_York', place: 'Example Test Center', suggestedId: same.id });
+    expect(items[0].records.map(({ id }) => id)).toEqual([same.id]);
+    // The notes stay on the server: the box does not show them.
+    expect(JSON.stringify(items)).not.toContain('forms of ID');
+  });
+
+  it('suggests none when two records are as likely', async () => {
+    await create();
+    await create();
+    expect((await waiting())[0]).toMatchObject({ suggestedId: null });
+  });
+});
+
+describe('moving one', () => {
+  it('fills a record that has no exam yet, and leaves the Dates tab as it is', async () => {
+    const record = await create({ status: 'studying', notes: 'Read chapter 4.' });
+    const { status, item } = await into(record);
+    expect(status).toBe(200);
+    expect(item).toMatchObject({
+      status: 'scheduled',
+      dates: { examDate: '2027-02-11' },
+      exam: { startTime: '09:00', endTime: '11:00', timeZone: 'America/New_York', place: 'Example Test Center', onOutlook: true, planId: planId(1) },
+      notes: 'Read chapter 4.\n\nBring two forms of ID.',
+    });
+    expect(store.plans).toEqual([plan()]);
+    expect(await waiting()).toEqual([]);
+  });
+
+  it('never writes over hours or a place already on the record', async () => {
+    const record = await create({ dates: { examDate: '2027-02-11' }, exam: { startTime: '10:00', timeZone: 'America/Chicago', place: 'Online' } });
+    const { item } = await into(record);
+    expect(item.exam).toMatchObject({ startTime: '10:00', endTime: '', timeZone: 'America/Chicago', place: 'Online', planId: planId(1) });
+  });
+
+  it('books the retake of a failed exam with the new hours, not the old ones', async () => {
+    const record = await create({ status: 'scheduled', dates: { examDate: '2027-01-05' }, exam: { startTime: '15:00', place: 'The old place' } });
+    const failed = parse(await h.fail({ ...request({ etag: record.etag, examDate: '2027-01-05' }), params: { id: record.id } }, context())).item;
+    const { item } = await into(failed);
+    expect(item).toMatchObject({ status: 'scheduled', dates: { examDate: '2027-02-11' }, exam: { startTime: '09:00', place: 'Example Test Center' } });
+    expect(item.attempts).toHaveLength(1);
+  });
+
+  it('makes a new record when none is picked: earning it, or renewing the one it names', async () => {
+    const { item } = await move();
+    expect(item).toMatchObject({ kind: 'earn', name: 'Example Cloud Associate', status: 'scheduled', notes: 'Bring two forms of ID.', exam: { startTime: '09:00', planId: planId(1) } });
+    start([plan({ certificationId: 'cert-example', startTime: '', endTime: '', timeZone: '' })]);
+    expect((await move()).item).toMatchObject({ kind: 'renewal', certificationId: 'cert-example', exam: { startTime: '', place: 'Example Test Center' } });
+  });
+
+  it('happens once: a second press is refused and makes nothing', async () => {
+    await move();
+    expect(await move()).toMatchObject({ status: 409, code: 'ALREADY_MOVED' });
+    expect(store.docs.size).toBe(1);
+  });
+
+  it('refuses a record with another exam day, one changed meanwhile, and an exam that is gone or over', async () => {
+    const other = await create({ dates: { examDate: '2027-06-01' } });
+    expect(await into(other)).toMatchObject({ status: 400, code: 'INVALID' });
+    const record = await create();
+    expect(await into({ ...record, etag: '"old"' })).toMatchObject({ status: 409, code: 'CONFLICT' });
+    expect(await move({ planId: planId(9) })).toMatchObject({ status: 404 });
+    expect(await move({ planId: 'admin_config' })).toMatchObject({ status: 404 });
+    start([plan({ status: 'passed' })]);
+    expect(await move()).toMatchObject({ status: 404 });
+  });
+
+  it('audits field names only', async () => {
+    await into(await create());
+    expect([...store.audits.at(-1).details.fields].sort()).toEqual(['dates', 'exam', 'notes', 'status']);
+    expect(JSON.stringify(store.audits)).not.toMatch(/Test Center|forms of ID/);
+  });
+});
