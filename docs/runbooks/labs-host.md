@@ -2243,7 +2243,7 @@ issue or a file. The lines were read against Coder's source at v2.40.4 on 2026-1
 6. Check whose it is, without showing it.
 
    ```powershell
-   Invoke-RestMethod 'https://coder.lab.hybridcloudworks.com/api/v2/users/me' -Headers @{ 'Coder-Session-Token' = "$one".Trim() } | Select-Object username, login_type, @{ n = 'roles'; e = { $_.roles.name -join ', ' } }
+   Invoke-RestMethod 'https://coder.lab.hybridcloudworks.com/api/v2/users/me' -Headers @{ Authorization = "Bearer $("$one".Trim())" } | Select-Object username, login_type, @{ n = 'roles'; e = { $_.roles.name -join ', ' } }
    ```
 
    You should see `hcw-visitor-1`, `github` and no role. A `401` means `$one` holds no token: read what step 5
@@ -2257,7 +2257,7 @@ issue or a file. The lines were read against Coder's source at v2.40.4 on 2026-1
 8. Check it the same way. You should see `hcw-visitor-2`.
 
    ```powershell
-   Invoke-RestMethod 'https://coder.lab.hybridcloudworks.com/api/v2/users/me' -Headers @{ 'Coder-Session-Token' = "$two".Trim() } | Select-Object username, login_type, @{ n = 'roles'; e = { $_.roles.name -join ', ' } }
+   Invoke-RestMethod 'https://coder.lab.hybridcloudworks.com/api/v2/users/me' -Headers @{ Authorization = "Bearer $("$two".Trim())" } | Select-Object username, login_type, @{ n = 'roles'; e = { $_.roles.name -join ', ' } }
    ```
 
 **Part B: store them**
@@ -2346,7 +2346,7 @@ use this computer for the first, and a second computer on a phone's hotspot for 
     of each account. The second keeps the one that lets the key in, and the third keeps the other.
 
     ```powershell
-    $labs = 1, 2 | ForEach-Object { $w = (Invoke-RestMethod "https://coder.lab.hybridcloudworks.com/api/v2/workspaces?q=owner:hcw-visitor-$_" -Headers @{ 'Coder-Session-Token' = "$t".Trim() }).workspaces | Select-Object -First 1; if ($w) { "https://code-server--$($w.name)--hcw-visitor-$_.coder.lab.hybridcloudworks.com" } }
+    $labs = 1, 2 | ForEach-Object { $w = (Invoke-RestMethod "https://coder.lab.hybridcloudworks.com/api/v2/workspaces?q=owner:hcw-visitor-$_" -Headers @{ Authorization = "Bearer $("$t".Trim())" }).workspaces | Select-Object -First 1; if ($w) { "https://code-server--$($w.name)--hcw-visitor-$_.coder.lab.hybridcloudworks.com" } }
     ```
 
     ```powershell
@@ -2376,22 +2376,22 @@ use this computer for the first, and a second computer on a phone's hotspot for 
 29. **Test 3, first part.** Ask Coder itself who the key is, and what it can see.
 
     ```powershell
-    curl.exe -s -o NUL -w "%{http_code}" -H "Coder-Session-Token: $k" https://coder.lab.hybridcloudworks.com/api/v2/users/me
+    curl.exe -s -o NUL -w "%{http_code}" -H "Authorization: Bearer $k" https://coder.lab.hybridcloudworks.com/api/v2/users/me
     ```
 
     ```powershell
-    curl.exe -s -H "Coder-Session-Token: $k" https://coder.lab.hybridcloudworks.com/api/v2/workspaces
+    curl.exe -s -H "Authorization: Bearer $k" https://coder.lab.hybridcloudworks.com/api/v2/workspaces
     ```
 
     You should see `404`, then an answer with `"count":0`.
 30. **Test 3, second part.** Try to make a new key with it, and try Coder's own hand-over.
 
     ```powershell
-    curl.exe -s -o NUL -w "%{http_code}" -X POST -H "Coder-Session-Token: $k" -H "Content-Type: application/json" -d "{}" https://coder.lab.hybridcloudworks.com/api/v2/users/me/keys/tokens
+    curl.exe -s -o NUL -w "%{http_code}" -X POST -H "Authorization: Bearer $k" -H "Content-Type: application/json" -d "{}" https://coder.lab.hybridcloudworks.com/api/v2/users/me/keys/tokens
     ```
 
     ```powershell
-    curl.exe -s -o NUL -w "%{http_code} %{redirect_url}" -H "Coder-Session-Token: $k" "https://coder.lab.hybridcloudworks.com/api/v2/applications/auth-redirect?redirect_uri=$mine/"
+    curl.exe -s -o NUL -w "%{http_code} %{redirect_url}" -H "Authorization: Bearer $k" "https://coder.lab.hybridcloudworks.com/api/v2/applications/auth-redirect?redirect_uri=$mine/"
     ```
 
     The first should show a number from 400 to 599. The second should show no address that holds
@@ -2399,13 +2399,13 @@ use this computer for the first, and a second computer on a phone's hotspot for 
 31. **Test 3, third part.** Try the web terminal. The first line looks up the terminal of this lab and prints its id.
 
     ```powershell
-    $agent = (Invoke-RestMethod "https://coder.lab.hybridcloudworks.com/api/v2/workspaces?q=owner:$(($mine -split '--|\.')[2])" -Headers @{ 'Coder-Session-Token' = "$t".Trim() }).workspaces.latest_build.resources.agents.id | Select-Object -First 1; $agent
+    $agent = (Invoke-RestMethod "https://coder.lab.hybridcloudworks.com/api/v2/workspaces?q=owner:$(($mine -split '--|\.')[2])" -Headers @{ Authorization = "Bearer $("$t".Trim())" }).workspaces.latest_build.resources.agents.id | Select-Object -First 1; $agent
     ```
 
     You should see one long id. If you see nothing, stop: without it the next line proves nothing.
 
     ```powershell
-    curl.exe -s -o NUL -w "%{http_code}" -H "Coder-Session-Token: $k" "https://coder.lab.hybridcloudworks.com/api/v2/workspaceagents/$agent/pty?reconnect=11111111-1111-4111-8111-111111111111&height=24&width=80"
+    curl.exe -s -o NUL -w "%{http_code}" -H "Authorization: Bearer $k" "https://coder.lab.hybridcloudworks.com/api/v2/workspaceagents/$agent/pty?reconnect=11111111-1111-4111-8111-111111111111&height=24&width=80"
     ```
 
     You should see `404`.

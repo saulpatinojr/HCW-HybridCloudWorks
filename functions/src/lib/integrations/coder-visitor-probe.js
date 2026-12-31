@@ -23,7 +23,8 @@ function visitorPlaceProbe({ account, tokenSetting }, name) {
     buildRequest: ({ values }) => ({
       // The address as the broker reads it: https, and no trailing slash.
       url: `${readCoderConfig({ CODER_URL: values.CODER_URL })?.base ?? 'https://coder.invalid'}/api/v2/users/me`,
-      headers: { Accept: 'application/json', 'Coder-Session-Token': values[tokenSetting] },
+      // Not `Coder-Session-Token`: see `coderHeaders` in labs/visitor-coder.js.
+      headers: { Accept: 'application/json', Authorization: `Bearer ${values[tokenSetting]}` },
     }),
     notConfigured: (unset) =>
       unset.includes(tokenSetting)

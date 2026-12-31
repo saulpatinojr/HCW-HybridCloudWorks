@@ -27,7 +27,7 @@ describe('the Test of a visitor account’s token', () => {
     expect(JSON.stringify(told)).not.toMatch(/example\.invalid|broker-token/);
     const [[url, init]] = fetchImpl.mock.calls;
     expect(url).toBe(`${CODER_BASE}/api/v2/users/me`);
-    expect(init.headers['Coder-Session-Token']).toBe(PLACES[slot].token);
+    expect(init.headers.Authorization).toBe(`Bearer ${PLACES[slot].token}`);
     expect(init.redirect).toBe('manual');
     expect(init.method ?? 'GET').toBe('GET');
   });
