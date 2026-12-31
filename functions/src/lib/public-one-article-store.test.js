@@ -172,7 +172,7 @@ const codeOf = (file) =>
 const importsOf = (file) =>
   [...codeOf(file).matchAll(IMPORTED)]
     .map(([, name]) => path.join(path.dirname(file), name))
-    .filter(existsSync);
+    .filter((name) => existsSync(name));
 
 /** Every file of ours the given files load, themselves included. */
 function loadedBy(files) {

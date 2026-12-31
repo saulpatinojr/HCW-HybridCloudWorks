@@ -273,6 +273,12 @@ const REVIEWED_READS = [
       'The default way to load a stored study guide. The tests call it on a temporary folder they make; the real caller ' +
       '(update-study-guides.mjs) opens frontend/src/data/azure/study-guides, inside the package.',
   },
+  // The guard that no public route reads the older article store (ADR 0064).
+  ...["readFileSync(file, 'utf8')", 'existsSync(name)'].map((expression) => ({
+    file: 'functions/src/lib/public-one-article-store.test.js',
+    expression,
+    reason: WALKS_IMPORTS,
+  })),
   {
     file: 'functions/src/lib/public-cert-events.test.js',
     expression: "import('fs')",
