@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runCosmosQuery } from '../../../test/cosmos-predicate.js';
 import { memoryStore } from '../../../test/memory-store.js';
+import { fakeCoder } from '../../../test/visitor-coder-fake.js';
 import { createClientIdentity } from '../auth/client-identity.js';
 import {
   LAB_STARTS_CONTAINER,
@@ -39,6 +40,7 @@ const ENV = {
   TURNSTILE_SECRET_KEY: 'turnstile-secret',
   CODER_URL: 'https://coder.lab.hybridcloudworks.com',
   CODER_BROKER_TOKEN: 'broker-token',
+  CODER_BROKER_TOKEN_2: 'broker-token-2',
 };
 
 // The broker keeps one live session and two starts a day per client, so a test
@@ -82,22 +84,7 @@ function brokerStore(sessions = []) {
   return store;
 }
 
-const fetchImpl = vi.fn(async (url) => {
-  if (String(url).startsWith('https://challenges.cloudflare.com/')) {
-    return {
-      ok: true,
-      json: async () => ({ success: true, hostname: 'hybridcloudworks.com', action: 'visitor-session' }),
-    };
-  }
-  if (url.endsWith('/api/v2/templates')) {
-    return { ok: true, json: async () => [{ id: 'tmpl-1', name: 'hcw-lab' }] };
-  }
-  if (url.endsWith('/api/v2/organizations')) return { ok: true, json: async () => [{ id: 'org-1' }] };
-  if (url.endsWith('/api/v2/users')) {
-    return { ok: true, json: async () => ({ id: 'u-1', username: 'v-abc123' }) };
-  }
-  return { ok: true, json: async () => ({ id: 'ws-1' }) };
-});
+let fetchImpl;
 
 const startRequest = (labId = LAB, extra = {}) => ({
   headers: fromCaller(client, { origin: SITE }),
@@ -117,7 +104,8 @@ beforeEach(() => {
   previousEnv = process.env;
   process.env = { ...ENV, LABS_VISITOR_MAX_CONCURRENT: '9' };
   client = CLIENT_IP;
-  fetchImpl.mockClear();
+  // A Coder of its own for each test, so its accounts start empty.
+  fetchImpl = fakeCoder();
 });
 afterEach(() => {
   process.env = previousEnv;
@@ -149,6 +137,9 @@ describe('a new visitor session', () => {
     expect((await handlers.startSession(startRequest(OTHER_LAB))).status).toBe(201);
     clockState.now = Date.parse('2026-10-27T00:00:00.000Z');
     client = '203.0.113.3';
+    // The first two labs are over by now: their workspaces are gone, and so is their hold on the two places.
+    fetchImpl.finishDeletes(true);
+    for (const slot of [0, 1]) store.docs.delete(`submission_quota/visitor-slot:${slot}`);
     expect((await handlers.startSession(startRequest(LAB))).status).toBe(201);
 
     const days = Object.fromEntries(dayDocs(store).map((doc) => [doc.day, doc.byLab]));
@@ -185,7 +176,7 @@ describe('a new visitor session', () => {
       TURNSTILE_TOKEN,
       sessionId,
       accessUrl,
-      'v-abc123',
+      'hcw-visitor-1',
       'secret-campaign',
       'a@example.com',
       'lab-lzb',
@@ -203,11 +194,11 @@ describe('the day a start belongs to', () => {
   const BEFORE_MIDNIGHT = Date.parse('2026-10-26T23:59:59.900Z');
   const AFTER_MIDNIGHT = Date.parse('2026-10-27T00:00:00.100Z');
 
-  /** The clock reads before midnight until the Coder host is asked for a user, then after. */
+  /** The clock reads before midnight until the Coder host is asked for a workspace, then after. */
   function crossingMidnight() {
     const state = { now: BEFORE_MIDNIGHT };
     const slowCoder = vi.fn(async (url, init) => {
-      if (String(url).endsWith('/api/v2/users')) state.now = AFTER_MIDNIGHT;
+      if (String(url).endsWith('/workspaces')) state.now = AFTER_MIDNIGHT;
       return fetchImpl(url, init);
     });
     return { state, slowCoder };
@@ -314,10 +305,7 @@ describe('what is not counted', () => {
       const res = await handlersFor(store).startSession(startRequest(name));
       expect(res.status).toBe(400);
       expect(JSON.parse(res.body).code).toBe(DOOR_CODES.invalid_lab);
-      expect(fetchImpl).not.toHaveBeenCalledWith(
-        expect.stringContaining('/api/v2/users'),
-        expect.anything()
-      );
+      expect(fetchImpl.calls()).toEqual([]);
       expect(system(store)).toEqual([]);
     }
   );

@@ -48,7 +48,8 @@ vi.mock('../lib/cosmos-client.js', () => ({
   ...forbidden,
 }));
 
-import { coderId, coderUserAnswer, isUserRead } from '../../test/coder-ids.js';
+import { coderId, coderKeyId } from '../../test/coder-ids.js';
+import { CODER_CONFIG, fakeCoder } from '../../test/visitor-coder-fake.js';
 import { memoryStore } from '../../test/memory-store.js';
 import { runCosmosQuery } from '../../test/cosmos-predicate.js';
 import { reapExpiredVisitorSessions } from '../lib/labs/visitor-session.js';
@@ -74,8 +75,8 @@ const session = (id, overrides = {}) => ({
   status: 'active',
   clientHash: 'hash',
   labId: 'landing-zone-builder-output',
-  coderUserId: coderId(`u-${id}`),
-  coderUsername: 'v-0123456789ab',
+  slot: 0,
+  keyId: coderKeyId(id),
   workspaceId: coderId(`ws-${id}`),
   workspaceName: 'lab-lzb',
   expiresAt: iso(Date.now() - 60_000),
@@ -89,22 +90,21 @@ const waiting = (id) =>
     endStatus: 'ended',
     endedAt: iso(Date.now() - 10 * 60_000),
     cleanupAttempts: 1,
-    workspaceGone: true,
-    userGone: false,
+    keyGone: true,
+    workspaceGone: false,
     expiresAt: iso(Date.now() + 60_000),
     retryAt: iso(Date.now() - 1000),
   });
 
-/** A Coder that accepts every call, after a pause long enough for a second run to start meanwhile. */
-function slowCoder() {
-  return vi.fn(async (url, init) => {
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    if (isUserRead(url, init)) return coderUserAnswer(url);
-    return { ok: true, status: 200 };
-  });
+/**
+ * A Coder that deletes every key and has already deleted every workspace, and
+ * answers after a pause long enough for a second run to start meanwhile.
+ */
+function slowCoder(script = { keyDelete: [204], workspaceRead: [410] }) {
+  return fakeCoder({ script, onCall: () => new Promise((resolve) => setTimeout(resolve, 5)) });
 }
 
-const callsOf = (fetchImpl) => fetchImpl.mock.calls.map(([url, init]) => `${init?.method} ${new URL(url).pathname}`);
+const callsOf = (fetchImpl) => fetchImpl.calls();
 
 function recordingContext() {
   const lines = { log: [], warn: [] };
@@ -141,7 +141,7 @@ afterEach(() => {
 function arm({ switchValue } = {}) {
   process.env[`FEATURE_FLAG_${TIMER_FLAG}`] = 'true';
   process.env.CODER_URL = CODER_URL;
-  process.env.CODER_BROKER_TOKEN = 'broker-token-value';
+  process.env.CODER_BROKER_TOKEN = 'broker-token';
   if (switchValue !== undefined) process.env.LABS_VISITOR_SESSIONS_ENABLED = switchValue;
 }
 
@@ -177,9 +177,9 @@ describe('sweepVisitorSessions registration', () => {
       session('p-dead', {
         status: 'provisioning',
         endStatus: 'ended',
-        coderUserId: undefined,
+        keyId: undefined,
+        keyName: 'visitor-p-dead',
         workspaceId: undefined,
-        coderUsername: 'v-0123456789ab',
         workspaceName: 'lab-lzb',
         dailyCap: { container: 'submission_quota', id: quotaId },
         dailyCapRefund: 'pending',
@@ -187,10 +187,10 @@ describe('sweepVisitorSessions registration', () => {
       }),
     ]);
     backing.store.createDoc.mockClear();
-    // Coder has no such user: nothing was made, so the record is over at once.
+    // Coder has no such key or workspace: nothing was made, so the record is over at once.
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404 })));
     process.env.CODER_URL = CODER_URL;
-    process.env.CODER_BROKER_TOKEN = 'broker-token-value';
+    process.env.CODER_BROKER_TOKEN = 'broker-token';
     process.env.FEATURE_FLAG_SWEEP_VISITOR_SESSIONS = 'true';
 
     await run(recordingContext().context);
@@ -221,7 +221,7 @@ describe('the gate', () => {
     const fetchImpl = slowCoder();
     vi.stubGlobal('fetch', fetchImpl);
     process.env.CODER_URL = CODER_URL;
-    process.env.CODER_BROKER_TOKEN = 'broker-token-value';
+    process.env.CODER_BROKER_TOKEN = 'broker-token';
     const { context, lines } = recordingContext();
 
     await run(context);
@@ -280,7 +280,7 @@ describe('an armed timer', () => {
     ['off', 'false'],
     ['not set at all', undefined],
     ['on', 'true'],
-  ])('runs whether LABS_VISITOR_SESSIONS_ENABLED is %s: a switch turned off must not strand a Coder user', async (_name, switchValue) => {
+  ])('runs whether LABS_VISITOR_SESSIONS_ENABLED is %s: a switch turned off must not strand a workspace', async (_name, switchValue) => {
     arm({ switchValue });
     backing.store = sweepStore([session('s-1'), waiting('s-2')]);
     vi.stubGlobal('fetch', slowCoder());
@@ -291,10 +291,11 @@ describe('an armed timer', () => {
     expect(backing.store.get('lab_jobs', 's-2').status).toBe('ended');
   });
 
-  it('never creates a session or a Coder user: no document written but the ones it ends, no Coder call that provisions', async () => {
+  it('never creates a session, a workspace or a key: no document written but the ones it ends, no Coder call that provisions', async () => {
     arm({ switchValue: 'true' });
     backing.store = sweepStore([session('n-1'), session('n-2', { expiresAt: iso(Date.now() + 30 * 60_000) }), waiting('n-3')]);
-    const fetchImpl = slowCoder();
+    const fetchImpl = slowCoder({ keyDelete: [204] });
+    fetchImpl.seed(coderId('ws-n-1'));
     vi.stubGlobal('fetch', fetchImpl);
     const before = new Set(backing.store.docs.keys());
 
@@ -303,15 +304,14 @@ describe('an armed timer', () => {
 
     for (const [verb, spy] of Object.entries(forbidden)) expect(spy, verb).not.toHaveBeenCalled();
     expect(new Set(backing.store.docs.keys())).toEqual(before); // no document added
-    // A live session is left alone, and nothing asked Coder to make a user or a workspace.
+    // A live session is left alone, and nothing asked Coder to make a key or a workspace.
     expect(backing.store.get('lab_jobs', 'n-2').status).toBe('active');
     const calls = callsOf(fetchImpl);
     expect(calls.length).toBeGreaterThan(0);
     for (const call of calls) {
-      // A delete, a workspace delete build, a lookup by owner and name, or the read of one user before its delete (#1403).
-      expect(call).toMatch(/^(DELETE \/api\/v2\/users\/[^/]+|POST \/api\/v2\/workspaces\/[^/]+\/builds|GET \/api\/v2\/users\/[^/]+(\/workspace\/[^/]+)?)$/);
+      // A key's delete, the read of a workspace, or the build that deletes one.
+      expect(call).toMatch(/^(DELETE \/api\/v2\/users\/me\/keys\/[^/]+|GET \/api\/v2\/workspaces\/[^/]+|POST \/api\/v2\/workspaces\/[^/]+\/builds)$/);
     }
-    expect(calls.some((call) => call === 'POST /api/v2/users' || call.includes('/members/'))).toBe(false);
     // The one POST it makes asks Coder to delete a workspace, not to build or start one.
     const posts = fetchImpl.mock.calls.filter(([, init]) => init?.method === 'POST');
     expect(posts.length).toBeGreaterThan(0);
@@ -367,7 +367,7 @@ describe('an armed timer', () => {
 });
 
 describe('overlap: a second run, or another sweep, cannot make a second set of Coder calls', () => {
-  const oneSet = [`POST /api/v2/workspaces/${coderId('ws-o-1')}/builds`, `GET /api/v2/users/${coderId('u-o-1')}`, `DELETE /api/v2/users/${coderId('u-o-1')}`];
+  const oneSet = [`DELETE /api/v2/users/me/keys/${coderKeyId('o-1')}`, `GET /api/v2/workspaces/${coderId('ws-o-1')}`];
 
   /** How many times a run tried to take a session (the conditional write that marks it `ending`). */
   const claimsTried = (store) => store.replaceDocIfMatch.mock.calls.filter(([, doc]) => doc.status === 'ending').length;
@@ -391,12 +391,11 @@ describe('overlap: a second run, or another sweep, cannot make a second set of C
     backing.store = sweepStore([session('o-1')]);
     const fetchImpl = slowCoder();
     vi.stubGlobal('fetch', fetchImpl);
-    const config = { base: CODER_URL, token: 'broker-token-value' };
 
     // The in-request sweep is the same function the handlers call, with the same arguments.
     await Promise.all([
       run(recordingContext().context),
-      reapExpiredVisitorSessions(backing.store, fetchImpl, config, { nowIso: new Date().toISOString() }),
+      reapExpiredVisitorSessions(backing.store, fetchImpl, CODER_CONFIG, { nowIso: new Date().toISOString() }),
     ]);
 
     expect(callsOf(fetchImpl)).toEqual(oneSet);
@@ -413,7 +412,7 @@ describe('overlap: a second run, or another sweep, cannot make a second set of C
 
     await Promise.all([run(recordingContext().context), run(recordingContext().context), run(recordingContext().context)]);
 
-    expect(callsOf(fetchImpl)).toEqual([`GET /api/v2/users/${coderId('u-o-1')}`, `DELETE /api/v2/users/${coderId('u-o-1')}`]);
+    expect(callsOf(fetchImpl)).toEqual([`GET /api/v2/workspaces/${coderId('ws-o-1')}`]);
     expect(backing.store.get('lab_jobs', 'o-1').status).toBe('ended');
     expect(claimsTried(backing.store)).toBeGreaterThanOrEqual(2);
   });

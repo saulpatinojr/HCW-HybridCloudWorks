@@ -6,8 +6,8 @@
  * (`reapExpiredVisitorSessions`, lib/labs/visitor-session.js). What one run does
  * and what it never does are in lib/timers/visitor-session-sweep.js. The sweep
  * used to run only when a visitor read the lab's status or started a session,
- * so a session waiting for its clean-up, and the Coder user and host workspace
- * slot it held, waited for the next visitor.
+ * so a session waiting for its clean-up, and the workspace and visitor
+ * place it held, waited for the next visitor.
  *
  * WHY EVERY TWO MINUTES. The numbers it has to fit are in visitor-session.js: a
  * clean-up Coder refuses is tried again after 2, 4, 6 and 8 minutes
