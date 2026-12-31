@@ -4,7 +4,6 @@
  * explains the sessions). Pure; visitor-session.js re-exports what callers
  * use.
  */
-import { randomBytes } from 'node:crypto';
 import { resolvedSetting } from '../auth/client-identity.js';
 import { LOCK_CODES } from './public-lock.js';
 import { readCoderConfig } from './coder-status.js';
@@ -14,6 +13,21 @@ import { isPreconditionFailed } from '../cosmos-precondition.js';
 export const VISITOR_SESSION_SWITCH = 'LABS_VISITOR_SESSIONS_ENABLED';
 export const VISITOR_MAX_CONCURRENT_SWITCH = 'LABS_VISITOR_MAX_CONCURRENT';
 export const CODER_BROKER_TOKEN_SETTING = 'CODER_BROKER_TOKEN';
+export const CODER_BROKER_TOKEN_2_SETTING = 'CODER_BROKER_TOKEN_2';
+/**
+ * The visitor places (ADR 0065, option I). Each running visitor session holds
+ * one of a fixed number of slots, and each slot has an ordinary Coder account
+ * of its own, kept only for this, with one token. Slot 0 is the first place.
+ * The account names are the site's own choice: the lab host's Caddy rules and
+ * the workspace template know the same two
+ * (scripts/lab-visitor-accounts.test.mjs holds them together), and a token is
+ * used only when Coder says it belongs to its place's account
+ * (visitor-account.js). A third place is a third line here, and there too.
+ */
+export const VISITOR_PLACES = Object.freeze([
+  Object.freeze({ account: 'hcw-visitor-1', tokenSetting: CODER_BROKER_TOKEN_SETTING }),
+  Object.freeze({ account: 'hcw-visitor-2', tokenSetting: CODER_BROKER_TOKEN_2_SETTING }),
+]);
 export const TURNSTILE_SECRET_SETTING = 'TURNSTILE_SECRET_KEY';
 
 export const DEFAULT_VISITOR_MAX_CONCURRENT = 2;
@@ -28,8 +42,6 @@ export const VISITOR_DOC_TTL_SECONDS = 7200; // 2 hours
  * loop: each read is a query over every session that holds a lab.
  */
 export const VISITOR_READS_PER_WINDOW = 60;
-/** The shape of the Coder user names the broker makes (`generateVisitorCredentials`). */
-export const VISITOR_USERNAME_SHAPE = /^v-[0-9a-f]{12}$/;
 /**
  * The shape of a Coder id, a UUID: Coder's users and workspaces have one each,
  * and nothing that is not one is written into a Coder path as an id (#1403).
@@ -41,14 +53,18 @@ export function isCoderId(value) {
   return typeof value === 'string' && CODER_ID_SHAPE.test(value);
 }
 
-/** Is this value plainly one of the broker's own user names? */
-export function isVisitorUsername(value) {
-  return typeof value === 'string' && VISITOR_USERNAME_SHAPE.test(value);
-}
+/**
+ * The name of one session's workspace: the lab's, and eight characters of the
+ * session's id. The name is part of the editor's address, and a browser keeps
+ * things for an address (scripts, saved pages, the editor's settings). With an
+ * address of its own, a session never meets what an earlier visitor left in a
+ * browser that two people share (ADR 0065).
+ */
+export const visitorWorkspaceName = (labId, sessionId) => `${VALID_LAB_WORKSPACES[labId]}-${sessionId.slice(0, 8)}`;
 
-/** Is this value one of the workspace names the broker makes (`VALID_LAB_WORKSPACES`)? */
+/** Is this value a name the broker gives a workspace: a lab's (`VALID_LAB_WORKSPACES`), and a session's eight characters? */
 export function isLabWorkspaceName(value) {
-  return typeof value === 'string' && LAB_WORKSPACE_NAMES.has(value);
+  return typeof value === 'string' && LAB_WORKSPACE_NAMES.has(value.replace(/-[0-9a-f]{8}$/, ''));
 }
 
 /**
@@ -150,50 +166,59 @@ export function visitorSessionsEnabled(env = process.env) {
  * How many visitor sessions may run at once: LABS_VISITOR_MAX_CONCURRENT, or
  * two, and never more than the lab host holds in all (CODER_MAX_WORKSPACES,
  * `readMaxWorkspaces`), so a setting typed too large cannot promise visitors
- * more workspaces than the host is sized for.
+ * more workspaces than the host is sized for. Never more than the visitor
+ * places that have a token either (`readVisitorPlaces`): two visitors never
+ * share an account.
  */
 export function readVisitorMaxConcurrent(env = process.env) {
   const val = Number.parseInt(env?.[VISITOR_MAX_CONCURRENT_SWITCH], 10);
   const asked = Number.isInteger(val) && val > 0 ? val : DEFAULT_VISITOR_MAX_CONCURRENT;
-  return Math.min(asked, readMaxWorkspaces(env));
+  return Math.min(asked, readMaxWorkspaces(env), readVisitorPlaces(env).length);
 }
 
 /**
- * Coder's address and the BROKER token, or null when either is missing. There is
- * no fallback to the read-only status token (`CODER_STATUS_TOKEN`): it holds
- * only `template:read` and `workspace:read`, so a broker built on it would be
- * refused at every create and every delete, and each refused clean-up try would
- * be spent (five end a session as `cleanup_failed`). Without the broker token the
- * broker is not configured, and the callers say so.
+ * The visitor places that have a token, in order. It stops at the first place
+ * without one, so a slot's number always names the same account.
+ */
+export function readVisitorPlaces(env = process.env) {
+  const places = [];
+  for (const { account, tokenSetting } of VISITOR_PLACES) {
+    const token = resolvedSetting(env?.[tokenSetting]);
+    if (!token) break;
+    places.push({ account, token });
+  }
+  return places;
+}
+
+/**
+ * Coder's address and the visitor places, or null when the address or the
+ * first place's token is missing. There is no fallback to the read-only status
+ * token (`CODER_STATUS_TOKEN`): it holds only `template:read` and
+ * `workspace:read`, so a broker built on it would be refused at every create
+ * and every delete, and each refused clean-up try would be spent (five end a
+ * session as `cleanup_failed`). Without it the broker is not configured, and
+ * the callers say so.
  */
 export function readBrokerConfig(env = process.env) {
   const coderConfig = readCoderConfig(env);
-  if (!coderConfig) return null;
-  const brokerToken = resolvedSetting(env?.[CODER_BROKER_TOKEN_SETTING]);
-  if (!brokerToken) return null;
-  return {
-    base: coderConfig.base,
-    token: brokerToken,
-    max: coderConfig.max,
-  };
+  const places = readVisitorPlaces(env);
+  if (!coderConfig || places.length === 0) return null;
+  return { base: coderConfig.base, max: coderConfig.max, places };
 }
 
-export function generateVisitorCredentials() {
-  const suffix = randomBytes(6).toString('hex');
-  const username = `v-${suffix}`;
-  const cred = ['P#', randomBytes(24).toString('base64url'), '!9'].join('');
-  const email = `${username}@visitor.lab.hybridcloudworks.com`;
-  return { username, password: cred, email };
+/** What a Coder call for this slot is made with: the address, and that place's account and token. Null when the slot has none. */
+export function placeConfig(config, slot) {
+  const place = Number.isInteger(slot) ? config?.places?.[slot] : undefined;
+  return place ? { base: config.base, timeoutMs: config.timeoutMs, ...place } : null;
 }
-
 
 export const SESSION_CONTAINER = 'lab_jobs';
 
 /**
  * A session's life, in `status` (#1388, #1403).
  *
- *   provisioning ──Coder made both──▶ active ──claim──▶ ending ──both Coder deletes confirmed──▶ ended | expired
- *        │                                                │
+ *   provisioning ──workspace and key made──▶ active ──claim──▶ ending ──key deleted, workspace gone──▶ ended | expired
+ *        │                                                        │
  *        └─ the start failed ─▶ cleanup_pending ◀── Coder has not confirmed yet
  *                                     │      ▲
  *                                     │      └─ retry ─▶ ending ...
@@ -201,30 +226,31 @@ export const SESSION_CONTAINER = 'lab_jobs';
  *
  * `provisioning` is written BEFORE the first Coder call of a start (#1403,
  * item 2), so that whatever Coder makes, even for a call that never answers,
- * has a record the sweep can find. It carries the visitor's Coder user name,
- * which the broker chose, and the workspace's name; the ids come later. A
- * start that fails turns it into `cleanup_pending` (`startFailed`) at once,
- * and one whose process died is taken up by the sweep once its lease
+ * has a record the sweep can find. It carries the slot (which names the Coder
+ * account), the workspace's name and the visitor key's name; the ids come
+ * later. A start that fails turns it into `cleanup_pending` (`startFailed`) at
+ * once, and one whose process died is taken up by the sweep once its lease
  * (PROVISION_LEASE_MS) has run out.
  *
  * `ended` (the visitor pressed End) and `expired` (the sweep found it past its
- * hour) are saved only once Coder has confirmed that the workspace and the
- * user are gone. Until then the record keeps the ids it needs to try again, and
- * says which half is done (`workspaceGone`, `userGone`), so a retry does not
- * ask Coder to delete a workspace twice.
+ * hour) are saved only once Coder has confirmed that the visitor's key and the
+ * workspace are gone. Until then the record keeps the ids it needs to try
+ * again, and says which half is done (`keyGone`, `workspaceGone`).
  *
- * Why a session so often waits: Coder deletes a workspace by starting a build
- * that finishes later, and refuses to delete a user who still has workspaces
- * (HTTP 417), so the user delete straight after an accepted workspace delete
- * is refused for most sessions. That is the normal case, not a fault, and the
- * retry is what finishes it.
+ * Why every session waits a little: Coder deletes a workspace by starting a
+ * build that finishes later, and an accepted delete is not a finished one. So
+ * the first try deletes the key and asks for the delete, and a later try reads
+ * the workspace back and finds it gone. Until then the session keeps its slot,
+ * because the next visitor in that slot gets the same Coder account and must
+ * not meet the last one's workspace.
  *
- * Which delete confirmed each half is kept too (`workspaceConfirmedBy`,
- * `userConfirmedBy`, #1403 item 4): `ok` (Coder accepted the delete), `gone`
- * (Coder answered 404 or 410), or `not found` (a lookup by name found
- * nothing). A 404 is also what Coder may answer a token that is not allowed to
- * see the thing, so a record finished on `gone` is worth a second look when
- * the broker token's permissions are in doubt.
+ * What confirmed each half is kept too (`keyConfirmedBy`,
+ * `workspaceConfirmedBy`, #1403 item 4): `ok` (Coder accepted the key's
+ * delete), `deleted` (Coder answered 410 for the workspace), `gone` (Coder
+ * answered 404), or `not found` (a lookup by name found nothing). A 404 is also
+ * what Coder answers a token that is not allowed to see the thing, so a record
+ * finished on `gone` is worth a second look when a token's permissions are in
+ * doubt.
  */
 export const SESSION_STATUS = Object.freeze({
   provisioning: 'provisioning',
@@ -247,21 +273,18 @@ export const CLEANUP_REARM_MS = 60 * 60 * 1000;
 /** Rounds after the first; after them the record is left for a person (see the runbook) until it ages out. */
 export const MAX_CLEANUP_ROUNDS = 24;
 /**
- * After this many user deletes in a row that Coder refused with 417 (the user
- * still has a workspace), the next try asks for the workspace delete again
- * (#1403, item 3). An accepted workspace delete only means a delete build was
- * queued; if that build failed, asking for the user forever cannot succeed.
- * Coder answers 409 to a workspace delete while a build is still running,
- * which is harmless and counted as not confirmed.
- */
-export const USER_REFUSALS_BEFORE_WORKSPACE_RETRY = 3;
-/**
  * How long a `provisioning` record is left alone before the sweep takes it as
- * a start whose process died: longer than the four provisioning calls at
- * their timeouts (CODER_PROVISION_TIMEOUT_MS each) with the store's writes
- * around them. A test pins that arithmetic.
+ * a start whose process died: longer than a start's Coder calls
+ * (CODER_CALLS_PER_START) at their timeouts (CODER_PROVISION_TIMEOUT_MS each)
+ * with the store's writes around them. A test pins that arithmetic.
  */
 export const PROVISION_LEASE_MS = 5 * 60 * 1000;
+/**
+ * The Coder calls of one start: read the account, count its workspaces, list
+ * the templates, list the organizations, make the workspace, make the key and
+ * read the key's limits back.
+ */
+export const CODER_CALLS_PER_START = 7;
 /** After try n that Coder did not confirm, the next one waits n times this. */
 export const CLEANUP_RETRY_BASE_MS = 2 * 60 * 1000;
 /**
@@ -278,11 +301,10 @@ export const CLEANUP_LEASE_MS = 5 * 60 * 1000;
 export const CODER_CALL_TIMEOUT_MS = 10 * 1000;
 /**
  * The most Coder calls one session's clean-up makes in one try: the lookup of
- * a user by name, the lookup of a workspace by owner and name, the workspace
- * delete, and the user delete (the read-back before the user delete is skipped
- * when the name lookup has just read the user).
+ * the key by name, the key's delete, whose token it is, the read of the
+ * workspace, and its delete.
  */
-export const CODER_CALLS_PER_SESSION = 4;
+export const CODER_CALLS_PER_SESSION = 5;
 /**
  * After this much of a sweep has gone by, it takes up no more sessions, so
  * that the slowest session it could still take (CODER_CALLS_PER_SESSION calls,
@@ -290,7 +312,7 @@ export const CODER_CALLS_PER_SESSION = 4;
  * holds. A test pins that arithmetic.
  */
 export const SWEEP_DEADLINE_MS = CLEANUP_LEASE_MS - CODER_CALLS_PER_SESSION * CODER_CALL_TIMEOUT_MS;
-/** The longest one Coder call that provisions a session may take (creating a user or a workspace is slower than deleting one). */
+/** The longest one Coder call that provisions a session may take (making a workspace is slower than deleting one). */
 export const CODER_PROVISION_TIMEOUT_MS = 30 * 1000;
 /**
  * At most one in-request sweep per handler set (per worker) in this time. The

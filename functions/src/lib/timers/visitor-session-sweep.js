@@ -6,8 +6,8 @@
  * confirmed. Until this timer, only a visitor reading the lab's status or
  * starting a session ran it, so with no visitors, or with
  * `LABS_VISITOR_SESSIONS_ENABLED` off (the status route answers before it
- * sweeps), a session waiting for its clean-up waited: a Coder user and a host
- * workspace slot stayed behind until someone came by. This is that sweep on a
+ * sweeps), a session waiting for its clean-up waited: a workspace and the
+ * visitor place it held stayed behind until someone came by. This is that sweep on a
  * schedule. The registration, the schedule and the gate are in
  * functions/src/functions/visitor-session-sweep.js; this file is what one run
  * does, kept apart from the host so a test can drive it with a fake store and a
@@ -20,13 +20,13 @@
  * before it calls Coder, so a timer run that overlaps an in-request sweep, or
  * another run, cannot make a second set of Coder calls for the same session.
  *
- * WHAT IT NEVER DOES. It never creates a session or a Coder user: the store it
+ * WHAT IT NEVER DOES. It never creates a session, a workspace or a key: the store it
  * is given has the verbs the sweep uses (a read, a query, a conditional save)
  * and a create that writes refund documents only (to give back a dead start's
  * daily start), and the sweep
  * has no code that provisions. It does not read `LABS_VISITOR_SESSIONS_ENABLED`
  * either, on purpose: that switch closes the door to new visitors, and turning
- * it off while sessions exist must not strand their Coder users and workspaces.
+ * it off while sessions exist must not strand their keys and workspaces.
  *
  * WHEN CODER IS NOT SET UP it does nothing at all, not even a query. "Set up"
  * means `CODER_URL` AND a resolved `CODER_BROKER_TOKEN` (`readBrokerConfig`

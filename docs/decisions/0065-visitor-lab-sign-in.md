@@ -1,7 +1,8 @@
 # ADR 0065: How a visitor's browser gets into its own lab workspace
 
-**Status:** Proposed (nothing here is built; visitor sessions are switched off and stay off)
-**Decision date:** 2026-12-30
+**Status:** Accepted (the owner approved option I on 2026-12-31). The code is being built in parts, and none of it can
+act yet: visitor sessions are switched off, and the two Coder accounts and their tokens do not exist
+**Decision date:** 2026-12-31 (proposed 2026-12-30)
 **Owners:** Workload owner and architecture owner
 
 ## Context
@@ -82,7 +83,7 @@ and [`db.go`, line 326](https://github.com/coder/coder/blob/v2.40.4/coderd/works
 
 ## Decision
 
-**Proposed: option I.** It changes one part of the 2026-10-17 decision: visitors stop getting a Coder user each.
+**Option I, accepted.** It changes one part of the 2026-10-17 decision: visitors stop getting a Coder user each.
 
 **Who owns the workspaces.** The site already gives each running visitor session one of a fixed number of numbered
 places (two by default). Each place gets an ordinary Coder account of its own, kept only for this: a plain member, no
@@ -112,7 +113,10 @@ places (two by default). Each place gets an ordinary Coder account of its own, k
    cookie the browser sent, removes its own, and passes the key to Coder itself.
 
 Caddy keeps no access log on the lab host today. If one were turned on, it hides `Authorization`, `Cookie` and
-`Set-Cookie` [by default](https://caddyserver.com/docs/caddyfile/directives/log).
+`Set-Cookie` [by default](https://caddyserver.com/docs/caddyfile/directives/log). Without an access log it still writes
+a request's headers in some warnings, for example when an answer stops half-way. So Caddy passes the key to Coder in
+Coder's own session cookie, which is one of the three it hides, and never in the `Coder-Session-Token` header, which it
+would write out in full.
 
 **When the session ends.** The key is deleted first, then the workspace. New requests are refused at once. An editor
 connection that is already open can last until the workspace stops.
@@ -143,12 +147,10 @@ An independent review of this record found these. Without them the design is not
 
 ## What it needs
 
-**Nothing is built until the owner accepts this record.** Then:
-
 From the owner:
 
-1. The decision: accept I, choose H (cheaper by one account and one token, with one barrier fewer), or keep visitor
-   sessions off.
+1. The decision. **Given: option I, on 2026-12-31.** The other answers were H (cheaper by one account and one token,
+   with one barrier fewer) or keeping visitor sessions off.
 2. Two Coder accounts for visitors, made by an `Owner`, as ordinary members of the sign-in type GitHub with no GitHub
    account linked. That way nobody can sign in as them, and the full-power key Coder makes for the owner at each start
    is one it then refuses. This is read from the source and must be tried first.
@@ -167,6 +169,30 @@ In the code:
 | `lab-host/ansible/roles/coder/` and `lab-host/coder/` | The page and the Caddy rules above, answering only on the visitor accounts' addresses |
 | `frontend/` | The visitor pane opens that page and passes the key |
 | `infra/` and the admin portal | The second secret, with its register row, card and test |
+
+### Choices made while building it
+
+The rules above did not settle these. Each keeps to them, or is stricter.
+
+- **The accounts are called `hcw-visitor-1` and `hcw-visitor-2`.** The site, the lab host and the workspace template
+  have to know the same names, so they are fixed in the code. At every start the site asks Coder whose token it holds,
+  and goes no further unless it is that place's account, a plain member with the sign-in type GitHub. An `Owner`'s
+  token is refused.
+- **An account must be empty before a visitor gets it.** The site counts the account's workspaces first. If one is
+  left over from a clean-up that never finished, nobody is put beside it: the start is refused until a person has
+  removed it.
+- **A place is free again only when the workspace is really gone.** Coder answers "accepted" to a delete and does it
+  later. The site used to learn that it had finished from Coder letting go of the visitor's user. Now it reads the
+  workspace back. So a place stays taken for about two minutes after a session ends.
+- **"Not there" is believed only when it can be true.** Coder answers "not found" both for a thing that is gone and for
+  one the token may not see. For a workspace the site knows by its id, only Coder's "deleted" answer counts. For the
+  rest, the site first checks that the token is that place's account. So two tokens stored in each other's rows cannot
+  make the site forget a workspace that is still running.
+- **Every session has an address of its own.** A workspace is called by its lab and eight characters of the session's
+  id. A browser keeps things for an address, such as scripts and saved pages. With fixed names, the second of two
+  visitors who share a browser would have met what the first one's lab left there.
+- **The key's limits are read back before it is used.** Coder ignores a field it does not know. If an upgrade renamed
+  one of the three limits, Coder would give an unlimited key and no error, so the site checks what it got.
 
 ## Consequences and accepted risks
 

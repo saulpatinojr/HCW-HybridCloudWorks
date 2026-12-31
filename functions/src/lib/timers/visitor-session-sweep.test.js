@@ -10,7 +10,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { coderId, coderUserAnswer, isUserRead } from '../../../test/coder-ids.js';
+import { coderId, coderKeyId } from '../../../test/coder-ids.js';
+import { fakeCoder } from '../../../test/visitor-coder-fake.js';
 import { memoryStore } from '../../../test/memory-store.js';
 import { runCosmosQuery } from '../../../test/cosmos-predicate.js';
 import { CLEANUP_RETRY_BASE_MS } from '../labs/visitor-session.js';
@@ -18,7 +19,7 @@ import { SWEEP_NAME, createVisitorSessionSweep, resetUnconfiguredWarning } from 
 
 const NOW = Date.parse('2026-10-26T12:00:00.000Z');
 const iso = (ms) => new Date(ms).toISOString();
-const CODER_ENV = { CODER_URL: 'https://coder.lab.hybridcloudworks.com', CODER_BROKER_TOKEN: 'broker-token-value' };
+const CODER_ENV = { CODER_URL: 'https://coder.lab.hybridcloudworks.com', CODER_BROKER_TOKEN: 'broker-token' };
 
 /** An in-memory store that runs the sweep's queries as written, with their parameters. */
 function sweepStore(sessions = []) {
@@ -34,8 +35,8 @@ const expired = (id, overrides = {}) => ({
   status: 'active',
   clientHash: 'hash',
   labId: 'landing-zone-builder-output',
-  coderUserId: coderId(`u-${id}`),
-  coderUsername: 'v-0123456789ab',
+  slot: 0,
+  keyId: coderKeyId(id),
   workspaceId: coderId(`ws-${id}`),
   workspaceName: 'lab-lzb',
   expiresAt: iso(NOW - 60_000),
@@ -43,12 +44,8 @@ const expired = (id, overrides = {}) => ({
   ...overrides,
 });
 
-/** A Coder that accepts every delete, and remembers what it was asked. */
-function acceptingCoder() {
-  return vi.fn(async (url, init) => (isUserRead(url, init) ? coderUserAnswer(url) : { ok: true, status: 200 }));
-}
-
-const callsOf = (fetchImpl) => fetchImpl.mock.calls.map(([url, init]) => `${init?.method} ${new URL(url).pathname}`);
+/** A Coder that deletes every key and has already deleted every workspace, so one try finishes a clean-up. */
+const acceptingCoder = () => fakeCoder({ script: { keyDelete: [204], workspaceRead: [410] } });
 
 /** An invocation context that records every line, by level. */
 function recordingContext() {
@@ -68,7 +65,7 @@ beforeEach(() => {
 });
 
 describe('one run of the sweep', () => {
-  it('ends an expired session, deletes its Coder workspace and user, and reports counts only', async () => {
+  it('ends an expired session, deletes its key and finds its workspace gone, and reports counts only', async () => {
     const store = sweepStore([expired('s-1')]);
     const fetchImpl = acceptingCoder();
     const { context, lines } = recordingContext();
@@ -76,7 +73,7 @@ describe('one run of the sweep', () => {
     const result = await sweepWith(store, fetchImpl).run(context);
 
     expect(result).toEqual({ swept: true, reaped: 1, finished: 0, pending: 0, failed: 0 });
-    expect(callsOf(fetchImpl)).toEqual([`POST /api/v2/workspaces/${coderId('ws-s-1')}/builds`, `GET /api/v2/users/${coderId('u-s-1')}`, `DELETE /api/v2/users/${coderId('u-s-1')}`]);
+    expect(fetchImpl.calls()).toEqual([`DELETE /api/v2/users/me/keys/${coderKeyId('s-1')}`, `GET /api/v2/workspaces/${coderId('ws-s-1')}`]);
     expect(store.get('lab_jobs', 's-1').status).toBe('expired');
     // Something happened, so the summary is a Warning (it ships); it holds four numbers.
     expect(lines.warn).toEqual([`[${SWEEP_NAME}] reaped=1 finished=0 pending=0 failed=0`]);
@@ -88,8 +85,8 @@ describe('one run of the sweep', () => {
       endStatus: 'ended',
       endedAt: iso(NOW - 5 * 60_000),
       cleanupAttempts: 1,
-      workspaceGone: true,
-      userGone: false,
+      keyGone: true,
+      workspaceGone: false,
       retryAt: iso(NOW - 1000),
     });
     const store = sweepStore([waiting]);
@@ -98,7 +95,7 @@ describe('one run of the sweep', () => {
     const result = await sweepWith(store, fetchImpl).run(recordingContext().context);
 
     expect(result).toMatchObject({ swept: true, finished: 1 });
-    expect(callsOf(fetchImpl)).toEqual([`GET /api/v2/users/${coderId('u-w-1')}`, `DELETE /api/v2/users/${coderId('u-w-1')}`]);
+    expect(fetchImpl.calls()).toEqual([`GET /api/v2/workspaces/${coderId('ws-w-1')}`]);
     expect(store.get('lab_jobs', 'w-1').status).toBe('ended');
   });
 
@@ -143,7 +140,7 @@ describe('one run of the sweep', () => {
     });
     // Both the sweep's own line and the summary are Warnings: Information is not shipped (host.json).
     expect(lines.warn).toEqual([
-      expect.stringContaining('Coder clean-up is not finished (workspace HTTP 417, user skipped); try 1 of 5'),
+      expect.stringContaining('Coder clean-up is not finished (key HTTP 417, workspace lookup HTTP 417); try 1 of 5'),
       `[${SWEEP_NAME}] reaped=0 finished=0 pending=1 failed=0`,
     ]);
     expect(lines.log).toEqual([]);
@@ -155,9 +152,9 @@ describe('one run of the sweep', () => {
 
     await sweepWith(store, fetchImpl, { ...CODER_ENV, CODER_STATUS_TOKEN: 'status-token-value' }).run(recordingContext().context);
 
-    const tokens = fetchImpl.mock.calls.map(([, init]) => init.headers['Coder-Session-Token']);
+    const tokens = fetchImpl.mock.calls.map(([, init]) => init.headers.Authorization);
     expect(tokens.length).toBeGreaterThan(0);
-    expect(new Set(tokens)).toEqual(new Set(['broker-token-value']));
+    expect(new Set(tokens)).toEqual(new Set(['Bearer broker-token']));
   });
 });
 
@@ -256,10 +253,10 @@ describe('what it logs, and what it never throws', () => {
   it('names no session, no Coder id or user, and none of the text Coder or Cosmos sent', async () => {
     const store = sweepStore([
       expired('sess-secretid-1'),
-      expired('sess-secretid-2', { status: 'cleanup_pending', endStatus: 'ended', cleanupAttempts: 4, retryAt: iso(NOW - 1000), workspaceGone: true }),
+      expired('sess-secretid-2', { status: 'cleanup_pending', endStatus: 'ended', cleanupAttempts: 4, retryAt: iso(NOW - 1000), keyGone: true }),
     ]);
     // Coder answers with text that names things; the Cosmos write fails with a message that names a session.
-    const chatty = vi.fn(async (url, init) => isUserRead(url, init) ? coderUserAnswer(url) : ({
+    const chatty = vi.fn(async () => ({
       ok: false,
       status: 417,
       text: async () => 'You cannot delete a user that has workspaces: u-sess-secretid-1 coder-token-leak',
@@ -270,9 +267,9 @@ describe('what it logs, and what it never throws', () => {
     await sweepWith(store, chatty).run(recorded.context);
 
     const text = recorded.all().join('\n');
-    expect(text).not.toMatch(/sess-secretid|u-sess|ws-sess|v-sess|coder-token-leak|broker-token-value|cosmos is down|cannot delete a user/);
+    expect(text).not.toMatch(/sess-secretid|u-sess|ws-sess|coder-token-leak|broker-token|cosmos is down|cannot delete a user/);
     // It did say something: the given-up line and the summary, with the kinds and the numbers.
-    expect(text).toMatch(/given up after 5 tries in round 1 of 25; another round follows in an hour \(workspace done, user HTTP 417\)/);
+    expect(text).toMatch(/given up after 5 tries in round 1 of 25; another round follows in an hour \(key done, workspace lookup HTTP 417\)/);
     expect(text).toMatch(/could not be saved \(503\)/);
     expect(text).toMatch(/reaped=0 finished=0 pending=0 failed=2/);
   });
@@ -343,8 +340,8 @@ describe('what it logs, and what it never throws', () => {
       endStatus: 'ended',
       cleanupAttempts: 4,
       retryAt: iso(NOW - 1000),
-      workspaceGone: true,
-      userGone: false,
+      keyGone: true,
+      workspaceGone: false,
     });
     const store = sweepStore([exhausted]);
     const refusing = vi.fn(async () => ({ ok: false, status: 417 }));

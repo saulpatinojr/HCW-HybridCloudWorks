@@ -129,16 +129,25 @@ export function isCallersActive(session, clientHash) {
   return session.status === SESSION_STATUS.active && sameClient(session.clientHash, clientHash);
 }
 
+/**
+ * The page the visitor's pane opens instead of the editor (ADR 0065): the lab
+ * host serves it on the editor's own address, and it lets in a browser that
+ * brings the key or was let in before. Undefined for a session with no address.
+ */
+export const openUrlOf = ({ accessUrl }) => (accessUrl ? new URL('/_hcw/visitor/', accessUrl).href : undefined);
+
+/** What a visitor is told about their own session. Never its key: only the start's answer adds that, once. */
+export const sessionBody = (session) => ({
+  ok: true,
+  sessionId: session.id,
+  labId: session.labId,
+  accessUrl: session.accessUrl,
+  openUrl: openUrlOf(session),
+  expiresAt: session.expiresAt,
+});
+
 /** A session handed back to the visitor it belongs to. */
-export function sessionAnswer(session, status = 200) {
-  return jsonResponse({
-    ok: true,
-    sessionId: session.id,
-    labId: session.labId,
-    accessUrl: session.accessUrl,
-    expiresAt: session.expiresAt,
-  }, status);
-}
+export const sessionAnswer = (session, status = 200) => jsonResponse(sessionBody(session), status);
 
 /** The caller and the time, or the refusal when they cannot be verified or have read too often. */
 function admitReader(deps, request, context) {
@@ -203,6 +212,7 @@ function statusBody(holding, clientHash, nowIso) {
           id: myActiveSession.id,
           labId: myActiveSession.labId,
           accessUrl: myActiveSession.accessUrl,
+          openUrl: openUrlOf(myActiveSession),
           expiresAt: myActiveSession.expiresAt,
         }
       : null,

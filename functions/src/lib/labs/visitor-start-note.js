@@ -9,20 +9,28 @@ import { releaseSlot } from './visitor-slots.js';
 import { DAILY_CAP_REFUND, recordRefund, refundOwed } from './visitor-refunds.js';
 import { errorKind } from './visitor-session.js';
 
+/** What this start is known to have left in Coder: the ids it learned, and the halves that never were. */
+function leftInCoder({ workspaceId, keyId, noWorkspace, noKey }) {
+  return {
+    ...(isCoderId(workspaceId) ? { workspaceId } : {}),
+    ...(keyId ? { keyId } : {}),
+    ...(noWorkspace ? { workspaceGone: true, workspaceConfirmedBy: 'never made' } : {}),
+    ...(noWorkspace || noKey ? { keyGone: true, keyConfirmedBy: 'never asked for' } : {}),
+  };
+}
+
 /**
  * Turn a start's `provisioning` record into a note for the sweep, when the
  * start failed after it was written: a `cleanup_pending` record carrying what
- * the sweep reads (the Coder user's name, its id when Coder gave one, the
- * workspace's name, and its id when Coder gave one) and the retry fields
- * (#1403, item 2). The first try waits CLEANUP_RETRY_BASE_MS so that a create
- * Coder is still finishing can finish. It drops `clientHash`: it was never
- * given to a visitor, so no stop request has to reach it, only the sweep. A
- * start that failed at the user (`noWorkspace`) never asked for a workspace,
- * so that half is saved as done: only the user is looked up, and the note
- * does not hold a lab slot while it waits. A user create that Coder refused
- * outright (`noUser`, a 4xx answer other than 408) made nothing at all, so
- * both halves are saved as done and nothing is looked up by name (#1464
- * review, finding F): a name Coder refused may be someone else's.
+ * the sweep reads (the slot, the names of the workspace and the key, and the
+ * ids Coder gave) and the retry fields (#1403, item 2). The first try waits
+ * CLEANUP_RETRY_BASE_MS so that a create Coder is still finishing can finish.
+ * It drops `clientHash`: it was never given to a visitor, so no stop request
+ * has to reach it, only the sweep. A start that made nothing (`noWorkspace`:
+ * the account was refused, or Coder refused the workspace outright with a 4xx
+ * answer other than 408) has nothing to look up, so both halves are saved as
+ * done, and it holds no slot. A start that failed before it asked for a key
+ * (`noKey`) leaves only the workspace.
  *
  * Then the daily start is given back (`recordRefund`), and only once that is
  * written is the marker turned to `given`; a note with nothing left in Coder
@@ -38,22 +46,14 @@ import { errorKind } from './visitor-session.js';
  * sweep takes up once its lease has run out. The log says by kind what could
  * not be written, and nothing more.
  */
-export async function noteUnfinishedStart(
-  store,
-  provisioning,
-  { user, workspaceId, noWorkspace = false, noUser = false, nowMs, context, saveOver }
-) {
+export async function noteUnfinishedStart(store, provisioning, { left = {}, nowMs, context, saveOver }) {
   const nowIso = new Date(nowMs).toISOString();
   const { clientHash: _owner, ...record } = provisioning;
   const note = {
     ...record,
     status: SESSION_STATUS.cleanupPending,
     startFailed: true,
-    ...(isCoderId(user?.id) ? { coderUserId: user.id } : {}),
-    ...(typeof user?.username === 'string' && user.username ? { coderUsername: user.username } : {}),
-    ...(isCoderId(workspaceId) ? { workspaceId } : {}),
-    ...(noWorkspace || noUser ? { workspaceGone: true, workspaceConfirmedBy: 'never asked for' } : {}),
-    ...(noUser ? { userGone: true, userConfirmedBy: 'refused at create' } : {}),
+    ...leftInCoder(left),
     endedAt: nowIso,
     cleanupAt: nowIso,
     retryAt: new Date(nowMs + CLEANUP_RETRY_BASE_MS).toISOString(),
@@ -69,11 +69,17 @@ export async function noteUnfinishedStart(
   }
   if (!mayHoldLab(note)) await releaseSlot(store, note, nowMs);
   if (!refundOwed(saved) || !(await recordRefund(store, saved, nowMs, log))) return;
-  const { retryAt: _next, ...settled } = saved;
-  const over = noUser ? { status: SESSION_STATUS.ended, ttl: VISITOR_DOC_TTL_SECONDS } : {};
   try {
-    await saveOver(store, noUser ? { ...settled, ...over, dailyCapRefund: DAILY_CAP_REFUND.given } : { ...saved, dailyCapRefund: DAILY_CAP_REFUND.given });
+    await saveOver(store, afterRefund(saved, Boolean(left.noWorkspace)));
   } catch {
     // The refund is written; the sweep sees `pending`, finds the refund there (409) and finishes.
   }
+}
+
+/** The note once its daily start is given back: over at once when nothing is left in Coder. */
+function afterRefund(saved, nothingLeft) {
+  const given = { ...saved, dailyCapRefund: DAILY_CAP_REFUND.given };
+  if (!nothingLeft) return given;
+  const { retryAt: _next, ...settled } = given;
+  return { ...settled, status: SESSION_STATUS.ended, ttl: VISITOR_DOC_TTL_SECONDS };
 }
