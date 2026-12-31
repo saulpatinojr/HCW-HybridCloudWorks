@@ -56,6 +56,10 @@
  * measurement, its sources and how to repeat it are in
  * docs/architecture/how-it-is-built.md.
  *
+ * REDIRECTS FROM FORMER ADDRESSES ARE ADDED HERE TOO (ADR 0063): when a
+ * published piece changes address, the content manifest names its old one and
+ * former-address-routes.mjs turns that into an HTTP 301 rule.
+ *
  * This runs as `postbuild`, so it is part of `npm run build` rather than a step
  * a workflow has to remember. Any deploy path that builds gets a complete dist.
  */
@@ -64,6 +68,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { formerAddressRoutes, rulesThatFit } from './former-address-routes.mjs';
 
 const STYLE_ELEMENT = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
 // A start tag: its name, then everything up to the `>` that closes it. A
@@ -284,11 +289,15 @@ export function htmlPages(root) {
   return filesUnder(root, ['.html']).map(([path, text]) => [path, text.replace(/\r\n?/g, '\n')]);
 }
 
+/** The staged file's text. */
+const configText = (config) => `${JSON.stringify(config, null, 2)}\n`;
+
 /**
- * Read the committed config, finish its policy from the pages in dist, and
- * write the result beside them. Returns what was computed, for the log.
+ * Read the committed config, finish its policy from the pages in dist, add
+ * the redirects from former addresses, and write the result beside the pages.
+ * Returns what was computed, for the log.
  */
-export function stageConfig({ source, dist }) {
+export function stageConfig({ source, dist, redirects = [] }) {
   const config = JSON.parse(readFileSync(source, 'utf8'));
   const policy = config.globalHeaders?.['Content-Security-Policy'];
   if (typeof policy !== 'string') {
@@ -300,7 +309,16 @@ export function stageConfig({ source, dist }) {
     attributeHashes: [...styles.attributes.keys()],
   });
   const destination = join(dist, 'staticwebapp.config.json');
-  const text = `${JSON.stringify(config, null, 2)}\n`;
+  // Redirects never stop a deploy: when they do not all fit, the oldest go
+  // and the build says which. Anything else over the limit still stops it.
+  const byHand = config.routes ?? [];
+  const { kept, dropped } = rulesThatFit(
+    formerAddressRoutes({ redirects, routes: byHand, dist }),
+    (rules) => Buffer.byteLength(configText({ ...config, routes: [...byHand, ...rules] }), 'utf8'),
+    MAX_CONFIG_BYTES
+  );
+  if (kept.length > 0) config.routes = [...byHand, ...kept];
+  const text = configText(config);
   // Static Web Apps refuses a config file over 20 KB ("Restrictions" on
   // https://learn.microsoft.com/azure/static-web-apps/configuration). The
   // staged file is the committed one plus this build's style hashes, so it is
@@ -312,7 +330,24 @@ export function stageConfig({ source, dist }) {
     );
   }
   writeFileSync(destination, text);
-  return { destination, styles, policy: config.globalHeaders['Content-Security-Policy'] };
+  const policyText = config.globalHeaders['Content-Security-Policy'];
+  return { destination, styles, policy: policyText, redirects: { kept, dropped } };
+}
+
+/** The manifest's redirects; none when there is no manifest. */
+function manifestRedirects() {
+  const path = fileURLToPath(new URL('../data/content-manifest.json', import.meta.url));
+  return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')).redirects : [];
+}
+
+/** What the build log says about the redirects. */
+function reportRedirects({ kept, dropped }) {
+  console.log(`[stage-swa-config] ${kept.length} redirect(s) from former addresses`);
+  for (const { route } of dropped) {
+    console.warn(
+      `::warning::[stage-swa-config] no redirect from ${route}: the config file is at its size limit (ADR 0063)`
+    );
+  }
 }
 
 function main() {
@@ -332,7 +367,12 @@ function main() {
     process.exit(1);
   }
 
-  const { destination, styles, policy } = stageConfig({ source, dist });
+  const { destination, styles, policy, redirects } = stageConfig({
+    source,
+    dist,
+    redirects: manifestRedirects(),
+  });
+  reportRedirects(redirects);
   console.log(
     `[stage-swa-config] inline style: ${styles.elementCount} <style> element(s), ${styles.elements.size} distinct; ` +
       `${styles.attributeCount} style attribute(s), ${styles.attributes.size} distinct — hashed into the policy`

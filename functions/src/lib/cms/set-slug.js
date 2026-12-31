@@ -38,7 +38,9 @@
  * purpose.
  *
  * The `fields` array in the response is still the authority on what a given
- * write touched, since keys already holding the right value are dropped.
+ * write touched, since keys already holding the right value are dropped. The
+ * two the server keeps for itself, `updatedAt` and the old address in
+ * `formerAddresses` (former-addresses.js), are not named there.
  *
  * ONE ATOMIC STEP RATHER THAN TWO. Setting the slug and moving the URLs are
  * one operation here on purpose: as two writes there is a window in which the

@@ -194,8 +194,10 @@ export function isSiteProvider(provider) {
  * Step 3: the path a piece's provider, kind and slug give, or '' when it has
  * no slug or no provider the site has pages for. A provider not on the list
  * gives no path (#1991): `/examplecloud/blog/<slug>` is served by no route.
+ * Exported because it is also where the page is built, whatever address the
+ * piece has stored (former-addresses.js).
  */
-function derivedPath(doc) {
+export function sitePath(doc) {
   const provider = canonicalProvider(doc['Cloud Provider'] || doc.cloudProvider || doc.provider || '');
   const slug = doc.slug || doc.Slug || '';
   return isSiteProvider(provider) && slug ? `/${provider}/${publicSection(doc)}/${slug}` : '';
@@ -213,7 +215,7 @@ export function pieceAddress(doc) {
   const candidates = [
     ...ADDRESS_FIELDS.map((field) => storedAddress(doc[field])),
     siteAddress(doc.curatedSubpagePath),
-    siteAddress(derivedPath(doc)),
+    siteAddress(sitePath(doc)),
   ];
   return candidates.find(Boolean) || '';
 }

@@ -190,6 +190,7 @@ describe("the protected names and the list cannot drift apart", () => {
       "forgeGrade",
       "forgeMeta",
       "forgeReadyNotifyTrigger",
+      "formerAddresses",
       "id",
       "imageLineage",
       "imageQuality",
