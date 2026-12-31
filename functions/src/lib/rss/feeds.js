@@ -114,15 +114,35 @@ export const MAX_NEW_CONTENT_PER_FEED = 10;
  * longer forms of a word that used to be found inside it are written out.
  */
 const CATEGORY_MATCHERS = [
-  { category: 'Security', terms: ['security|cybersecurity', 'vulnerability|vulnerabilities', 'compliance', 'devsecops'] },
+  { category: 'Security', terms: ['security|cybersecurity', 'vulnerability|vulnerabilities', 'compliance|noncompliance', 'devsecops'] },
   { category: 'AI/ML', terms: ['ai|genai|aiops', 'machine learning', 'openai', 'copilot'] },
-  { category: 'Containers', terms: ['kubernetes', 'container|containerized|containerd', 'docker|dockerfile', 'aks', 'eks', 'gke'] },
+  {
+    category: 'Containers',
+    terms: [
+      'kubernetes',
+      'container|containerd|containerize|containerized|containerizing|containerization',
+      'containerise|containerised|containerising|containerisation',
+      'docker|dockerfile|dockerize|dockerized|dockerizing|dockerization',
+      'aks',
+      'eks',
+      'gke',
+    ],
+  },
   { category: 'Serverless', terms: ['serverless', 'lambda', 'functions'] },
-  { category: 'Database', terms: ['database', 'sql|mysql|postgresql|nosql', 'cosmos|cosmosdb', 'dynamo|dynamodb'] },
-  { category: 'Networking', terms: ['network|networking', 'vpc', 'cdn', 'dns'] },
-  { category: 'Cost', terms: ['cost', 'pricing', 'finops', 'budget'] },
-  { category: 'DevOps', terms: ['devops', 'ci cd|cicd', 'pipeline', 'deploy|deployed|deploying|deployment'] },
-  { category: 'Preview', terms: ['preview', 'beta'] },
+  { category: 'Database', terms: ['database', 'sql|mysql|postgresql|nosql|sqlite|mssql', 'cosmos|cosmosdb', 'dynamo|dynamodb'] },
+  { category: 'Networking', terms: ['network|networking|networked', 'vpc', 'cdn', 'dns|dnssec'] },
+  { category: 'Cost', terms: ['cost', 'pricing', 'finops', 'budget|budgeting|budgeted'] },
+  {
+    category: 'DevOps',
+    terms: [
+      'devops',
+      'ci cd|cicd',
+      'pipeline',
+      'deploy|deployed|deploying|deployment|deployable',
+      'redeploy|redeployed|redeploying|redeployment',
+    ],
+  },
+  { category: 'Preview', terms: ['preview|previewing|previewed', 'beta'] },
   { category: 'GA', terms: ['generally available', 'ga'] },
 ].map(({ category, terms }) => ({ category, patterns: terms.map(wholeWord) }));
 

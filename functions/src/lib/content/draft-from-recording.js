@@ -304,7 +304,7 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
     draft: {
       title: draftTitle,
       summary: parsed.summary || '',
-      keyTopics: Array.isArray(parsed.keyTopics) ? parsed.keyTopics : [],
+      keyTopics: draftKeyTopics(parsed),
       aiProvider: parsed.aiProvider || null,
       cloudProvider,
     },
@@ -383,9 +383,12 @@ export function draftTitleOf(parsed, input, recordingTitle) {
   return chosen.slice(0, MAX_TITLE_CHARS);
 }
 
+/** The topics a recording draft is stored with, and the ones the answer names. */
+const draftKeyTopics = (parsed) => cleanKeyTopics(parsed.keyTopics, 12);
+
 /** The content document a recording draft is created as. */
 function recordingDraftData({ parsed, draftTitle, postContent, cloudProvider, input, stamp, type }) {
-  const keyTopics = () => cleanKeyTopics(parsed.keyTopics, 12);
+  const keyTopics = () => draftKeyTopics(parsed);
   return {
     type: type.publishType,
     Title: draftTitle,

@@ -3,8 +3,8 @@ import { MAX_KEY_TOPICS, MAX_KEY_TOPIC_LENGTH, cleanKeyTopics } from './key-topi
 import { validateAndNormalizeUpdateContentItemUpdates } from './content-update-validation.js';
 
 describe('cleanKeyTopics', () => {
-  it('keeps text only, tidied, once each and in order', () => {
-    expect(cleanKeyTopics(['  Azure   Arc ', 'azure arc', '', 7, null, { a: 1 }, 'FinOps'])).toEqual(['Azure Arc', 'FinOps']);
+  it('keeps text and numbers, tidied, once each and in order', () => {
+    expect(cleanKeyTopics(['  Azure   Arc ', 'azure arc', '', 2026, NaN, null, { a: 1 }, 'FinOps', '2026'])).toEqual(['Azure Arc', '2026', 'FinOps']);
   });
 
   it('reads a list written as one line of text', () => {

@@ -118,6 +118,16 @@ describe('categories', () => {
     ['Faster deployments', 'DevOps'],
     ['CI/CD for small teams', 'DevOps'],
     ['Azure Functions on Linux', 'Serverless'],
+    ['Containerization in practice', 'Containers'],
+    ['Containerizing an old application', 'Containers'],
+    ['Dockerizing a small service', 'Containers'],
+    ['SQLite at the edge', 'Database'],
+    ['Moving off MSSQL', 'Database'],
+    ['DNSSEC for every zone', 'Networking'],
+    ['Budgeting for the cloud', 'Cost'],
+    ['Redeploy with one command', 'DevOps'],
+    ['Redeployments made simple', 'DevOps'],
+    ['Previewing the next release', 'Preview'],
   ])('still finds the longer forms: %s', (title, category) => {
     expect(categorizeItem({ title })).toBe(category);
   });
