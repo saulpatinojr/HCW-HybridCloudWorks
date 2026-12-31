@@ -26,7 +26,7 @@ The website's file is the authority; this table says what each field is, and the
 | `id` | `cloud-crawler` | Names the container and the lab name. |
 | `enabled` | `true` | Whether the role runs the container. |
 | `image` | `docker.io/hybridcloudworks/img-cc-lab-addon` | The image `publish-images.yml` publishes on a `v*` tag. |
-| `image_tag` | `v0.5.0` | The release, for people to read. |
+| `image_tag` | `v0.5.1` | The release, for people to read. |
 | `image_digest` | a `sha256:` value | The digest (a fingerprint of the exact image). The role pulls and runs the image by this value, not by the tag; the tag run prints it in its summary. |
 | `attestation_identity_regexp` | this repository's `publish-images.yml` on a tag | The role checks, before it pulls, that the image carries a signed build record (an attestation) made by that workflow. |
 | `port` | `18084` | Published on the host's loopback address only (`127.0.0.1:18084` to the container's `8080`), so only the reverse proxy can reach it. |
