@@ -60,6 +60,9 @@ export async function readOldRecords(store, progress) {
   return { total, records, unread };
 }
 
+/** Names are short, so many fit in one answer from the database. */
+const NAMES_PER_PAGE = 1000;
+
 const ARTICLE_QUERY = `SELECT TOP ${LIMITS.articles + 1} c.id, c.publishedBlogId, c.slug, c.Slug, c.title, c.Title, c.contentStatus, c.Status, c.softDeletedAt, c.softDeleteExpiresAt FROM c`;
 
 const hasStatus = (row, wanted) => [row.contentStatus, row.Status].some((status) => String(status || '').toLowerCase() === wanted);
@@ -73,7 +76,7 @@ function placeOf(row) {
 
 /** The names of every article of the current store, with no text. `whole` is false when some are missing. */
 export async function readArticles(store, progress) {
-  const rows = await progress.step('articles-list', () => store.queryDocs('content', ARTICLE_QUERY));
+  const rows = await progress.step('articles-list', () => store.queryDocs('content', ARTICLE_QUERY, [], { maxItemCount: NAMES_PER_PAGE }));
   if (rows && rows.length > LIMITS.articles) progress.note('articles-too-many');
   return {
     whole: Boolean(rows) && rows.length <= LIMITS.articles,
