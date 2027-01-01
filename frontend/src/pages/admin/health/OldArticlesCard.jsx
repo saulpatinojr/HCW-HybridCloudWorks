@@ -2,13 +2,15 @@
  * Old article store: is anything in it worth keeping? (ADR 0064, step 3.)
  *
  * The site's articles live in one store, `content`. An older store, `blogs`,
- * still holds records nobody reads any more. Before the owner decides to
- * delete them, this card has the server read each one and say which group it
- * is in: a copy, a note, text that is only there, or empty. Reading is all it
- * does. There is no delete button here, and the server route cannot write.
+ * still holds records nobody reads any more. This card has the server read
+ * each one and say which group it is in: a copy, a note, text that is only
+ * there, or empty. The check only reads. After it, the owner can select
+ * records, one by one or a group at a time, and delete them
+ * (OldArticlesDelete.jsx).
  *
  * Nothing is read until the button is pressed. A check that is not complete
- * says so first and never shows a record as safe to delete.
+ * says so first, never shows a record as safe to delete, and offers no
+ * delete.
  *
  * The route is super_admin, so below that role the card is not drawn.
  */
@@ -24,6 +26,8 @@ import { useAdminRole } from '@/hooks/useAdminRole';
 import { satisfiesRole } from '@/config/adminNav';
 import { getJSON } from '@/lib/api';
 import { refusalSentence } from './SentAlertsCard';
+import { DeleteBar, TickGroup, TickRecord } from './OldArticlesDelete';
+import { canTick, useOldArticlesDelete } from './useOldArticlesDelete';
 import {
   factLines,
   groupWords,
@@ -36,6 +40,8 @@ import {
 export const OLD_ARTICLES_ROUTE = 'cms/old-articles/check';
 /** The role the route needs; below it the card is not drawn. */
 export const OLD_ARTICLES_ROLE = 'super_admin';
+export const NO_DELETE_YET =
+  'Deleting needs the next server deploy; the website is already up to date.';
 export const NOT_AVAILABLE_YET =
   'Not available yet. This check needs the next server deploy; the website is already up to date.';
 
@@ -45,17 +51,23 @@ const isMissingRoute = (error) => (error?.status === 404 || error?.status === 40
 /** An answer the card can show: it has the groups and says whether it is complete. */
 const isUsable = (answer) => Array.isArray(answer?.groups) && typeof answer.complete === 'boolean';
 
-function RecordRow({ record }) {
+function RecordRow({ record, ...ticks }) {
   return (
-    <li className="border-b border-border/60 py-2 last:border-0" data-testid="old-article">
-      <p className="text-sm font-medium [overflow-wrap:anywhere]">{recordTitle(record)}</p>
-      <p className="text-sm text-muted-foreground">{recordFacts(record)}</p>
-      <p className="text-sm [overflow-wrap:anywhere]">{record.reason}</p>
+    <li
+      className="flex gap-3 border-b border-border/60 py-2 last:border-0"
+      data-testid="old-article"
+    >
+      <TickRecord record={record} {...ticks} />
+      <div className="min-w-0">
+        <p className="text-sm font-medium [overflow-wrap:anywhere]">{recordTitle(record)}</p>
+        <p className="text-sm text-muted-foreground">{recordFacts(record)}</p>
+        <p className="text-sm [overflow-wrap:anywhere]">{record.reason}</p>
+      </div>
     </li>
   );
 }
 
-function Group({ group }) {
+function Group({ group, ...ticks }) {
   const { label, meaning } = groupWords(group.id);
   return (
     <details className="rounded-md border border-border px-3" data-testid={`old-group-${group.id}`}>
@@ -64,11 +76,12 @@ function Group({ group }) {
         <Badge variant="outline">{group.count}</Badge>
       </summary>
       <p className="pb-2 text-sm text-muted-foreground">{meaning}</p>
+      <TickGroup group={group} {...ticks} />
       {group.count ? (
         <ul>
           {(group.records || []).map((record, at) => (
-            // The answer carries no id, and two records may share a title.
-            <RecordRow key={`${at}-${record.title}`} record={record} />
+            // An older server sends no id, and two records may share a title.
+            <RecordRow key={record.id || `${at}-${record.title}`} record={record} {...ticks} />
           ))}
         </ul>
       ) : null}
@@ -101,7 +114,24 @@ function CopySummary({ text }) {
   );
 }
 
-function Result({ answer }) {
+/** Whether the answer has a record that can be deleted, and when not, why. */
+function DeletePart({ answer, removal }) {
+  const records = answer.groups.flatMap((group) => group.records || []);
+  if (answer.complete !== true) return null;
+  if (!records.length)
+    return removal.message ? (
+      <p role="status" className="text-sm text-muted-foreground">
+        {removal.message}
+      </p>
+    ) : null;
+  if (!records.some((record) => canTick(answer, record)))
+    return <p className="text-sm text-muted-foreground">{NO_DELETE_YET}</p>;
+  return <DeleteBar removal={removal} />;
+}
+
+function Result({ checked }) {
+  const removal = useOldArticlesDelete(checked);
+  const { answer } = removal;
   const summary = summaryText(answer);
   return (
     <div className="space-y-3" data-testid="old-articles-result">
@@ -118,9 +148,10 @@ function Result({ answer }) {
       </ul>
       <div className="space-y-2">
         {answer.groups.map((group) => (
-          <Group key={group.id} group={group} />
+          <Group key={group.id} group={group} answer={answer} removal={removal} />
         ))}
       </div>
+      <DeletePart answer={answer} removal={removal} />
       <CopySummary text={summary} />
       <details>
         <summary className="flex min-h-[var(--touch)] cursor-pointer items-center text-sm font-medium">
@@ -175,12 +206,12 @@ function OldArticlesCardBody() {
         className="pb-3"
       >
         Reads the records left in the older article store and says which are copies and which are
-        only there. It changes and deletes nothing.
+        only there. You can then delete the ones you select.
       </CardHeading>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Reads each old record and looks for the same text elsewhere. It only reads: nothing is
-          changed or deleted. It takes up to a minute.
+          The check reads each old record and looks for the same text elsewhere. It takes up to a
+          minute and changes nothing. Nothing is deleted until you select records and confirm.
         </p>
         <Button
           type="button"
@@ -196,7 +227,7 @@ function OldArticlesCardBody() {
           {busy ? 'Reading the old records. This can take a minute.' : message}
           {answer ? <span className="sr-only">The check has finished.</span> : null}
         </div>
-        {answer ? <Result answer={answer} /> : null}
+        {answer ? <Result checked={answer} /> : null}
       </CardContent>
     </Card>
   );

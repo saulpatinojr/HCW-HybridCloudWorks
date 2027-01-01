@@ -184,6 +184,7 @@ export function oldRecordFacts(doc) {
   const pictures = picturesIn(doc).size;
   return {
     id: doc.id,
+    version: doc._etag,
     title: title.replace(/\s+/g, ' ').slice(0, 200),
     titleKey: nameKey(title),
     slugs: [...new Set([slugKey(doc.slug), slugKey(doc.Slug)].filter(Boolean))],

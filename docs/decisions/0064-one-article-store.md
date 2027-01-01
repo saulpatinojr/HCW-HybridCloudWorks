@@ -52,11 +52,18 @@ them by name or lists `source=blogs`, although the owner took the articles down.
    code lists, the framework lists and the design pages drop their fallback, and a single piece answered from `blogs`
    by a server not yet deployed counts as not found. It takes effect in the API with the server deploy that carries it.
 2. Leave the container as it is, unread, for one yearly archive ([ADR 0046](0046-content-archive.md)).
-3. Then the owner decides on deleting it. That needs its own approval, because it cannot be undone. Nobody has read
+3. **Changed on 2027-01-01, see below.** Then the owner decides on deleting it. That needs its own approval, because it cannot be undone. Nobody has read
    its 242 records, so a check was built on 2026-12-31 to answer first whether anything in them is worth keeping. The
    owner runs it on [Health, Overview](https://hybridcloudworks.com/admin/health?tab=overview), card **Old article
    store**. It sorts each record into one group: a copy, a note, text that is only there, or empty. It only reads, and
-   it cannot delete ([how to run and read it](../runbooks/content-archive.md#check-the-older-article-store)).
+   it deletes nothing by itself ([how to run and read it](../runbooks/content-archive.md#check-the-older-article-store)).
+
+**Change to step 3, 2027-01-01.** The owner ran the check (242 records: 3 copies, 92 empty or nearly empty, 147 to look
+at) and asked to delete old records by selecting them, without waiting for a yearly archive. The card now offers that
+after a complete check: one record at a time or a group at once, after a question, and only for a super admin. A record
+is deleted only while it is still the version the check read, and each delete is in Change history. It is permanent, and
+the database's 30 days of continuous backup are the way back. Deleting the empty container itself stays a separate
+decision ([how to delete records](../runbooks/content-archive.md#delete-old-records)).
 
 If the five should stop being readable before that, a publisher can delete each through the existing route
 `DELETE /api/cms/blogs/{id}`. That is permanent, so it is the owner's choice.

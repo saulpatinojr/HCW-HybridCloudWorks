@@ -71,6 +71,8 @@ const FUNCTION_TIMEOUT_MS = {
   // articles like it. The server stops at 60 s (cms/old-articles/progress.js LIMITS) and
   // answers what it has; old-articles.test.js in functions holds this above that. Not retried.
   'cms/old-articles/check': 75000,
+  // Deletes up to 25 old records, each read and deleted on its own. Safe to send again, and not retried.
+  'cms/old-articles/delete': 45000,
   // The ElevenLabs live check: an account read, one Text to Dialogue request
   // with its own retries, an upload and a second read. Deliberately absent
   // from SAFE_RETRY_FUNCTIONS: a client retry would render, and bill, twice.

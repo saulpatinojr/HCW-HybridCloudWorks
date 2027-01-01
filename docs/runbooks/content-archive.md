@@ -822,9 +822,9 @@ own reading the same day:
 The database still holds an older store of articles, a container (a named
 set of records) called `blogs`. No page reads it any more
 ([ADR 0064](../decisions/0064-one-article-store.md)). This check says whether
-anything in it is worth keeping before the owner decides to delete it. **It
-only reads: nothing is changed or deleted, and there is no delete button.**
-It is not about the storage container that is also called `blogs`, which holds
+anything in it is worth keeping. **The check only reads.** After a complete
+one you can select records and delete them
+([below](#delete-old-records)). It is not about the storage container that is also called `blogs`, which holds
 pictures the site uses.
 
 1. Open [Health, Overview](https://hybridcloudworks.com/admin/health?tab=overview)
@@ -864,9 +864,31 @@ What the check cannot tell you:
 - **Last written to this database** is not the day someone edited a record:
   moving the records from the previous database in August 2026 set it too.
 
-Even after a complete check, keep a full copy of the container before
-anything is deleted, because the check compares words and cannot judge what
-they are worth.
+### Delete old records
+
+**Deleting is for good: the old store has no trash.** The check compares words
+and cannot judge what they are worth, so read the titles first.
+
+1. Run the check above. The delete part shows only when the first line says
+   **Complete**. If it says **Deleting needs the next server deploy**, the
+   server is older than this page.
+2. Open a group, for example **Empty or nearly empty**.
+3. Tick the records to delete, or tick **Select all** at the top of the group.
+   A record that an article still names is left out of **Select all**, and can
+   be ticked by itself. Deleting it does not change the article.
+4. Press **Delete … records**. A window shows how many and the first ten
+   titles. Press the button in it to delete, or **Cancel**.
+5. The card says **Deleted … records**. A record that changed after the check
+   is left alone, and the card says so: run the check again to see it.
+
+Pictures are not deleted. A picture that only a deleted record used then counts
+as not used in the image gallery.
+
+If you deleted something by mistake, act within 30 days: the database keeps a
+continuous backup for that long, and can be restored to a moment before the
+delete, into a new account beside the live one
+([Microsoft's page on it](https://learn.microsoft.com/azure/cosmos-db/continuous-backup-restore-introduction)).
+Each delete has a row in Change history with the title and the time.
 
 ## A person's request to be erased
 

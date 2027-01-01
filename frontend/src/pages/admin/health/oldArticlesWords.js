@@ -98,6 +98,10 @@ export function rangeSentence(label, range) {
 /** The facts under the outcome, one line each. */
 export function factLines(answer) {
   const { counts = {}, dates = {}, compared = {}, notRead = [] } = answer;
+  // After a delete the other totals are those of before it.
+  if (answer.trimmed) {
+    return [`Records in the old store: ${answer.total}. Check again for the other totals.`];
+  }
   return [
     `Records in the old store: ${answer.total ?? 'not known'}. Read: ${answer.read}.`,
     rangeSentence('Created', dates.created),
