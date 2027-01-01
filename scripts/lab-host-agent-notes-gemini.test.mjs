@@ -251,10 +251,14 @@ test("a switches file from before Gemini still counts, and an older guard can re
   assert.deepEqual(parseSwitches(JSON.stringify(paused)), paused)
 })
 test("until Gemini has a key nothing changes: no look-up, and the site isn't told of it", async () => {
-  await withGuard({ geminiOn: false }, async ({ ask, tool, control }) => {
+  await withGuard({ geminiOn: false }, async ({ ask, tool, control, switchesFile }) => {
     assert.ok((await tool(byOwner, "vault_write_note", now("Claude"))).forwarded)
     assert.equal(pageReads, 0)
     assert.deepEqual(Object.keys((await control()).body.agents), ["Koda", "Claude"])
+    // A page that was opened while it had one can't leave its name in the file, which an older guard couldn't read.
+    for (const change of [{ paused: true }, { writes: false }]) assert.equal((await control({ agent: "Gemini", ...change })).status, 400)
+    await control({ agent: "Koda", writes: true })
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(switchesFile, "utf8"))), ["Koda", "Claude"])
     assert.equal((await ask("/guard-sign-ins", "none")).status, 404)
   })
 })

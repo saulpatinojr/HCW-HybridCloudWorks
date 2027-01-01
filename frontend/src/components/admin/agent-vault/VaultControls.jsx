@@ -1,5 +1,7 @@
 /**
- * Controls: pause an agent, or stop its writing. The switches only take away:
+ * Controls: pause an agent, or stop its writing. A server from before Gemini
+ * could write marks it `readsOnly` and refuses that switch, so it isn't shown
+ * until the server is deployed. The switches only take away:
  * the lab host's own setting for writing is above both, and is changed by a
  * pull request, never here.
  */
@@ -54,20 +56,22 @@ function AgentSwitches({ control, state, busy, onChange }) {
             )
           }
         />
-        <SwitchLine
-          id={`${id}-writes`}
-          name={name}
-          label="Write notes"
-          hint="Off lets it read only."
-          checked={state.writes}
-          disabled={busy}
-          onChange={(on) =>
-            onChange(
-              { agent: state.agent, writes: on },
-              `${name} ${on ? 'may write again' : 'can only read now'}.`
-            )
-          }
-        />
+        {!state.readsOnly && (
+          <SwitchLine
+            id={`${id}-writes`}
+            name={name}
+            label="Write notes"
+            hint="Off lets it read only."
+            checked={state.writes}
+            disabled={busy}
+            onChange={(on) =>
+              onChange(
+                { agent: state.agent, writes: on },
+                `${name} ${on ? 'may write again' : 'can only read now'}.`
+              )
+            }
+          />
+        )}
       </CardContent>
     </Card>
   );

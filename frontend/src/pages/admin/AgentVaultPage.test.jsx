@@ -305,6 +305,19 @@ describe('Controls', () => {
     expect(screen.getByText('Google Gemini has no Now note yet')).toBeInTheDocument();
   });
 
+  it('leaves out the switch that a server from before Gemini could write would refuse', async () => {
+    const old = { agent: 'Gemini', paused: false, writes: false, readsOnly: true };
+    const control = { ...CONTROL, agents: [...CONTROL.agents, old] };
+    api.readVault.mockResolvedValue({ ...VAULT, control });
+    open('controls');
+    expect(
+      await screen.findByRole('switch', { name: 'Google Gemini: Use the vault' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('switch', { name: 'Google Gemini: Write notes' })
+    ).not.toBeInTheDocument();
+  });
+
   it('says when the lab host’s own setting keeps them all from writing', async () => {
     api.readVault.mockResolvedValue({ ...VAULT, control: { ...CONTROL, writesOn: false } });
     open('controls');
