@@ -119,6 +119,11 @@ describe('planChanges', () => {
     expect(plan).toEqual({ create: [all[1]], update: [['renamed', all[0]]], remove: ['twice', 'over'] });
   });
 
+  it('removes no event without an end, neither one that looks over nor a second one', () => {
+    const open = [asFound('first', all[0], { end: null }), asFound('second', all[0], { end: null }), { id: 'over', mark: 'abc speaking:gone', end: null }];
+    expect(planChanges(wanted, open, true)).toEqual({ create: [all[1]], update: [], remove: [] });
+  });
+
   it('removes nothing that only looks gone when a source could not be read', () => {
     expect(planChanges(new Map(), [{ id: 'x', mark: 'abc speaking:t1' }], false).remove).toEqual([]);
   });

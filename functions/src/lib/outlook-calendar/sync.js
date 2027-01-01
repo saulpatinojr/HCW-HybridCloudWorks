@@ -58,10 +58,10 @@ export const endsAfter = ({ allDay, end }, from) => (allDay ? end.slice(0, 10) >
  * and not taken out. `events` is the whole calendar, not what starts from some
  * day on: one that began long ago can still be on, and when it was called off
  * or moved later nothing on the site says when it began. An event whose end
- * Outlook did not give is only matched to its block, never removed.
+ * Outlook did not give is only matched to its block (planChanges).
  */
 function stillOn(blocks, events, from) {
-  const found = events.filter(({ mark, isAllDay, end }) => mark && (end ? endsAfter({ allDay: isAllDay, end }, from) : blocks.has(idIn(mark))));
+  const found = events.filter(({ mark, isAllDay, end }) => mark && (!end || endsAfter({ allDay: isAllDay, end }, from)));
   const there = new Set(found.map(({ mark }) => idIn(mark)));
   return { found, kept: [...blocks.values()].filter((block) => there.has(block.id) || endsAfter(block, from)) };
 }
@@ -96,10 +96,12 @@ const asSent = (found, wanted) =>
 
 /**
  * What to change so that `found` becomes `wanted`. Two events for one item
- * keep the first. `mayRemove` is false when a source could not be read.
+ * keep the first. `mayRemove` is false when a source could not be read. An
+ * event whose end Outlook did not give (null) is never removed, not even as a
+ * second one.
  *
  * @param {Map<string, object>} wanted events by the item's id
- * @param {{ id: string, mark: string|null }[]} found
+ * @param {{ id: string, mark: string|null, end?: string|null }[]} found
  */
 export function planChanges(wanted, found, mayRemove) {
   const create = new Map(wanted);
@@ -112,7 +114,7 @@ export function planChanges(wanted, found, mayRemove) {
     if (want) {
       create.delete(id);
       if (!asSent(event, want)) update.push([event.id, want]);
-    } else if (mayRemove || wanted.has(id)) {
+    } else if (event.end !== null && (mayRemove || wanted.has(id))) {
       remove.push(event.id);
     }
   }
