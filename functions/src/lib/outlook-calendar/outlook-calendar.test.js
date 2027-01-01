@@ -437,6 +437,34 @@ describe('what is over', () => {
       expect(outlook.subjects()).toEqual(['Speaking: Second Summit']);
     });
 
+    it('reads further back only for what is missing, a month at a time, and never in place of the days ahead', async () => {
+      const windows = [];
+      const limited = (rows) => ({
+        ...collectors,
+        speaking: async ({ from, to }) => {
+          windows.push([from, to].map((date) => date.toISOString().slice(0, 10)));
+          // A source with a limit of one record: older ones come first and hide the rest.
+          return (await collectSpeakingEvents({ store: { queryDocs: async () => rows }, from, to })).slice(0, 1);
+        },
+      });
+      const run = async (at, talks) => {
+        clock = new Date(at);
+        windows.length = 0;
+        outlook.calls.length = 0;
+        await syncOutlook({ ...deps(), collectors: limited(talks) });
+      };
+      items = [];
+      await connected();
+      await run('2027-02-08T15:00:00.000Z', [conference({ endDate: '2027-07-30' })]);
+      expect(windows).toHaveLength(1);
+      await run('2027-04-20T15:00:00.000Z', [conference({ endDate: '2027-02-09' }), row({ date: '2027-04-22' })]);
+      expect(windows.map(([first]) => first)).toEqual(['2027-04-18', '2027-03-18', '2027-02-15', '2027-02-07']);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([1, 1, 0]);
+      await run('2027-04-20T15:15:00.000Z', [conference({ endDate: '2027-02-09' }), row({ date: '2027-04-22' })]);
+      expect(windows).toHaveLength(1);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([0, 0, 0]);
+    });
+
     it('finds a program of months again, however long ago it began', async () => {
       await begin([conference({ endDate: '2027-07-30' })]);
       await check('2027-06-20T15:00:00.000Z', [conference({ date: '2027-06-20', endDate: '2027-07-30' })]);

@@ -41,6 +41,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Yesterday (UTC), so today is whole in every time zone, to thirteen months ahead. */
 export const BACK_DAYS = 1;
 export const AHEAD_DAYS = 400;
+/** Days read at once when the site is read further back (itemsFor). */
+const PART_DAYS = 31;
 export const LEASE_MS = 3 * 60_000;
 /** The most changes one run makes; the next run does the rest. */
 export const MAX_CHANGES = 150;
@@ -62,15 +64,30 @@ function stillOn(blocks, found, from) {
 }
 
 /**
- * From when the site is read: a day before `from`, because an evening's day on
- * the site is the day before its instant, or a day before the first start of
- * what is still on in Outlook. A conference cut short after the fact is over
- * on the site by then; not read, it would look deleted and be taken out. One
- * moved to days before it was to begin is still taken out.
+ * The Calendar items a run compares with `found`. The site is read from a day
+ * before `from`, because an evening's day on the site is the day before its
+ * instant. When something that is still on in Outlook is not in that answer,
+ * the days before it are read too, back to the first such start: a conference
+ * cut short after the fact is over on the site by then, and not read it would
+ * look deleted. That is a second read, a part at a time, because a source
+ * answers a limited number of records and older ones must not take the place
+ * of current ones. A talk moved to days before it was to begin is still
+ * taken out. An event without an end is never removed, so nothing is read for
+ * it.
  */
-function siteFrom(found, from) {
-  const starts = found.map(({ start }) => Date.parse(start)).filter((start) => !Number.isNaN(start));
-  return new Date(Math.min(from.getTime(), ...starts) - DAY_MS);
+async function itemsFor(found, { read, from, to }) {
+  const near = new Date(from.getTime() - DAY_MS);
+  const { items, warnings } = await read(near, to);
+  const known = new Set(items.map(({ id }) => id));
+  const starts = found.filter(({ mark, start, end }) => start && end && !known.has(idIn(mark))).map(({ start }) => Date.parse(start) - DAY_MS);
+  const first = Math.min(near.getTime(), ...starts);
+  for (let end = near.getTime(); end > first; end -= PART_DAYS * DAY_MS) {
+    const older = await read(new Date(Math.max(first, end - PART_DAYS * DAY_MS)), new Date(end));
+    warnings.push(...older.warnings);
+    // What the first read answered stands.
+    for (const item of older.items) if (!known.has(item.id)) known.add(item.id) && items.push(item);
+  }
+  return { items, warnings };
 }
 
 /** A block as an Outlook event. No reminder rings: HCW has its own. */
@@ -167,7 +184,8 @@ async function runOnce({ store, fetch, now, log, collectors }, connection) {
   // From the whole calendar: an event that began long ago can still be on, and once it is called off or moved
   // nothing on the site says when it began. One whose end Outlook did not give is only matched (planChanges).
   const found = events.filter(({ mark, isAllDay, end }) => mark && (!end || endsAfter({ allDay: isAllDay, end }, from)));
-  const { items, warnings } = await collectCalendar({ store, from: siteFrom(found, from), to, collectors: sources, log });
+  const read = (first, last) => collectCalendar({ store, from: first, to: last, collectors: sources, log });
+  const { items, warnings } = await itemsFor(found, { read, from, to });
   const kept = stillOn(blocksOf(items, connection.send), found, from);
   const wanted = new Map(kept.map((block) => [block.id, eventOf(block, connection.invite)]));
   const plan = planChanges(wanted, found, warnings.length === 0);
