@@ -261,10 +261,14 @@ trips. The session is the orchestrator of a team of agents and does the work.
   `cnt-<name>`, Docker rulesets `rule-<code>-<role>`, and repositories use
   their official names (MigrateOrchestrator, NetworkEyes, CloudAssessor,
   CloudCrawler). Never "migration" or "network" as a repository name.
-- **The closing summary is checked by a hook.** A Stop hook
-  (`C:\Users\saulp\.hcw\check-links-hook.py`) refuses to end a turn when a
-  next-steps or waiting-on-you list has a line without a link. The link goes on
-  the same line as the item.
+- **The closing summary is checked by a hook.** A Stop hook (a small program
+  that runs when a session is about to end its reply,
+  [`scripts/check-links-hook.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/check-links-hook.mjs))
+  sends the reply back once when an item in a next-steps or waiting-on-you list
+  has no link. The link goes on the same line as the item. It lives in the
+  repository, not on the owner's computer (owner's wish, 2027-01-01). A cloud
+  session does not always read `.claude/settings.json`, which starts it, so
+  check the links yourself as well.
 
 ## One author, and no shared credit
 
