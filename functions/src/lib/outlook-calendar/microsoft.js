@@ -211,13 +211,12 @@ export function createGraph({ fetch, connection, now, onTokens }) {
     updateEvent: (calendarId, eventId, event) => call('PATCH', oneEvent(calendarId, eventId), event),
     removeEvent: (calendarId, eventId) => call('DELETE', oneEvent(calendarId, eventId)),
 
-    /** The calendar's events that start on or after `fromDay` (all of them without it), each with when it ends and this site's mark or none. */
-    async listEvents(calendarId, fromDay = null) {
+    /** All of the calendar's events, each with when it ends and this site's mark or none. */
+    async listEvents(calendarId) {
       const query = new URLSearchParams({
         $select: 'id,subject,showAs,isAllDay,end',
         $expand: `singleValueExtendedProperties($filter=id eq '${MARK}')`,
         $top: '100',
-        ...(fromDay ? { $filter: `start/dateTime ge '${fromDay}T00:00:00'` } : {}),
       });
       const events = [];
       let next = `${inCalendar(calendarId, '/events')}?${query}`;

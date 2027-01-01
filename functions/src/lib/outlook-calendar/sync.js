@@ -41,8 +41,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Yesterday (UTC), so today is whole in every time zone, to thirteen months ahead. */
 export const BACK_DAYS = 1;
 export const AHEAD_DAYS = 400;
-/** How long before that Outlook is read, to find what began earlier and is still on. */
-export const RUNNING_DAYS = 60;
 export const LEASE_MS = 3 * 60_000;
 /** The most changes one run makes; the next run does the rest. */
 export const MAX_CHANGES = 150;
@@ -54,19 +52,13 @@ const timeAt = (dateTime, timeZone) => ({ dateTime, timeZone });
 export const endsAfter = ({ allDay, end }, from) => (allDay ? end.slice(0, 10) > dayOf(from) : Date.parse(end) > from.getTime());
 
 /**
- * The day to read Outlook from. Not worked out from the site's blocks alone:
- * one that was called off, or moved later, is still in Outlook from its old
- * first day, and has to be found to be taken out or moved.
- */
-const readFrom = (blocks, from) =>
-  blocks.map(({ start }) => start.slice(0, 10)).reduce((first, day) => (day < first ? day : first), dayOf(new Date(from.getTime() - RUNNING_DAYS * DAY_MS)));
-
-/**
  * The site's blocks and Outlook's events that a run compares: what ends after
  * `from` on either side. A block that is over is compared too while its event
  * is not (an evening talk that lost its hours, say), so the event is changed
- * and not taken out. An event whose end Outlook did not give is only matched
- * to its block, never removed.
+ * and not taken out. `events` is the whole calendar, not what starts from some
+ * day on: one that began long ago can still be on, and when it was called off
+ * or moved later nothing on the site says when it began. An event whose end
+ * Outlook did not give is only matched to its block, never removed.
  */
 function stillOn(blocks, events, from) {
   const found = events.filter(({ mark, isAllDay, end }) => mark && (end ? endsAfter({ allDay: isAllDay, end }, from) : blocks.has(idIn(mark))));
@@ -165,7 +157,7 @@ async function runOnce({ store, fetch, now, log, collectors }, connection) {
   const { items, warnings } = await collectCalendar({ store, from: new Date(from.getTime() - DAY_MS), to, collectors: sources, log });
   const blocks = blocksOf(items, connection.send);
   const calendarId = await calendarFor(graph, store, connection);
-  const { found, kept } = stillOn(blocks, await graph.listEvents(calendarId, readFrom([...blocks.values()], from)), from);
+  const { found, kept } = stillOn(blocks, await graph.listEvents(calendarId), from);
   const wanted = new Map(kept.map((block) => [block.id, eventOf(block, connection.invite)]));
   const plan = planChanges(wanted, found, warnings.length === 0);
   const { changed, more } = await apply(graph, calendarId, plan);

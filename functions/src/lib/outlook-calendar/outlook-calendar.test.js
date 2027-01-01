@@ -277,7 +277,8 @@ describe('a check', () => {
     expect(await syncOutlook(deps())).toMatchObject({ changed: 2, count: 1 });
     expect(outlook.subjects()).toEqual(['Lunch', 'Speaking: Renamed Summit']);
     const listed = new URL(outlook.calls.find(({ address }) => address.includes('/events?')).address);
-    expect(listed.searchParams.get('$filter')).toBe("start/dateTime ge '2026-12-10T00:00:00'");
+    // Asked for whole: what began long ago can still be on.
+    expect(listed.searchParams.get('$filter')).toBeNull();
     expect(listed.searchParams.get('$expand')).toContain(MARK);
     expect(AHEAD_DAYS).toBeGreaterThan(365);
   });
@@ -417,6 +418,14 @@ describe('what is over', () => {
       await check('2027-02-12T15:00:00.000Z', [conference({ date: '2027-02-12' })]);
       expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([1, 0, 0]);
       expect(outlook.subjects()).toEqual(['Speaking: Second Summit']);
+    });
+
+    it('finds a program of months again, however long ago it began', async () => {
+      await begin([conference({ endDate: '2027-07-30' })]);
+      await check('2027-06-20T15:00:00.000Z', [conference({ date: '2027-06-20', endDate: '2027-07-30' })]);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([1, 0, 0]);
+      await check('2027-06-21T15:00:00.000Z', [conference({ date: '2027-06-20', endDate: '2027-07-30', status: 'declined' })]);
+      expect(outlook.subjects()).toEqual([]);
     });
 
     it('changes an evening talk that loses its hours the day after, and does not cancel it', async () => {
