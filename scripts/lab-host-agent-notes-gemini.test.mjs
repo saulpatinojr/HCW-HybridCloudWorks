@@ -251,7 +251,8 @@ test("a switches file from before Gemini still counts, and an older guard can re
   assert.deepEqual(parseSwitches(JSON.stringify(paused)), paused)
 })
 test("until Gemini has a key nothing changes: no look-up, and the site isn't told of it", async () => {
-  await withGuard({ geminiOn: false }, async ({ ask, tool, control, switchesFile }) => {
+  const switchesFile = join(folder, "no-gemini.json")
+  await withGuard({ geminiOn: false, switchesFile }, async ({ ask, tool, control }) => {
     assert.ok((await tool(byOwner, "vault_write_note", now("Claude"))).forwarded)
     assert.equal(pageReads, 0)
     assert.deepEqual(Object.keys((await control()).body.agents), ["Koda", "Claude"])
