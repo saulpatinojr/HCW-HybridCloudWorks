@@ -9,8 +9,8 @@ export const LIMITS = Object.freeze({
   oldRecords: 1000,
   /** Characters of text read from the old store. It held about 4.5 million bytes in December 2026. */
   oldText: 40_000_000,
-  /** Articles of the current store whose names are read. */
-  articles: 5000,
+  /** Articles of the current store whose names are read. It held more than 5,000 in January 2027. */
+  articles: 50_000,
   /** Kept versions read for one group of articles. */
   versions: 200,
   /** Second Brain notes whose titles are read. */
