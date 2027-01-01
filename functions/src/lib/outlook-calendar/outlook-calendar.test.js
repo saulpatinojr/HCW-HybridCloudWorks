@@ -425,6 +425,18 @@ describe('what is over', () => {
       expect(outlook.subjects()).toEqual(['Speaking: Second Summit']);
     });
 
+    it.each([
+      ['shortened to a day that is already over', { endDate: '2027-02-09' }],
+      ['left with its first day only', { endDate: undefined }],
+    ])('keeps a conference that did take place: %s', async (_how, over) => {
+      await begin([conference()]);
+      await check('2027-02-12T15:00:00.000Z', [conference(over)]);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([1, 0, 0]);
+      await check('2027-02-12T15:15:00.000Z', [conference(over)]);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([0, 0, 0]);
+      expect(outlook.subjects()).toEqual(['Speaking: Second Summit']);
+    });
+
     it('finds a program of months again, however long ago it began', async () => {
       await begin([conference({ endDate: '2027-07-30' })]);
       await check('2027-06-20T15:00:00.000Z', [conference({ date: '2027-06-20', endDate: '2027-07-30' })]);

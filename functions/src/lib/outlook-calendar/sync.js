@@ -52,18 +52,25 @@ const timeAt = (dateTime, timeZone) => ({ dateTime, timeZone });
 export const endsAfter = ({ allDay, end }, from) => (allDay ? end.slice(0, 10) > dayOf(from) : Date.parse(end) > from.getTime());
 
 /**
- * The site's blocks and Outlook's events that a run compares: what ends after
- * `from` on either side. A block that is over is compared too while its event
- * is not (an evening talk that lost its hours, say), so the event is changed
- * and not taken out. `events` is the whole calendar, not what starts from some
- * day on: one that began long ago can still be on, and when it was called off
- * or moved later nothing on the site says when it began. An event whose end
- * Outlook did not give is only matched to its block (planChanges).
+ * The site's blocks that a run compares with `found`: what ends after `from`.
+ * A block that is over is compared too while its event is not (an evening talk
+ * that lost its hours, say), so the event is changed and not taken out.
  */
-function stillOn(blocks, events, from) {
-  const found = events.filter(({ mark, isAllDay, end }) => mark && (!end || endsAfter({ allDay: isAllDay, end }, from)));
+function stillOn(blocks, found, from) {
   const there = new Set(found.map(({ mark }) => idIn(mark)));
-  return { found, kept: [...blocks.values()].filter((block) => there.has(block.id) || endsAfter(block, from)) };
+  return [...blocks.values()].filter((block) => there.has(block.id) || endsAfter(block, from));
+}
+
+/**
+ * From when the site is read: a day before `from`, because an evening's day on
+ * the site is the day before its instant, or a day before the first start of
+ * what is still on in Outlook. A conference cut short after the fact is over
+ * on the site by then; not read, it would look deleted and be taken out. One
+ * moved to days before it was to begin is still taken out.
+ */
+function siteFrom(found, from) {
+  const starts = found.map(({ start }) => Date.parse(start)).filter((start) => !Number.isNaN(start));
+  return new Date(Math.min(from.getTime(), ...starts) - DAY_MS);
 }
 
 /** A block as an Outlook event. No reminder rings: HCW has its own. */
@@ -155,11 +162,13 @@ async function runOnce({ store, fetch, now, log, collectors }, connection) {
   const from = new Date(Date.parse(dayOf(now())) - BACK_DAYS * DAY_MS);
   const to = new Date(from.getTime() + AHEAD_DAYS * DAY_MS);
   const sources = Object.fromEntries(SOURCES.map((source) => [source, collectors[source]]));
-  // A day more than is kept: an evening's day on the site is the day before its instant.
-  const { items, warnings } = await collectCalendar({ store, from: new Date(from.getTime() - DAY_MS), to, collectors: sources, log });
-  const blocks = blocksOf(items, connection.send);
   const calendarId = await calendarFor(graph, store, connection);
-  const { found, kept } = stillOn(blocks, await graph.listEvents(calendarId), from);
+  const events = await graph.listEvents(calendarId);
+  // From the whole calendar: an event that began long ago can still be on, and once it is called off or moved
+  // nothing on the site says when it began. One whose end Outlook did not give is only matched (planChanges).
+  const found = events.filter(({ mark, isAllDay, end }) => mark && (!end || endsAfter({ allDay: isAllDay, end }, from)));
+  const { items, warnings } = await collectCalendar({ store, from: siteFrom(found, from), to, collectors: sources, log });
+  const kept = stillOn(blocksOf(items, connection.send), found, from);
   const wanted = new Map(kept.map((block) => [block.id, eventOf(block, connection.invite)]));
   const plan = planChanges(wanted, found, warnings.length === 0);
   const { changed, more } = await apply(graph, calendarId, plan);
