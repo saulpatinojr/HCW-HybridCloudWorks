@@ -234,8 +234,8 @@ export function createGraph({ fetch, connection, now, onTokens }) {
         subject: event.subject,
         showAs: event.showAs,
         isAllDay: event.isAllDay === true,
-        // Asked for in no time zone, so Outlook answers in UTC, without saying so in the time itself.
-        end: `${String(event.end?.dateTime).slice(0, 19)}Z`,
+        // Asked for in no time zone, so Outlook answers in UTC, without saying so in the time itself. Null when it gives none.
+        end: event.end?.dateTime ? `${event.end.dateTime.slice(0, 19)}Z` : null,
         mark: event.singleValueExtendedProperties?.find(({ id }) => String(id).toLowerCase() === MARK.toLowerCase())?.value ?? null,
       }));
     },

@@ -41,6 +41,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Yesterday (UTC), so today is whole in every time zone, to thirteen months ahead. */
 export const BACK_DAYS = 1;
 export const AHEAD_DAYS = 400;
+/** How long before that Outlook is read, to find what began earlier and is still on. */
+export const RUNNING_DAYS = 60;
 export const LEASE_MS = 3 * 60_000;
 /** The most changes one run makes; the next run does the rest. */
 export const MAX_CHANGES = 150;
@@ -48,15 +50,29 @@ export const MAX_CHANGES = 150;
 const dayOf = (date) => date.toISOString().slice(0, 10);
 const timeAt = (dateTime, timeZone) => ({ dateTime, timeZone });
 
-/**
- * True for a block, or an event found in Outlook, that ends after `from`. The
- * end of whole days is the day after the last one. An end that cannot be read
- * counts as still to come, so nothing is sent twice because of it.
- */
-export const endsAfter = ({ allDay, end }, from) => (allDay ? end.slice(0, 10) > dayOf(from) : !(Date.parse(end) <= from.getTime()));
+/** True for a block, or an event found in Outlook, that ends after `from`. The end of whole days is the day after the last one. */
+export const endsAfter = ({ allDay, end }, from) => (allDay ? end.slice(0, 10) > dayOf(from) : Date.parse(end) > from.getTime());
 
-/** The day to read Outlook from: `from`, or the first day of a block that began before it and is still on. */
-const readFrom = (blocks, from) => blocks.map(({ start }) => start.slice(0, 10)).reduce((first, day) => (day < first ? day : first), dayOf(from));
+/**
+ * The day to read Outlook from. Not worked out from the site's blocks alone:
+ * one that was called off, or moved later, is still in Outlook from its old
+ * first day, and has to be found to be taken out or moved.
+ */
+const readFrom = (blocks, from) =>
+  blocks.map(({ start }) => start.slice(0, 10)).reduce((first, day) => (day < first ? day : first), dayOf(new Date(from.getTime() - RUNNING_DAYS * DAY_MS)));
+
+/**
+ * The site's blocks and Outlook's events that a run compares: what ends after
+ * `from` on either side. A block that is over is compared too while its event
+ * is not (an evening talk that lost its hours, say), so the event is changed
+ * and not taken out. An event whose end Outlook did not give is only matched
+ * to its block, never removed.
+ */
+function stillOn(blocks, events, from) {
+  const found = events.filter(({ mark, isAllDay, end }) => mark && (end ? endsAfter({ allDay: isAllDay, end }, from) : blocks.has(idIn(mark))));
+  const there = new Set(found.map(({ mark }) => idIn(mark)));
+  return { found, kept: [...blocks.values()].filter((block) => there.has(block.id) || endsAfter(block, from)) };
+}
 
 /** A block as an Outlook event. No reminder rings: HCW has its own. */
 export function eventOf(block, invite) {
@@ -147,11 +163,10 @@ async function runOnce({ store, fetch, now, log, collectors }, connection) {
   const sources = Object.fromEntries(SOURCES.map((source) => [source, collectors[source]]));
   // A day more than is kept: an evening's day on the site is the day before its instant.
   const { items, warnings } = await collectCalendar({ store, from: new Date(from.getTime() - DAY_MS), to, collectors: sources, log });
-  const blocks = [...blocksOf(items, connection.send).values()].filter((block) => endsAfter(block, from));
-  const wanted = new Map(blocks.map((block) => [block.id, eventOf(block, connection.invite)]));
+  const blocks = blocksOf(items, connection.send);
   const calendarId = await calendarFor(graph, store, connection);
-  const events = await graph.listEvents(calendarId, readFrom(blocks, from));
-  const found = events.filter(({ mark, isAllDay, end }) => mark && endsAfter({ allDay: isAllDay, end }, from));
+  const { found, kept } = stillOn(blocks, await graph.listEvents(calendarId, readFrom([...blocks.values()], from)), from);
+  const wanted = new Map(kept.map((block) => [block.id, eventOf(block, connection.invite)]));
   const plan = planChanges(wanted, found, warnings.length === 0);
   const { changed, more } = await apply(graph, calendarId, plan);
   return { count: wanted.size, changed, more };
