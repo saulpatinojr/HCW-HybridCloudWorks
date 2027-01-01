@@ -31,6 +31,7 @@ function selected(query, row) {
  */
 function memoryStore(held, { fail = {}, extra = {} } = {}) {
   const calls = [];
+  const pageSizes = {};
   const rows = (container) => held[container] || [];
   const guard = (kind, container) => {
     calls.push(`${kind} ${container}`);
@@ -38,6 +39,7 @@ function memoryStore(held, { fail = {}, extra = {} } = {}) {
   };
   return {
     calls,
+    pageSizes,
     countDocs: async (container) => {
       guard('count', container);
       return extra.count ?? rows(container).length;
@@ -49,6 +51,7 @@ function memoryStore(held, { fail = {}, extra = {} } = {}) {
     queryDocs: async (container, query, parameters = [], options = {}) => {
       const kind = / IN \(/.test(query) ? 'texts' : 'list';
       guard(kind, container);
+      pageSizes[`${kind} ${container}`] = options.maxItemCount;
       const top = Number(/TOP (\d+)/.exec(query)?.[1] || Infinity);
       const values = parameters.map((parameter) => parameter.value);
       const matching = rows(container).filter((row) => {
@@ -376,6 +379,16 @@ describe('a check that is not complete', () => {
     });
     expect(tooManyArticles.answer.problems).toContain('articles-too-many');
     expect(countsOf(tooManyArticles.answer)['not-sorted']).toBe(1);
+  });
+
+  it('reads far more than 5,000 article names, a thousand at a time', async () => {
+    const { answer, store } = await run({
+      blogs: [{ id: 'o', title: 'Example', content: prose('a') }],
+      content: Array.from({ length: 6000 }, (_, at) => ({ id: `n${at}` })),
+    });
+    expect(answer.complete).toBe(true);
+    expect(answer.compared.articles).toBe(6000);
+    expect(store.pageSizes['list content']).toBe(1000);
   });
 
   it('stops when the text is more than one check reads, and says so', async () => {
