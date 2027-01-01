@@ -40,9 +40,12 @@ export default function VaultNow({ vault }) {
   const noteOf = (agent) => vault.now.find((entry) => entry.agent === agent)?.note ?? null;
   const modifiedOf = (agent) =>
     vault.changed.find(({ path }) => path === `${agent}/Now.md`)?.modified ?? null;
+  // A server from before Gemini could write marks it `readsOnly` and never reads its Now
+  // note, so the page can't say whether there is one. Its state is on the Controls tab.
+  const agents = vault.control.agents.filter(({ readsOnly }) => !readsOnly);
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
-      {vault.control.agents.map((state) => (
+      {agents.map((state) => (
         <AgentCard
           key={state.agent}
           control={vault.control}

@@ -316,6 +316,10 @@ describe('Controls', () => {
     expect(
       screen.queryByRole('switch', { name: 'Google Gemini: Write notes' })
     ).not.toBeInTheDocument();
+    // That server never reads Gemini's Now note, so the page doesn't say there is none.
+    fireEvent.click(screen.getByRole('tab', { name: 'Now' }));
+    expect(screen.getByText('Muse Koda')).toBeInTheDocument();
+    expect(screen.queryByText(/Google Gemini/)).not.toBeInTheDocument();
   });
 
   it('says when the lab host’s own setting keeps them all from writing', async () => {

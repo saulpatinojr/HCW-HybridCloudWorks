@@ -78,7 +78,7 @@ argument_specs:
         type: int
         required: false
         default: 20
-        description: The most rings for one agent in 24 hours.
+        description: The most rings in 24 hours for one writer's messages to one agent.
       agent_notes_host:
         type: str
         required: false

@@ -42,7 +42,9 @@ Gemini (the same way) ──┘                       │
    DNS record and certificate already cover the name.
 4. **The version keeper**, `hcw-agent-notes-history.timer`, saves every change
    as a version every five minutes, in `/var/lib/hcw-agent-notes`. No
-   agent can reach it.
+   agent can reach it. A change in an agent's own folder is saved under that agent's
+   name. Every other change is saved under the owner's name, also one that an agent
+   adds to `Decisions/` or `Projects/`.
 5. **The doorbell**, part of the guard, wakes Koda or Claude when it has a message. It is
    off until it has its keys ("The doorbell", below).
 6. **The egress rules**, `hcw-agent-notes-egress`, let the two containers
@@ -133,6 +135,19 @@ page with the master key it already holds each time an app shows a new token, wh
 is about every six hours. **A sign-in with no agent's name can only read**, and not
 even that while Claude or Gemini is paused, because it could be either. It is never
 taken for Claude.
+
+**Gemini could only read at first.** To put the change that lets it write in place, keep
+this order:
+
+1. Merge it. The website updates by itself.
+2. Deploy the server, with **Run workflow** on
+   [deploy-functions.yml](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml).
+   The Agent Vault page then has the switch that stops Gemini's writing. The lab host
+   refuses that switch until step 3.
+3. Run the lab host (step 2 of the next list). Gemini can write from then on.
+
+The server goes before the lab host so that the owner can stop Gemini's writing from
+the page from its first minute.
 
 To let Gemini in:
 
@@ -288,8 +303,15 @@ While Koda is paused or may not write, the answer is no.
 
 **The limits**, all in `defaults/main.yml`: one ring at a time for an
 agent, until it has written or 10 minutes have passed; 6 rings an hour for one
-topic, all agents together; 20 a day for one agent. A message that an agent has
-already opened gets its ring only if it is still unanswered after 10 minutes.
+topic, all agents together; 20 a day for one writer's messages to one agent. Each
+writer has its own 20, so no agent can use up another's. With Gemini writing too, Koda
+or Claude can be rung up to 40 times in a day, where it was 20 before. A message that
+an agent has already opened gets its ring only if it is still unanswered after 10
+minutes.
+
+**What counts as an answer.** A note named `To Claude - Website.md` answers only
+Claude's notes about "Website". If Gemini wrote about "Website" too, its note keeps
+waiting. A note with no agent in its name answers everyone's notes about that topic.
 
 **Keep a slower check of each agent's own**, every few hours. It finds what gets no
 ring: a message over a limit, one that came while the agent was paused, what a

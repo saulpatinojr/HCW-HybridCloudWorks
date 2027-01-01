@@ -962,10 +962,14 @@ an Obsidian sign-in isn't one.
 9. **Gemini writes under the same rules as the other two** (owner, 2026-12-31,
    after its first read and its first refused write). It gets its own folder and
    the same two switches, and may add decisions and project pages. Its messages
-   ring Koda and Claude under the limits of item 7. There is no bell for Gemini,
-   because nothing outside its app can wake it. A Gemini that a bell could start
+   ring Koda and Claude. The limit of 20 rings a day is counted for each writer and
+   each agent it wakes, so Gemini can't use up the rings that Koda and Claude have for
+   each other. One agent can now be rung up to 40 times a day, where it was 20. There
+   is no bell for Gemini, because nothing outside its app can wake it. A Gemini that a bell could start
    would be a separate, paid service with a key of its own, so it would need its
-   own decision.
+   own decision. The server is deployed before the lab host runs, so that the page can
+   stop Gemini's writing from the start
+   ([the order](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/ansible/roles/agent_notes/README.md#geminis-key)).
 
 **Accepted risk.** Someone who breaks out of a lab workspace and becomes root
 on this host could read the shared notes and use that Obsidian

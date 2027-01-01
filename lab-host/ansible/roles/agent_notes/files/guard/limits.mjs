@@ -1,5 +1,5 @@
 // How often the doorbell may ring, and what it does with a note over a limit.
-import { topicOf } from "./message.mjs"
+import { topicOf, writerOf } from "./message.mjs"
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -11,7 +11,9 @@ export const openLimits = ({ mayAnswer, log, topicPerHour, agentPerDay }) => {
   /** Why a note gets no ring just now, or undefined. */
   const heldBack = (agent, path, now) => {
     if (!mayAnswer(agent)) return "the agent is paused or read-only"
-    if (rings.filter((ring) => ring.agent === agent).length >= agentPerDay) return "the agent's limit for a day is reached"
+    // Counted for each writer, so that one writer can't use up another's rings.
+    const today = rings.filter((ring) => ring.agent === agent && ring.writers.includes(writerOf(path)))
+    if (today.length >= agentPerDay) return "the writer's limit for a day is reached"
     const lately = rings.filter((ring) => now - ring.at < HOUR && ring.topics.includes(topicOf(path)))
     return lately.length >= topicPerHour ? "the topic's limit for an hour is reached" : undefined
   }
@@ -25,7 +27,7 @@ export const openLimits = ({ mayAnswer, log, topicPerHour, agentPerDay }) => {
       if (why) log({ bell: agent, result: "not rung", why, paths: [path] })
       return !why
     },
-    /** One ring counts once for the agent, and once for each topic in it. */
-    count: (agent, paths) => rings.push({ at: Date.now(), agent, topics: paths.map(topicOf) }),
+    /** One ring counts once for each writer and each topic in it. */
+    count: (agent, paths) => rings.push({ at: Date.now(), agent, writers: paths.map(writerOf), topics: paths.map(topicOf) }),
   }
 }

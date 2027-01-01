@@ -146,6 +146,41 @@ test("a topic and an agent each have a limit, and the log says which stopped it"
   assert.equal(day.rung.length, 1)
   assert.match(day.log[1].why, /limit for a day/)
 })
+test("each writer has its own rings for a day, so one can't use up another's", async () => {
+  const { doorbell, rung, log } = open({ holdMs: 0, agentPerDay: 1 })
+  for (const path of ["Gemini/Notes/a.md", "Gemini/Notes/b.md", FROM_KODA, "Koda/Notes/b.md"]) {
+    doorbell.saved(path.split("/")[0], path, FOR_CLAUDE)
+    await pause(50)
+  }
+  assert.deepEqual(rung, [["Claude", "Gemini/Notes/a.md"], ["Claude", FROM_KODA]])
+  assert.deepEqual(log.map(({ result }) => result), ["rung", "not rung", "rung", "not rung"])
+  // One ring for both counts for both.
+  const both = open({ holdMs: 0, agentPerDay: 1 })
+  both.doorbell.saved("Gemini", "Gemini/Notes/a.md", FOR_CLAUDE)
+  both.doorbell.saved("Koda", FROM_KODA, FOR_CLAUDE)
+  await pause(50)
+  both.doorbell.saved("Gemini", "Gemini/Notes/b.md", FOR_CLAUDE)
+  both.doorbell.saved("Koda", "Koda/Notes/b.md", FOR_CLAUDE)
+  await pause(50)
+  assert.deepEqual(both.rung, [["Claude", "Gemini/Notes/a.md", FROM_KODA]])
+})
+test("an answer to one agent leaves another's read message about the same topic waiting", async () => {
+  const fromGemini = "Gemini/Notes/To Claude - Website.md"
+  for (const [answer, left] of [
+    ["Claude/Notes/To Koda - Website.md", [fromGemini]],
+    ["Claude/Notes/To Gemini - Website.md", [FROM_KODA]],
+    ["Claude/Notes/Website.md", []],
+  ]) {
+    const { doorbell, rung } = open({ holdMs: 60 })
+    doorbell.saved("Koda", FROM_KODA, FOR_CLAUDE)
+    doorbell.saved("Gemini", fromGemini, FOR_CLAUDE)
+    doorbell.read("Claude", FROM_KODA)
+    doorbell.read("Claude", fromGemini)
+    doorbell.saved("Claude", answer, "Closed")
+    await pause(150)
+    assert.deepEqual(rung.flatMap(([, ...paths]) => paths), left, answer)
+  }
+})
 test("an agent that may not answer isn't woken", async () => {
   const { doorbell, rung, log } = open({ mayAnswer: () => false })
   doorbell.saved("Koda", FROM_KODA, FOR_CLAUDE)
@@ -321,6 +356,28 @@ test("an answer, or a message that is closed, takes the yes back; other conversa
   assert.equal(doorbell.mailFor("Koda").mail, "yes")
   doorbell.saved("Claude", other, "Closed")
   assert.equal(doorbell.mailFor("Koda").mail, "no")
+})
+test("Koda's answer to one agent keeps the yes for another's message about the same topic", async () => {
+  const fromGemini = "Gemini/Notes/To Koda - Website.md"
+  for (const [first, second] of [["To Claude", "To Gemini"], ["To Gemini", "To Claude"], ["To claude", "To gemini"]]) {
+    const { doorbell } = openForKoda()
+    doorbell.saved("Claude", FROM_CLAUDE, FOR_KODA)
+    doorbell.saved("Gemini", fromGemini, FOR_KODA)
+    await pause(60)
+    doorbell.saved("Koda", `Koda/Notes/${first} - Website.md`, "Closed")
+    assert.equal(doorbell.mailFor("Koda").mail, "yes", first)
+    doorbell.saved("Koda", `Koda/Notes/${second} - Website.md`, "Closed")
+    assert.equal(doorbell.mailFor("Koda").mail, "no", second)
+  }
+  // A name that isn't an agent's answers everyone, as before.
+  for (const name of ["Website", "To Saul - Website"]) {
+    const { doorbell } = openForKoda()
+    doorbell.saved("Claude", FROM_CLAUDE, FOR_KODA)
+    doorbell.saved("Gemini", fromGemini, FOR_KODA)
+    await pause(60)
+    doorbell.saved("Koda", `Koda/Notes/${name}.md`, "Closed")
+    assert.equal(doorbell.mailFor("Koda").mail, "no", name)
+  }
 })
 test("Koda's bell keeps the limits, and says no while Koda may not answer", async () => {
   let may = true
