@@ -211,10 +211,10 @@ export function createGraph({ fetch, connection, now, onTokens }) {
     updateEvent: (calendarId, eventId, event) => call('PATCH', oneEvent(calendarId, eventId), event),
     removeEvent: (calendarId, eventId) => call('DELETE', oneEvent(calendarId, eventId)),
 
-    /** The calendar's events that start on or after `fromDay` (all of them without it), each with this site's mark or none. */
+    /** The calendar's events that start on or after `fromDay` (all of them without it), each with when it ends and this site's mark or none. */
     async listEvents(calendarId, fromDay = null) {
       const query = new URLSearchParams({
-        $select: 'id,subject,showAs,isAllDay',
+        $select: 'id,subject,showAs,isAllDay,end',
         $expand: `singleValueExtendedProperties($filter=id eq '${MARK}')`,
         $top: '100',
         ...(fromDay ? { $filter: `start/dateTime ge '${fromDay}T00:00:00'` } : {}),
@@ -234,6 +234,8 @@ export function createGraph({ fetch, connection, now, onTokens }) {
         subject: event.subject,
         showAs: event.showAs,
         isAllDay: event.isAllDay === true,
+        // Asked for in no time zone, so Outlook answers in UTC, without saying so in the time itself.
+        end: `${String(event.end?.dateTime).slice(0, 19)}Z`,
         mark: event.singleValueExtendedProperties?.find(({ id }) => String(id).toLowerCase() === MARK.toLowerCase())?.value ?? null,
       }));
     },

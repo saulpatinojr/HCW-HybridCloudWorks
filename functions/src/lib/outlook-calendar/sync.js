@@ -15,6 +15,13 @@
  * NEVER DELETES ON A GUESS. If one source of the Calendar could not be read,
  * its blocks look missing; that run adds and changes, and removes nothing.
  *
+ * WHAT IS OVER STAYS. A run looks at what ends after yesterday began, and at
+ * nothing older, on both sides by the same clock (`endsAfter`). The site keeps
+ * a talk by its day where it is held and Outlook keeps an instant, and those
+ * can be different days: 7 PM in Dallas is already tomorrow in UTC. Compared
+ * by day, that talk looked deleted here a day after it was held, and was
+ * taken out of Outlook, which tells the work address it is cancelled.
+ *
  * WHEN. After a save on an admin page (the page asks), and every 15 minutes
  * on the tick of `platformJobSweeper` (functions/jobs-sweeper.js), which
  * also catches changes made by email, by a timer or on another device. A
@@ -31,7 +38,7 @@ import { MARK, SignedOutError, createGraph } from './microsoft.js';
 import { SIGNED_OUT, changeConnection } from './store.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Yesterday, so today is whole in every time zone, to thirteen months ahead. What is past stays as it is. */
+/** Yesterday (UTC), so today is whole in every time zone, to thirteen months ahead. */
 export const BACK_DAYS = 1;
 export const AHEAD_DAYS = 400;
 export const LEASE_MS = 3 * 60_000;
@@ -40,6 +47,16 @@ export const MAX_CHANGES = 150;
 
 const dayOf = (date) => date.toISOString().slice(0, 10);
 const timeAt = (dateTime, timeZone) => ({ dateTime, timeZone });
+
+/**
+ * True for a block, or an event found in Outlook, that ends after `from`. The
+ * end of whole days is the day after the last one. An end that cannot be read
+ * counts as still to come, so nothing is sent twice because of it.
+ */
+export const endsAfter = ({ allDay, end }, from) => (allDay ? end.slice(0, 10) > dayOf(from) : !(Date.parse(end) <= from.getTime()));
+
+/** The day to read Outlook from: `from`, or the first day of a block that began before it and is still on. */
+const readFrom = (blocks, from) => blocks.map(({ start }) => start.slice(0, 10)).reduce((first, day) => (day < first ? day : first), dayOf(from));
 
 /** A block as an Outlook event. No reminder rings: HCW has its own. */
 export function eventOf(block, invite) {
@@ -128,11 +145,14 @@ async function runOnce({ store, fetch, now, log, collectors }, connection) {
   const from = new Date(Date.parse(dayOf(now())) - BACK_DAYS * DAY_MS);
   const to = new Date(from.getTime() + AHEAD_DAYS * DAY_MS);
   const sources = Object.fromEntries(SOURCES.map((source) => [source, collectors[source]]));
-  const { items, warnings } = await collectCalendar({ store, from, to, collectors: sources, log });
-  const blocks = blocksOf(items, connection.send);
-  const wanted = new Map([...blocks].map(([id, block]) => [id, eventOf(block, connection.invite)]));
+  // A day more than is kept: an evening's day on the site is the day before its instant.
+  const { items, warnings } = await collectCalendar({ store, from: new Date(from.getTime() - DAY_MS), to, collectors: sources, log });
+  const blocks = [...blocksOf(items, connection.send).values()].filter((block) => endsAfter(block, from));
+  const wanted = new Map(blocks.map((block) => [block.id, eventOf(block, connection.invite)]));
   const calendarId = await calendarFor(graph, store, connection);
-  const plan = planChanges(wanted, await graph.listEvents(calendarId, dayOf(from)), warnings.length === 0);
+  const events = await graph.listEvents(calendarId, readFrom(blocks, from));
+  const found = events.filter(({ mark, isAllDay, end }) => mark && endsAfter({ allDay: isAllDay, end }, from));
+  const plan = planChanges(wanted, found, warnings.length === 0);
   const { changed, more } = await apply(graph, calendarId, plan);
   return { count: wanted.size, changed, more };
 }
