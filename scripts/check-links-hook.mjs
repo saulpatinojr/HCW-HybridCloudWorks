@@ -18,32 +18,78 @@ const TITLE = /\b(?:next steps?|your steps|waiting (?:on|for) you)\b/i;
 const LINK = /\]\([^)\s]+\)|https?:\/\/\S+/;
 /** An item that says there is nothing to do needs no link. */
 const NOTHING = /^(?:\*\*)?(?:nothing|none|no action)\b/i;
-const ITEM = /^(?:[-*+]|\d{1,3}[.)]|\*\*\d{1,3}[.)])\s+(.*)$/;
-const HEADING = /^#{1,6}\s/;
+const ITEM = /^( *)([-*+]|\d{1,3}[.)]|\*\*\d{1,3}[.)])( +)(.*)$/;
+const FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
 
-/** A heading, or a short line that is all bold or ends in a colon. A numbered bold line is an item. */
-const isTitle = (line) =>
-  !ITEM.test(line) && (HEADING.test(line) || /^\*\*[^*]{1,80}\*\*:?$/.test(line) || (line.length <= 80 && /:(?:\*\*)?$/.test(line)));
+/**
+ * How high a title stands: 1 to 6 for a heading, 7 for a short line that is
+ * all bold, 8 for a short line that ends in a colon; 0 when it is no title.
+ * Only a title as high as the list's own ends that list.
+ */
+function titleLevel(line) {
+  const heading = /^(#{1,6})\s/.exec(line);
+  if (heading) return heading[1].length;
+  if (ITEM.test(line) || /^\s/.test(line) || line.length > 84) return 0;
+  if (/^\*\*[^*]+\*\*:?$/.test(line)) return 7;
+  return /:(?:\*\*)?$/.test(line) ? 8 : 0;
+}
 
-const withoutCode = (text) => text.replace(/^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1[ \t]*$/gm, '');
+/** The lines outside fenced code. A fence ends at one of the same kind that is at least as long. */
+function linesOutsideCode(reply) {
+  let open = '';
+  return String(reply ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .filter((line) => {
+      const [, fence, rest] = FENCE.exec(line) ?? [];
+      if (!open) {
+        open = fence ?? '';
+        return !fence;
+      }
+      if (fence?.[0] === open[0] && fence.length >= open.length && !rest) open = '';
+      return false;
+    });
+}
+
+/** True when `found` starts an item of its own, and is not a part of `item`, the one above it. */
+function startsItem(found, item) {
+  const [, indent, marker] = found;
+  if (!item) return indent.length <= 3;
+  // Bullets under a bold numbered step are its details.
+  if (item.bold && /^[-*+]$/.test(marker)) return false;
+  return indent.length < item.textStartsAt;
+}
+
+const newItem = ([line, indent, marker, space, first]) => ({
+  first,
+  text: line,
+  bold: marker.startsWith('**'),
+  textStartsAt: indent.length + marker.length + space.length,
+});
 
 /** The items with no link, as their first lines. The lines under an item belong to it. */
 export function itemsWithoutLink(reply) {
   const items = [];
-  let inList = false;
+  let listLevel = 0;
   let item = null;
-  for (const raw of withoutCode(String(reply ?? '')).split(/\r?\n/)) {
-    const line = raw.trimEnd();
+  let afterBlank = false;
+  for (const line of linesOutsideCode(reply)) {
+    const level = titleLevel(line);
     const found = ITEM.exec(line);
-    if (isTitle(line)) {
-      inList = TITLE.test(line);
+    if (level && (!listLevel || level <= listLevel)) {
+      listLevel = TITLE.test(line) ? level : 0;
       item = null;
-    } else if (inList && found && !(item?.bold && !line.startsWith('**'))) {
-      item = { first: found[1], text: line, bold: line.startsWith('**') };
+    } else if (level) {
+      item = null;
+    } else if (listLevel && found && startsItem(found, item)) {
+      item = newItem(found);
       items.push(item);
     } else if (item && line) {
-      item.text += `\n${line}`;
+      // A paragraph of its own, after an empty line, is not part of the item.
+      if (afterBlank && !found && !line.startsWith(' ')) item = null;
+      else item.text += `\n${line}`;
     }
+    afterBlank = !line;
   }
   return items.filter(({ first, text }) => !LINK.test(text) && !NOTHING.test(first)).map(({ first }) => first.slice(0, 120));
 }

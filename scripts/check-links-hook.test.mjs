@@ -29,6 +29,28 @@ test('other lists, code and "nothing to do" are left alone', () => {
   expect(itemsWithoutLink(undefined)).toEqual([]);
 });
 
+const PAGE = '[page](https://example.com)';
+
+test.each([
+  ['a label under a step does not end the list', `## Next steps\n1. Open ${PAGE}.\n   Expected result:\n2. Deploy it.`],
+  ['an item may be indented by up to three spaces', '## Next steps\n   - Deploy it.'],
+  ['a plain numbered step after a bold one is its own', `## Next steps\n**1. Open it.** ${PAGE}\n2. Deploy it.`],
+  ['a lower heading stays inside the list', '## Next steps\n### Production\n- Deploy it.'],
+  ['a bold line under a heading stays inside the list', '## Next steps\n**Production**\n- Deploy it.'],
+  ['a paragraph after an empty line is not part of the item', `## Next steps\n- Deploy it.\n\nSee ${PAGE} for what I checked.`],
+])('%s', (_, reply) => {
+  expect(itemsWithoutLink(reply)).toEqual(['Deploy it.']);
+});
+
+test('an indented paragraph after an empty line is part of the item', () => {
+  expect(itemsWithoutLink(`## Next steps\n1. Deploy it.\n\n   It is on ${PAGE}.`)).toEqual([]);
+});
+
+test('code is passed over whatever the length of its fence', () => {
+  expect(itemsWithoutLink('````md\n## Next steps\n```\n- Deploy it.\n````')).toEqual([]);
+  expect(itemsWithoutLink('## Next steps\n```\ncode\n```\n- Deploy it.')).toEqual(['Deploy it.']);
+});
+
 test('a reply is sent back once only', () => {
   const last_assistant_message = '## Next steps\n- Deploy it.';
   expect(decide({ last_assistant_message }).decision).toBe('block');
