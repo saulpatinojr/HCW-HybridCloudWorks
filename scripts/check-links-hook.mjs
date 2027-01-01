@@ -12,7 +12,7 @@
  * of its own never holds a reply up. It reads only the reply, and saves and
  * sends nothing.
  */
-import { pathToFileURL } from 'node:url';
+import './lib/require-new-node.mjs';
 
 const TITLE = /\b(?:next steps?|your steps|waiting (?:on|for) you)\b/i;
 const LINK = /\]\([^)\s]+\)|https?:\/\/\S+/;
@@ -70,4 +70,4 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (import.meta.main) await main();
