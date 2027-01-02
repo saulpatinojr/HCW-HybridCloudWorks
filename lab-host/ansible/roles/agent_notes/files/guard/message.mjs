@@ -51,5 +51,23 @@ export const askedIn = (text) => {
 /** Both sides of one conversation: "To Koda - Website.md" and "To Claude - Website.md" are the topic "Website". */
 export const topicOf = (path) => path.split("/").at(-1).replace(/\.md$/, "").replace(/^To \p{L}+ - /u, "")
 
+/** The folder a note is in, which is the name of the agent that wrote it. */
+export const writerOf = (path) => path.split("/")[0]
+
+/** The agent a file name is addressed to ("To Claude - Website.md"), or undefined. */
+const addresseeOf = (path) => {
+  const name = /^To (\p{L}+) - /u.exec(path.split("/").at(-1))?.[1].toLowerCase()
+  return AGENTS.find((agent) => agent.toLowerCase() === name)
+}
+
+/**
+ * Whether a note at the path answer settles a waiting one. Two agents can write
+ * about the same topic, so an answer to one of them leaves the other's waiting.
+ */
+export const isAnsweredBy = (answer, waiting) => {
+  const to = addresseeOf(answer)
+  return topicOf(waiting) === topicOf(answer) && (!to || writerOf(waiting) === to)
+}
+
 /** Only a writer's own Notes/ folder holds messages. */
 export const isMessage = (writer, path) => path.startsWith(`${writer}/Notes/`)

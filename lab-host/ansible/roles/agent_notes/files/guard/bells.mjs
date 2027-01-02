@@ -7,6 +7,7 @@
 // Its key can start that one task and nothing else.
 //
 // Koda can't be called from outside, so Koda's is a mailbox (mailbox.mjs).
+// Gemini can't be either, and it has no script that could ask, so it has none.
 import { LIMITS } from "./limits.mjs"
 import { openMailbox } from "./mailbox.mjs"
 
@@ -19,7 +20,7 @@ const MOST_PATHS = 50
 
 export const claudeBell = ({ address, key, timeoutMs = 15_000 }) => async (paths) => {
   const notes = paths.slice(0, MOST_PATHS).map((path) => JSON.stringify(path)).join(", ")
-  const more = paths.length > MOST_PATHS ? ` and ${paths.length - MOST_PATHS} more in the same folder` : ""
+  const more = paths.length > MOST_PATHS ? ` and ${paths.length - MOST_PATHS} more` : ""
   try {
     const res = await fetch(address, {
       method: "POST",

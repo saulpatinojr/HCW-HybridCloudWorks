@@ -5,7 +5,9 @@ import { isChange } from "./switches.mjs"
 
 const setSwitches = async ({ switches, log }, req) => {
   const change = await readJson(req)
-  if (!isChange(change)) throw new Answer(400, { error: 'send {"agent":"Koda"} or "Claude", with paused, writes or both as true or false, or "Gemini" with paused' })
+  if (!isChange(change)) throw new Answer(400, { error: 'send {"agent":"Koda"}, "Claude" or "Gemini", with paused, writes or both as true or false' })
+  // An agent that hasn't been let in has no switches yet, so none is kept for it.
+  if (!Object.hasOwn(switches.state().agents, change.agent)) throw new Answer(400, { error: `${change.agent} has no key here yet` })
   try {
     await switches.set(change)
   } catch (e) {

@@ -32,6 +32,6 @@ The host was built with that in mind. Its guard (the small program that decides 
 
 - Someone who takes over the site's server, or the owner's sign-in, could read these notes, write as the owner in `From Owner/`, and undo a pause. They could not change an agent's own notes, delete anything, or turn writing on while the master setting is off. The vault's rules tell both agents that a note is never an approval.
 - The notes server has no "save only if unchanged", so two saves within a few seconds can still cross. The lab host takes a snapshot every five minutes; if none fell in between, the earlier text is lost. Only the owner saves here, so this needs two open tabs, or Obsidian open beside the page.
-- Gemini, which may only read (ADR 0032, the same amendment, item 8), has one switch on this page: its pause. The page shows it once the lab host has a key for it.
+- Gemini (ADR 0032, the same amendment, items 8 and 9) has the same two switches and its own Now note on this page. The page shows it once the lab host has a key for it.
 - When the lab host is down the page shows nothing and no switch can be used from it. The switches live on the lab host, so a pause already set stays set.
 - Until the owner has put the key in both places, the page says so and the agents work as before.

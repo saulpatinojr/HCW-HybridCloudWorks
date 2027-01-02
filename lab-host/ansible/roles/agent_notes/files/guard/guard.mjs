@@ -8,16 +8,16 @@
 // It adds what the vault server (Vault Cortex 1.11.1) cannot do itself: limit
 // which folder each agent may write to. Anything not listed below is refused,
 // so a tool added by an update stays off until it is reviewed here. Those rules
-// are in rules.mjs. Gemini only reads. Which of the two a sign-in belongs to is
-// found in sign-ins.mjs, and one that can't be told apart only reads as well.
+// are in rules.mjs. Which agent a sign-in belongs to is found in sign-ins.mjs,
+// and one that can't be told apart only reads.
 //
 // The site (the owner's admin portal) also gets /control: the state, the last
 // writes, and a switch per agent to pause it or stop only its writing. The
 // switches (switches.mjs) can only take away. Whether anyone may write at all is WRITES,
 // which the playbook sets, and nothing here changes it.
 //
-// The doorbell (doorbell.mjs) wakes an agent when the other has left it a
-// message. It is off until the owner gives it a key (bells.mjs), and then
+// The doorbell (doorbell.mjs) wakes Koda or Claude when another agent has left it
+// a message. It is off until the owner gives it a key (bells.mjs), and then
 // it only listens to the answers that pass through here. Koda's script asks at
 // /mail whether something waits (mailbox.mjs).
 
@@ -108,6 +108,6 @@ if (import.meta.main) {
     kodaKey: KODA_KEY, ownerToken: MCP_AUTH_TOKEN, siteKey: SITE_KEY, upstream: UPSTREAM,
     auditFile: AUDIT_FILE, switchesFile: SWITCHES_FILE, writesOn, geminiOn, doorbell,
   })
-  server.listen(8080, () => console.log(`guard ready, writing is ${writesOn ? "on" : "off"}${geminiOn ? ", Gemini may read" : ""}${doorbell ? ", the doorbell is on" : ""}`))
+  server.listen(8080, () => console.log(`guard ready, writing is ${writesOn ? "on" : "off"}${geminiOn ? ", Gemini may come in" : ""}${doorbell ? ", the doorbell is on" : ""}`))
   for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => server.close(() => process.exit(0)))
 }

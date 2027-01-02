@@ -420,11 +420,11 @@
       Koda's bell is {{ 'on' if agent_notes_doorbell_enabled | bool
       and vault_agent_notes_koda_bell_key | default('', true) | length > 0 else 'off' }}.
       {% if agent_notes_sign_ins.json is defined %}
-      Gemini may read. Sign-ins: {{ agent_notes_sign_ins.json['Claude'] }} of Claude,
+      Gemini may come in. Sign-ins: {{ agent_notes_sign_ins.json['Claude'] }} of Claude,
       {{ agent_notes_sign_ins.json['Gemini'] }} of Gemini,
       {{ agent_notes_sign_ins.json['Unnamed sign-in'] }} with no name, which can only read.
       {% elif vault_agent_notes_gemini_secret | default('', true) | length > 0 %}
-      Gemini has a key and may read. The sign-ins were not counted in this run.
+      Gemini has a key and may come in. The sign-ins were not counted in this run.
       {% else %}
       Gemini has no key, so it has no way in.
       {% endif %}

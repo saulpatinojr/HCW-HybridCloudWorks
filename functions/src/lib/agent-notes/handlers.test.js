@@ -224,16 +224,14 @@ describe('the switches', () => {
     expect(answer.control.agents).toEqual([{ agent: 'Koda', paused: true, writes: true }, { agent: 'Claude', paused: false, writes: true }]);
   });
 
-  it('shows Gemini once the lab host names it, always as reading only, with a pause and nothing else', async () => {
+  it('shows Gemini once the lab host names it, with the same two switches and its Now note', async () => {
     expect((await run('overview')).control.agents.map(({ agent }) => agent)).toEqual(['Koda', 'Claude']);
     host.state.agents.Gemini = { paused: false, writes: true };
     const answer = await run('overview');
-    expect(answer.control.agents[2]).toEqual({ agent: 'Gemini', paused: false, writes: false, readsOnly: true });
-    expect(answer.now.map(({ agent }) => agent)).toEqual(['Koda', 'Claude']);
+    expect(answer.control.agents[2]).toEqual({ agent: 'Gemini', paused: false, writes: true });
+    expect(answer.now.map(({ agent }) => agent)).toEqual(['Koda', 'Claude', 'Gemini']);
     expect((await run('putSwitches', { body: { agent: 'Gemini', paused: true } })).control.agents[2].paused).toBe(true);
-    sent = [];
-    expect((await run('putSwitches', { body: { agent: 'Gemini', writes: true } })).status).toBe(400);
-    expect(sent).toEqual([]);
+    expect((await run('putSwitches', { body: { agent: 'Gemini', writes: false } })).control.agents[2].writes).toBe(false);
   });
 
   it.each([[{}], [{ agent: '__proto__', paused: true }], [{ agent: 'Koda' }], [{ agent: 'Site', paused: true }], [{ agent: 'Koda', paused: 'yes' }], [{ agent: 'Koda', master: true }]])('refuses %o', async (body) => {

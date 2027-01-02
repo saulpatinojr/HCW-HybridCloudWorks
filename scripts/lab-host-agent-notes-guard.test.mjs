@@ -208,10 +208,10 @@ test("a switch outlives a restart", async () => {
     // At once, so that one change can't overwrite the other's.
     await Promise.all([control(siteKey, { agent: "Koda", paused: true }), control(siteKey, { agent: "Claude", writes: false })])
   })
-  assert.deepEqual(parseSwitches(readFileSync(switchesFile, "utf8")), { Koda: { paused: true, writes: true }, Claude: { paused: false, writes: false }, Gemini: { paused: false, writes: false } })
+  assert.deepEqual(parseSwitches(readFileSync(switchesFile, "utf8")), { Koda: { paused: true, writes: true }, Claude: { paused: false, writes: false }, Gemini: { paused: false, writes: true } })
   await withSite({ switchesFile }, async ({ tool }) => refused(await tool(kodaKey, "vault_read_note", { path: "Home.md" })))
 })
-test("a switches file that can't be trusted makes both agents read-only until it is set again", async () => {
+test("a switches file that can't be trusted makes every agent read-only until it is set again", async () => {
   const good = { paused: false, writes: true }
   for (const text of ["", "{", "[]", "{}", JSON.stringify({ Koda: good }), JSON.stringify({ Koda: good, Claude: { paused: "no", writes: true } }), JSON.stringify({ Koda: good, Claude: good, Other: good })]) {
     const switchesFile = join(folder, `bad-${files++}.json`)

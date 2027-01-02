@@ -1189,7 +1189,7 @@ const OTHER_ENTRIES = [
     name: "vault_agent_notes_gemini_secret",
     store: "lab-vault",
     consumer:
-      "The agents’ notes on the lab host: approves Gemini’s connector, once. Gemini can only read",
+      "The agents’ notes on the lab host: approves Gemini’s connector, once. Gemini reads, and writes in its own folder",
     issuer: "The owner (made in the password manager)",
     renewal: "hand",
     lifetimeDays: null,
