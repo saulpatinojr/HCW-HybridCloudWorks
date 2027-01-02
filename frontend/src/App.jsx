@@ -135,6 +135,8 @@ const ToolsComparisonPage = lazyPage(() => import('@/pages/tools/ComparisonPage'
 const ToolsResourcesPage = lazyPage(() => import('@/pages/tools/ResourcesPage'));
 const ToolsDecisionsPage = lazyPage(() => import('@/pages/tools/DecisionsPage'));
 const ToolsLandingZonePage = lazyPage(() => import('@/pages/tools/LandingZonePage'));
+const ToolsAgentPacksPage = lazyPage(() => import('@/pages/tools/AgentPacksPage'));
+const ToolsAgentPackDetailPage = lazyPage(() => import('@/pages/tools/AgentPackDetailPage'));
 const ToolsIndexPage = lazyPage(() => import('@/pages/tools/ToolsIndexPage'));
 
 // Templates
@@ -542,6 +544,8 @@ function App() {
               <Route path="/tools/resources" element={<ToolsResourcesPage />} />
               <Route path="/tools/decisions" element={<ToolsDecisionsPage />} />
               <Route path="/tools/landing-zone" element={<ToolsLandingZonePage />} />
+              <Route path="/tools/agent-packs" element={<ToolsAgentPacksPage />} />
+              <Route path="/tools/agent-packs/:packId" element={<ToolsAgentPackDetailPage />} />
               {/* AddOn panes (ADR 0035); one route per catalogue row */}
               <Route path="/tools/network-assessment" element={<ToolsNetworkAssessmentPage />} />
               <Route path="/tools/cloud-assessment" element={<ToolsCloudAssessmentPage />} />

@@ -26,20 +26,21 @@ function renderPage(props = {}) {
 }
 
 describe('the Tools page', () => {
-  it('has the heading Tools, the opening line and the three group headings in order', () => {
+  it('has the heading Tools, the opening line and the four group headings in order', () => {
     renderPage();
     expect(screen.getByRole('heading', { level: 1, name: 'Tools' })).toBeInTheDocument();
     expect(screen.getByText('Tools you can use in the browser.')).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'AI',
       'Design',
       'Assess',
       'Planned',
     ]);
   });
 
-  it('links each of the six tools by name, and again with an Open link, to the tool’s own page', () => {
+  it('links each of the seven tools by name, and again with an Open link, to the tool’s own page', () => {
     renderPage();
-    expect(toolsIndex).toHaveLength(6);
+    expect(toolsIndex).toHaveLength(7);
     for (const tool of toolsIndex) {
       expect(screen.getByRole('link', { name: tool.title })).toHaveAttribute('href', tool.path);
       expect(screen.getByRole('link', { name: `Open ${tool.title}` })).toHaveAttribute(
@@ -48,16 +49,21 @@ describe('the Tools page', () => {
       );
       expect(screen.getByTestId(`tool-card-${tool.id}`)).toHaveTextContent(tool.summary);
     }
-    expect(screen.getAllByRole('link')).toHaveLength(12);
+    expect(screen.getAllByRole('link')).toHaveLength(14);
   });
 
-  it('puts the built-in tools under Design and the assessment tools under Assess, in catalogue order', () => {
+  it('puts Agent Packs under AI, the design tools under Design and the assessment tools under Assess', () => {
     renderPage();
     const namesUnder = (heading) =>
       within(screen.getByRole('region', { name: heading }))
         .getAllByRole('heading', { level: 3 })
         .map((h) => h.textContent);
-    expect(namesUnder('Design')).toEqual(BUILT_IN_TOOLS.map((tool) => tool.title));
+    expect(namesUnder('AI')).toEqual(
+      BUILT_IN_TOOLS.filter((tool) => tool.group === 'ai').map((tool) => tool.title)
+    );
+    expect(namesUnder('Design')).toEqual(
+      BUILT_IN_TOOLS.filter((tool) => tool.group === 'design').map((tool) => tool.title)
+    );
     expect(namesUnder('Assess')).toEqual(availableAddons.map((addon) => addon.title));
   });
 
@@ -107,6 +113,7 @@ describe('the Tools page', () => {
   it('leaves a group out, heading and all, when it has no tool', () => {
     renderPage({ tools: BUILT_IN_TOOLS, plannedTools: [] });
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'AI',
       'Design',
     ]);
   });

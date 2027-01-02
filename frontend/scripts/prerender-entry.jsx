@@ -114,6 +114,7 @@ const STANDALONE_ROUTES = [
   '/tools/resources',
   '/tools/decisions',
   '/tools/landing-zone',
+  '/tools/agent-packs',
   '/templates/framework',
   '/templates/architecture',
   '/templates/blog',

@@ -296,6 +296,7 @@ export const staticRoutes = {
   resources: '/tools/resources',
   decisions: '/tools/decisions',
   landingZone: '/tools/landing-zone',
+  agentPacks: '/tools/agent-packs',
 } as const;
 
 /**

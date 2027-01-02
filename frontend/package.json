@@ -16,6 +16,7 @@
     "data:update:applied-skills": "node scripts/update-applied-skills.mjs",
     "data:update:credentials": "node scripts/update-applied-skills.mjs",
     "data:update:study-guides": "node scripts/update-study-guides.mjs",
+    "data:update:agent-packs": "node scripts/build-agent-packs.mjs",
     "art:generate": "node scripts/generate-brand-art.mjs",
     "logo:generate": "node scripts/generate-logo-pngs.mjs",
     "preview": "vite preview",
