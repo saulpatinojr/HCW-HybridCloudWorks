@@ -230,7 +230,9 @@ describe('deleting', () => {
     fireEvent.click(screen.getByLabelText('Select all 30 in this group'));
     fireEvent.click(screen.getByRole('button', { name: 'Delete 30 records' }));
     expect(screen.getByRole('dialog')).toHaveTextContent(/Delete 30 records for good\?/);
-    expect(screen.getByRole('dialog')).toHaveTextContent(/and 20 more/);
+    const question = screen.getByRole('dialog');
+    expect(within(question).getAllByRole('listitem')).toHaveLength(30);
+    expect(question).toHaveTextContent(/Empty or nearly empty: 30/);
     expect(postJSON).not.toHaveBeenCalled();
     fireEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete 30 records' })
@@ -257,6 +259,60 @@ describe('deleting', () => {
     await screen.findByText('Deleted 1 record.');
     expect(sent()).toEqual(['only']);
     expect(screen.queryByText('Only here')).toBeNull();
+  });
+
+  it('shows one ticked in another group, and says how many are in each', async () => {
+    await shown(withIds(2));
+    fireEvent.click(screen.getByLabelText('Select Linked'));
+    fireEvent.click(screen.getByLabelText('Select all 2 in this group'));
+    expect(screen.getByText('1 selected')).toBeInTheDocument();
+    expect(screen.getByText('2 selected')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete 3 records' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      /Linked \(2025-02-01 · linked from an article\)/
+    );
+  });
+
+  it('runs once, and lets no check start until it has finished', async () => {
+    let finish;
+    postJSON.mockReturnValue(
+      new Promise((resolve) => {
+        finish = () => resolve({ ok: true, deleted: ['only'], changed: [], failed: [] });
+      })
+    );
+    await shown(withIds(2));
+    fireEvent.click(screen.getByLabelText('Select Only here'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete 1 record' }));
+    const yes = within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete 1 record' });
+    fireEvent.click(yes);
+    fireEvent.click(yes);
+    expect(postJSON).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Check the old store' })).toBeDisabled();
+    expect(screen.getByText(/Stay on this page until it finishes/)).toBeInTheDocument();
+    finish();
+    await screen.findByText('Deleted 1 record.');
+    expect(screen.getByRole('button', { name: 'Check the old store' })).toBeEnabled();
+  });
+
+  it('takes an answer without its parts for a failure, and hides nothing', async () => {
+    postJSON.mockResolvedValue({ deleted: ['only'] });
+    await shown(withIds(2));
+    fireEvent.click(screen.getByLabelText('Select Only here'));
+    confirm('Delete 1 record');
+    await screen.findByText(/It stopped there: The answer was incomplete/);
+    expect(screen.getByLabelText('Select Only here')).toBeChecked();
+  });
+
+  it('says so when the last record is gone', async () => {
+    await shown({
+      ...ANSWER,
+      total: 1,
+      groups: [group('empty', record('Last', { id: 'l', version: 'v' }))],
+    });
+    fireEvent.click(screen.getByLabelText('Select Last'));
+    confirm('Delete 1 record');
+    expect(await screen.findByText('Deleted 1 record.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete selected' })).toBeDisabled();
   });
 
   it('leaves a record an article names out of "select all"', async () => {

@@ -1,7 +1,7 @@
 /**
  * Deleting ticked records of the older article store (ADR 0064, step 3):
  * only for super_admin, only the version the check showed, safe to repeat,
- * one Change history row for each, and nothing else touched.
+ * an audit row before each, and nothing else touched.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { memoryStore } from '../../../../test/memory-store.js';
@@ -46,7 +46,8 @@ describe('deleting old records', () => {
     await store.upsertDoc('blogs', { id: 'old-0', title: 'Edited since' });
     store.deleteDocIfMatch.mockRejectedValueOnce(Object.assign(new Error('moved'), { code: 412 }));
     expect(await send(body)).toMatchObject({ deleted: [], changed: ['old-0', 'old-1'] });
-    expect(store.audit).toEqual([]);
+    expect(store.audit.at(-1)).toMatchObject({ resource: 'blogs:old-1', details: { outcome: 'not deleted: changed since' } });
+    expect(new Set(store.audit.map((row) => row.id)).size).toBe(1);
   });
 
   it('can be sent again: what is gone counts as deleted, with no second row', async () => {
@@ -55,6 +56,20 @@ describe('deleting old records', () => {
     await send(body);
     expect(await send(body)).toMatchObject({ status: 200, deleted: ['old-0'] });
     expect(store.audit).toHaveLength(1);
+  });
+
+  it('deletes nothing when the audit row cannot be written', async () => {
+    const { store, send, ticked } = setup();
+    store.upsertDoc.mockRejectedValueOnce(Object.assign(new Error('down'), { code: 503 }));
+    expect(await send(ticked('old-0'))).toMatchObject({ deleted: [], failed: ['old-0'] });
+    expect(store.deleteDocIfMatch).not.toHaveBeenCalled();
+  });
+
+  it('says on the row when the database gave no answer to a delete', async () => {
+    const { store, send, ticked } = setup();
+    store.deleteDocIfMatch.mockRejectedValueOnce(Object.assign(new Error('lost'), { code: 503 }));
+    expect(await send(ticked('old-0'))).toMatchObject({ failed: ['old-0'] });
+    expect(store.audit.at(-1)).toMatchObject({ details: { title: 'Example 0', outcome: 'not confirmed' } });
   });
 
   it('goes on after one fails, and logs no id, title or message', async () => {

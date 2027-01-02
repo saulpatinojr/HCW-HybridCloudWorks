@@ -61,7 +61,7 @@ them by name or lists `source=blogs`, although the owner took the articles down.
 **Change to step 3, 2027-01-01.** The owner ran the check (242 records: 3 copies, 92 empty or nearly empty, 147 to look
 at) and asked to delete old records by selecting them, without waiting for a yearly archive. The card now offers that
 after a complete check: one record at a time or a group at once, after a question, and only for a super admin. A record
-is deleted only while it is still the version the check read, and each delete is in Change history. It is permanent, and
+is deleted only while it is still the version the check read, and each delete first writes a row in the audit log. It is permanent, and
 the database's 30 days of continuous backup are the way back. Deleting the empty container itself stays a separate
 decision ([how to delete records](../runbooks/content-archive.md#delete-old-records)).
 

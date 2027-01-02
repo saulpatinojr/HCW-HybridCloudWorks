@@ -876,19 +876,24 @@ and cannot judge what they are worth, so read the titles first.
 3. Tick the records to delete, or tick **Select all** at the top of the group.
    A record that an article still names is left out of **Select all**, and can
    be ticked by itself. Deleting it does not change the article.
-4. Press **Delete … records**. A window shows how many and the first ten
-   titles. Press the button in it to delete, or **Cancel**.
-5. The card says **Deleted … records**. A record that changed after the check
+4. Press **Copy the summary** and paste it into a note. After a delete it lists
+   only what is left, so this is your list of what was there.
+5. Press **Delete … records**. A window lists every record you selected, by
+   group. Press the button in it to delete, or **Cancel**.
+6. Stay on the page until the card says **Deleted … records**. A record that changed after the check
    is left alone, and the card says so: run the check again to see it.
 
 Pictures are not deleted. A picture that only a deleted record used then counts
-as not used in the image gallery.
+as not used in the image gallery. The daily clean-up of copied covers counts it
+too, and would delete it if that clean-up is ever switched on
+(`MIRROR_IMAGE_CLEANUP_DELETE`, off today).
 
 If you deleted something by mistake, act within 30 days: the database keeps a
 continuous backup for that long, and can be restored to a moment before the
 delete, into a new account beside the live one
 ([Microsoft's page on it](https://learn.microsoft.com/azure/cosmos-db/continuous-backup-restore-introduction)).
-Each delete has a row in Change history with the title and the time.
+Each delete has a row with the title and the time in the audit log, the
+`admin_audit_logs` container, for 90 days. No page shows those rows.
 
 ## A person's request to be erased
 

@@ -14,7 +14,7 @@
  *
  * The route is super_admin, so below that role the card is not drawn.
  */
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useId, useState } from 'react';
 import { Copy, FileSearch, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -52,13 +52,14 @@ const isMissingRoute = (error) => (error?.status === 404 || error?.status === 40
 const isUsable = (answer) => Array.isArray(answer?.groups) && typeof answer.complete === 'boolean';
 
 function RecordRow({ record, ...ticks }) {
+  const facts = useId();
   return (
     <li
       className="flex gap-3 border-b border-border/60 py-2 last:border-0"
       data-testid="old-article"
     >
-      <TickRecord record={record} {...ticks} />
-      <div className="min-w-0">
+      <TickRecord record={record} describedBy={facts} {...ticks} />
+      <div className="min-w-0 self-center" id={facts}>
         <p className="text-sm font-medium [overflow-wrap:anywhere]">{recordTitle(record)}</p>
         <p className="text-sm text-muted-foreground">{recordFacts(record)}</p>
         <p className="text-sm [overflow-wrap:anywhere]">{record.reason}</p>
@@ -69,11 +70,17 @@ function RecordRow({ record, ...ticks }) {
 
 function Group({ group, ...ticks }) {
   const { label, meaning } = groupWords(group.id);
+  const picked = (group.records || []).filter((record) =>
+    ticks.removal.ticked.has(record.id)
+  ).length;
   return (
     <details className="rounded-md border border-border px-3" data-testid={`old-group-${group.id}`}>
       <summary className="flex min-h-[var(--touch)] cursor-pointer items-center justify-between gap-3 py-2 text-sm font-medium">
         <span>{label}</span>
-        <Badge variant="outline">{group.count}</Badge>
+        <span className="flex items-center gap-2">
+          {picked ? <span className="text-muted-foreground">{picked} selected</span> : null}
+          <Badge variant="outline">{group.count}</Badge>
+        </span>
       </summary>
       <p className="pb-2 text-sm text-muted-foreground">{meaning}</p>
       <TickGroup group={group} {...ticks} />
@@ -118,19 +125,13 @@ function CopySummary({ text }) {
 function DeletePart({ answer, removal }) {
   const records = answer.groups.flatMap((group) => group.records || []);
   if (answer.complete !== true) return null;
-  if (!records.length)
-    return removal.message ? (
-      <p role="status" className="text-sm text-muted-foreground">
-        {removal.message}
-      </p>
-    ) : null;
-  if (!records.some((record) => canTick(answer, record)))
+  if (!records.length && !answer.trimmed) return null;
+  if (!answer.trimmed && !records.some((record) => canTick(answer, record)))
     return <p className="text-sm text-muted-foreground">{NO_DELETE_YET}</p>;
   return <DeleteBar removal={removal} />;
 }
 
-function Result({ checked }) {
-  const removal = useOldArticlesDelete(checked);
+function Result({ removal }) {
   const { answer } = removal;
   const summary = summaryText(answer);
   return (
@@ -196,6 +197,8 @@ function useOldArticlesCheck() {
 function OldArticlesCardBody() {
   const { authReady } = useAuthReady();
   const { busy, answer, message, run } = useOldArticlesCheck();
+  // Here and not in the result, so a check cannot start while records are being deleted.
+  const removal = useOldArticlesDelete(answer);
   return (
     <Card data-testid="old-articles-card">
       <CardHeading
@@ -218,7 +221,7 @@ function OldArticlesCardBody() {
           size="sm"
           variant="outline"
           onClick={run}
-          disabled={busy || !authReady}
+          disabled={busy || removal.busy || !authReady}
         >
           {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
           {busy ? 'Checking' : 'Check the old store'}
@@ -227,7 +230,7 @@ function OldArticlesCardBody() {
           {busy ? 'Reading the old records. This can take a minute.' : message}
           {answer ? <span className="sr-only">The check has finished.</span> : null}
         </div>
-        {answer ? <Result checked={answer} /> : null}
+        {answer ? <Result removal={removal} /> : null}
       </CardContent>
     </Card>
   );
