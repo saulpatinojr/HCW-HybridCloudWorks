@@ -125,10 +125,10 @@ describe('the groups', () => {
     expect(answer.notRead).toEqual(['yearly-archive', 'nightly-backup']);
   });
 
-  it('never answers an id or the text of a record', async () => {
-    const { answer } = await run(HELD);
-    const said = JSON.stringify(answer);
-    expect(said).not.toMatch(/old-\d|new-\d|alpha1|eta1/);
+  it('answers the id and version of each old record, and never an article’s id or any text', async () => {
+    const { answer } = await run({ ...HELD, blogs: HELD.blogs.map((row) => ({ ...row, _etag: `"${row.id}-v1"` })) });
+    expect(rowOf(answer, 'Hardly anything')).toMatchObject({ id: 'old-8', version: '"old-8-v1"' });
+    expect(JSON.stringify(answer)).not.toMatch(/new-\d|alpha1|eta1/);
   });
 });
 

@@ -11,7 +11,7 @@ import { checkOldArticles } from './check.js';
 
 export const OLD_ARTICLES_ROLE = 'super_admin';
 
-const HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' };
+export const HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' };
 
 export function createOldArticlesHandler({ guard, store, check = checkOldArticles }) {
   return async function checkOldStore(request, context) {

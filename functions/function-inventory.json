@@ -222,6 +222,7 @@
     "cmsListenAndLearnChapter",
     "cmsListenAndLearnChapters",
     "cmsOldArticlesCheck",
+    "cmsOldArticlesDelete",
     "cmsOutlookCalendar",
     "cmsOutlookCalendarAction",
     "cmsPlatformSetting",

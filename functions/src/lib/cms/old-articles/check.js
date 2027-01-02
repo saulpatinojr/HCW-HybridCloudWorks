@@ -121,6 +121,9 @@ const rowDate = ({ dates }) => dates.published || dates.created || dates.changed
 
 function rowOf({ record, linked, sorted }) {
   return {
+    // Which record a row is, and the version that was read: the delete route takes both (delete.js).
+    id: record.id,
+    version: record.version,
     title: record.title,
     date: rowDate(record),
     reason: sorted.reason,
