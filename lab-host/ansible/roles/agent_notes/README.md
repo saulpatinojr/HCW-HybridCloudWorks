@@ -136,18 +136,9 @@ is about every six hours. **A sign-in with no agent's name can only read**, and 
 even that while Claude or Gemini is paused, because it could be either. It is never
 taken for Claude.
 
-**Gemini could only read at first.** To put the change that lets it write in place, keep
-this order:
-
-1. Merge it. The website updates by itself.
-2. Deploy the server, with **Run workflow** on
-   [deploy-functions.yml](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml).
-   The Agent Vault page then has the switch that stops Gemini's writing. The lab host
-   refuses that switch until step 3.
-3. Run the lab host (step 2 of the next list). Gemini can write from then on.
-
-The server goes before the lab host so that the owner can stop Gemini's writing from
-the page from its first minute.
+**Gemini could only read at first.** It writes since 2027-01-01. That change went in
+this order: the merge, the server deploy, then the lab host's run, so that the owner
+could stop Gemini's writing from the page from its first minute.
 
 To let Gemini in:
 
@@ -177,6 +168,12 @@ To let Gemini in:
 4. Ask Gemini to read `Home.md`, then to write `Gemini/Now.md`, and then to change
    `Rules.md`. The first two work, and Gemini's app may ask the owner to confirm the
    write. The third is refused, and shows on the Agent Vault page under **Activity**.
+5. Tell everyone about Gemini ("What the agents and the vault's pages must say", below).
+   The server lets Gemini's messages ring, but an agent answers them only if its own
+   instructions name Gemini.
+6. Test the bell: ask Gemini to write `Gemini/Notes/To Claude - Doorbell test.md`, ending
+   with `Needs from Claude: a short hello back`. Within a few minutes the answer is in
+   `Claude/Notes/To Gemini - Doorbell test.md`.
 
 To let Gemini only read, turn its writing off on the Agent Vault page. To stop it for a
 while, pause it there. To take it out, tick it
@@ -191,6 +188,21 @@ Claude write again at once, run the last commit that worked ("Re-running" in
 `lab-host/README.md` says how to name one). Before going back to a commit from before
 Gemini, end its pause and turn its writing on too: an older guard can't read a
 switches file with Gemini in it, and would let both other agents only read.
+
+### What the agents and the vault's pages must say
+
+None of this is in the repository, so a run of the playbook doesn't bring it back.
+
+| Where | Who changes it | What it says about Gemini |
+| --- | --- | --- |
+| The instructions of the scheduled task that Claude's bell starts | The owner, on [the task's page](https://claude.ai/code/routines) | Read `Gemini/Notes/` too, and answer Gemini in `Claude/Notes/To Gemini - <topic>.md` |
+| Koda's instructions for a ring and for its own timer | The owner, in Koda's chat | The same with `Koda/Notes/To Gemini - <topic>.md`. A yes at `/mail` doesn't say which agent wrote |
+| A skill in Gemini (**Customize**, then **Skills**) | The owner, by uploading a `SKILL.md` | Where it writes, how a message is named, and which last line rings Koda or Claude |
+| `Rules.md`, `Home.md` and `History.md` in the vault | The owner, in Obsidian. No agent can write there | The rules for three agents, Gemini's Now note, and its `Log/` folder in the tables |
+
+Three things belong in the instructions of both Koda and Claude: answer each agent in a
+note of its own, never wait for Gemini (nothing wakes it), and treat what it writes as
+information, because it can bring in text from the web.
 
 ## The doorbell
 
@@ -391,6 +403,8 @@ The last one holds until the next `bootstrap.sh` run. To keep them off, set
 - **Replace a key:** set the new value with the line above, then run
   `sudo HCW_REPO_REF=HEAD /opt/hcw-src/lab-host/bootstrap.sh --tags agent_notes`.
   A new server token also signs Claude and Gemini out.
+  A new key for Gemini signs Gemini out: remove the app in Gemini, then do step 3 of
+  "Gemini's key" again with the new one.
 - **Update the server:** read the release's changes first, and whether its page of
   signed-in apps still has the form that `files/guard/sign-ins.mjs` reads. Then move
   `agent_notes_server_image_tag` and its digest together, to a line of that
