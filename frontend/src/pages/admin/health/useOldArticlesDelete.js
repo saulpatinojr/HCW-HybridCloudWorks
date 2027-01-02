@@ -49,6 +49,38 @@ function checkedAnswer(done) {
   throw new Error('The answer was incomplete.');
 }
 
+/**
+ * Sends the chosen records, one request after another, and stops at the first
+ * request that fails. `gone` and `ticked` are kept up to date as it goes.
+ * @returns {Promise<object>} the totals, for `deleteSentence`
+ */
+async function deleteInTurn(chosen, { gone, ticked, onTurn }) {
+  const sum = { deleted: 0, changed: 0, failed: 0, left: 0, stopped: '' };
+  for (let at = 0; at < chosen.length; at += DELETE_AT_ONCE) {
+    onTurn(at);
+    const records = chosen
+      .slice(at, at + DELETE_AT_ONCE)
+      .map(({ id, version }) => ({ id, version }));
+    try {
+      const done = checkedAnswer(await postJSON(OLD_ARTICLES_DELETE_ROUTE, { records }));
+      for (const id of done.deleted) gone.add(id);
+      for (const id of [...done.deleted, ...done.changed]) ticked.delete(id);
+      sum.deleted += done.deleted.length;
+      sum.changed += done.changed.length;
+      sum.failed += done.failed.length;
+    } catch (error) {
+      return { ...sum, stopped: refusalSentence(error), left: chosen.length - at };
+    }
+  }
+  return sum;
+}
+
+/** The records that are ticked and can be deleted. */
+const chosenIn = (answer, ticked) =>
+  (answer?.groups || [])
+    .flatMap((group) => group.records || [])
+    .filter((record) => ticked.has(record.id) && canTick(answer, record));
+
 const NOTHING = Object.freeze({ ticked: new Set(), gone: new Set(), busy: false, message: '' });
 
 /** @param {object|null} checked the last answer of the check; a new one clears the ticks */
@@ -57,9 +89,7 @@ export function useOldArticlesDelete(checked) {
   const running = useRef(false);
   const now = state.of === checked ? state : { ...NOTHING, of: checked };
   const answer = useMemo(() => answerWithout(checked, now.gone), [checked, now.gone]);
-  const chosen = (answer?.groups || [])
-    .flatMap((group) => group.records || [])
-    .filter((record) => now.ticked.has(record.id) && canTick(answer, record));
+  const chosen = chosenIn(answer, now.ticked);
 
   /** Tick or untick some records. */
   const tick = (records, on) => {
@@ -77,30 +107,14 @@ export function useOldArticlesDelete(checked) {
     running.current = true;
     const gone = new Set(now.gone);
     const ticked = new Set(now.ticked);
-    const sum = { deleted: 0, changed: 0, failed: 0, left: 0, stopped: '' };
     const show = (more) =>
       setState({ of: checked, gone: new Set(gone), ticked: new Set(ticked), ...more });
-    for (let at = 0; at < chosen.length; at += DELETE_AT_ONCE) {
+    const onTurn = (at) =>
       show({
         busy: true,
         message: `Deleting: ${at} of ${chosen.length} done. Stay on this page until it finishes.`,
       });
-      const records = chosen
-        .slice(at, at + DELETE_AT_ONCE)
-        .map(({ id, version }) => ({ id, version }));
-      try {
-        const done = checkedAnswer(await postJSON(OLD_ARTICLES_DELETE_ROUTE, { records }));
-        for (const id of done.deleted) gone.add(id);
-        for (const id of [...done.deleted, ...done.changed]) ticked.delete(id);
-        sum.deleted += done.deleted.length;
-        sum.changed += done.changed.length;
-        sum.failed += done.failed.length;
-      } catch (error) {
-        sum.stopped = refusalSentence(error);
-        sum.left = chosen.length - at;
-        break;
-      }
-    }
+    const sum = await deleteInTurn(chosen, { gone, ticked, onTurn });
     running.current = false;
     show({ busy: false, message: deleteSentence(sum) });
   };

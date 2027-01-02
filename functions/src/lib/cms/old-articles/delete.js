@@ -57,25 +57,28 @@ const correctRow = ({ store, log }, row, outcome) =>
     .upsertDoc(AUDIT_CONTAINER, { ...row, details: { ...row.details, outcome } })
     .catch((error) => log.warn?.(`[oldArticles] an audit row could not be corrected: ${errorFacts(error)}`));
 
+/** What a delete that threw means for the record, said on its audit row too. */
+async function endAfterError(ctx, row, error) {
+  if (error?.code === 404) return 'deleted';
+  const changed = isPreconditionFailed(error);
+  if (row) await correctRow(ctx, row, changed ? 'not deleted: changed since' : 'not confirmed');
+  if (changed) return 'changed';
+  ctx.log.warn?.(`[oldArticles] a delete failed: ${errorFacts(error)}`);
+  return 'failed';
+}
+
 /** One record: 'deleted', 'changed' when it is not what the check read, or 'failed'. */
 async function deleteOne(ctx, { id, version }) {
-  const { store, log } = ctx;
   let row = null;
   try {
-    const doc = await store.readDoc('blogs', id, id);
-    if (!doc) return 'deleted';
-    if (doc._etag !== version) return 'changed';
+    const doc = await ctx.store.readDoc('blogs', id, id);
+    if (doc?._etag !== version) return doc ? 'changed' : 'deleted';
     row = await writeRow(ctx, id, doc);
-    if (!row) return 'failed';
-    await store.deleteDocIfMatch('blogs', id, version, id);
-    return 'deleted';
+    // No row, no delete.
+    if (row) await ctx.store.deleteDocIfMatch('blogs', id, version, id);
+    return row ? 'deleted' : 'failed';
   } catch (error) {
-    if (error?.code === 404) return 'deleted';
-    const changed = isPreconditionFailed(error);
-    if (row) await correctRow(ctx, row, changed ? 'not deleted: changed since' : 'not confirmed');
-    if (changed) return 'changed';
-    log.warn?.(`[oldArticles] a delete failed: ${errorFacts(error)}`);
-    return 'failed';
+    return endAfterError(ctx, row, error);
   }
 }
 
