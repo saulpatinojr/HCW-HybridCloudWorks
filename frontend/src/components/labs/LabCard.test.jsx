@@ -32,6 +32,9 @@ describe('LabCard', () => {
         `Open lab ${lab.title}: steps and workspace options, including guest access when available`
       );
       expect(link).not.toHaveAttribute('target');
+      expect(container).toHaveTextContent(
+        'cp -R /workspace/. "$HOME/exercise" && cd "$HOME/exercise"'
+      );
       if (lab.workspaceSource) {
         expect(container).toHaveTextContent(`git sparse-checkout set ${lab.workspaceSource}`);
         expect(container).toHaveTextContent(`cd ${lab.workspaceSource}`);

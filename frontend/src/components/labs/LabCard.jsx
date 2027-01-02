@@ -88,17 +88,22 @@ export default function LabCard({ lab, provider = null, headingLevel = 'h3' }) {
               <Link className="underline" to="/tools/landing-zone">
                 Landing Zone Builder
               </Link>
-              . Put it in a new folder and open your terminal there. Skip the browser upload and
-              unzip inside the container.
+              . Put it in a new folder and open your terminal there. Skip the browser upload.
             </p>
           )}
           <p className={`text-xs ${MUTED}`}>
-            Run the command for your shell. Docker mounts this folder at /workspace. Edits in the
-            container change your local copy.
+            Run the command for your shell. Docker mounts this folder at /workspace.
           </p>
           {RUN_LOCALLY_COMMANDS.map((entry) => (
             <CommandLine key={entry.shell} shell={entry.shell} command={entry.command} />
           ))}
+          <p className={`text-xs ${MUTED}`}>
+            At the container prompt, copy the files into a writable folder before running the lab
+            steps, including any unzip command. This copy disappears when you exit the container.
+          </p>
+          <pre className="whitespace-pre-wrap break-all text-xs">
+            <code>{'cp -R /workspace/. "$HOME/exercise" && cd "$HOME/exercise"'}</code>
+          </pre>
         </div>
       </details>
     </li>
