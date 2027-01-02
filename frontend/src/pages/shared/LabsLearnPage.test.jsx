@@ -275,7 +275,7 @@ describe('LabsLearnPage', () => {
     for (const lab of availableLabs) {
       const card = container.querySelector(`li[data-lab="${lab.id}"]`);
       expect(within(card).getByText('Run it locally')).toBeInTheDocument();
-      const lines = [...card.querySelectorAll('pre code')];
+      const lines = [...card.querySelectorAll('pre code[data-shell]')];
       expect(lines.map((line) => line.dataset.shell)).toEqual(['PowerShell', 'bash']);
       expect(lines.map((line) => line.textContent)).toEqual(
         RUN_LOCALLY_COMMANDS.map((entry) => entry.command)

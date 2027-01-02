@@ -29,9 +29,18 @@ describe('LabCard', () => {
       const link = screen.getByTestId('open-lab-workspace');
       expect(link).toHaveAttribute('href', `/${primaryProvider(lab)}/education/labs/${id}`);
       expect(link).toHaveAccessibleName(
-        `Open lab ${lab.title}: steps, and the workspace; GitHub sign-in required for the workspace`
+        `Open lab ${lab.title}: steps and workspace options, including guest access when available`
       );
       expect(link).not.toHaveAttribute('target');
+      if (lab.workspaceSource) {
+        expect(container).toHaveTextContent(`git sparse-checkout set ${lab.workspaceSource}`);
+        expect(container).toHaveTextContent(`cd ${lab.workspaceSource}`);
+      } else if (lab.status === 'available') {
+        expect(screen.getByText('Landing Zone Builder')).toHaveAttribute(
+          'href',
+          '/tools/landing-zone'
+        );
+      }
       const external = [...container.querySelectorAll('a[href]')].filter((a) =>
         /^https?:/.test(a.getAttribute('href'))
       );

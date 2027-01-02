@@ -59,7 +59,7 @@ export default function LabCard({ lab, provider = null, headingLevel = 'h3' }) {
       >
         Open lab{' '}
         <span className="sr-only">
-          {lab.title}: steps, and the workspace; GitHub sign-in required for the workspace
+          {lab.title}: steps and workspace options, including guest access when available
         </span>
       </Link>
 
@@ -68,9 +68,33 @@ export default function LabCard({ lab, provider = null, headingLevel = 'h3' }) {
           Run it locally
         </summary>
         <div className="mt-2 flex flex-col gap-3">
+          {lab.workspaceSource ? (
+            <>
+              <p>In a new folder with Git and Docker installed, get the exercise files first.</p>
+              <pre className="whitespace-pre-wrap break-all text-xs">
+                <code>
+                  {[
+                    `git clone --depth 1 --filter=blob:none --sparse https://github.com/saulpatinojr/HCW-HybridCloudWorks.git ${lab.workspaceName}`,
+                    `cd ${lab.workspaceName}`,
+                    `git sparse-checkout set ${lab.workspaceSource}`,
+                    `cd ${lab.workspaceSource}`,
+                  ].join('\n')}
+                </code>
+              </pre>
+            </>
+          ) : (
+            <p>
+              Download the zip from the{' '}
+              <Link className="underline" to="/tools/landing-zone">
+                Landing Zone Builder
+              </Link>
+              . Put it in a new folder and open your terminal there. Skip the browser upload and
+              unzip inside the container.
+            </p>
+          )}
           <p className={`text-xs ${MUTED}`}>
-            Change into the folder that holds your files first; the container mounts it at
-            /workspace. Pick the line for the shell you are in.
+            Run the command for your shell. Docker mounts this folder at /workspace. Edits in the
+            container change your local copy.
           </p>
           {RUN_LOCALLY_COMMANDS.map((entry) => (
             <CommandLine key={entry.shell} shell={entry.shell} command={entry.command} />

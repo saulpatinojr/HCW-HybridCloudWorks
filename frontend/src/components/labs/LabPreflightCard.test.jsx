@@ -38,8 +38,10 @@ describe('LabPreflightCard (Audit P2-2)', () => {
     // lab-image/Dockerfile installs no tflint, no ansible-lint and no docker.
     expect(PREFLIGHT_TOOLS.map((tool) => tool.cmd)).toEqual([
       'terraform',
-      'ansible-playbook',
       'az',
+      'ansible-playbook',
+      'hcw-kubeconform',
+      'helm',
     ]);
     render(<LabPreflightCard />);
     expect(screen.getByTestId('lab-preflight-card')).not.toHaveTextContent(

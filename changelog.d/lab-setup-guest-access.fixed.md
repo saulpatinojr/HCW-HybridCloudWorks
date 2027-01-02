@@ -1,0 +1,1 @@
+- **Labs now show how to get the exercise files and when guests can join.** The tool list follows the available labs and includes Helm and the offline manifest check.

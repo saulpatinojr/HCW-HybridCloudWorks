@@ -295,7 +295,8 @@ describe('the lists the pages derive', () => {
     expect(LAB_ACCESS_RULE).toMatch(/invited/);
     // About signing in with GitHub only, so it holds when guest sessions are on.
     expect(LAB_ACCESS_RULE).toMatch(/^Signing in with GitHub /);
-    expect(lines[0][0]).toMatch(/^To sign in with GitHub /);
+    expect(lines[0][0]).toBe(LAB_ACCESS_RULE);
+    expect(LAB_ACCESS_RULE).toContain('When guest access is open');
     expect(`${LAB_ACCESS_RULE} ${lines[0][0]}`).not.toMatch(/\bonly\b/);
     // Neither sentence names the organisation or the team behind the invitation.
     expect(`${LAB_ACCESS_RULE} ${lines[0][0]}`).not.toMatch(/HybridCloudWorks|lab-learners/);
