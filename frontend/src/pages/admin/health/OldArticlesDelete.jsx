@@ -70,7 +70,7 @@ function Chosen({ groups, chosen }) {
             <p className="font-medium">
               {groupWords(group.id).label}: {records.length}
             </p>
-            <ul className="list-disc space-y-1 pl-5">
+            <ul className="list-disc space-y-1 pl-6">
               {records.map((record) => (
                 <li key={record.id}>
                   {recordTitle(record)}{' '}
