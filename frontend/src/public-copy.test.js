@@ -270,7 +270,7 @@ describe('the scan itself', () => {
     "Lab workspaces aren't available right now.",
     'Sign in with GitHub to open your lab workspace',
     "Finish signing in with GitHub in the new tab. Your workspace opens here when you're done; if it doesn't, choose I've already signed in.",
-    'Signing in with GitHub to open a browser workspace is for invited learners: an account that has been added to the labs. Anyone can run a lab on their own machine with Docker.',
+    'Signing in with GitHub is for invited learners. When guest access is open, visitors can start a short session without signing in. Anyone can run a lab on their own machine with Docker.',
     'Sign-in asks GitHub for your profile, your email address and your organization and team membership. It never asks for access to your repositories.',
     // The Coder credit on the labs page (owner request 2026-09-28; the owner
     // confirmed Coder may be named there), and the intro's Arc sentence.

@@ -1,18 +1,25 @@
 import React from 'react';
 import { Clock, Terminal, Laptop, CheckCircle2 } from 'lucide-react';
-import { LAB_SIGN_IN_PERMISSIONS, labDurationLabel } from '@/data/labs/catalogue';
+import { availableLabs, LAB_SIGN_IN_PERMISSIONS, labDurationLabel } from '@/data/labs/catalogue';
 import LabTerminalTranscript from './LabTerminalTranscript';
 
 /**
  * Pre-Flight Toolchain specifications: only commands the lab image carries
  * (lab-image/Dockerfile and lab-image/versions.env) and a listed lab uses.
  */
+const toolDetails = {
+  terraform: ['Terraform 1.12+', 'terraform', 'IaC Synthesis & Plan Validation'],
+  ansible: ['Ansible', 'ansible-playbook', 'Playbook Syntax Check'],
+  az: ['Azure CLI', 'az', 'Enterprise Cloud Management'],
+  kubeconform: ['Kubeconform', 'hcw-kubeconform', 'Offline manifest validation'],
+  helm: ['Helm', 'helm', 'Render a chart'],
+};
+
 export const PREFLIGHT_TOOLS = Object.freeze(
-  [
-    ['Terraform 1.12+', 'terraform', 'IaC Synthesis & Plan Validation'],
-    ['Ansible', 'ansible-playbook', 'Playbook Syntax Check'],
-    ['Azure CLI', 'az', 'Enterprise Cloud Management'],
-  ].map(([name, cmd, role]) => ({ name, cmd, role }))
+  [...new Set(availableLabs.flatMap((lab) => lab.tools))].map((id) => {
+    const [name, cmd, role] = toolDetails[id] ?? [id, id, 'Lab tool'];
+    return { name, cmd, role };
+  })
 );
 
 /**
@@ -76,7 +83,7 @@ export default function LabPreflightCard({ compact = false, headingLevel = 'h2' 
             <div key={tool.cmd} className="flex flex-col gap-1 rounded-lg bg-low p-4">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="size-4 shrink-0 text-ok" aria-hidden="true" />
-                <span className="truncate font-mono font-semibold text-ink">{tool.cmd}</span>
+                <span className="break-all font-mono font-semibold text-ink">{tool.cmd}</span>
               </div>
               <span className="text-sm text-ink-2">{tool.role}</span>
             </div>

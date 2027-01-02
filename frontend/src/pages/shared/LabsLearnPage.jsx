@@ -192,11 +192,10 @@ export default function LabsLearnPage() {
               </p>
               <p className={`${MUTED} page-text mt-3`}>
                 <strong className="text-ink">Open lab</strong> opens the lab&apos;s own page: its
-                objectives and steps, and the workspace in a pane. The first time, you sign in with
-                GitHub in a new tab that brings you back, approve the workspace, and land in the lab
-                folder. Workspaces stop after an hour of inactivity and are limited to one CPU and
-                two gigabytes of memory, so treat them as scratch space and keep anything you want
-                in your own repository.
+                objectives, steps and available workspace options. If you use an invitation, GitHub
+                opens in a new tab and brings you back to approve the workspace. Workspaces stop
+                after an hour of inactivity and are limited to one CPU and two gigabytes of memory,
+                so treat them as scratch space and keep anything you want in your own repository.
               </p>
               <p className={`${MUTED} page-text mt-3`} data-testid="lab-access-rule">
                 {LAB_ACCESS_RULE}

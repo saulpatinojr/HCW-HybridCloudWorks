@@ -219,7 +219,7 @@ export const RUN_LOCALLY_COMMANDS = Object.freeze([
  * when guest sessions are switched on.
  */
 export const LAB_ACCESS_RULE =
-  'Signing in with GitHub to open a browser workspace is for invited learners: an account that has been added to the labs. Anyone can run a lab on their own machine with Docker.';
+  'Signing in with GitHub is for invited learners. When guest access is open, visitors can start a short session without signing in. Anyone can run a lab on their own machine with Docker.';
 
 /**
  * What the sign-in asks GitHub for: to read the profile, to read organization
@@ -233,8 +233,7 @@ export const LAB_SIGN_IN_PERMISSIONS =
   'Sign-in asks GitHub for your profile, your email address and your organization and team membership. It never asks for access to your repositories.';
 
 /** The same rule as a prerequisite, one line on every lab. */
-const PREREQUISITE_ACCESS =
-  'To sign in with GitHub and open the browser workspace: an account that has been invited to the labs. Without an invitation, you can use Docker on your own machine and the Run it locally line.';
+const PREREQUISITE_ACCESS = LAB_ACCESS_RULE;
 
 /** The day the six labs below were held back, and the one reason they share. */
 const HELD_BACK_SINCE = '2026-12-30';
