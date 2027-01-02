@@ -164,6 +164,9 @@ async function refresh({ fetch, connection, now }) {
  * The calls on one connection. `onTokens` is told each new pair, so it can be
  * kept before it is used.
  */
+/** Asked for in no time zone, so Outlook answers in UTC, without saying so in the time itself. Null when it gives none. */
+const instantOf = (time) => (time?.dateTime ? `${time.dateTime.slice(0, 19)}Z` : null);
+
 export function createGraph({ fetch, connection, now, onTokens }) {
   let tokens = connection;
 
@@ -211,13 +214,12 @@ export function createGraph({ fetch, connection, now, onTokens }) {
     updateEvent: (calendarId, eventId, event) => call('PATCH', oneEvent(calendarId, eventId), event),
     removeEvent: (calendarId, eventId) => call('DELETE', oneEvent(calendarId, eventId)),
 
-    /** The calendar's events that start on or after `fromDay` (all of them without it), each with when it ends and this site's mark or none. */
-    async listEvents(calendarId, fromDay = null) {
+    /** All of the calendar's events, each with when it starts and ends and this site's mark or none. */
+    async listEvents(calendarId) {
       const query = new URLSearchParams({
-        $select: 'id,subject,showAs,isAllDay,end',
+        $select: 'id,subject,showAs,isAllDay,start,end',
         $expand: `singleValueExtendedProperties($filter=id eq '${MARK}')`,
         $top: '100',
-        ...(fromDay ? { $filter: `start/dateTime ge '${fromDay}T00:00:00'` } : {}),
       });
       const events = [];
       let next = `${inCalendar(calendarId, '/events')}?${query}`;
@@ -234,8 +236,8 @@ export function createGraph({ fetch, connection, now, onTokens }) {
         subject: event.subject,
         showAs: event.showAs,
         isAllDay: event.isAllDay === true,
-        // Asked for in no time zone, so Outlook answers in UTC, without saying so in the time itself.
-        end: `${String(event.end?.dateTime).slice(0, 19)}Z`,
+        start: instantOf(event.start),
+        end: instantOf(event.end),
         mark: event.singleValueExtendedProperties?.find(({ id }) => String(id).toLowerCase() === MARK.toLowerCase())?.value ?? null,
       }));
     },
