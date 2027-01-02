@@ -245,7 +245,7 @@ describe('deleting', () => {
     expect(postJSON.mock.calls[0][1].records[0]).toEqual({ id: 'Empty-0', version: 'v0' });
     expect(screen.getAllByTestId('old-article')).toHaveLength(2);
     expect(screen.getByTestId('old-articles-outcome')).toHaveTextContent(
-      'Complete: all 2 records were read. 1 are copies, 0 are empty'
+      'Left after deleting: 2 of the records this check read. 1 are copies, 0 are empty'
     );
   });
 
@@ -376,6 +376,9 @@ describe('the words', () => {
   it('an answer that does not say it is complete is not', () => {
     expect(outcomeSentence({ ...ANSWER, complete: undefined, problems: undefined })).toMatch(
       /^Not complete/
+    );
+    expect(outcomeSentence({ complete: true, trimmed: true, total: 0, groups: [] })).toMatch(
+      /^Every record this check found has been deleted/
     );
     expect(outcomeSentence({ ...NOT_COMPLETE, problems: ['something-new'] })).toContain(
       'something-new'

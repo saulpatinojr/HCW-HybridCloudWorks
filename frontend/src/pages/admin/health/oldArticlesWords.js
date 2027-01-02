@@ -81,12 +81,18 @@ export function problemSentence(answer) {
 /** The two or three numbers that answer the question, as one sentence. */
 export function outcomeSentence(answer) {
   if (answer.complete !== true) return problemSentence(answer);
+  if (answer.trimmed && !answer.total) {
+    return 'Every record this check found has been deleted. Check again to see the store as it is now.';
+  }
   const groups = answer.groups || [];
   const sum = (test) => groups.filter(test).reduce((total, group) => total + group.count, 0);
   const kept = sum((group) => groupWords(group.id).kept);
   const empty = sum((group) => group.id === 'empty');
   const look = answer.total - kept - empty;
-  return `Complete: all ${answer.total} records were read. ${kept} are copies, ${empty} are empty or nearly empty, and ${look} need a look before anything is deleted.`;
+  const start = answer.trimmed
+    ? `Left after deleting: ${answer.total} of the records this check read.`
+    : `Complete: all ${answer.total} records were read.`;
+  return `${start} ${kept} are copies, ${empty} are empty or nearly empty, and ${look} need a look before anything is deleted.`;
 }
 
 export function rangeSentence(label, range) {

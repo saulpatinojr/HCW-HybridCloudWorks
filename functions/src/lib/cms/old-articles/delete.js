@@ -8,11 +8,12 @@
  * check read, and a record that changed since is left alone. A record that
  * is already gone counts as deleted, so a request can be sent again after a
  * lost answer. Each delete writes one row in the audit log
- * (`admin_audit_logs`, kept 90 days) first; no row, no delete.
+ * (`admin_audit_logs`, kept 90 days) first; no row, no delete. Rows are only
+ * ever added: a delete that then did not happen adds a second row saying so.
  *
  * Pictures are not touched, and neither is any article that names the record.
  */
-import { AUDIT_CONTAINER, recordMutationAudit } from '../../audit.js';
+import { recordMutationAudit } from '../../audit.js';
 import { isPreconditionFailed } from '../../cosmos-precondition.js';
 import { readJsonBodyWithin } from '../../http/bounded-body.js';
 import { errorFacts, errorResponse } from '../../http/error-response.js';
@@ -34,34 +35,29 @@ function recordsIn({ records }) {
   return records;
 }
 
-/** The audit row, written before the delete. Null when it could not be: then nothing is deleted. */
-async function writeRow({ store, actor, log }, id, doc) {
+/** Adds one row to the audit log, and answers whether it was saved. */
+async function writeRow({ store, actor, log }, { action, id, details }) {
   let written = false;
   const upsertDoc = async (container, row) => {
     await store.upsertDoc(container, row);
     written = true;
   };
-  const row = await recordMutationAudit({ upsertDoc }, {
-    action: 'blog_deleted',
+  await recordMutationAudit({ upsertDoc }, {
+    action,
     actor,
     resource: `blogs:${id}`,
-    details: { title: String(doc.Title || doc.title || '').slice(0, 200), from: 'old-article-store' },
+    details: { ...details, from: 'old-article-store' },
     context: log,
   });
-  return written ? row : null;
+  return written;
 }
 
-/** Says on the row that the record was not deleted, or that the database gave no answer. */
-const correctRow = ({ store, log }, row, outcome) =>
-  store
-    .upsertDoc(AUDIT_CONTAINER, { ...row, details: { ...row.details, outcome } })
-    .catch((error) => log.warn?.(`[oldArticles] an audit row could not be corrected: ${errorFacts(error)}`));
-
-/** What a delete that threw means for the record, said on its audit row too. */
-async function endAfterError(ctx, row, error) {
+/** What a delete that threw means for the record. `details` is set once its first audit row is saved. */
+async function endAfterError(ctx, { id, details }, error) {
   if (error?.code === 404) return 'deleted';
   const changed = isPreconditionFailed(error);
-  if (row) await correctRow(ctx, row, changed ? 'not deleted: changed since' : 'not confirmed');
+  const outcome = changed ? 'not deleted: changed since' : 'not confirmed';
+  if (details) await writeRow(ctx, { action: 'blog_not_deleted', id, details: { ...details, outcome } });
   if (changed) return 'changed';
   ctx.log.warn?.(`[oldArticles] a delete failed: ${errorFacts(error)}`);
   return 'failed';
@@ -69,16 +65,17 @@ async function endAfterError(ctx, row, error) {
 
 /** One record: 'deleted', 'changed' when it is not what the check read, or 'failed'. */
 async function deleteOne(ctx, { id, version }) {
-  let row = null;
+  let details = null;
   try {
     const doc = await ctx.store.readDoc('blogs', id, id);
     if (doc?._etag !== version) return doc ? 'changed' : 'deleted';
-    row = await writeRow(ctx, id, doc);
-    // No row, no delete.
-    if (row) await ctx.store.deleteDocIfMatch('blogs', id, version, id);
-    return row ? 'deleted' : 'failed';
+    const about = { title: String(doc.Title || doc.title || '').slice(0, 200) };
+    if (!(await writeRow(ctx, { action: 'blog_deleted', id, details: about }))) return 'failed';
+    details = about;
+    await ctx.store.deleteDocIfMatch('blogs', id, version, id);
+    return 'deleted';
   } catch (error) {
-    return endAfterError(ctx, row, error);
+    return endAfterError(ctx, { id, details }, error);
   }
 }
 

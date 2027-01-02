@@ -46,8 +46,11 @@ describe('deleting old records', () => {
     await store.upsertDoc('blogs', { id: 'old-0', title: 'Edited since' });
     store.deleteDocIfMatch.mockRejectedValueOnce(Object.assign(new Error('moved'), { code: 412 }));
     expect(await send(body)).toMatchObject({ deleted: [], changed: ['old-0', 'old-1'] });
-    expect(store.audit.at(-1)).toMatchObject({ resource: 'blogs:old-1', details: { outcome: 'not deleted: changed since' } });
-    expect(new Set(store.audit.map((row) => row.id)).size).toBe(1);
+    expect(store.audit.at(-1)).toMatchObject({ action: 'blog_not_deleted', resource: 'blogs:old-1', details: { outcome: 'not deleted: changed since' } });
+    // The first row stays as it was: rows are only added.
+    expect(store.audit[0]).toMatchObject({ action: 'blog_deleted', resource: 'blogs:old-1' });
+    expect(store.audit[0].details).not.toHaveProperty('outcome');
+    expect(new Set(store.audit.map((row) => row.id)).size).toBe(2);
   });
 
   it('can be sent again: what is gone counts as deleted, with no second row', async () => {
@@ -65,11 +68,12 @@ describe('deleting old records', () => {
     expect(store.deleteDocIfMatch).not.toHaveBeenCalled();
   });
 
-  it('says on the row when the database gave no answer to a delete', async () => {
+  it('adds a row when the database gave no answer to a delete', async () => {
     const { store, send, ticked } = setup();
     store.deleteDocIfMatch.mockRejectedValueOnce(Object.assign(new Error('lost'), { code: 503 }));
     expect(await send(ticked('old-0'))).toMatchObject({ failed: ['old-0'] });
-    expect(store.audit.at(-1)).toMatchObject({ details: { title: 'Example 0', outcome: 'not confirmed' } });
+    expect(store.audit.at(-1)).toMatchObject({ action: 'blog_not_deleted', details: { title: 'Example 0', outcome: 'not confirmed' } });
+    expect(store.audit).toHaveLength(2);
   });
 
   it('goes on after one fails, and logs no id, title or message', async () => {

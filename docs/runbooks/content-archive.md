@@ -894,6 +894,7 @@ delete, into a new account beside the live one
 ([Microsoft's page on it](https://learn.microsoft.com/azure/cosmos-db/continuous-backup-restore-introduction)).
 Each delete has a row with the title and the time in the audit log, the
 `admin_audit_logs` container, for 90 days. No page shows those rows.
+A delete that did not go through adds a second row that says so.
 
 ## A person's request to be erased
 
