@@ -41,6 +41,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Yesterday (UTC), so today is whole in every time zone, to thirteen months ahead. */
 export const BACK_DAYS = 1;
 export const AHEAD_DAYS = 400;
+/** Days read at once when the site is read further back (itemsFor). */
+const PART_DAYS = 31;
 export const LEASE_MS = 3 * 60_000;
 /** The most changes one run makes; the next run does the rest. */
 export const MAX_CHANGES = 150;
@@ -48,15 +50,45 @@ export const MAX_CHANGES = 150;
 const dayOf = (date) => date.toISOString().slice(0, 10);
 const timeAt = (dateTime, timeZone) => ({ dateTime, timeZone });
 
-/**
- * True for a block, or an event found in Outlook, that ends after `from`. The
- * end of whole days is the day after the last one. An end that cannot be read
- * counts as still to come, so nothing is sent twice because of it.
- */
-export const endsAfter = ({ allDay, end }, from) => (allDay ? end.slice(0, 10) > dayOf(from) : !(Date.parse(end) <= from.getTime()));
+/** True for a block, or an event found in Outlook, that ends after `from`. The end of whole days is the day after the last one. */
+export const endsAfter = ({ allDay, end }, from) => (allDay ? end.slice(0, 10) > dayOf(from) : Date.parse(end) > from.getTime());
 
-/** The day to read Outlook from: `from`, or the first day of a block that began before it and is still on. */
-const readFrom = (blocks, from) => blocks.map(({ start }) => start.slice(0, 10)).reduce((first, day) => (day < first ? day : first), dayOf(from));
+/**
+ * The site's blocks that a run compares with `found`: what ends after `from`.
+ * A block that is over is compared too while its event is not (an evening talk
+ * that lost its hours, say), so the event is changed and not taken out.
+ */
+function stillOn(blocks, found, from) {
+  const there = new Set(found.map(({ mark }) => idIn(mark)));
+  return [...blocks.values()].filter((block) => there.has(block.id) || endsAfter(block, from));
+}
+
+/**
+ * The Calendar items a run compares with `found`. The site is read from a day
+ * before `from`, because an evening's day on the site is the day before its
+ * instant. When something that is still on in Outlook is not in that answer,
+ * the days before it are read too, back to the first such start: a conference
+ * cut short after the fact is over on the site by then, and not read it would
+ * look deleted. That is a second read, a part at a time, because a source
+ * answers a limited number of records and older ones must not take the place
+ * of current ones. A talk moved to days before it was to begin is still
+ * taken out. An event without an end is never removed, so nothing is read for
+ * it.
+ */
+async function itemsFor(found, { read, from, to }) {
+  const near = new Date(from.getTime() - DAY_MS);
+  const { items, warnings } = await read(near, to);
+  const known = new Set(items.map(({ id }) => id));
+  const starts = found.filter(({ mark, start, end }) => start && end && !known.has(idIn(mark))).map(({ start }) => Date.parse(start) - DAY_MS);
+  const first = Math.min(near.getTime(), ...starts);
+  for (let end = near.getTime(); end > first; end -= PART_DAYS * DAY_MS) {
+    const older = await read(new Date(Math.max(first, end - PART_DAYS * DAY_MS)), new Date(end));
+    warnings.push(...older.warnings);
+    // What the first read answered stands.
+    for (const item of older.items) if (!known.has(item.id)) known.add(item.id) && items.push(item);
+  }
+  return { items, warnings };
+}
 
 /** A block as an Outlook event. No reminder rings: HCW has its own. */
 export function eventOf(block, invite) {
@@ -88,10 +120,12 @@ const asSent = (found, wanted) =>
 
 /**
  * What to change so that `found` becomes `wanted`. Two events for one item
- * keep the first. `mayRemove` is false when a source could not be read.
+ * keep the first. `mayRemove` is false when a source could not be read. An
+ * event whose end Outlook did not give (null) is never removed, not even as a
+ * second one.
  *
  * @param {Map<string, object>} wanted events by the item's id
- * @param {{ id: string, mark: string|null }[]} found
+ * @param {{ id: string, mark: string|null, end?: string|null }[]} found
  */
 export function planChanges(wanted, found, mayRemove) {
   const create = new Map(wanted);
@@ -104,7 +138,7 @@ export function planChanges(wanted, found, mayRemove) {
     if (want) {
       create.delete(id);
       if (!asSent(event, want)) update.push([event.id, want]);
-    } else if (mayRemove || wanted.has(id)) {
+    } else if (event.end !== null && (mayRemove || wanted.has(id))) {
       remove.push(event.id);
     }
   }
@@ -145,13 +179,15 @@ async function runOnce({ store, fetch, now, log, collectors }, connection) {
   const from = new Date(Date.parse(dayOf(now())) - BACK_DAYS * DAY_MS);
   const to = new Date(from.getTime() + AHEAD_DAYS * DAY_MS);
   const sources = Object.fromEntries(SOURCES.map((source) => [source, collectors[source]]));
-  // A day more than is kept: an evening's day on the site is the day before its instant.
-  const { items, warnings } = await collectCalendar({ store, from: new Date(from.getTime() - DAY_MS), to, collectors: sources, log });
-  const blocks = [...blocksOf(items, connection.send).values()].filter((block) => endsAfter(block, from));
-  const wanted = new Map(blocks.map((block) => [block.id, eventOf(block, connection.invite)]));
   const calendarId = await calendarFor(graph, store, connection);
-  const events = await graph.listEvents(calendarId, readFrom(blocks, from));
-  const found = events.filter(({ mark, isAllDay, end }) => mark && endsAfter({ allDay: isAllDay, end }, from));
+  const events = await graph.listEvents(calendarId);
+  // From the whole calendar: an event that began long ago can still be on, and once it is called off or moved
+  // nothing on the site says when it began. One whose end Outlook did not give is only matched (planChanges).
+  const found = events.filter(({ mark, isAllDay, end }) => mark && (!end || endsAfter({ allDay: isAllDay, end }, from)));
+  const read = (first, last) => collectCalendar({ store, from: first, to: last, collectors: sources, log });
+  const { items, warnings } = await itemsFor(found, { read, from, to });
+  const kept = stillOn(blocksOf(items, connection.send), found, from);
+  const wanted = new Map(kept.map((block) => [block.id, eventOf(block, connection.invite)]));
   const plan = planChanges(wanted, found, warnings.length === 0);
   const { changed, more } = await apply(graph, calendarId, plan);
   return { count: wanted.size, changed, more };

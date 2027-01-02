@@ -119,6 +119,11 @@ describe('planChanges', () => {
     expect(plan).toEqual({ create: [all[1]], update: [['renamed', all[0]]], remove: ['twice', 'over'] });
   });
 
+  it('removes no event without an end, neither one that looks over nor a second one', () => {
+    const open = [asFound('first', all[0], { end: null }), asFound('second', all[0], { end: null }), { id: 'over', mark: 'abc speaking:gone', end: null }];
+    expect(planChanges(wanted, open, true)).toEqual({ create: [all[1]], update: [], remove: [] });
+  });
+
   it('removes nothing that only looks gone when a source could not be read', () => {
     expect(planChanges(new Map(), [{ id: 'x', mark: 'abc speaking:t1' }], false).remove).toEqual([]);
   });
@@ -126,7 +131,7 @@ describe('planChanges', () => {
 
 /** Microsoft, as far as this feature knows it: one account, its calendars and their events. */
 function microsoft() {
-  const state = { calendars: new Map(), signIn: 'pending', dead: false, calls: [], made: 0, refuse: null };
+  const state = { calendars: new Map(), signIn: 'pending', dead: false, calls: [], made: 0, refuse: null, answer: (event) => event };
   const json = (status, body = {}) => new Response(status === 204 ? null : JSON.stringify(body), { status });
   const idToken = `x.${Buffer.from(JSON.stringify({ email: 'owner@outlook.example' })).toString('base64url')}.x`;
   const token = (form) => {
@@ -150,7 +155,7 @@ function microsoft() {
     if (method === 'GET') {
       // As Outlook does: the events that start at or after the time asked for, by its own UTC clock.
       const since = /ge '([^']+)'/.exec(url.searchParams.get('$filter'))?.[1] ?? '';
-      const listed = [...events].filter(([, { start }]) => !start || start.dateTime >= since);
+      const listed = [...events].map(([id, event]) => [id, state.answer(event)]).filter(([, { start }]) => !start || start.dateTime >= since);
       return json(200, { value: listed.map(([id, event]) => ({ id, ...event })) });
     }
     if (method === 'POST') events.set(`ev-${(state.made += 1)}`, body);
@@ -277,7 +282,8 @@ describe('a check', () => {
     expect(await syncOutlook(deps())).toMatchObject({ changed: 2, count: 1 });
     expect(outlook.subjects()).toEqual(['Lunch', 'Speaking: Renamed Summit']);
     const listed = new URL(outlook.calls.find(({ address }) => address.includes('/events?')).address);
-    expect(listed.searchParams.get('$filter')).toBe("start/dateTime ge '2027-02-08T00:00:00'");
+    // Asked for whole: what began long ago can still be on.
+    expect(listed.searchParams.get('$filter')).toBeNull();
     expect(listed.searchParams.get('$expand')).toContain(MARK);
     expect(AHEAD_DAYS).toBeGreaterThan(365);
   });
@@ -390,6 +396,105 @@ describe('what is over', () => {
     clock = new Date('2027-02-11T20:00:00.000Z');
     await syncOutlook({ ...deps(), collectors: speaking([{ ...talks[0], status: 'declined' }, talks[1]]) });
     expect(outlook.subjects()).toEqual(['Speaking: Second Summit']);
+  });
+
+  describe('and is changed in Admin while it is on, or just after', () => {
+    const conference = (over) => row({ id: 't2', eventName: 'Second Summit', date: '2027-02-08', endDate: '2027-02-14', ...over });
+    /** One check at `at`, with what the site says by then. */
+    const check = async (at, talks) => {
+      clock = new Date(at);
+      outlook.calls.length = 0;
+      await syncOutlook({ ...deps(), collectors: speaking(talks) });
+    };
+    const begin = async (talks) => {
+      items = [];
+      await connected();
+      await check('2027-02-08T15:00:00.000Z', talks);
+    };
+
+    it('takes out a conference called off on its fifth day, with nothing else on the calendar', async () => {
+      await begin([conference()]);
+      await check('2027-02-12T15:00:00.000Z', [conference({ status: 'declined' })]);
+      expect(outlook.subjects()).toEqual([]);
+    });
+
+    it('moves a conference that now starts later, and does not add a second one', async () => {
+      await begin([conference()]);
+      await check('2027-02-12T15:00:00.000Z', [conference({ date: '2027-02-12' })]);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([1, 0, 0]);
+      expect(outlook.subjects()).toEqual(['Speaking: Second Summit']);
+    });
+
+    it.each([
+      ['shortened to a day that is already over', { endDate: '2027-02-09' }],
+      ['left with its first day only', { endDate: undefined }],
+    ])('keeps a conference that did take place: %s', async (_how, over) => {
+      await begin([conference()]);
+      await check('2027-02-12T15:00:00.000Z', [conference(over)]);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([1, 0, 0]);
+      await check('2027-02-12T15:15:00.000Z', [conference(over)]);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([0, 0, 0]);
+      expect(outlook.subjects()).toEqual(['Speaking: Second Summit']);
+    });
+
+    it('reads further back only for what is missing, a month at a time, and never in place of the days ahead', async () => {
+      const windows = [];
+      const limited = (rows) => ({
+        ...collectors,
+        speaking: async ({ from, to }) => {
+          windows.push([from, to].map((date) => date.toISOString().slice(0, 10)));
+          // A source with a limit of one record: older ones come first and hide the rest.
+          return (await collectSpeakingEvents({ store: { queryDocs: async () => rows }, from, to })).slice(0, 1);
+        },
+      });
+      const run = async (at, talks) => {
+        clock = new Date(at);
+        windows.length = 0;
+        outlook.calls.length = 0;
+        await syncOutlook({ ...deps(), collectors: limited(talks) });
+      };
+      items = [];
+      await connected();
+      await run('2027-02-08T15:00:00.000Z', [conference({ endDate: '2027-07-30' })]);
+      expect(windows).toHaveLength(1);
+      await run('2027-04-20T15:00:00.000Z', [conference({ endDate: '2027-02-09' }), row({ date: '2027-04-22' })]);
+      expect(windows.map(([first]) => first)).toEqual(['2027-04-18', '2027-03-18', '2027-02-15', '2027-02-07']);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([1, 1, 0]);
+      await run('2027-04-20T15:15:00.000Z', [conference({ endDate: '2027-02-09' }), row({ date: '2027-04-22' })]);
+      expect(windows).toHaveLength(1);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([0, 0, 0]);
+    });
+
+    it('finds a program of months again, however long ago it began', async () => {
+      await begin([conference({ endDate: '2027-07-30' })]);
+      await check('2027-06-20T15:00:00.000Z', [conference({ date: '2027-06-20', endDate: '2027-07-30' })]);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([1, 0, 0]);
+      await check('2027-06-21T15:00:00.000Z', [conference({ date: '2027-06-20', endDate: '2027-07-30', status: 'declined' })]);
+      expect(outlook.subjects()).toEqual([]);
+    });
+
+    it('changes an evening talk that loses its hours the day after, and does not cancel it', async () => {
+      const talk = { date: '2027-02-09', startTime: '19:00', endTime: '20:00' };
+      await begin([row(talk)]);
+      await check('2027-02-11T15:00:00.000Z', [row({ date: talk.date })]);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([1, 0, 0]);
+      await check('2027-02-11T15:15:00.000Z', [row({ date: talk.date })]);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([0, 0, 0]);
+    });
+
+    it('neither repeats nor removes an event that Outlook gives no end for', async () => {
+      await begin([row({ date: '2027-02-10' }), conference()]);
+      outlook.answer = ({ end: _end, ...event }) => event;
+      await check('2027-02-09T15:00:00.000Z', [row({ date: '2027-02-10' })]);
+      expect([changes('PATCH'), changes('POST'), changes('DELETE')]).toEqual([0, 0, 0]);
+    });
+  });
+
+  it('is the same when Outlook gives whole days as UTC instants', async () => {
+    const utc = (time) => ({ dateTime: time.dateTime.replace('T00:00:00', 'T06:00:00'), timeZone: 'UTC' });
+    outlook.answer = (event) => (event.isAllDay ? { ...event, start: utc(event.start), end: utc(event.end) } : event);
+    await checksAround('2027-02-10', '2027-02-13', speaking([row({ date: '2027-02-10', endDate: '2027-02-13' }), row({ id: 't2', eventName: 'Second Summit', date: '2027-02-11' })]));
+    expect([changes('POST'), changes('DELETE')]).toEqual([2, 0]);
   });
 
   it('is left alone when an older block of a conference that is still on has Outlook read from before it', async () => {
