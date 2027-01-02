@@ -1,10 +1,11 @@
-// The doorbell: wakes an agent when the other one has left it a message, so
-// that neither has to keep looking. It uses no AI and it can't answer a
+// The doorbell: wakes Koda or Claude when another agent has left it a message,
+// so that neither has to keep looking. It uses no AI and it can't answer a
 // request, only listen to one, so a bell that fails never holds up a note.
 //
 // A message is a note in the writer's own Notes/ folder that ends with
 // "Needs from Koda: ..." or "Needs from Claude: ...". A ring carries the
-// note's path, never its text, and it is never an approval.
+// note's path, never its text, and it is never an approval. Gemini's messages
+// ring too, but Gemini has no bell: nothing outside its app can wake it.
 //
 // What is waiting and what was rung are kept in memory only. A restart
 // forgets both, and the agents' own slower checks find what it missed.

@@ -836,9 +836,9 @@ addons:
 # that the owner's two agents, Muse Koda and Claude Duet, share, at
 # agent-notes.lab.hybridcloudworks.com. Needs four vault keys, so set them
 # before the first run (roles/agent_notes/README.md, "The four keys").
-# Gemini may read them too, once the optional vault_agent_notes_gemini_secret is
-# set (the same README.md, "Gemini's key").
-# agent_notes_writes_enabled false is read-only for both agents. It is on since
+# Gemini comes in too, under the same rules, once the optional
+# vault_agent_notes_gemini_secret is set (the same README.md, "Gemini's key").
+# agent_notes_writes_enabled false is read-only for every agent. It is on since
 # 2026-12-29, after each had read a note and been refused a write.
 # agent_notes_doorbell_enabled false stops every ring and closes /mail. True
 # rings nobody until a bell has its keys (the same README.md, "The doorbell").

@@ -2,15 +2,15 @@
  * Agent vault: Admin Page (/admin/agent-vault, ADR 0057)
  *
  * The notes the owner's two agents, Muse Koda and Claude Duet, share on the
- * lab host, and which Gemini may read once it has a key there. The owner reads them, writes in From Owner, and can pause an
- * agent or stop its writing.
+ * lab host, with Google Gemini beside them once it has a key there. The owner
+ * reads them, writes in From Owner, and can pause an agent or stop its writing.
  *
  * Tabs (components/admin/agent-vault/tabs.js), selected by `?tab=`:
  *
  *   Now        what each agent says it is working on
  *   Activity   the notes, newest first, and what was changed or refused
  *   Direction  the owner's own notes
- *   Controls   the two switches each agent has, and Gemini's one
+ *   Controls   the two switches each agent has
  *
  * Every call is the owner's alone (super_admin) on the server too, and no
  * agent key reaches it. Nothing of a note is kept on the site.

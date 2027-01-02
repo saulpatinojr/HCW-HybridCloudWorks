@@ -193,9 +193,11 @@ describe.skipIf(process.platform === 'win32')('hcw-agent-notes', () => {
   it('saves each agent’s changes under its name and brings a deleted note back', () => {
     mkdirSync(join(notes, 'Koda/Log'), { recursive: true });
     writeFileSync(join(notes, 'Koda/Log/first note.md'), 'one\n');
+    mkdirSync(join(notes, 'Gemini'));
+    writeFileSync(join(notes, 'Gemini/Now.md'), 'now\n');
     writeFileSync(join(notes, 'Rules.md'), 'rules\n');
     bash('hcw-agent-notes-history');
-    expect(bash('hcw-agent-notes', 'history')).toMatch(/Owner: 1 note\(s\) changed[\s\S]*Koda: 1 note\(s\) changed/);
+    expect(bash('hcw-agent-notes', 'history')).toMatch(/Owner: 1 note\(s\) changed[\s\S]*Koda: 1 note\(s\) changed[\s\S]*Gemini: 1 note\(s\) changed/);
 
     const version = bash('hcw-agent-notes', 'history', 'Koda/Log/first note.md').split(' ')[0];
     rmSync(join(notes, 'Koda'), { recursive: true });

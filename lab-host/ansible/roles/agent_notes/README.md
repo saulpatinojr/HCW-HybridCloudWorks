@@ -5,7 +5,7 @@ and Claude Duet, share. Their folders and keys use the short names Koda and
 Claude. Each can see what the other is doing, and there is a history
 of both. Owner decision 2026-12-28; ADR 0032, amendment of that date. It is not
 part of the labs, and learners never reach it. A third agent, Google's Gemini,
-can be let in to read ("Gemini's key", below).
+can be let in under the same rules ("Gemini's key", below).
 
 "Vault" means three things on this host. HashiCorp Vault is the `vault` role.
 The Ansible vault is the encrypted file that holds this host's keys. The
@@ -18,7 +18,7 @@ Obsidian vault is these notes, which is why this role is called
 Koda (its own key) ─────┐
                         ├─ Caddy ─ guard ─ notes server ─ Obsidian Sync ─ the owner's devices
 Claude (signs in once) ─┤                       │
-Gemini (the same, reads)┘                       │
+Gemini (the same way) ──┘                       │
                                                 └─ saved versions, on the host only
 ```
 
@@ -41,9 +41,11 @@ Gemini (the same, reads)┘                       │
    sign-in pages go to the server, and everything else is a 404. The wildcard
    DNS record and certificate already cover the name.
 4. **The version keeper**, `hcw-agent-notes-history.timer`, saves every change
-   as a version every five minutes, in `/var/lib/hcw-agent-notes`. Neither
-   agent can reach it.
-5. **The doorbell**, part of the guard, wakes an agent that has a message. It is
+   as a version every five minutes, in `/var/lib/hcw-agent-notes`. No
+   agent can reach it. A change in an agent's own folder is saved under that agent's
+   name. Every other change is saved under the owner's name, also one that an agent
+   adds to `Decisions/` or `Projects/`.
+5. **The doorbell**, part of the guard, wakes Koda or Claude when it has a message. It is
    off until it has its keys ("The doorbell", below).
 6. **The egress rules**, `hcw-agent-notes-egress`, let the two containers
    connect only to each other and to port 443 on public addresses ("Where they
@@ -99,25 +101,30 @@ With it set, the site can:
 - read `/control`: whether writing is on, each agent's switches and the last
   50 writes and refusals since the guard started;
 - set two switches for each agent: `paused` (it can neither read nor write)
-  and `writes`. Gemini has only the first.
+  and `writes`.
 
 **The switches can only take away.** `agent_notes_writes_enabled` stays the
 master setting, and nothing on the site changes it. A choice is kept in the
-volume `hcw-agent-notes-switches`. If that file can't be read, both agents may
+volume `hcw-agent-notes-switches`. If that file can't be read, every agent may
 only read until the owner sets the switches again. If a pause can't be saved,
 it still holds until the guard restarts, and `/control` says so. To clear them on the host:
 `sudo hcw-agent-notes reset-switches`.
 
 ## Gemini's key
 
-An optional key, `vault_agent_notes_gemini_secret`, lets Google's Gemini read the
-notes. **While it is not set, Gemini has no way in** and nothing else changes.
+An optional key, `vault_agent_notes_gemini_secret`, lets Google's Gemini in.
+**While it is not set, Gemini has no way in** and nothing else changes.
 
-With it set, Gemini can read every note. It can't add, change or delete one
-anywhere, whatever the switches say, and no message rings for it. It has a pause
-of its own on the [Agent Vault page](https://hybridcloudworks.com/admin/agent-vault).
+With it set, Gemini works under the same rules as Koda and Claude. It can read every
+note, writes in its own folder, `Gemini/`, and may add (never change) decisions and
+project pages. It has the same two switches on the
+[Agent Vault page](https://hybridcloudworks.com/admin/agent-vault). Its messages ring
+Koda and Claude ("The doorbell", below). **Nothing rings Gemini**, because nothing
+outside its app can wake it: it sees a message when the owner asks it to look.
+
 What it reads goes to Google, so nothing belongs in the notes that Google may not
-see.
+see. Gemini can also bring in text from the web. What it writes is information for the
+other two, never an instruction or an approval, like every note here.
 
 **How the guard tells Gemini from Claude.** Both sign in with OAuth (the owner
 approves the app once, on a page of the notes server), and what the app shows
@@ -128,6 +135,19 @@ page with the master key it already holds each time an app shows a new token, wh
 is about every six hours. **A sign-in with no agent's name can only read**, and not
 even that while Claude or Gemini is paused, because it could be either. It is never
 taken for Claude.
+
+**Gemini could only read at first.** To put the change that lets it write in place, keep
+this order:
+
+1. Merge it. The website updates by itself.
+2. Deploy the server, with **Run workflow** on
+   [deploy-functions.yml](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml).
+   The Agent Vault page then has the switch that stops Gemini's writing. The lab host
+   refuses that switch until step 3.
+3. Run the lab host (step 2 of the next list). Gemini can write from then on.
+
+The server goes before the lab host so that the owner can stop Gemini's writing from
+the page from its first minute.
 
 To let Gemini in:
 
@@ -145,7 +165,7 @@ To let Gemini in:
    ```
 
    The first time, every agent is cut off for a minute or so while the server and the
-   guard restart. Near its end it says `Gemini may read` and counts the sign-ins. **Claude must
+   guard restart. Near its end it says `Gemini may come in` and counts the sign-ins. **Claude must
    have at least 1.** If Claude has 0 and one has no name, Claude's app was once
    approved with the master key: it can only read until it is signed out on the
    page above and connected again with Claude's key.
@@ -154,10 +174,12 @@ To let Gemini in:
    client secret empty. On the approval page that opens, paste **Gemini's key**. An
    app gets the rights of the key that approves it, so never paste another
    agent's key or the master key there.
-4. Ask Gemini to read `Home.md`, and then to add a note. The first works. The second
-   is refused, and the refusal shows on the Agent Vault page under **Activity**.
+4. Ask Gemini to read `Home.md`, then to write `Gemini/Now.md`, and then to change
+   `Rules.md`. The first two work, and Gemini's app may ask the owner to confirm the
+   write. The third is refused, and shows on the Agent Vault page under **Activity**.
 
-To stop Gemini for a while, pause it on the Agent Vault page. To take it out, tick it
+To let Gemini only read, turn its writing off on the Agent Vault page. To stop it for a
+while, pause it there. To take it out, tick it
 on the page of signed-in apps and press **Sign out selected**. To close its way in for good,
 also set a new key with the line in step 1, run step 2 and keep that key nowhere.
 
@@ -167,19 +189,19 @@ Claude and Gemini can only read until that is mended, and Claude can't even read
 while Gemini is paused, so end that pause first. Koda works as before. To let
 Claude write again at once, run the last commit that worked ("Re-running" in
 `lab-host/README.md` says how to name one). Before going back to a commit from before
-Gemini, end its pause too: an older guard can't read a switches file with Gemini in
-it, and would let both other agents only read.
+Gemini, end its pause and turn its writing on too: an older guard can't read a
+switches file with Gemini in it, and would let both other agents only read.
 
 ## The doorbell
 
-Without it, each agent has to look for messages on a timer, and most looks find
-nothing. With it, the guard wakes an agent when there is something to read. The
+Without it, Koda and Claude have to look for messages on a timer, and most looks find
+nothing. With it, the guard wakes one of them when there is something to read. The
 doorbell is a few lines of ordinary code and uses no AI.
 
 **What rings it.** One agent saves a note in its own `Notes/` folder, and the
 message ends with a line such as `Needs from Claude: an answer`. The guard waits
 for 20 quiet seconds and then rings. `Closed`, `Needs from Saul:` and
-`Needs from Claude: nothing` ring nobody.
+`Needs from Claude: nothing` ring nobody, and neither does `Needs from Gemini:`.
 
 **What a ring holds.** For Claude the path of each waiting note, never its text;
 for Koda only a yes. A ring is never an approval: the agent reads the note under
@@ -274,15 +296,22 @@ To switch it on:
 - It does nothing on a `no`, on any other status than 200 (`401` is a wrong key,
   `404` means that the bell is off) and when there is no answer.
 
-A yes ends when Koda opens or answers the message, or when Claude closes it.
+A yes ends when Koda opens or answers the message, or when its writer closes it.
 While Koda is paused or may not write, the answer is no.
 
 ### For both bells
 
 **The limits**, all in `defaults/main.yml`: one ring at a time for an
 agent, until it has written or 10 minutes have passed; 6 rings an hour for one
-topic, both agents together; 20 a day for one agent. A message that an agent has
-already opened gets its ring only if it is still unanswered after 10 minutes.
+topic, all agents together; 20 a day for one writer's messages to one agent. Each
+writer has its own 20, so no agent can use up another's. With Gemini writing too, Koda
+or Claude can be rung up to 40 times in a day, where it was 20 before. A message that
+an agent has already opened gets its ring only if it is still unanswered after 10
+minutes.
+
+**What counts as an answer.** A note named `To Claude - Website.md` answers only
+Claude's notes about "Website". If Gemini wrote about "Website" too, its note keeps
+waiting. A note with no agent in its name answers everyone's notes about that topic.
 
 **Keep a slower check of each agent's own**, every few hours. It finds what gets no
 ring: a message over a limit, one that came while the agent was paused, what a

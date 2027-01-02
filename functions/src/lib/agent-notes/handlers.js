@@ -1,11 +1,11 @@
 /**
  * agent-notes/handlers.js — the Agent Vault page's routes (ADR 0057): the
- * notes the owner's two agents share on the lab host.
+ * notes the owner's agents share on the lab host.
  *
- *   GET cms/agent-notes           the switches, what was written or refused, both agents' Now notes, every path
+ *   GET cms/agent-notes           the switches, what was written or refused, each agent's Now note, every path
  *   GET cms/agent-notes/note      one note (?path=)
  *   PUT cms/agent-notes/note      { path, body, version } — From Owner/ only; version null makes a new note
- *   PUT cms/agent-notes/switches  { agent, paused?, writes? } — one agent; Gemini has only paused
+ *   PUT cms/agent-notes/switches  { agent, paused?, writes? } — one agent
  *
  * Every route needs super_admin, reads included, and none is in an agent
  * key's POLICY (agent-content/admin-access.js), so an agent can neither read
@@ -63,7 +63,7 @@ async function bodyOf(request) {
   return read.body;
 }
 
-/** Both agents' Now notes, every path, and the notes changed last. */
+/** Each agent's Now note, every path, and the notes changed last. */
 const readVault = (client) =>
   client.withNotes(async (call) => {
     const [paths, recent, ...now] = await Promise.all([

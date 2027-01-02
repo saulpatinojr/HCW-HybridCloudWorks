@@ -2,7 +2,7 @@
 // here every minute, without any AI, and wakes the agent on a "yes". It is
 // told yes or no and the ring's number, never a note's path or its text.
 import { Answer, same } from "./answers.mjs"
-import { isMessage, topicOf } from "./message.mjs"
+import { isAnsweredBy, isMessage } from "./message.mjs"
 
 /**
  * ring changes only with a new ring. A script that remembers the last number
@@ -29,7 +29,7 @@ export const openMailbox = (agent) => {
     /** The agent has answered: what waits in that conversation is done, opened or not. */
     wrote: (path) => {
       if (!isMessage(agent, path)) return
-      for (const waiting of [...unopened]) if (topicOf(waiting) === topicOf(path)) takeOff(waiting)
+      for (const waiting of [...unopened]) if (isAnsweredBy(path, waiting)) takeOff(waiting)
     },
     state: () => ({ mail: unopened.size > 0 ? "yes" : "no", ring }),
   }

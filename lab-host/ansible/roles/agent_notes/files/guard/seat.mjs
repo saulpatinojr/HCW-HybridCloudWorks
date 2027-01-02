@@ -2,7 +2,7 @@
 //
 // A waiting note is { heldUntil, isTried, isRead }. It leaves the list when it
 // has been rung for, answered, closed, or held back by a limit.
-import { isMessage, topicOf } from "./message.mjs"
+import { isAnsweredBy, isMessage } from "./message.mjs"
 
 const NOT_SURE = (e) => ({ started: "unsure", again: false, why: e.name })
 
@@ -25,7 +25,7 @@ const settle = (waiting, notes, again, retryMs) => {
 const takeAnswered = (waiting, agent, path) => {
   if (!isMessage(agent, path)) return
   for (const [waitingPath, note] of [...waiting]) {
-    if (note.isRead && topicOf(waitingPath) === topicOf(path)) waiting.delete(waitingPath)
+    if (note.isRead && isAnsweredBy(path, waitingPath)) waiting.delete(waitingPath)
   }
 }
 

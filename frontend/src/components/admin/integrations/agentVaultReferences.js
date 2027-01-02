@@ -59,7 +59,7 @@ export const AGENT_VAULT_REFERENCES = Object.freeze([
     registerId: 'lab-agent-notes-gemini-secret',
     label: 'Agent Vault Gemini Key',
     type: 'Secret',
-    help: 'Approves Gemini’s connection to the shared notes, which it can only read. Optional: without it Gemini has no way in.',
+    help: 'Approves Gemini’s connection to the shared notes. It reads them and writes in its own folder. Optional: without it Gemini has no way in.',
     afterReplacing:
       'Run bootstrap.sh on the lab host again, then connect Gemini again with the new key.',
     isOptional: true,
