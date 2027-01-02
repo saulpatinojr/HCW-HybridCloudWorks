@@ -68,7 +68,7 @@
       "sizeBytes": 1228,
       "sizeLabel": "1 KB",
       "lines": 34,
-      "summary": "Quick-start guide with the APM install command and pack overview.",
+      "summary": "Quick-start guide with the APM install command.",
       "content": "# Install Python Distinguished Engineer\n\nEnterprise Python and agentic engineering with optional specialists and evidence-based delivery.\n\n## Quick install with APM\n\nInstall this pack into the current repository:\n\n```bash\napm install hybridcloudworks/Proj-AgentPacks/python-distinguished-engineer-pack#python-distinguished-engineer-v2.6.1\n```\n\nOr install it into your user profile so it is available across every repository:\n\n```bash\napm install -g hybridcloudworks/Proj-AgentPacks/python-distinguished-engineer-pack#python-distinguished-engineer-v2.6.1\n```\n\n## What is in this pack\n\n- **Version:** `2.6.1` (release tag `python-distinguished-engineer-v2.6.1`)\n- **Agents:** 5\n- **Skills:** 19\n- **Instructions:** 6\n- **Prompts:** 12\n- **Supported targets:** copilot, claude, codex, kiro, gemini, agent-skills\n\n## Source and full release\n\nThis preview shows a curated subset of the 108 files in the complete pack (omitting internal test suites, compatibility matrices and helper catalogs).\n\n- Full pack source: https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/python-distinguished-engineer-pack\n- Release archive: https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/python-distinguished-engineer-v2.6.1\n"
     },
     {

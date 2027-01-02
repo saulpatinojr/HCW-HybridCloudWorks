@@ -60,7 +60,7 @@
       "sizeBytes": 1261,
       "sizeLabel": "1 KB",
       "lines": 34,
-      "summary": "Quick-start guide with the APM install command and pack overview.",
+      "summary": "Quick-start guide with the APM install command.",
       "content": "# Install Cloud Prepress Reviewer\n\nExpert pre-PR and pre-deployment reviewer for application and Azure infrastructure changes, evidence, defects, security, IaC, policy, tests, previews, rollback, cost, and handoff.\n\n## Quick install with APM\n\nInstall this pack into the current repository:\n\n```bash\napm install hybridcloudworks/Proj-AgentPacks/cloud-prepress-reviewer-pack#cloud-prepress-reviewer-v2.0.1\n```\n\nOr install it into your user profile so it is available across every repository:\n\n```bash\napm install -g hybridcloudworks/Proj-AgentPacks/cloud-prepress-reviewer-pack#cloud-prepress-reviewer-v2.0.1\n```\n\n## What is in this pack\n\n- **Version:** `2.0.1` (release tag `cloud-prepress-reviewer-v2.0.1`)\n- **Agents:** 1\n- **Skills:** 15\n- **Instructions:** 1\n- **Prompts:** 8\n- **Supported targets:** copilot, claude, codex, kiro, gemini, agent-skills\n\n## Source and full release\n\nThis preview shows a curated subset of the 65 files in the complete pack (omitting internal test suites, compatibility matrices and helper catalogs).\n\n- Full pack source: https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/cloud-prepress-reviewer-pack\n- Release archive: https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/cloud-prepress-reviewer-v2.0.1\n"
     },
     {

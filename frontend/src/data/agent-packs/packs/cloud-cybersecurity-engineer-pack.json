@@ -83,7 +83,7 @@
       "sizeBytes": 1346,
       "sizeLabel": "1 KB",
       "lines": 34,
-      "summary": "Quick-start guide with the APM install command and pack overview.",
+      "summary": "Quick-start guide with the APM install command.",
       "content": "# Install Cloud Cybersecurity Engineer\n\nCloud security assessment, authorized testing, detection and response, and audit-ready compliance evidence for AWS, Azure and Google Cloud, with written authorization before any active test and evidence-labelled reporting.\n\n## Quick install with APM\n\nInstall this pack into the current repository:\n\n```bash\napm install hybridcloudworks/Proj-AgentPacks/cloud-cybersecurity-engineer-pack#cloud-cybersecurity-engineer-v1.0.3\n```\n\nOr install it into your user profile so it is available across every repository:\n\n```bash\napm install -g hybridcloudworks/Proj-AgentPacks/cloud-cybersecurity-engineer-pack#cloud-cybersecurity-engineer-v1.0.3\n```\n\n## What is in this pack\n\n- **Version:** `1.0.3` (release tag `cloud-cybersecurity-engineer-v1.0.3`)\n- **Agents:** 4\n- **Skills:** 31\n- **Instructions:** 3\n- **Prompts:** 20\n- **Supported targets:** copilot, claude, codex, kiro, gemini, agent-skills\n\n## Source and full release\n\nThis preview shows a curated subset of the 230 files in the complete pack (omitting internal test suites, compatibility matrices and helper catalogs).\n\n- Full pack source: https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/cloud-cybersecurity-engineer-pack\n- Release archive: https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/cloud-cybersecurity-engineer-v1.0.3\n"
     },
     {

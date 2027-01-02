@@ -59,7 +59,7 @@
       "sizeBytes": 1337,
       "sizeLabel": "1 KB",
       "lines": 34,
-      "summary": "Quick-start guide with the APM install command and pack overview.",
+      "summary": "Quick-start guide with the APM install command.",
       "content": "# Install FinOps Professional Practitioner\n\nFinOps practitioner agent with optional data and evidence-review specialists for FOCUS-based cost analysis, allocation, forecasting, optimization, commitments and practice governance.\n\n## Quick install with APM\n\nInstall this pack into the current repository:\n\n```bash\napm install hybridcloudworks/Proj-AgentPacks/finops-professional-practitioner-pack#finops-professional-practitioner-v1.3.1\n```\n\nOr install it into your user profile so it is available across every repository:\n\n```bash\napm install -g hybridcloudworks/Proj-AgentPacks/finops-professional-practitioner-pack#finops-professional-practitioner-v1.3.1\n```\n\n## What is in this pack\n\n- **Version:** `1.3.1` (release tag `finops-professional-practitioner-v1.3.1`)\n- **Agents:** 3\n- **Skills:** 8\n- **Instructions:** 3\n- **Prompts:** 11\n- **Supported targets:** copilot, claude, codex, kiro, gemini, agent-skills\n\n## Source and full release\n\nThis preview shows a curated subset of the 88 files in the complete pack (omitting internal test suites, compatibility matrices and helper catalogs).\n\n- Full pack source: https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/finops-professional-practitioner-pack\n- Release archive: https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/finops-professional-practitioner-v1.3.1\n"
     },
     {

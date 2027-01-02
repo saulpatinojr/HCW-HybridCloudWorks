@@ -18,23 +18,22 @@ const SITE_ORIGIN = 'https://hybridcloudworks.com';
 export default function AgentPackDetailPage() {
   const { packId } = useParams();
   const summary = getAgentPackSummary(packId);
-  const [detail, setDetail] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(null);
   const [copiedCmd, setCopiedCmd] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setDetail(null);
-    loadAgentPackDetail(packId).then((loaded) => {
+    loadAgentPackDetail(packId).then((data) => {
       if (!active) return;
-      setDetail(loaded);
-      setLoading(false);
+      setLoaded({ slug: packId, data });
     });
     return () => {
       active = false;
     };
   }, [packId]);
+
+  const detail = loaded?.slug === packId ? loaded.data : null;
+  const loading = Boolean(summary) && loaded?.slug !== packId;
 
   if (!summary) {
     return (
@@ -161,7 +160,7 @@ export default function AgentPackDetailPage() {
             Loading pack files...
           </div>
         ) : (
-          <AgentPackExplorer pack={detail} />
+          <AgentPackExplorer key={detail?.slug ?? packId} pack={detail} />
         )}
 
         {/* Full skill list when a pack has more skills than the curated preview */}

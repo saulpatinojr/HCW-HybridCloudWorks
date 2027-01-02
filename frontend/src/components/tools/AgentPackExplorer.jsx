@@ -6,9 +6,9 @@
  * `bg-primary`, `text-ink`, `text-ink-2`, `border-border`) and spacing scale
  * so it adapts automatically to light mode, dark mode and every provider theme.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
+import SyntaxHighlighter from 'react-syntax-highlighter/dist/esm/prism-light';
 import bash from 'react-syntax-highlighter/dist/esm/languages/prism/bash';
 import json from 'react-syntax-highlighter/dist/esm/languages/prism/json';
 import markdown from 'react-syntax-highlighter/dist/esm/languages/prism/markdown';
@@ -70,12 +70,6 @@ export default function AgentPackExplorer({ pack }) {
   const [viewMode, setViewMode] = useState('preview');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [copiedFile, setCopiedFile] = useState(false);
-
-  // Reset active file when switching between packs.
-  useEffect(() => {
-    setSelectedPath(files[0]?.path ?? '');
-    setCopiedFile(false);
-  }, [pack?.slug, files]);
 
   const activeFile = useMemo(
     () => files.find((f) => f.path === selectedPath) ?? files[0] ?? null,

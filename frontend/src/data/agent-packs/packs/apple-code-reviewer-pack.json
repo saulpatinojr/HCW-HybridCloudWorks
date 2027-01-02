@@ -51,7 +51,7 @@
       "sizeBytes": 1252,
       "sizeLabel": "1 KB",
       "lines": 34,
-      "summary": "Quick-start guide with the APM install command and pack overview.",
+      "summary": "Quick-start guide with the APM install command.",
       "content": "# Install Apple Code Reviewer\n\nPortable Apple-platform code review agent with focused, progressively disclosed skills for Swift correctness, UI and accessibility, security and privacy, runtime quality, and build and test verification.\n\n## Quick install with APM\n\nInstall this pack into the current repository:\n\n```bash\napm install hybridcloudworks/Proj-AgentPacks/apple-code-reviewer-pack#apple-code-reviewer-v2.0.1\n```\n\nOr install it into your user profile so it is available across every repository:\n\n```bash\napm install -g hybridcloudworks/Proj-AgentPacks/apple-code-reviewer-pack#apple-code-reviewer-v2.0.1\n```\n\n## What is in this pack\n\n- **Version:** `2.0.1` (release tag `apple-code-reviewer-v2.0.1`)\n- **Agents:** 1\n- **Skills:** 6\n- **Instructions:** 1\n- **Prompts:** 8\n- **Supported targets:** copilot, claude, codex, kiro, gemini, agent-skills\n\n## Source and full release\n\nThis preview shows a curated subset of the 70 files in the complete pack (omitting internal test suites, compatibility matrices and helper catalogs).\n\n- Full pack source: https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/apple-code-reviewer-pack\n- Release archive: https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/apple-code-reviewer-v2.0.1\n"
     },
     {
