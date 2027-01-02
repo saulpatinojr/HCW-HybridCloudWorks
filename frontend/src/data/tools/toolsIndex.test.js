@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { addonPanePath, addons, availableAddons } from '@/data/addons/catalogue';
 import { staticRoutes } from '@/lib/routeFactory';
+import * as agentPacksPage from '@/pages/tools/AgentPacksPage';
 import * as landingZonePage from '@/pages/tools/LandingZonePage';
 import * as comparisonPage from '@/pages/tools/ComparisonPage';
 import {
@@ -29,8 +30,9 @@ const exampleAddon = (overrides = {}) => ({
 });
 
 describe('the tools list', () => {
-  it('lists six tools today: the two built into the site, then the four assessment tools', () => {
+  it('lists seven tools today: the three built into the site, then the four assessment tools', () => {
     expect(toolsIndex.map((tool) => tool.path)).toEqual([
+      '/tools/agent-packs',
       '/tools/landing-zone',
       '/tools/comparison',
       '/tools/migration',
@@ -40,18 +42,22 @@ describe('the tools list', () => {
     ]);
   });
 
-  it('has two groups, Design then Assess, and puts every tool in one of them', () => {
-    expect(TOOL_GROUPS.map((group) => group.heading)).toEqual(['Design', 'Assess']);
+  it('has three groups, AI then Design then Assess, and puts every tool in one of them', () => {
+    expect(TOOL_GROUPS.map((group) => group.heading)).toEqual(['AI', 'Design', 'Assess']);
+    expect(toolsInGroup('ai').map((tool) => tool.id)).toEqual(['agent-packs']);
     expect(toolsInGroup('design').map((tool) => tool.id)).toEqual(['landing-zone', 'comparison']);
     expect(toolsInGroup('assess').map((tool) => tool.id)).toEqual(
       availableAddons.map((addon) => addon.id)
     );
-    expect(toolsInGroup('design').length + toolsInGroup('assess').length).toBe(toolsIndex.length);
+    expect(
+      toolsInGroup('ai').length + toolsInGroup('design').length + toolsInGroup('assess').length
+    ).toBe(toolsIndex.length);
     expect(assessmentTools).toEqual(toolsInGroup('assess'));
   });
 
   it('says the upload-only, two-hour note of the Assess group and of no other', () => {
     expect(TOOL_GROUPS.find((group) => group.id === 'assess').note).toBe(ASSESS_NOTE);
+    expect(TOOL_GROUPS.find((group) => group.id === 'ai').note).toBeNull();
     expect(TOOL_GROUPS.find((group) => group.id === 'design').note).toBeNull();
     // The note is true because each assessment tool's own summary says so.
     for (const addon of availableAddons) {
@@ -106,9 +112,16 @@ describe('the tools list', () => {
   });
 });
 
-describe('the two built-in rows are copies of what the tools’ own pages say', () => {
+describe('the built-in rows are copies of what the tools’ own pages say', () => {
   // The list keeps its own copy so that reading it never downloads a tool.
   // These fail when a page's heading or description changes and the copy does not.
+  it('Agent Packs', () => {
+    const row = BUILT_IN_TOOLS.find((tool) => tool.id === 'agent-packs');
+    expect(row.title).toBe(agentPacksPage.PAGE_TITLE);
+    expect(row.summary).toBe(agentPacksPage.DESCRIPTION);
+    expect(row.path).toBe(staticRoutes.agentPacks);
+  });
+
   it('the Landing Zone Builder', () => {
     const row = BUILT_IN_TOOLS.find((tool) => tool.id === 'landing-zone');
     expect(row.title).toBe(landingZonePage.PAGE_TITLE);

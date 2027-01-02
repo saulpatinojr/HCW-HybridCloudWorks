@@ -1,0 +1,1009 @@
+{
+  "repository": "hybridcloudworks/Proj-AgentPacks",
+  "repositoryUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks",
+  "packCount": 25,
+  "categories": [
+    {
+      "id": "cloud-architecture",
+      "label": "Cloud architecture and design",
+      "description": "Architecture, landing zones, Well-Architected reviews and cloud diagrams."
+    },
+    {
+      "id": "infrastructure-platform",
+      "label": "Infrastructure and platform",
+      "description": "Terraform, Ansible, Docker, GitHub Actions and edge infrastructure."
+    },
+    {
+      "id": "security-review-finops",
+      "label": "Security, review and FinOps",
+      "description": "Security posture, pull-request review, pre-deployment checks and cloud cost."
+    },
+    {
+      "id": "software-engineering",
+      "label": "Software engineering",
+      "description": "Python, TypeScript, Apple platforms and AI-assisted delivery workflows."
+    },
+    {
+      "id": "knowledge-and-content",
+      "label": "Docs, training and content",
+      "description": "Technical documentation, courseware, knowledge bases and publishing."
+    }
+  ],
+  "packs": [
+    {
+      "id": "ansible-expert-engineer-pack",
+      "slug": "ansible-expert-engineer-pack",
+      "name": "ansible-expert-engineer",
+      "title": "Ansible Expert Engineer",
+      "version": "1.2.1",
+      "tag": "ansible-expert-engineer-v1.2.1",
+      "description": "Expert Ansible engineering agent and modular skills for authoring, testing, debugging, securing, and operating Ansible automation.",
+      "category": "infrastructure-platform",
+      "provider": "ansible",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "ansible",
+        "engineer",
+        "expert"
+      ],
+      "counts": {
+        "totalFiles": 55,
+        "agents": 1,
+        "skills": 10,
+        "instructions": 1,
+        "prompts": 10
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 47,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/ansible-expert-engineer-pack#ansible-expert-engineer-v1.2.1",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/ansible-expert-engineer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/ansible-expert-engineer-v1.2.1",
+      "installPath": "~/.apm/packs/ansible-expert-engineer-pack"
+    },
+    {
+      "id": "apple-code-reviewer-pack",
+      "slug": "apple-code-reviewer-pack",
+      "name": "apple-code-reviewer",
+      "title": "Apple Code Reviewer",
+      "version": "2.0.1",
+      "tag": "apple-code-reviewer-v2.0.1",
+      "description": "Portable Apple-platform code review agent with focused, progressively disclosed skills for Swift correctness, UI and accessibility, security and privacy, runtime quality, and build and test verification.",
+      "category": "software-engineering",
+      "provider": null,
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "apple",
+        "code",
+        "reviewer"
+      ],
+      "counts": {
+        "totalFiles": 70,
+        "agents": 1,
+        "skills": 6,
+        "instructions": 1,
+        "prompts": 8
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 62,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/apple-code-reviewer-pack#apple-code-reviewer-v2.0.1",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/apple-code-reviewer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/apple-code-reviewer-v2.0.1",
+      "installPath": "~/.apm/packs/apple-code-reviewer-pack"
+    },
+    {
+      "id": "architecture-drift-guardian-pack",
+      "slug": "architecture-drift-guardian-pack",
+      "name": "architecture-drift-guardian",
+      "title": "Architecture Drift Guardian",
+      "version": "1.0.0",
+      "tag": "architecture-drift-guardian-v1.0.0",
+      "description": "Architecture drift guardian that installs an upstream diagram toolkit's agent skills into any repository the one supported way, verifies them, adds a SHA-pinned architecture drift check to pull requests, keeps them on the newest stable release with reviewed upgrades, and repairs broken setups.",
+      "category": "cloud-architecture",
+      "provider": null,
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "architecture-diagrams",
+        "agent-skills",
+        "skills-cli",
+        "github-actions",
+        "drift-detection",
+        "maintenance"
+      ],
+      "counts": {
+        "totalFiles": 58,
+        "agents": 2,
+        "skills": 4,
+        "instructions": 1,
+        "prompts": 5
+      },
+      "curatedFileCount": 10,
+      "omittedFiles": 49,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/architecture-drift-guardian-pack#architecture-drift-guardian-v1.0.0",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/architecture-drift-guardian-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/architecture-drift-guardian-v1.0.0",
+      "installPath": "~/.apm/packs/architecture-drift-guardian-pack"
+    },
+    {
+      "id": "aws-cloud-architect-pack",
+      "slug": "aws-cloud-architect-pack",
+      "name": "aws-cloud-architect",
+      "title": "AWS Cloud Architect",
+      "version": "1.8.4",
+      "tag": "aws-cloud-architect-v1.8.4",
+      "description": "Senior AWS Cloud Architect for enterprise foundations, workload design, deployment, operations, migration, security, resilience, cost, and official-evidence workflows.",
+      "category": "cloud-architecture",
+      "provider": "aws",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "architect",
+        "aws",
+        "cloud"
+      ],
+      "counts": {
+        "totalFiles": 86,
+        "agents": 1,
+        "skills": 19,
+        "instructions": 1,
+        "prompts": 10
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 78,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/aws-cloud-architect-pack#aws-cloud-architect-v1.8.4",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/aws-cloud-architect-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/aws-cloud-architect-v1.8.4",
+      "installPath": "~/.apm/packs/aws-cloud-architect-pack"
+    },
+    {
+      "id": "aws-expert-designer-pack",
+      "slug": "aws-expert-designer-pack",
+      "name": "aws-expert-designer",
+      "title": "AWS Expert Designer",
+      "version": "1.8.3",
+      "tag": "aws-expert-designer-v1.8.3",
+      "description": "AWS architecture designer specializing in correct, reviewable Draw.io diagrams derived from requirements, CloudFormation, CDK, Terraform, and repository evidence.",
+      "category": "cloud-architecture",
+      "provider": "aws",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "aws",
+        "designer",
+        "expert"
+      ],
+      "counts": {
+        "totalFiles": 76,
+        "agents": 1,
+        "skills": 10,
+        "instructions": 1,
+        "prompts": 8
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 68,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/aws-expert-designer-pack#aws-expert-designer-v1.8.3",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/aws-expert-designer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/aws-expert-designer-v1.8.3",
+      "installPath": "~/.apm/packs/aws-expert-designer-pack"
+    },
+    {
+      "id": "azure-cloud-architect-pack",
+      "slug": "azure-cloud-architect-pack",
+      "name": "azure-cloud-architect",
+      "title": "Azure Cloud Architect",
+      "version": "1.8.4",
+      "tag": "azure-cloud-architect-v1.8.4",
+      "description": "Senior Azure Cloud Architect for enterprise foundations, workload design, deployment, operations, migration, security, resilience, cost, landing zones, AVM, and official-evidence workflows.",
+      "category": "cloud-architecture",
+      "provider": "azure",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "architect",
+        "azure",
+        "cloud"
+      ],
+      "counts": {
+        "totalFiles": 84,
+        "agents": 1,
+        "skills": 20,
+        "instructions": 1,
+        "prompts": 10
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 76,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/azure-cloud-architect-pack#azure-cloud-architect-v1.8.4",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/azure-cloud-architect-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/azure-cloud-architect-v1.8.4",
+      "installPath": "~/.apm/packs/azure-cloud-architect-pack"
+    },
+    {
+      "id": "azure-expert-designer-pack",
+      "slug": "azure-expert-designer-pack",
+      "name": "azure-expert-designer",
+      "title": "Azure Expert Designer",
+      "version": "1.8.3",
+      "tag": "azure-expert-designer-v1.8.3",
+      "description": "Azure architecture designer specializing in correct, reviewable Draw.io diagrams derived from requirements, Azure infrastructure code, and repository evidence.",
+      "category": "cloud-architecture",
+      "provider": "azure",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "azure",
+        "designer",
+        "expert"
+      ],
+      "counts": {
+        "totalFiles": 77,
+        "agents": 1,
+        "skills": 10,
+        "instructions": 1,
+        "prompts": 9
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 69,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/azure-expert-designer-pack#azure-expert-designer-v1.8.3",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/azure-expert-designer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/azure-expert-designer-v1.8.3",
+      "installPath": "~/.apm/packs/azure-expert-designer-pack"
+    },
+    {
+      "id": "cloud-cybersecurity-engineer-pack",
+      "slug": "cloud-cybersecurity-engineer-pack",
+      "name": "cloud-cybersecurity-engineer",
+      "title": "Cloud Cybersecurity Engineer",
+      "version": "1.0.3",
+      "tag": "cloud-cybersecurity-engineer-v1.0.3",
+      "description": "Cloud security assessment, authorized testing, detection and response, and audit-ready compliance evidence for AWS, Azure and Google Cloud, with written authorization before any active test and evidence-labelled reporting.",
+      "category": "security-review-finops",
+      "provider": null,
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "cybersecurity",
+        "cloud-security",
+        "security-assessment",
+        "penetration-testing",
+        "threat-modeling",
+        "vulnerability-management",
+        "incident-response",
+        "compliance",
+        "audit-evidence",
+        "zero-trust"
+      ],
+      "counts": {
+        "totalFiles": 230,
+        "agents": 4,
+        "skills": 31,
+        "instructions": 3,
+        "prompts": 20
+      },
+      "curatedFileCount": 12,
+      "omittedFiles": 219,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/cloud-cybersecurity-engineer-pack#cloud-cybersecurity-engineer-v1.0.3",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/cloud-cybersecurity-engineer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/cloud-cybersecurity-engineer-v1.0.3",
+      "installPath": "~/.apm/packs/cloud-cybersecurity-engineer-pack"
+    },
+    {
+      "id": "cloud-documentation-archivist-pack",
+      "slug": "cloud-documentation-archivist-pack",
+      "name": "cloud-documentation-archivist",
+      "title": "Cloud Documentation Archivist",
+      "version": "1.2.1",
+      "tag": "cloud-documentation-archivist-v1.2.1",
+      "description": "Repository-neutral cloud documentation Agent, Skills, templates, validation, and safe docs-as-code tooling.",
+      "category": "knowledge-and-content",
+      "provider": null,
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "archivist",
+        "cloud",
+        "documentation"
+      ],
+      "counts": {
+        "totalFiles": 91,
+        "agents": 1,
+        "skills": 18,
+        "instructions": 1,
+        "prompts": 11
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 83,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/cloud-documentation-archivist-pack#cloud-documentation-archivist-v1.2.1",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/cloud-documentation-archivist-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/cloud-documentation-archivist-v1.2.1",
+      "installPath": "~/.apm/packs/cloud-documentation-archivist-pack"
+    },
+    {
+      "id": "cloud-prepress-reviewer-pack",
+      "slug": "cloud-prepress-reviewer-pack",
+      "name": "cloud-prepress-reviewer",
+      "title": "Cloud Prepress Reviewer",
+      "version": "2.0.1",
+      "tag": "cloud-prepress-reviewer-v2.0.1",
+      "description": "Expert pre-PR and pre-deployment reviewer for application and Azure infrastructure changes, evidence, defects, security, IaC, policy, tests, previews, rollback, cost, and handoff.",
+      "category": "security-review-finops",
+      "provider": null,
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "cloud",
+        "prepress",
+        "reviewer"
+      ],
+      "counts": {
+        "totalFiles": 65,
+        "agents": 1,
+        "skills": 15,
+        "instructions": 1,
+        "prompts": 8
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 57,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/cloud-prepress-reviewer-pack#cloud-prepress-reviewer-v2.0.1",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/cloud-prepress-reviewer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/cloud-prepress-reviewer-v2.0.1",
+      "installPath": "~/.apm/packs/cloud-prepress-reviewer-pack"
+    },
+    {
+      "id": "cloudflare-subject-matter-expert-pack",
+      "slug": "cloudflare-subject-matter-expert-pack",
+      "name": "cloudflare-subject-matter-expert",
+      "title": "Cloudflare Subject Matter Expert",
+      "version": "1.1.0",
+      "tag": "cloudflare-subject-matter-expert-v1.1.0",
+      "description": "Cloudflare subject matter expert for Workers and the developer platform, zone security and delivery, Zero Trust, migrations and infrastructure as code, with retrieval-first evidence and account-change guardrails.",
+      "category": "infrastructure-platform",
+      "provider": null,
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "cloudflare",
+        "workers",
+        "wrangler",
+        "durable-objects",
+        "waf",
+        "zero-trust",
+        "terraform",
+        "edge"
+      ],
+      "counts": {
+        "totalFiles": 86,
+        "agents": 3,
+        "skills": 11,
+        "instructions": 4,
+        "prompts": 9
+      },
+      "curatedFileCount": 12,
+      "omittedFiles": 75,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/cloudflare-subject-matter-expert-pack#cloudflare-subject-matter-expert-v1.1.0",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/cloudflare-subject-matter-expert-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/cloudflare-subject-matter-expert-v1.1.0",
+      "installPath": "~/.apm/packs/cloudflare-subject-matter-expert-pack"
+    },
+    {
+      "id": "docker-senior-engineer-pack",
+      "slug": "docker-senior-engineer-pack",
+      "name": "docker-senior-engineer",
+      "title": "Docker Senior Engineer",
+      "version": "1.2.1",
+      "tag": "docker-senior-engineer-v1.2.1",
+      "description": "Senior Docker engineering for images, Dockerfiles, Compose, image builds and supply chain, runtime diagnosis and container change review, with evidence-based completion.",
+      "category": "infrastructure-platform",
+      "provider": "docker",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "docker",
+        "containers",
+        "dockerfile",
+        "compose",
+        "buildkit",
+        "buildx",
+        "container-security",
+        "supply-chain",
+        "sbom"
+      ],
+      "counts": {
+        "totalFiles": 78,
+        "agents": 3,
+        "skills": 6,
+        "instructions": 4,
+        "prompts": 7
+      },
+      "curatedFileCount": 12,
+      "omittedFiles": 67,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/docker-senior-engineer-pack#docker-senior-engineer-v1.2.1",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/docker-senior-engineer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/docker-senior-engineer-v1.2.1",
+      "installPath": "~/.apm/packs/docker-senior-engineer-pack"
+    },
+    {
+      "id": "finops-professional-practitioner-pack",
+      "slug": "finops-professional-practitioner-pack",
+      "name": "finops-professional-practitioner",
+      "title": "FinOps Professional Practitioner",
+      "version": "1.3.1",
+      "tag": "finops-professional-practitioner-v1.3.1",
+      "description": "FinOps practitioner agent with optional data and evidence-review specialists for FOCUS-based cost analysis, allocation, forecasting, optimization, commitments and practice governance.",
+      "category": "security-review-finops",
+      "provider": "finops",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "finops",
+        "focus",
+        "cloud-cost",
+        "cost-allocation",
+        "forecasting",
+        "unit-economics",
+        "commitments",
+        "optimization",
+        "governance"
+      ],
+      "counts": {
+        "totalFiles": 88,
+        "agents": 3,
+        "skills": 8,
+        "instructions": 3,
+        "prompts": 11
+      },
+      "curatedFileCount": 12,
+      "omittedFiles": 77,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/finops-professional-practitioner-pack#finops-professional-practitioner-v1.3.1",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/finops-professional-practitioner-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/finops-professional-practitioner-v1.3.1",
+      "installPath": "~/.apm/packs/finops-professional-practitioner-pack"
+    },
+    {
+      "id": "github-expert-engineer-pack",
+      "slug": "github-expert-engineer-pack",
+      "name": "github-expert-engineer",
+      "title": "GitHub Expert Engineer",
+      "version": "1.2.2",
+      "tag": "github-expert-engineer-v1.2.2",
+      "description": "Portable GitHub platform engineering Agent and Skills for administration, Copilot, Actions, security, reviews, APIs, and safe automation.",
+      "category": "infrastructure-platform",
+      "provider": "github",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "engineer",
+        "expert",
+        "github"
+      ],
+      "counts": {
+        "totalFiles": 78,
+        "agents": 1,
+        "skills": 18,
+        "instructions": 1,
+        "prompts": 10
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 70,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/github-expert-engineer-pack#github-expert-engineer-v1.2.2",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/github-expert-engineer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/github-expert-engineer-v1.2.2",
+      "installPath": "~/.apm/packs/github-expert-engineer-pack"
+    },
+    {
+      "id": "google-cloud-architect-pack",
+      "slug": "google-cloud-architect-pack",
+      "name": "google-cloud-architect",
+      "title": "Google Cloud Architect",
+      "version": "1.8.2",
+      "tag": "google-cloud-architect-v1.8.2",
+      "description": "Google Cloud solution and platform architecture with evidence-based design, decision records, review and safe read-only estate discovery.",
+      "category": "cloud-architecture",
+      "provider": "gcp",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "google-cloud",
+        "gcp",
+        "architecture",
+        "well-architected",
+        "landing-zone",
+        "gke",
+        "cloud-run",
+        "terraform",
+        "finops",
+        "disaster-recovery"
+      ],
+      "counts": {
+        "totalFiles": 113,
+        "agents": 3,
+        "skills": 22,
+        "instructions": 3,
+        "prompts": 10
+      },
+      "curatedFileCount": 12,
+      "omittedFiles": 102,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/google-cloud-architect-pack#google-cloud-architect-v1.8.2",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/google-cloud-architect-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/google-cloud-architect-v1.8.2",
+      "installPath": "~/.apm/packs/google-cloud-architect-pack"
+    },
+    {
+      "id": "google-cloud-expert-designer-pack",
+      "slug": "google-cloud-expert-designer-pack",
+      "name": "google-cloud-expert-designer",
+      "title": "Google Cloud Expert Designer",
+      "version": "1.0.3",
+      "tag": "google-cloud-expert-designer-v1.0.3",
+      "description": "Google Cloud architecture designer specializing in correct, reviewable Draw.io diagrams derived from requirements, Terraform, deployment configuration, and repository evidence.",
+      "category": "cloud-architecture",
+      "provider": "gcp",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "google-cloud",
+        "gcp",
+        "designer",
+        "expert"
+      ],
+      "counts": {
+        "totalFiles": 80,
+        "agents": 1,
+        "skills": 10,
+        "instructions": 1,
+        "prompts": 8
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 72,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/google-cloud-expert-designer-pack#google-cloud-expert-designer-v1.0.3",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/google-cloud-expert-designer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/google-cloud-expert-designer-v1.0.3",
+      "installPath": "~/.apm/packs/google-cloud-expert-designer-pack"
+    },
+    {
+      "id": "hypervelocity-engineer-pack",
+      "slug": "hypervelocity-engineer-pack",
+      "name": "hypervelocity-engineer",
+      "title": "Hypervelocity Engineer",
+      "version": "1.2.2",
+      "tag": "hypervelocity-engineer-v1.2.2",
+      "description": "AI-accelerated engineering specialist for GitHub Agentic Workflows, agent composition, developer productivity, token efficiency, guardrails, review feedback, and observable delivery.",
+      "category": "software-engineering",
+      "provider": "github",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "engineer",
+        "hypervelocity"
+      ],
+      "counts": {
+        "totalFiles": 56,
+        "agents": 1,
+        "skills": 9,
+        "instructions": 1,
+        "prompts": 10
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 48,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/hypervelocity-engineer-pack#hypervelocity-engineer-v1.2.2",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/hypervelocity-engineer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/hypervelocity-engineer-v1.2.2",
+      "installPath": "~/.apm/packs/hypervelocity-engineer-pack"
+    },
+    {
+      "id": "icm-knowledge-architect-pack",
+      "slug": "icm-knowledge-architect-pack",
+      "name": "icm-knowledge-architect",
+      "title": "IcM Knowledge Architect",
+      "version": "1.0.0",
+      "tag": "icm-knowledge-architect-v1.0.0",
+      "description": "Bridge Agent between technical work and documentation/content, using ICM (Interpretable Context Methodology) workspaces. Technical to document, and document to technical.",
+      "category": "knowledge-and-content",
+      "provider": null,
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "icm",
+        "knowledge-architect",
+        "documentation",
+        "content",
+        "workspace",
+        "bridge"
+      ],
+      "counts": {
+        "totalFiles": 49,
+        "agents": 1,
+        "skills": 12,
+        "instructions": 1,
+        "prompts": 8
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 41,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/icm-knowledge-architect-pack#icm-knowledge-architect-v1.0.0",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/icm-knowledge-architect-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/icm-knowledge-architect-v1.0.0",
+      "installPath": "~/.apm/packs/icm-knowledge-architect-pack"
+    },
+    {
+      "id": "infrastructure-pr-reviewer-pack",
+      "slug": "infrastructure-pr-reviewer-pack",
+      "name": "infrastructure-pr-reviewer",
+      "title": "Infrastructure PR Reviewer",
+      "version": "2.0.3",
+      "tag": "infrastructure-pr-reviewer-v2.0.3",
+      "description": "Portable evidence-driven pull request reviewer for infrastructure-as-code, configuration management, deployment automation, platform manifests, and CI/CD.",
+      "category": "security-review-finops",
+      "provider": null,
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "infrastructure",
+        "reviewer"
+      ],
+      "counts": {
+        "totalFiles": 88,
+        "agents": 1,
+        "skills": 8,
+        "instructions": 2,
+        "prompts": 7
+      },
+      "curatedFileCount": 10,
+      "omittedFiles": 79,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/infrastructure-pr-reviewer-pack#infrastructure-pr-reviewer-v2.0.3",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/infrastructure-pr-reviewer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/infrastructure-pr-reviewer-v2.0.3",
+      "installPath": "~/.apm/packs/infrastructure-pr-reviewer-pack"
+    },
+    {
+      "id": "microsoft-certified-trainer-pack",
+      "slug": "microsoft-certified-trainer-pack",
+      "name": "microsoft-certified-trainer",
+      "title": "Microsoft Certified Trainer",
+      "version": "1.1.1",
+      "tag": "microsoft-certified-trainer-v1.1.1",
+      "description": "Portable Microsoft Certified Trainer agent and Skill pack for official curriculum delivery and course production.",
+      "category": "knowledge-and-content",
+      "provider": "azure",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "certified",
+        "microsoft",
+        "trainer"
+      ],
+      "counts": {
+        "totalFiles": 91,
+        "agents": 5,
+        "skills": 18,
+        "instructions": 7,
+        "prompts": 12
+      },
+      "curatedFileCount": 12,
+      "omittedFiles": 80,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/microsoft-certified-trainer-pack#microsoft-certified-trainer-v1.1.1",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/microsoft-certified-trainer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/microsoft-certified-trainer-v1.1.1",
+      "installPath": "~/.apm/packs/microsoft-certified-trainer-pack"
+    },
+    {
+      "id": "notion-subject-matter-expert-pack",
+      "slug": "notion-subject-matter-expert-pack",
+      "name": "notion-subject-matter-expert",
+      "title": "Notion Subject Matter Expert",
+      "version": "1.1.0",
+      "tag": "notion-subject-matter-expert-v1.1.0",
+      "description": "Notion subject matter expert for workspace architecture, database design, knowledge capture, meeting materials, research synthesis, spec-to-task planning and API integration, with approval-gated workspace writes.",
+      "category": "knowledge-and-content",
+      "provider": null,
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "notion",
+        "knowledge-management",
+        "documentation",
+        "databases",
+        "meetings",
+        "research",
+        "project-tracking",
+        "mcp"
+      ],
+      "counts": {
+        "totalFiles": 77,
+        "agents": 2,
+        "skills": 7,
+        "instructions": 2,
+        "prompts": 8
+      },
+      "curatedFileCount": 11,
+      "omittedFiles": 67,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/notion-subject-matter-expert-pack#notion-subject-matter-expert-v1.1.0",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/notion-subject-matter-expert-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/notion-subject-matter-expert-v1.1.0",
+      "installPath": "~/.apm/packs/notion-subject-matter-expert-pack"
+    },
+    {
+      "id": "python-distinguished-engineer-pack",
+      "slug": "python-distinguished-engineer-pack",
+      "name": "python-distinguished-engineer",
+      "title": "Python Distinguished Engineer",
+      "version": "2.6.1",
+      "tag": "python-distinguished-engineer-v2.6.1",
+      "description": "Enterprise Python and agentic engineering with optional specialists and evidence-based delivery.",
+      "category": "software-engineering",
+      "provider": null,
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "python",
+        "agentic",
+        "mcp",
+        "security",
+        "testing",
+        "performance",
+        "evaluation"
+      ],
+      "counts": {
+        "totalFiles": 108,
+        "agents": 5,
+        "skills": 19,
+        "instructions": 6,
+        "prompts": 12
+      },
+      "curatedFileCount": 12,
+      "omittedFiles": 97,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/python-distinguished-engineer-pack#python-distinguished-engineer-v2.6.1",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/python-distinguished-engineer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/python-distinguished-engineer-v2.6.1",
+      "installPath": "~/.apm/packs/python-distinguished-engineer-pack"
+    },
+    {
+      "id": "technical-content-producer-pack",
+      "slug": "technical-content-producer-pack",
+      "name": "technical-content-producer",
+      "title": "Technical Content Producer",
+      "version": "1.1.0",
+      "tag": "technical-content-producer-v1.1.0",
+      "description": "Technical content producer agent with an independent reviewer for blog posts, editorials, reviews, newsletters and podcast transcripts written in the author's own voice, with verified claims, a content workboard and a publication profile.",
+      "category": "knowledge-and-content",
+      "provider": null,
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "content",
+        "blogging",
+        "editorial",
+        "newsletter",
+        "podcast",
+        "technical-writing",
+        "voice",
+        "fact-checking"
+      ],
+      "counts": {
+        "totalFiles": 93,
+        "agents": 2,
+        "skills": 13,
+        "instructions": 2,
+        "prompts": 12
+      },
+      "curatedFileCount": 11,
+      "omittedFiles": 83,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/technical-content-producer-pack#technical-content-producer-v1.1.0",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/technical-content-producer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/technical-content-producer-v1.1.0",
+      "installPath": "~/.apm/packs/technical-content-producer-pack"
+    },
+    {
+      "id": "terraform-expert-engineer-pack",
+      "slug": "terraform-expert-engineer-pack",
+      "name": "terraform-expert-engineer",
+      "title": "Terraform Expert Engineer",
+      "version": "1.2.3",
+      "tag": "terraform-expert-engineer-v1.2.3",
+      "description": "Expert Terraform and HCL engineer for Terraform configuration, modules, providers, state, HCP Terraform, Stacks, policy, testing, CI/CD, and Azure Verified Modules.",
+      "category": "infrastructure-platform",
+      "provider": "terraform",
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "engineer",
+        "expert",
+        "terraform"
+      ],
+      "counts": {
+        "totalFiles": 56,
+        "agents": 1,
+        "skills": 9,
+        "instructions": 1,
+        "prompts": 11
+      },
+      "curatedFileCount": 9,
+      "omittedFiles": 48,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/terraform-expert-engineer-pack#terraform-expert-engineer-v1.2.3",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/terraform-expert-engineer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/terraform-expert-engineer-v1.2.3",
+      "installPath": "~/.apm/packs/terraform-expert-engineer-pack"
+    },
+    {
+      "id": "typescript-distinguished-engineer-pack",
+      "slug": "typescript-distinguished-engineer-pack",
+      "name": "typescript-distinguished-engineer",
+      "title": "TypeScript Distinguished Engineer",
+      "version": "1.6.2",
+      "tag": "typescript-distinguished-engineer-v1.6.2",
+      "description": "Production-oriented Distinguished Engineer agent pack for enterprise TypeScript, JavaScript, Node.js, React, APIs, MCP, agentic systems, browser testing, security, operations, cost, and evidence-based delivery.",
+      "category": "software-engineering",
+      "provider": null,
+      "targets": [
+        "copilot",
+        "claude",
+        "codex",
+        "kiro",
+        "gemini",
+        "agent-skills"
+      ],
+      "keywords": [
+        "distinguished",
+        "engineer",
+        "typescript"
+      ],
+      "counts": {
+        "totalFiles": 109,
+        "agents": 4,
+        "skills": 20,
+        "instructions": 6,
+        "prompts": 12
+      },
+      "curatedFileCount": 12,
+      "omittedFiles": 98,
+      "apmInstall": "apm install hybridcloudworks/Proj-AgentPacks/typescript-distinguished-engineer-pack#typescript-distinguished-engineer-v1.6.2",
+      "githubUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/tree/main/typescript-distinguished-engineer-pack",
+      "releaseUrl": "https://github.com/hybridcloudworks/Proj-AgentPacks/releases/tag/typescript-distinguished-engineer-v1.6.2",
+      "installPath": "~/.apm/packs/typescript-distinguished-engineer-pack"
+    }
+  ]
+}

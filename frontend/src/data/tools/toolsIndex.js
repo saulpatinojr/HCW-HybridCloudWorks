@@ -42,16 +42,27 @@ export const ASSESS_NOTE =
 
 /** The groups, in the order the page shows them. */
 export const TOOL_GROUPS = Object.freeze([
+  Object.freeze({ id: 'ai', heading: 'AI', note: null }),
   Object.freeze({ id: 'design', heading: 'Design', note: null }),
   Object.freeze({ id: 'assess', heading: 'Assess', note: ASSESS_NOTE }),
 ]);
 
 /**
- * The two tools built into the site. `title` and `summary` are copies of what
+ * The tools built into the site. `title` and `summary` are copies of what
  * each tool's own page says (its heading and its description); the test
  * compares them, so change the page and this row together.
  */
 export const BUILT_IN_TOOLS = Object.freeze([
+  Object.freeze({
+    id: 'agent-packs',
+    group: 'ai',
+    title: 'Agent Packs',
+    summary:
+      'Browse specialist agent packs, inspect their core agents, instructions and skills in the browser, and install them with APM or download a release archive from GitHub.',
+    path: '/tools/agent-packs',
+    labEdition: false,
+    hasSampleData: false,
+  }),
   Object.freeze({
     id: 'landing-zone',
     group: 'design',
